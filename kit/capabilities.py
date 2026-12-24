@@ -9,6 +9,7 @@ from kit.shapes import (
     BankData,
     CalendarData,
     CapabilityData,
+    FilesData,
     HealthData,
     MailData,
     MusicData,
@@ -57,6 +58,7 @@ CAPABILITIES = (
     Capability("music", "Musique", "Où écoutes-tu ta musique ?", MusicData),
     Capability("health", "Santé", "D'où viennent tes mesures et tes séances ?", HealthData, private=True),
     Capability("treatment", "Traitement", "Suis-tu un traitement ?", TreatmentData, private=True, usual=False),
+    Capability("files", "Fichiers", "Où sont tes fichiers ?", FilesData, private=True),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 BY_ID = {capability.id: capability for capability in CAPABILITIES}

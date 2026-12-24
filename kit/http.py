@@ -7,8 +7,10 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, BinaryIO
 
 from kit.contract import ProviderError
 
@@ -68,20 +70,11 @@ def basic_auth(user: str, password: str) -> str:
     return "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
 
 
-def send(request: Request) -> bytes:
-    """Send a request and return the body; HttpFailure in every other case."""
-    if urllib.parse.urlsplit(request.url).scheme not in ("http", "https"):
-        raise HttpFailure("l'adresse doit commencer par https:// ou http://")
-    built = urllib.request.Request(
-        request.url,
-        data=request.body,
-        method=request.method,
-        headers={"User-Agent": USER_AGENT, **request.headers},
-    )
-    host = host_of(request.url)
+@contextmanager
+def _explained(host: str) -> Iterator[None]:
+    """Say in a readable way why a server did not answer."""
     try:
-        with _OPENER.open(built, timeout=request.timeout) as answer:
-            content = answer.read(MAX_BYTES + 1)
+        yield
     except urllib.error.HTTPError as error:
         detail = MESSAGES.get(error.code, f"erreur {error.code}")
         with error:
@@ -91,6 +84,28 @@ def send(request: Request) -> bytes:
         raise HttpFailure(f"{host} ne répond pas à temps") from error
     except (OSError, ValueError) as error:
         raise HttpFailure(f"{host} est injoignable") from error
+
+
+def opened(request: Request) -> BinaryIO:
+    """Send a request and return its answer, still to be read and closed; HttpFailure when it is refused."""
+    if urllib.parse.urlsplit(request.url).scheme not in ("http", "https"):
+        raise HttpFailure("l'adresse doit commencer par https:// ou http://")
+    built = urllib.request.Request(
+        request.url,
+        data=request.body,
+        method=request.method,
+        headers={"User-Agent": USER_AGENT, **request.headers},
+    )
+    with _explained(host_of(request.url)):
+        answer: BinaryIO = _OPENER.open(built, timeout=request.timeout)
+    return answer
+
+
+def send(request: Request) -> bytes:
+    """Send a request and return the body; HttpFailure in every other case."""
+    host = host_of(request.url)
+    with opened(request) as answer, _explained(host):
+        content = answer.read(MAX_BYTES + 1)
     if len(content) > MAX_BYTES:
         raise HttpFailure(f"{host} : réponse trop volumineuse")
     return content

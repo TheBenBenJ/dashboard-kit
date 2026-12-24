@@ -3,6 +3,7 @@
 #   KIT_PORT=8787         the port on this machine
 #   KIT_BIND=0.0.0.0      open it to the other devices of the home network (127.0.0.1 by default: this machine only)
 #   KIT_PUBLIC_HOST=…     the name of this machine for those devices: the address shown uses it
+#   KIT_FILES=/path      a folder of this machine to show in « Fichiers », read only: it is /files in there
 #   AI_CLI=…              the npm packages of AI programs to put in the container, separated by spaces
 services:
   dashboard:
@@ -19,6 +20,7 @@ services:
       KIT_PUBLIC_HOST: ${KIT_PUBLIC_HOST:-}
     volumes:
       - data:/data
+      - ${KIT_FILES:-no-files}:/files:ro
     extra_hosts:
       - host.docker.internal:host-gateway # an AI model that runs on this machine
     read_only: true
@@ -31,3 +33,4 @@ services:
 
 volumes:
   data:
+  no-files:

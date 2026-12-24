@@ -18,7 +18,8 @@ kit/contract.py    what a provider declares and receives · kit/shapes.py, what 
 providers/<id>/    one folder per service
                    their shared doors: kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, and above them
                    kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
-                   kit/sport.py (kinds of sessions)
+                   kit/sport.py (kinds of sessions), kit/files.py (the newest files, how one is opened),
+                   kit/google.py (its interfaces, and why one refuses)
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
@@ -59,6 +60,8 @@ and shown under « À compléter » until the person has filled its form. The se
    once (`data/secrets/inbox.json`), stands for the session; what the provider keeps goes to
    `data/received/<connection>.json` with its moment, and `collect` makes the shape from it.
    A provider with `edit` is not read either: what the person writes in a screen (`/treatments`) is kept in the same place.
+   A provider with `download` also gives the content of a file, at `GET /files/<connection>/<id>`: only a file its last
+   reading listed, and only a picture, a PDF or a text is shown by the browser; anything else is saved.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
    forbids the `disk`, the data stays in memory and is read again at the next start.
@@ -74,8 +77,8 @@ and shown under « À compléter » until the person has filled its form. The se
 `web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
 dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
 here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, and `bridge`, which gives the modules of `web/js/` the
-components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
+service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `files`, and `bridge`, which gives the modules of
+`web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
 declaring it.
 
 `kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change.

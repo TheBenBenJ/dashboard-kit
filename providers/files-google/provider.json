@@ -1,0 +1,74 @@
+{
+  "id": "files-google",
+  "name": "Google Drive",
+  "capability": "files",
+  "domain": "drive.google.com",
+  "rank": 20,
+  "summary": "Tous les dossiers de ton Drive, et ce qu'on a partagé avec toi. Demande une application Google.",
+  "refresh_minutes": 30,
+  "oauth": {
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scope": "https://www.googleapis.com/auth/drive.metadata.readonly",
+    "params": {
+      "access_type": "offline",
+      "prompt": "consent"
+    }
+  },
+  "guide": {
+    "duration": "10 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Google personnel",
+    "limits": [
+      "Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Google.",
+      "Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.",
+      "Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre."
+    ],
+    "steps": [
+      {
+        "text": "Tu as déjà branché ton agenda avec « Compte Google » ? Reprends le même Client ID et le même Client secret, et passe à l'étape « Activer »."
+      },
+      {
+        "text": "Sinon, ouvre la page « Personal mode » de Google Cloud avec le compte dont tu veux voir les fichiers. Ce mode évite la validation de Google et l'expiration au bout de 7 jours.",
+        "link": "https://console.cloud.google.com/auth/overview/personal",
+        "link_label": "Créer l'application Google"
+      },
+      {
+        "text": "Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode »."
+      },
+      {
+        "text": "Dans « Application type », choisis « Desktop app ». Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue »."
+      },
+      {
+        "text": "Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois."
+      },
+      {
+        "text": "Vérifie en haut de la page que ce même projet est choisi, puis appuie sur « Activer ».",
+        "link": "https://console.cloud.google.com/apis/library/drive.googleapis.com",
+        "link_label": "Activer Google Drive API"
+      },
+      {
+        "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès aux informations sur tes fichiers."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "client_id",
+      "label": "Client ID",
+      "placeholder": "….apps.googleusercontent.com"
+    },
+    {
+      "key": "client_secret",
+      "label": "Client secret",
+      "type": "secret"
+    },
+    {
+      "key": "excluded",
+      "label": "Dossiers à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne, parmi ceux du premier niveau."
+    }
+  ]
+}

@@ -160,10 +160,12 @@ body.rk nav.themes::before {
   display: none;
 }
 body.rk {
+  --d-coeur: #ec4899;
   --d-indigo: #6366f1;
   --d-pas: #0d9488;
 }
 :root[data-theme='dark'] body.rk {
+  --d-coeur: #f472b6;
   --d-indigo: #a5b4fc;
   --d-pas: #2dd4bf;
 }

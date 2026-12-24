@@ -1,0 +1,112 @@
+{
+  "id": "files-folder",
+  "name": "iCloud Drive ou dossier de la machine",
+  "capability": "files",
+  "rank": 10,
+  "summary": "iCloud Drive sur un Mac, un disque, un NAS, ou le dossier que OneDrive, Dropbox ou Nextcloud garde sur la machine.",
+  "refresh_minutes": 30,
+  "guide": {
+    "duration": "2 minutes",
+    "cost": "Gratuit",
+    "needs": "Le dossier doit être sur la machine où tourne ce Dashboard",
+    "limits": [
+      "iCloud Drive : Apple n'ouvre ses fichiers à aucun autre programme. Il faut donc que ce Dashboard tourne sur ton Mac. Ton mot de passe Apple ne t'est jamais demandé ici.",
+      "Les fichiers sont lus sur place : rien n'est copié ni modifié.",
+      "Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre."
+    ],
+    "steps": [
+      {
+        "text": "Sur ton Mac, ouvre « Réglages Système », ton nom, « iCloud », « Drive », et vérifie que la synchronisation est active.",
+        "when": {
+          "service": ["icloud"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Installe le programme de ce service sur la machine de ce Dashboard et connecte-toi : son dossier est trouvé tout seul.",
+        "when": {
+          "service": ["onedrive", "dropbox", "nextcloud"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Écris le chemin complet du dossier. Sur un Mac : clic droit sur le dossier dans le Finder en tenant la touche Option, puis « Copier … en tant que nom de chemin ».",
+        "when": {
+          "service": ["folder"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Ce Dashboard tourne dans Docker : il ne voit que le dossier que tu lui donnes. Choisis « Dossier de la machine » ci-dessous, puis ajoute cette ligne au fichier .env, avec le tien. Pour iCloud Drive : /Users/ton-nom/Library/Mobile Documents/com~apple~CloudDocs.",
+        "copy": "KIT_FILES=/chemin/du/dossier",
+        "when": {
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Relance le Dashboard avec cette commande, puis écris /files comme chemin.",
+        "copy": "docker compose up -d",
+        "when": {
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Appuie sur « Tester ». Si le Mac demande l'accès à ce dossier, accepte. S'il refuse sans rien demander, le message dit quoi ajouter dans « Accès complet au disque ».",
+        "when": {
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Appuie sur « Tester » pour compter les fichiers trouvés.",
+        "when": {
+          "$install": ["docker"]
+        }
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Quel dossier",
+      "type": "select",
+      "default": "icloud",
+      "options": [
+        {
+          "value": "icloud",
+          "label": "iCloud Drive"
+        },
+        {
+          "value": "onedrive",
+          "label": "OneDrive"
+        },
+        {
+          "value": "dropbox",
+          "label": "Dropbox"
+        },
+        {
+          "value": "nextcloud",
+          "label": "Nextcloud"
+        },
+        {
+          "value": "folder",
+          "label": "Dossier de la machine"
+        }
+      ]
+    },
+    {
+      "key": "path",
+      "label": "Chemin du dossier",
+      "placeholder": "/Users/alice/Documents",
+      "when": {
+        "service": ["folder"]
+      }
+    },
+    {
+      "key": "excluded",
+      "label": "Dossiers à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne, parmi ceux du premier niveau."
+    }
+  ]
+}

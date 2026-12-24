@@ -249,7 +249,35 @@ class TreatmentData:
     renewal_days: int = 21
 
 
-CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData | MusicData | HealthData | TreatmentData
+@dataclass(frozen=True, slots=True)
+class File:
+    """One file. `folder` is its place from the top, « / » between the folders; `link` is where it opens.
+
+    `modified` comes from `kit.files.stamp`; `product` is the site that edits it (docs.google.com), for its logo.
+    """
+
+    id: str
+    name: str
+    modified: str
+    folder: str = ""
+    size: int | None = None
+    link: str = ""
+    product: str = ""
+    starred: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class FilesData:
+    """The files of one service changed last; `is_complete` is false when it holds older ones."""
+
+    name: str = ""
+    files: list[File] = field(default_factory=list)
+    is_complete: bool = True
+
+
+CapabilityData = (
+    CalendarData | WeatherData | NewsData | MailData | BankData | MusicData | HealthData | TreatmentData | FilesData
+)
 
 
 @dataclass(frozen=True, slots=True)

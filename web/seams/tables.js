@@ -39,24 +39,25 @@ const SYNC_ENABLED = true;
 const RK_ADMIN = [];
 const RK_MOVED_TABS = {};
 const RK_NO_LINK_TABS = [];
-const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'sante', 'traitement', 'musique'];
+const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'sante', 'traitement', 'fichiers', 'musique'];
 
 const RK_NAV_GROUPS = [
   { title: 'Aujourd’hui', ids: ['accueil', 'a-traiter', 'actu'] },
   { title: 'Argent', ids: ['budget'] },
   { title: 'Santé', ids: ['sante', 'traitement'] },
-  { title: 'Loisirs', ids: ['musique'] },
+  { title: 'Outils', ids: ['fichiers', 'musique'] },
   { title: 'Réglages', ids: ['services', 'routines', 'affichage'] },
 ];
+/** One per group, in the same order. */
 const RK_TAB_BAR_ITEMS = [
   { label: 'Accueil', icon: 'accueil' },
   { label: 'Argent', icon: 'budget' },
   { label: 'Santé', icon: 'sante' },
-  { label: 'Musique', icon: 'musique' },
+  { label: 'Outils', icon: 'papiers' },
   { label: 'Réglages', icon: 'vt-cle' },
 ];
 const HOME_GROUPS = [
-  { title: 'En un coup d’œil', ids: ['budget', 'sante', 'traitement', 'musique'] },
+  { title: 'En un coup d’œil', ids: ['budget', 'sante', 'traitement', 'fichiers', 'musique'] },
 ];
 
 /** The capability whose services feed each screen, for the menu of its cards. */
@@ -66,6 +67,7 @@ const KIT_CAPABILITIES = {
   budget: 'bank',
   sante: 'health',
   traitement: 'treatment',
+  fichiers: 'files',
   musique: 'music',
 };
 /** The cards that another capability feeds, by the type of their block. */
@@ -105,6 +107,7 @@ const RK_HALOS = {
   musique: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-violet)' },
   sante: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-orange)' },
   traitement: { main: 'var(--rk-vert)', second: 'var(--rk-c-cyan)' },
+  fichiers: { main: 'var(--rk-c-cyan)', second: 'var(--rk-c-indigo)' },
   playlists: { main: 'var(--rk-c-indigo)', second: 'var(--rk-c-violet)' },
   artistes: { main: 'var(--rk-c-orange)', second: 'var(--rk-c-rose)' },
   meteo: { main: 'var(--rk-c-cyan)', second: 'var(--rk-bleu)' },
@@ -132,6 +135,7 @@ const RK_FALLBACK_ICONS = {
   actu: ['actu', 'rk-info', 'rk-alerte', 'rk-bouclier'],
   sante: ['sante', 'activite', 'rk-horloge'],
   traitement: ['rk-pilule', 'rk-ordo', 'rk-croix'],
+  fichiers: ['papiers', 'fichier', 'image'],
   musique: ['musique', 'rk-etoile', 'rk-horloge', 'casque'],
 };
 const RK_GLYPH_ICON_RULES = [

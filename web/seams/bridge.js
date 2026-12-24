@@ -4,6 +4,7 @@ for (const [name, picture] of Object.entries({
   services: 'prise',
   affichage: 'rk-oeil',
   traitement: 'rk-pilule',
+  fichiers: 'papiers',
 })) {
   ICONS[name] = ICONS[picture];
   FILLED_ICONS[name] = FILLED_ICONS[picture];

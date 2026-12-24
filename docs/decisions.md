@@ -105,3 +105,10 @@ Each one with its reason. Change it here when it changes.
     of a prescription: never a dose, a reminder to take or a word on a missed one, which belong to a doctor or a
     pharmacist. No service gives this list, so the page has a form (`edit` of a provider), and each count starts again from
     the last box looked at. Its screen is out of the menu until a list is plugged in, and no routine reads it unless ticked.
+35. **Files are found here and opened where they live.** The screen holds the names of the last 2000 files changed: enough to
+    search without waiting. Google Drive and Dropbox are asked for the names only, and their own page opens the file. A
+    folder or a WebDAV server has no page, so the dashboard gives the content itself: only of a listed file, and what is
+    neither a picture, a PDF nor a text is saved, since a web page would run with the rights of this one.
+    **iCloud Drive is the folder of a Mac**: Apple opens it to no other program, and the tools that sign in ask for the
+    password of the Apple account, which this dashboard never does. OneDrive goes through its folder too: Microsoft now
+    asks for an Azure account to declare an application.

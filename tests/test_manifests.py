@@ -105,7 +105,9 @@ class BuiltInManifests(unittest.TestCase):
             self.assertIn("interdit de donner ses données à une IA", self.providers[ident].guide.limits[0])
 
     def test_private_capabilities_are_marked(self) -> None:
-        self.assertEqual({item.id for item in CAPABILITIES if item.private}, {"mail", "bank", "health", "treatment"})
+        self.assertEqual(
+            {item.id for item in CAPABILITIES if item.private}, {"mail", "bank", "health", "treatment", "files"}
+        )
 
 
 class Loading(KitTest):

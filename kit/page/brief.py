@@ -10,6 +10,7 @@ from typing import Any
 from kit.capabilities import TASKS_CARD
 from kit.page.blocks import Figure, Point, Reading, Theme, Wire
 from kit.page.choices import Choices
+from kit.page.files import files_blocks, files_summary
 from kit.page.french import capital, long_day
 from kit.page.health import health_blocks, health_summary
 from kit.page.inbox import calendar_block, mail_lines, mails_block
@@ -82,6 +83,12 @@ def _health(page: Page) -> list[Wire]:
     return [health_summary(health, page.now), *cards] if health and cards else []
 
 
+def _files(page: Page) -> list[Wire]:
+    sources = page.data.get("files", {}).get("sources", [])
+    blocks = files_blocks(sources, page.now)
+    return [files_summary(sources, page.now), *blocks] if blocks else []
+
+
 def _treatment(page: Page) -> list[Wire]:
     treatment = page.data.get("treatment")
     return treatment_blocks(treatment, page.now) if treatment else []
@@ -100,6 +107,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     music = _summed_up(page, "music", _music(page))
     health = _summed_up(page, "health", _health(page))
     treatment = _summed_up(page, "treatment", _treatment(page))
+    files = _summed_up(page, "files", _files(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
     has = page.capabilities
     kit = [Theme(name, title, [{"type": "ecran", "nom": name}]) for name, title in SETTINGS]
@@ -114,6 +122,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
         ),
         Theme("sante", "Santé", _screen("health", "health" in has, health)),
         Theme("traitement", "Traitement", _screen("treatment", "treatment" in has, treatment)),
+        Theme("fichiers", "Fichiers", _screen("files", "files" in has, files)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
         *kit,
     ]
@@ -126,6 +135,7 @@ SCREEN_TABS = {
     "musique": "music",
     "sante": "health",
     "traitement": "treatment",
+    "fichiers": "files",
     "a-traiter": "mail",
 }
 

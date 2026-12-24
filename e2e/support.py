@@ -36,6 +36,7 @@ CONSENT_PAGES = (
     "https://accounts.google.com/**",
     "https://accounts.spotify.com/authorize**",
     "https://www.strava.com/oauth/authorize**",
+    "https://www.dropbox.com/oauth2/authorize**",
 )
 
 expect.set_options(timeout=WAIT_MS)
@@ -76,6 +77,8 @@ class BrowserTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
         self.programs = self.folder / "programs"
         self.programs.mkdir()
+        self.home_folder = self.folder / "home"  # « ~ » for the dashboard
+        self.home_folder.mkdir()
         self._cut_the_machine_off()
         self._serve()
         self._open_page()
@@ -87,7 +90,7 @@ class BrowserTest(unittest.TestCase):
             mock.patch("kit.http._OPENER", self.internet),
             mock.patch("imaplib.IMAP4_SSL", MailServer),
             mock.patch("kit.dashboard.LOOP_SECONDS", STEP_SECONDS),
-            mock.patch.dict(os.environ, {"PATH": str(self.programs)}),
+            mock.patch.dict(os.environ, {"PATH": str(self.programs), "HOME": str(self.home_folder)}),
         ):
             patch.start()
             self.addCleanup(patch.stop)

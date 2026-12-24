@@ -1,0 +1,59 @@
+{
+  "id": "files-dropbox",
+  "name": "Dropbox",
+  "capability": "files",
+  "domain": "dropbox.com",
+  "rank": 40,
+  "summary": "Tous les dossiers de ton Dropbox, sans rien installer. Demande une application Dropbox.",
+  "refresh_minutes": 60,
+  "oauth": {
+    "authorize_url": "https://www.dropbox.com/oauth2/authorize",
+    "token_url": "https://api.dropboxapi.com/oauth2/token",
+    "scope": "files.metadata.read",
+    "params": {
+      "token_access_type": "offline"
+    }
+  },
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Dropbox",
+    "limits": [
+      "Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Dropbox.",
+      "Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre."
+    ],
+    "steps": [
+      {
+        "text": "Crée une application : « Scoped access », « Full Dropbox », puis un nom que personne n'a encore pris.",
+        "link": "https://www.dropbox.com/developers/apps/create",
+        "link_label": "Créer l'application Dropbox"
+      },
+      {
+        "text": "Dans l'onglet « Permissions », coche « files.metadata.read », puis « Submit »."
+      },
+      {
+        "text": "Dans l'onglet « Settings », ajoute cette adresse sous « Redirect URIs ».",
+        "copy": "{callback}"
+      },
+      {
+        "text": "Copie « App key » dans le champ ci-dessous. Le secret ne sert pas."
+      },
+      {
+        "text": "Appuie sur « Enregistrer », puis sur « Autoriser », et accepte."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "client_id",
+      "label": "App key"
+    },
+    {
+      "key": "excluded",
+      "label": "Dossiers à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne, parmi ceux du premier niveau."
+    }
+  ]
+}

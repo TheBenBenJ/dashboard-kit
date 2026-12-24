@@ -15,6 +15,7 @@ from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import ProviderError
 from kit.detection import detect
+from kit.files import Download
 from kit.inbox import Inbox
 from kit.oauth import Authorisations
 from kit.registry import discover
@@ -193,6 +194,16 @@ class Dashboard:
     def receive(self, provider: str, sent: dict[str, Any]) -> None:
         """Take what a phone sends by itself, and show it at once."""
         self.collector.refresh_brought(self.connections.receive(provider, sent))
+
+    def download(self, ident: str, file: str) -> Download:
+        """The content of a file that a connected service listed: nothing else can be asked."""
+        connection = self.connections.get(ident)
+        provider = self.connections.provider(connection.provider)
+        listed = (self.collector.entry(ident).get("data") or {}).get("files", [])
+        if not provider.sends_files or all(item["id"] != file for item in listed):
+            raise ProviderError("ce fichier n'est plus dans la liste de ton Dashboard")
+        found: Download = provider.call("download", self.connections.context(connection), file)
+        return found
 
     def save_preferences(self, payload: dict[str, Any]) -> None:
         """Save the choices of the settings screen; an unknown or damaged one is left out."""

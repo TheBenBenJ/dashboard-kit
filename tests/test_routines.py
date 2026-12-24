@@ -61,6 +61,17 @@ class WhatTheAiReceives(unittest.TestCase):
         self.assertEqual([item["séance"] for item in content["liste"]], ["Marche"])
         self.assertIn("ne pousse jamais à l'effort", asked.instruction)
 
+    def test_only_the_names_of_the_last_files_go(self) -> None:
+        old, new = (
+            {"name": name, "folder": "Papiers", "modified": day, "link": "https://drive.example/secret"}
+            for name, day in (("Bail.pdf", "2026-01-01"), ("Devis.pdf", "2026-12-24"))
+        )
+        files = {"sources": [{"name": "Drive", "files": [old]}, {"name": "NAS", "files": [new]}]}
+        asked = Material.of({"files": files}, NOW, 2).question("Résume.", NOW, quiet=False)
+        found = json.loads(asked.data)["fichiers"]["liste"]
+        self.assertEqual([(item["nom"], item["où"]) for item in found], [("Devis.pdf", "NAS"), ("Bail.pdf", "Drive")])
+        self.assertNotIn("drive.example", asked.data)
+
     def test_only_what_is_new_is_sent_with_its_context(self) -> None:
         before = Material.of(DATA, NOW, 2)
         data = {**DATA, "mail": {"unread": 2, "mails": [LETTER, *DATA["mail"]["mails"]]}}

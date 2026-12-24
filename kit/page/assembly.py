@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent.parent / "web"
-SEAMS = ("tables", "cards", "menus", "music", "health", "treatment", "bridge")  # the first comes before the page
+# The first one comes before the page.
+SEAMS = ("tables", "cards", "menus", "music", "health", "treatment", "files", "bridge")
 HTML, SCRIPT, STYLE = ("text/html", "text/javascript", "text/css")
 VERSION_CHARS = 12
 VERSION_MARK = "{{VERSION}}"
