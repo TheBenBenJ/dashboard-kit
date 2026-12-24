@@ -1,0 +1,68 @@
+{
+  "id": "calendar-link",
+  "name": "Lien d'agenda",
+  "capability": "calendar",
+  "summary": "Le lien secret de Google Agenda, d'Outlook ou de tout agenda au format iCal. Lecture seule.",
+  "guide": {
+    "duration": "2 minutes",
+    "cost": "Gratuit",
+    "limits": [
+      "Lecture seule, un lien par agenda.",
+      "Un changement peut mettre quelques heures à arriver : c'est le service qui décide.",
+      "Ce lien donne accès à l'agenda : ne le partage avec personne."
+    ],
+    "steps": [
+      {
+        "text": "Sur un ordinateur, ouvre les paramètres de Google Agenda.",
+        "link": "https://calendar.google.com/calendar/u/0/r/settings",
+        "link_label": "Paramètres de Google Agenda",
+        "when": { "service": ["google"] }
+      },
+      {
+        "text": "Dans « Paramètres de mes agendas », choisis l'agenda, puis « Intégrer l'agenda ».",
+        "when": { "service": ["google"] }
+      },
+      {
+        "text": "Copie « Adresse secrète au format iCal ».",
+        "when": { "service": ["google"] }
+      },
+      {
+        "text": "Sur Outlook.com, ouvre Paramètres, Calendrier, puis « Calendriers partagés ».",
+        "link": "https://outlook.live.com/calendar/0/options/calendar/SharedCalendars",
+        "link_label": "Calendriers partagés d'Outlook",
+        "when": { "service": ["outlook"] }
+      },
+      {
+        "text": "Sous « Publier un calendrier », choisis l'agenda et le niveau de détail, puis « Publier ».",
+        "when": { "service": ["outlook"] }
+      },
+      { "text": "Copie le lien ICS, pas le lien HTML.", "when": { "service": ["outlook"] } },
+      {
+        "text": "Copie le lien iCal (.ics ou webcal) que donne ton service.",
+        "when": { "service": ["other"] }
+      },
+      { "text": "Colle le lien ci-dessous, puis appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Service",
+      "type": "select",
+      "default": "google",
+      "options": [
+        { "value": "google", "label": "Google Agenda" },
+        { "value": "outlook", "label": "Outlook.com" },
+        { "value": "other", "label": "Autre" }
+      ]
+    },
+    { "key": "link", "label": "Lien de l'agenda", "type": "secret", "placeholder": "https://…/basic.ics" },
+    {
+      "key": "name",
+      "label": "Nom affiché",
+      "required": false,
+      "placeholder": "Perso",
+      "help": "Vide : le nom donné par le service."
+    }
+  ]
+}

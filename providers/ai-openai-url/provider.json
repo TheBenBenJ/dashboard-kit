@@ -1,0 +1,97 @@
+{
+  "id": "ai-openai-url",
+  "name": "Adresse d'un modèle",
+  "capability": "ai",
+  "summary": "Un modèle chez toi (Ollama, LM Studio, llama.cpp) ou un service en ligne compatible OpenAI.",
+  "guide": {
+    "duration": "5 à 15 minutes",
+    "cost": "Gratuit chez toi, à l'usage en ligne",
+    "limits": ["Un petit modèle local peut se tromper dans son résumé."],
+    "steps": [
+      {
+        "text": "Installe Ollama, puis télécharge un modèle.",
+        "copy": "ollama pull qwen3:8b",
+        "link": "https://ollama.com/download",
+        "link_label": "Télécharger Ollama",
+        "when": { "service": ["ollama"] }
+      },
+      {
+        "text": "Dans LM Studio, télécharge un modèle, puis démarre le serveur dans l'onglet Developer.",
+        "link": "https://lmstudio.ai",
+        "link_label": "Télécharger LM Studio",
+        "when": { "service": ["lmstudio"] }
+      },
+      {
+        "text": "Démarre le serveur de llama.cpp avec ton modèle.",
+        "copy": "llama-server -m modele.gguf --port 8080",
+        "link": "https://github.com/ggml-org/llama.cpp",
+        "link_label": "Page de llama.cpp",
+        "when": { "service": ["llamacpp"] }
+      },
+      {
+        "text": "Le modèle est sur la même machine que Docker : garde host.docker.internal dans l'adresse, et règle le modèle pour qu'il écoute sur toutes les interfaces (pour Ollama : OLLAMA_HOST=0.0.0.0).",
+        "when": { "service": ["ollama", "lmstudio", "llamacpp"], "$install": ["docker"] }
+      },
+      {
+        "text": "Crée une clé, copie-la, puis ajoute du crédit au compte.",
+        "link": "https://platform.openai.com/api-keys",
+        "link_label": "Clés OpenAI",
+        "when": { "service": ["openai"] }
+      },
+      {
+        "text": "Choisis une offre, crée une clé et copie-la.",
+        "link": "https://console.mistral.ai/api-keys",
+        "link_label": "Clés Mistral",
+        "when": { "service": ["mistral"] }
+      },
+      {
+        "text": "Crée une clé et copie-la.",
+        "link": "https://openrouter.ai/keys",
+        "link_label": "Clés OpenRouter",
+        "when": { "service": ["openrouter"] }
+      },
+      {
+        "text": "Écris le nom exact du modèle à utiliser.",
+        "when": { "service": ["openai", "mistral", "openrouter"] }
+      },
+      {
+        "text": "Colle l'adresse du service : elle se termine en général par /v1.",
+        "when": { "service": ["other"] }
+      },
+      { "text": "Appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Service",
+      "type": "select",
+      "default": "ollama",
+      "options": [
+        { "value": "ollama", "label": "Ollama", "fill": { "url": "http://{local}:11434/v1" } },
+        { "value": "lmstudio", "label": "LM Studio", "fill": { "url": "http://{local}:1234/v1" } },
+        { "value": "llamacpp", "label": "llama.cpp", "fill": { "url": "http://{local}:8080/v1" } },
+        { "value": "openai", "label": "OpenAI", "fill": { "url": "https://api.openai.com/v1" } },
+        { "value": "mistral", "label": "Mistral", "fill": { "url": "https://api.mistral.ai/v1" } },
+        { "value": "openrouter", "label": "OpenRouter", "fill": { "url": "https://openrouter.ai/api/v1" } },
+        { "value": "other", "label": "Autre adresse", "fill": { "url": "" } }
+      ]
+    },
+    { "key": "url", "label": "Adresse", "type": "url", "default": "http://{local}:11434/v1" },
+    {
+      "key": "model",
+      "label": "Modèle",
+      "required": false,
+      "placeholder": "le premier disponible",
+      "help": "Vide : le premier modèle que l'adresse propose."
+    },
+    {
+      "key": "key",
+      "label": "Clé",
+      "type": "secret",
+      "required": false,
+      "help": "Inutile pour un modèle chez toi.",
+      "when": { "service": ["openai", "mistral", "openrouter", "other"] }
+    }
+  ]
+}
