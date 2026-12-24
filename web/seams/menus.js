@@ -92,10 +92,13 @@ function kitHomeMenus({ a_brancher: missing }) {
   new MutationObserver(addToDay).observe(day, { childList: true });
 }
 
-/** The last answers of the routines, above the summary of each screen. */
-function kitHomeReadings({ lectures }) {
-  const summary = document.querySelector('#scene .diapo[data-rub="accueil"] .hs, #scene .hs');
-  if (!summary || !lectures.length) return;
+/** The last answers of the routines, above the summary of each screen, whatever screen is open. */
+function kitHomeReadings(brief) {
+  const { lectures } = brief;
+  if (!lectures.length) return;
+  const home = brief.themes.findIndex((theme) => theme.accueil);
+  navHydrateSlide(brief, home);
+  const summary = document.querySelectorAll('#scene .diapo')[home].querySelector('.hs');
   const row = el('div', 'hs-row photos');
   const cards = lectures.map((lecture) => {
     const block = { ...lecture, _section: 'livre' };

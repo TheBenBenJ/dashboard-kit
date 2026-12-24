@@ -23,6 +23,7 @@ function kitStart(data) {
 window.DashboardPage = {
   kit: KIT,
   start: kitStart,
+  redraw: (data) => navLiveApplyData({}, data),
   open: rkNavigateToTabId,
   ui: {
     createIcon,

@@ -11,6 +11,22 @@ AWAY = """() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
 }"""
+SLOW_MS = 2000
+# The page reads its data once at the start, then after each change: the answer to the first change is held back.
+SLOW_FIRST_REDRAW = (
+    f"const SLOW_MS = {SLOW_MS};"
+    + """
+  const real = window.fetch;
+  let reads = 0;
+  window.fetch = async (path, options) => {
+    const answer = await real(path, options);
+    const isSlow = String(path).includes('/brief-data.json') && ++reads === 2;
+    if (isSlow) await new Promise((go) => setTimeout(go, SLOW_MS));
+    return answer;
+  };
+"""
+)
+REDRAWN_MS = 500  # the page has drawn again what a change left
 CALENDAR = Draft("calendar-link", settings={"link": "https://calendar.example/a"})
 NEWS = Draft("news-hackernews")
 BANK = Draft(
@@ -33,6 +49,21 @@ class Following(BrowserTest):
         self.press("Enregistrer")
         expect(self.page.get_by_text("Aucun agenda branché")).to_have_count(0)
         self.see("Déjeuner avec Bob")
+
+    def test_two_changes_in_a_row_are_both_drawn(self) -> None:
+        """What the first one reads arrives after the second one is made: the page must read again."""
+        self.dashboard.save(NEWS)
+        self.dashboard.save(CALENDAR)
+        self.page.add_init_script(SLOW_FIRST_REDRAW)
+        self.home()
+        self.see("Déjeuner avec Bob")
+        self.screen("services")
+        for name in ("Actu", "Agenda"):
+            self.card(name).get_by_role("switch").first.click()
+            self.page.wait_for_timeout(REDRAWN_MS)
+        self.page.wait_for_timeout(SLOW_MS)
+        self.screen("accueil")
+        expect(self.page.get_by_text("Déjeuner avec Bob")).to_have_count(0)
 
     def test_what_is_typed_survives_new_data_and_an_absence(self) -> None:
         """A person fills a form, leaves for the site of the service, and meanwhile the data of the page changes."""
@@ -158,8 +189,9 @@ class Routines(BrowserTest):
         self.see("Ma journée", card)
         card.locator("li").filter(has_text="Ma journée").get_by_role("button", name="Lancer").click()
         expect(card.locator("li").filter(has_text="Ma journée").get_by_text("Dernier")).to_be_visible()
-        self.screen("accueil")
-        expect(self.page.get_by_text("et du soleil l'après-midi").first).to_be_visible()
+        self.page.wait_for_timeout(REDRAWN_MS)
+        self.screen("accueil")  # drawn again while another screen was open
+        expect(self.card("Ma journée").get_by_text(SUMMARY)).to_be_visible()
         self.screen("routines")
         self.open_line("Ma journée", card)
         self.press("Supprimer")
