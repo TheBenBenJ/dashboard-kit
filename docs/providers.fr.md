@@ -258,3 +258,39 @@ Durée : 1 minute. Coût : Gratuit.
 - Coche tes journaux.
 - Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne.
 - Appuie sur « Tester ».
+
+## Notifications
+
+### ntfy, sur le téléphone
+
+Une vraie notification sur iPhone ou Android, sans créer de compte.
+
+Durée : 2 minutes. Coût : Gratuit. Il te faut : L'application ntfy sur ton téléphone.
+
+- Installe l'application ntfy sur ton téléphone. [Liens vers les magasins](https://docs.ntfy.sh/subscribe/phone/)
+- Dans l'application, abonne-toi à un sujet que tu inventes : des lettres, des chiffres et des tirets, 64 caractères au plus.
+- Écris le même nom ci-dessous, puis appuie sur « Tester » : le téléphone doit sonner.
+
+À savoir :
+
+- Le nom du sujet sert de mot de passe : qui le devine lit tes messages. Choisis-le long et sans rapport avec toi.
+- Les messages passent par le serveur ntfy.sh, sauf si tu donnes l'adresse du tien.
+- Un message trop long est coupé : le texte entier reste sur le Dashboard.
+
+### Discord, Slack ou une adresse
+
+Dans un salon de discussion, ou vers ta maison connectée et tes automatisations.
+
+Durée : 5 minutes. Coût : Gratuit.
+
+- **Discord** : Crée un webhook dans le salon de ton choix, en suivant la page d'aide de Discord, et copie son adresse. [Aide de Discord](https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks)
+- **Slack** : Clique sur « Create New App », puis donne un nom à l'application et choisis ton espace de travail. [Documentation de Slack](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks)
+- **Slack** : Dans ses réglages, ouvre « Incoming Webhooks » et active « Activate Incoming Webhooks ».
+- **Slack** : Clique sur « Add New Webhook to Workspace », choisis le salon, puis « Authorize ». Copie l'adresse affichée sous « Webhook URLs for Your Workspace ».
+- **Home Assistant** : Crée une automatisation avec un déclencheur webhook. Son adresse est celle de Home Assistant, suivie de /api/webhook/ et de l'identifiant choisi. Le texte arrive dans trigger.json.text, le titre dans trigger.json.title. [Documentation de Home Assistant](https://www.home-assistant.io/triggers/webhook/)
+- **Autre adresse** : Prépare une adresse qui accepte un message JSON de la forme {"title": …, "text": …}.
+- Colle l'adresse ci-dessous, puis appuie sur « Tester » : un message doit arriver.
+
+À savoir :
+
+- L'adresse sert de mot de passe : qui la connaît peut écrire à ta place.

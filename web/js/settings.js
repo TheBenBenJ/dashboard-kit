@@ -1,97 +1,64 @@
-/** The settings: services, tabs, what the AI may read, and the account. */
+/** The settings: services, routines, display and account, each on its page. */
 
 import { change, post, store } from './api.js';
 import { CapabilityPanel } from './connect.js';
+import { appearance, homeChoices, tabChoices } from './display.js';
 import { actionButton, button, columns, el, notify } from './dom.js';
 import { checkRow } from './form.js';
+import { RoutinesPanel, ServicesPanel } from './routines.js';
 
-const preferences = () => store.state.preferences;
+/** Address of the settings, and of their pages: `#reglages/routines`. */
+export const SETTINGS = 'reglages';
+const PAGES = [
+  ['', 'Services'],
+  ['routines', 'Routines'],
+  ['affichage', 'Affichage'],
+  ['compte', 'Compte'],
+];
 
-async function savePreferences(values, onChange) {
-  try {
-    await change('/api/preferences', values);
-    onChange();
-  } catch (error) {
-    notify(error.message);
-  }
-}
+const section = (title, ...content) =>
+  el('section', { class: 'card' }, el('h2', {}, title), content);
 
-function section(title, ...content) {
-  return el('section', { class: 'card' }, el('h2', {}, title), content);
-}
-
-function servicesSections(onChange) {
-  return store.state.capabilities.map((item) =>
+function servicesPage({ onChange }) {
+  const cards = store.state.capabilities.map((item) =>
     section(item.label, new CapabilityPanel(item.id, onChange).node),
+  );
+  return columns(
+    cards.filter((_, index) => index % 2 === 0),
+    cards.filter((_, index) => index % 2 === 1),
   );
 }
 
-function moved(list, index, offset) {
-  const copy = [...list];
-  [copy[index], copy[index + offset]] = [copy[index + offset], copy[index]];
-  return copy;
-}
-
-function tabsSection(redraw, onChange) {
-  const { tabs } = preferences();
-  const known = store.state.capabilities.filter((item) => item.tab);
-  const ordered = [
-    ...tabs.map((id) => known.find((item) => item.id === id)),
-    ...known.filter((item) => !tabs.includes(item.id)),
-  ].filter(Boolean);
-  const save = (list) =>
-    savePreferences({ tabs: list }, () => {
-      onChange();
+function routinesPage({ save, redraw }) {
+  const { paused } = store.state.preferences;
+  const isOn = checkRow(
+    'Passages automatiques',
+    !paused,
+    async (event) => {
+      await save({ paused: !event.target.checked });
       redraw();
-    });
-  const rows = ordered.map((item) => {
-    const index = tabs.indexOf(item.id);
-    const toggle = (event) =>
-      save(event.target.checked ? [...tabs, item.id] : tabs.filter((id) => id !== item.id));
-    return el(
-      'li',
-      { class: 'row' },
-      checkRow(item.label, index >= 0, toggle),
-      index >= 0 &&
-        el(
-          'span',
-          { class: 'actions' },
-          button('Monter', () => save(moved(tabs, index, -1)), { disabled: index === 0 }),
-          button('Descendre', () => save(moved(tabs, index, 1)), {
-            disabled: index === tabs.length - 1,
-          }),
-        ),
-    );
-  });
-  return section('Onglets', el('ul', { class: 'rows' }, rows));
+    },
+    paused ? 'En pause\u00a0: rien ne passe tant que tu ne lances rien.' : '',
+  );
+  return el(
+    'div',
+    { class: 'stack' },
+    el('section', { class: 'card' }, isOn),
+    columns(
+      [section('Écrites par l’IA', new RoutinesPanel().node)],
+      [section('Lecture des services', new ServicesPanel().node)],
+    ),
+  );
 }
 
-function sharesSection(onChange) {
-  const rows = store.state.capabilities
-    .filter((item) => item.id !== 'ai')
-    .map((item) => {
-      const toggle = (event) => {
-        const others = preferences().ai_shares.filter((id) => id !== item.id);
-        const shares = event.target.checked ? [...others, item.id] : others;
-        savePreferences({ ai_shares: shares }, onChange);
-      };
-      return checkRow(item.label, preferences().ai_shares.includes(item.id), toggle);
-    });
-  const hour = el('input', {
-    id: 'summary-at',
-    type: 'time',
-    value: preferences().summary_at,
-    onchange: (event) => savePreferences({ summary_at: event.target.value }, onChange),
-  });
-  return section(
-    'Ce que l’IA peut lire',
-    el('div', { class: 'checks' }, rows),
-    el(
-      'div',
-      { class: 'field' },
-      el('label', { for: 'summary-at' }, 'Résumé chaque jour à', el('small', {}, 'facultatif')),
-      hour,
-    ),
+function displayPage({ save, redraw }) {
+  const saveAndDraw = async (values) => {
+    await save(values);
+    redraw();
+  };
+  return columns(
+    [section('Apparence', appearance(save)), section('Onglets', tabChoices(saveAndDraw))],
+    [section('Accueil', homeChoices(saveAndDraw))],
   );
 }
 
@@ -100,12 +67,19 @@ function field(id, label, properties) {
   return { input, node: el('div', { class: 'field' }, el('label', { for: id }, label), input) };
 }
 
-function accountSection(onChange, onSignOut) {
-  const name = field('account-name', 'Prénom', {
-    value: preferences().name,
-    autocomplete: 'given-name',
-    onchange: (event) => savePreferences({ name: event.target.value }, onChange),
-  });
+function zoneField(save) {
+  const { timezone } = store.state.preferences;
+  const zones = [...new Set([timezone, ...Intl.supportedValuesOf('timeZone')])];
+  const select = el(
+    'select',
+    { id: 'timezone', onchange: (event) => save({ timezone: event.target.value }) },
+    zones.map((zone) => el('option', { value: zone }, zone.replaceAll('_', ' '))),
+  );
+  select.value = timezone;
+  return el('div', { class: 'field' }, el('label', { for: 'timezone' }, 'Fuseau horaire'), select);
+}
+
+function passwordSection(onSignOut) {
   const current = field('current-password', 'Mot de passe actuel', {
     type: 'password',
     autocomplete: 'current-password',
@@ -114,7 +88,7 @@ function accountSection(onChange, onSignOut) {
     type: 'password',
     autocomplete: 'new-password',
   });
-  const save = actionButton('Changer le mot de passe', async () => {
+  const apply = actionButton('Changer le mot de passe', async () => {
     const body = { current: current.input.value, password: next.input.value };
     await post('/api/password', body);
     current.input.value = '';
@@ -126,23 +100,55 @@ function accountSection(onChange, onSignOut) {
     onSignOut();
   });
   return section(
-    'Compte',
-    name.node,
+    'Accès',
     current.node,
     next.node,
-    el('div', { class: 'actions' }, save.control, leave),
-    save.message,
+    el('div', { class: 'actions' }, apply.control, leave),
+    apply.message,
   );
 }
 
-/** The settings screen. `onChange` redraws the menu, `onSignOut` goes back to the password. */
-export function settingsScreen({ onChange, onSignOut }) {
-  const node = el('div');
-  const draw = () => {
-    const choices = [tabsSection(draw, onChange), sharesSection(onChange)];
-    const account = accountSection(onChange, onSignOut);
-    node.replaceChildren(columns(servicesSections(onChange), [...choices, account]));
+function accountPage({ save, onSignOut }) {
+  const name = field('account-name', 'Prénom', {
+    value: store.state.preferences.name,
+    autocomplete: 'given-name',
+    onchange: (event) => save({ name: event.target.value }),
+  });
+  return columns([section('Toi', name.node, zoneField(save))], [passwordSection(onSignOut)]);
+}
+
+const DRAWN = {
+  '': servicesPage,
+  routines: routinesPage,
+  affichage: displayPage,
+  compte: accountPage,
+};
+
+/** The settings screen, on one of its pages. `onChange` follows a change, `onSignOut` goes back to the password. */
+export function settingsScreen(page, { onChange, onSignOut }) {
+  const shown = DRAWN[page] ? page : '';
+  const save = async (values) => {
+    try {
+      await change('/api/preferences', values);
+      onChange();
+    } catch (error) {
+      notify(error.message);
+    }
   };
-  draw();
-  return node;
+  const content = el('div');
+  const redraw = () => content.replaceChildren(DRAWN[shown]({ save, redraw, onChange, onSignOut }));
+  redraw();
+  const links = PAGES.map(([id, label]) =>
+    el(
+      'a',
+      { href: `#${SETTINGS}${id && `/${id}`}`, 'aria-current': id === shown ? 'page' : null },
+      label,
+    ),
+  );
+  return el(
+    'div',
+    { class: 'stack' },
+    el('nav', { class: 'pages', 'aria-label': 'Réglages' }, links),
+    content,
+  );
 }

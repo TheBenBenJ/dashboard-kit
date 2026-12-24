@@ -7,11 +7,14 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 from kit.capabilities import BY_ID
-from kit.contract import Manifest, ManifestError, load_manifest
+from kit.contract import Manifest, ManifestError, ProviderError, load_manifest
 
 BUILT_IN = Path(__file__).resolve().parent.parent / "providers"
+UNEXPECTED = "réponse inattendue du service"
+SERVES = {"ai": "ask", "notify": "send"}  # the function of the capabilities that do not collect
 LOG = logging.getLogger(__name__)
 
 
@@ -21,6 +24,16 @@ class Provider:
 
     manifest: Manifest
     module: ModuleType
+
+    def call(self, name: str, *arguments: Any) -> Any:
+        """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
+        try:
+            return getattr(self.module, name)(*arguments)
+        except ProviderError:
+            raise
+        except Exception as error:
+            LOG.exception("provider %s failed", self.manifest.id)
+            raise ProviderError(UNEXPECTED) from error
 
 
 def _load_module(folder: Path) -> ModuleType:
@@ -39,7 +52,7 @@ def load_provider(folder: Path) -> Provider:
     if manifest.capability not in BY_ID:
         raise ManifestError(f"{manifest.id}: unknown capability {manifest.capability}")
     module = _load_module(folder)
-    needed = ("test", "ask") if manifest.capability == "ai" else ("test", "collect")
+    needed = ("test", SERVES.get(manifest.capability, "collect"))
     missing = [name for name in needed if not callable(getattr(module, name, None))]
     if missing:
         raise ManifestError(f"{manifest.id}: provider.py lacks {', '.join(missing)}")

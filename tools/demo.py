@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT))
 from kit.auth import Auth  # noqa: E402
 from kit.connections import Draft  # noqa: E402
 from kit.dashboard import Dashboard, Install  # noqa: E402
+from kit.journal import DONE, FAILED, recorded  # noqa: E402
+from kit.routines import DAY  # noqa: E402
 from kit.server import build_server  # noqa: E402
 from kit.shapes import (  # noqa: E402
     Account,
@@ -40,7 +42,6 @@ from kit.store import Store  # noqa: E402
 DEFAULT_PORT = 8899
 PASSWORD = "demonstration"
 ZONE = ZoneInfo("Europe/Paris")
-NEVER_DUE = 10**12  # a time so far away that nothing is collected from the network
 
 
 def _calendar(now: datetime) -> CalendarData:
@@ -110,25 +111,55 @@ def _news(now: datetime) -> NewsData:
     )
 
 
+def _passes(now: datetime, *states: str) -> dict[str, Any]:
+    """An entry that has already passed, the oldest pass first and the last one now."""
+    entry: dict[str, Any] = {}
+    for index, state in enumerate(states):
+        begun = now - timedelta(days=len(states) - 1 - index)
+        entry = recorded(entry, begun.timestamp(), ZONE, state, "le service met trop de temps" * (state == FAILED))
+        entry["runs"][0]["seconds"] = 4 + index
+    return entry
+
+
+def _write_routines(dashboard: Dashboard, store: Store, now: datetime, phone: str) -> None:
+    """The summary of the day, and a second routine that reads the mails."""
+    text = "Point d'équipe à 10 h, puis kiné à 18 h. Demain, c'est l'anniversaire de Louise. Prends un parapluie."
+    dashboard.save_routine({**DAY.to_dict(), "notify": [phone]})
+    mail = {
+        "name": "Mails à traiter",
+        "instruction": "Dis-moi quels mails attendent une réponse.",
+        "reads": ["mail"],
+        "schedule": {"mode": "new", "start": "08:00", "end": "20:00", "days": [1, 2, 3, 4, 5]},
+        "quiet": True,
+    }
+    texts = {DAY.id: text, dashboard.save_routine(mail): "Inès attend ta réponse pour samedi soir."}
+    for ident, written in texts.items():
+        entry = {**_passes(now, DONE, FAILED, DONE), "text": written, "written": now.isoformat()}
+        store.write(f"cache/{ident}.json", entry)
+
+
 def fill(dashboard: Dashboard, store: Store) -> None:
-    """Plug invented services in, with their data already collected."""
+    """Plug invented services in, with their data already collected. Nothing passes by itself: no loop is started."""
     now = datetime.now(ZONE)
     mailbox = {"user": "demo@example.org", "password": "demo"}
     services: tuple[tuple[str, str, dict[str, Any], CapabilityData | None], ...] = (
         ("ai-openai-url", "Modèle local", {}, None),
         ("calendar-link", "Perso", {"link": "https://example.org/demo.ics"}, _calendar(now)),
+        ("calendar-link", "Famille", {"link": "https://example.org/family.ics"}, None),
         ("mail-imap", "Gmail", mailbox, _mail(now)),
         ("bank-bankin", "Bankin'", mailbox, _bank(now)),
         ("weather-open-meteo", "Nantes", {"city": "Nantes"}, _weather(now)),
         ("news-rss", "Journaux", {}, _news(now)),
+        ("notify-ntfy", "Mon téléphone", {"topic": "demo-topic"}, None),
     )
+    plugged = {}
     for provider, name, settings, data in services:
         connection = dashboard.connections.save(Draft(provider, name=name, settings=settings))
+        plugged[provider] = connection.id
         if data:
-            entry = {"tried": NEVER_DUE, "error": "", "collected": now.isoformat(), "data": to_wire(data)}
+            entry = {**_passes(now, DONE), "collected": now.isoformat(), "data": to_wire(data)}
             store.write(f"cache/{connection.id}.json", entry)
-    text = "Point d'équipe à 10 h, puis kiné à 18 h. Demain, c'est l'anniversaire de Louise. Prends un parapluie."
-    store.write("cache/summary.json", {"text": text, "written": now.isoformat()})
+    _write_routines(dashboard, store, now, plugged["notify-ntfy"])
     dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key})
 
 

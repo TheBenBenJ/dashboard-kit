@@ -1,0 +1,62 @@
+{
+  "id": "notify-webhook",
+  "name": "Discord, Slack ou une adresse",
+  "capability": "notify",
+  "rank": 20,
+  "summary": "Dans un salon de discussion, ou vers ta maison connectée et tes automatisations.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "limits": ["L'adresse sert de mot de passe : qui la connaît peut écrire à ta place."],
+    "steps": [
+      {
+        "text": "Crée un webhook dans le salon de ton choix, en suivant la page d'aide de Discord, et copie son adresse.",
+        "link": "https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks",
+        "link_label": "Aide de Discord",
+        "when": { "service": ["discord"] }
+      },
+      {
+        "text": "Clique sur « Create New App », puis donne un nom à l'application et choisis ton espace de travail.",
+        "link": "https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks",
+        "link_label": "Documentation de Slack",
+        "when": { "service": ["slack"] }
+      },
+      {
+        "text": "Dans ses réglages, ouvre « Incoming Webhooks » et active « Activate Incoming Webhooks ».",
+        "when": { "service": ["slack"] }
+      },
+      {
+        "text": "Clique sur « Add New Webhook to Workspace », choisis le salon, puis « Authorize ». Copie l'adresse affichée sous « Webhook URLs for Your Workspace ».",
+        "when": { "service": ["slack"] }
+      },
+      {
+        "text": "Crée une automatisation avec un déclencheur webhook. Son adresse est celle de Home Assistant, suivie de /api/webhook/ et de l'identifiant choisi. Le texte arrive dans trigger.json.text, le titre dans trigger.json.title.",
+        "link": "https://www.home-assistant.io/triggers/webhook/",
+        "link_label": "Documentation de Home Assistant",
+        "when": { "service": ["home-assistant"] }
+      },
+      {
+        "text": "Prépare une adresse qui accepte un message JSON de la forme {\"title\": …, \"text\": …}.",
+        "when": { "service": ["other"] }
+      },
+      {
+        "text": "Colle l'adresse ci-dessous, puis appuie sur « Tester » : un message doit arriver."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Où",
+      "type": "select",
+      "default": "discord",
+      "options": [
+        { "value": "discord", "label": "Discord" },
+        { "value": "slack", "label": "Slack" },
+        { "value": "home-assistant", "label": "Home Assistant" },
+        { "value": "other", "label": "Autre adresse" }
+      ]
+    },
+    { "key": "url", "label": "Adresse du webhook", "type": "secret", "placeholder": "https://…" }
+  ]
+}

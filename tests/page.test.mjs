@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { store } from '../web/js/api.js';
+import { ordered, spread } from '../web/js/arrange.js';
 import { sentence } from '../web/js/dom.js';
 import { isVisible, startingValues } from '../web/js/form.js';
-import { addDays, dayOf, degrees, hour, plural, typeset } from '../web/js/format.js';
+import { addDays, dayOf, degrees, hour, moment, plural, today, typeset } from '../web/js/format.js';
+import { describe } from '../web/js/schedule.js';
 
 store.state = {
   install: 'docker',
@@ -54,8 +56,59 @@ test('texts follow French typography', () => {
     typeset("Appuie sur « Tester » : l'outil"),
     'Appuie sur «\u00a0Tester\u00a0»\u00a0: l\u2019outil',
   );
+  assert.equal(typeset('kiné à 18 h, 8 heures, 30 %'), 'kiné à 18\u00a0h, 8 heures, 30\u00a0%');
   assert.equal(sentence('il manque : Ville'), 'Il manque\u00a0: Ville.');
   assert.equal(sentence(''), '');
   assert.equal(plural(1, 'mail', 'mails'), '1\u00a0mail');
   assert.equal(degrees(-0.4), '0°');
+});
+
+test('a rhythm is said in one sentence', () => {
+  const usual = {
+    mode: 'every',
+    active: true,
+    minutes: 30,
+    hours: ['07:30'],
+    days: [1, 2, 3, 4, 5, 6, 7],
+    start: '',
+    end: '',
+  };
+  const said = (changes) => describe({ ...usual, ...changes }).replaceAll('\u00a0', ' ');
+  const weekdays = [1, 2, 3, 4, 5];
+  assert.equal(said({}), 'Toutes les 30 min');
+  assert.equal(said({ minutes: 60 }), 'Toutes les heures');
+  assert.equal(said({ minutes: 180, start: '08:00' }), 'Toutes les 3 h, à partir de 8 h');
+  assert.equal(said({ minutes: 1440 }), 'Toutes les 24 h');
+  assert.equal(said({ minutes: 2880 }), 'Tous les 2 jours');
+  assert.equal(said({ mode: 'at' }), 'Chaque jour à 7 h 30');
+  assert.equal(
+    said({ mode: 'at', hours: ['07:30', '18:00'], days: weekdays }),
+    'Du lundi au vendredi à 7 h 30 et 18 h',
+  );
+  assert.equal(said({ mode: 'at', days: [1, 4] }), 'Le lundi et le jeudi à 7 h 30');
+  assert.equal(
+    said({ mode: 'new', days: [6, 7], start: '08:00', end: '20:00' }),
+    'Quand il y a du nouveau, au plus toutes les 30 min, le week-end, de 8 h à 20 h',
+  );
+  assert.equal(said({ active: false }), 'Seulement à la demande');
+  assert.equal(said({ days: [] }), 'Choisis au moins un jour');
+  assert.equal(said({ minutes: Number.NaN }), 'Choisis une durée');
+  assert.equal(said({ mode: 'at', hours: [''] }), 'Choisis une heure');
+});
+
+test('a pass is said with its day', () => {
+  const at = (day) => moment(`${day}T12:00:00Z`);
+  assert.match(at(today()), /^aujourd’hui à /);
+  assert.match(at(addDays(today(), 1)), /^demain à /);
+});
+
+test('the order chosen comes first, what it does not name follows', () => {
+  const known = ['weather', 'day', 'calendar', 'mail'];
+  assert.deepEqual(ordered(known, []), known);
+  assert.deepEqual(ordered(known, ['mail', 'gone', 'day']), ['mail', 'day', 'weather', 'calendar']);
+});
+
+test('cards are read from left to right on a wide screen, in order on a narrow one', () => {
+  assert.deepEqual(spread([1, 2, 3], true), [[1, 3], [2]]);
+  assert.deepEqual(spread([1, 2, 3], false), [[1, 2, 3]]);
 });

@@ -10,7 +10,7 @@ from kit.shapes import BankData, CalendarData, CapabilityData, MailData, NewsDat
 
 @dataclass(frozen=True, slots=True)
 class Capability:
-    """One thing the dashboard can do: `multiple` allows several connections, `private` is not sent to an AI unasked."""
+    """One thing the dashboard can do: `multiple` allows several connections, `private` is personal data."""
 
     id: str
     label: str
@@ -29,15 +29,17 @@ class Capability:
             "multiple": self.multiple,
             "private": self.private,
             "tab": self.tab,
+            "data": self.shape is not None,
         }
 
 
 CAPABILITIES = (
-    Capability("ai", "IA", "Quelle IA veux-tu utiliser ?", multiple=False, tab=False),
+    Capability("ai", "IA", "Quelle IA veux-tu utiliser ?", tab=False),
     Capability("calendar", "Agenda", "Où sont tes rendez-vous ?", CalendarData),
     Capability("mail", "Mails", "Quelle boîte mail veux-tu suivre ?", MailData, private=True),
     Capability("bank", "Banque", "D'où viennent tes comptes ?", BankData, private=True),
     Capability("weather", "Météo", "Quel temps veux-tu voir ?", WeatherData, multiple=False, tab=False),
     Capability("news", "Actu", "Quels journaux veux-tu lire ?", NewsData),
+    Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 BY_ID = {capability.id: capability for capability in CAPABILITIES}

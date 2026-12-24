@@ -5,8 +5,9 @@ import { CapabilityPanel } from './connect.js';
 import { actionButton, button, el } from './dom.js';
 import { checkRow } from './form.js';
 import { typeset } from './format.js';
+import { RoutinesPanel } from './routines.js';
 
-const ALWAYS_OFFERED = ['weather', 'ai']; // they are no tab: they complete the others
+const ALWAYS_OFFERED = ['weather', 'ai', 'notify']; // they are no tab: they complete the others
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris';
 
@@ -18,7 +19,9 @@ export function startWizard(root, onDone) {
   const pages = () => {
     const tabs = store.state.capabilities.filter((item) => chosen.has(item.id));
     const services = [...tabs, ...ALWAYS_OFFERED.map(capability)];
-    return [welcome, tabsPage, ...services.map((item) => () => servicePage(item)), readyPage];
+    const asked = services.map((item) => () => servicePage(item));
+    const routines = connectionsOf('ai').length ? [routinesPage] : [];
+    return [welcome, tabsPage, ...asked, ...routines, readyPage];
   };
 
   const go = (offset) => {
@@ -101,6 +104,11 @@ export function startWizard(root, onDone) {
     };
     drawActions();
     return frame(item.question, new CapabilityPanel(item.id, drawActions).node, actions);
+  }
+
+  function routinesPage() {
+    const next = button('Continuer', () => go(1), { kind: 'main' });
+    return frame('Que doit faire ton IA ?', new RoutinesPanel().node, next);
   }
 
   function readyPage() {

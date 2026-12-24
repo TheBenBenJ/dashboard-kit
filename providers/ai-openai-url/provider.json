@@ -97,6 +97,14 @@
       "required": false,
       "help": "Inutile pour un modèle chez toi.",
       "when": { "service": ["openai", "mistral", "openrouter", "other"] }
+    },
+    {
+      "key": "timeout",
+      "label": "Temps maximum (secondes)",
+      "type": "number",
+      "required": false,
+      "default": 300,
+      "help": "À augmenter pour un modèle local qui réfléchit longtemps."
     }
   ]
 }

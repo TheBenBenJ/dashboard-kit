@@ -1,32 +1,50 @@
 # Architecture
 
-One process, no package to install: `start.py` serves the page and collects the data in the background.
+One process, no package to install: `start.py` serves the page and makes the passes in the background.
 
 ```
 web/            the page (ES modules, no build step)
 kit/server.py   HTTP: files, JSON actions, OAuth return
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
-kit/collector.py   runs the providers · kit/merge.py, several services as one · kit/summary.py, the day for the AI
+kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
+kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
+kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
 providers/<id>/    one folder per service · kit/http.py, kit/ics.py, kit/mailbox.py, their shared doors
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
 
-## The three words
+## The words
 
 - **Capability** (`kit/capabilities.py`): what a screen needs — an agenda, a bank, an AI. A screen never names a service.
 - **Provider** (`providers/<id>/`): one way to serve a capability. `provider.json` declares its form, its guide and its
-  OAuth endpoints; `provider.py` has `test` and `collect` (`ask` for an AI).
+  OAuth endpoints; `provider.py` has `test` and `collect` (`ask` for an AI, `send` for a notification service).
 - **Connection**: a provider the person plugged in, with their settings. Two calendars are two connections.
+- **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
+  chosen days, between two hours, with its new tries after a failure. Every connection that has data has one, and every
+  routine.
+- **Routine** (`kit/routines.py`): an instruction the person writes, what the AI reads for it, which AI, its schedule, and
+  where the answer goes (home page, notification services).
 
 ## From a service to the screen
 
-1. Every 20 seconds `Collector.refresh_due` runs the providers whose delay has passed, four at a time.
+1. Every 20 seconds `Collector.refresh_due` runs the providers whose schedule says so, four at a time. Nothing passes by
+   itself while the person has paused the passes.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings.
 3. `GET /api/state` merges the connections of each capability and gives the page everything it draws.
+
+## From a routine to its answer
+
+1. In the same loop, `Runner.run_due` queues the routines that are due; those of a same AI pass one after the other,
+   because a local model answers one question at once, and a slow one does not delay the others.
+2. The services it reads are collected again unless they were in the last two minutes (`fresh`). `Material` turns their data
+   into the question: the instruction on one side, the data on the other.
+3. In the mode `new`, only what was not in the former pass is sent; what is there at the start is not new.
+4. The answer is kept in `data/cache/<routine>.json` with the last twenty passes. A quiet routine to which the AI answers
+   `RIEN` keeps and sends nothing. A notification that fails is said on the routine's line, and the answer stays.
 
 ## Data folder
 
@@ -34,9 +52,9 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
 
 | File | Content |
 |---|---|
-| `config.json` | preferences and connections, without any secret |
+| `config.json` | preferences, connections, routines and rhythms, without any secret |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
-| `cache/` | last data of each connection, last summary: can be deleted |
+| `cache/` | last data of each connection, last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |
 

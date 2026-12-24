@@ -7,10 +7,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
     {"shapes", "contract"},
-    {"capabilities", "store", "http", "recurrence", "ics", "mailbox"},
-    {"registry", "oauth", "merge"},
-    {"connections", "summary", "auth"},
-    {"collector"},
+    {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "schedule", "journal"},
+    {"registry", "oauth", "merge", "question"},
+    {"connections", "auth"},
+    {"collector", "routines"},
+    {"runner"},
     {"dashboard"},
     {"server"},
 )

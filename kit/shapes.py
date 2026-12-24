@@ -124,6 +124,14 @@ class Question:
     data: str
 
 
+@dataclass(frozen=True, slots=True)
+class Message:
+    """What a notification provider sends."""
+
+    title: str
+    text: str
+
+
 def to_wire(data: CapabilityData) -> dict[str, Any]:
     """The JSON form kept in the cache and sent to the page."""
     return asdict(data)

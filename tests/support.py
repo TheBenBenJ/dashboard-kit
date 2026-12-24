@@ -32,10 +32,12 @@ class FakeWeb:
     def __init__(self, answer: Callable[[urllib.request.Request], Answer]) -> None:
         self.answer = answer
         self.requests: list[urllib.request.Request] = []
+        self.timeouts: list[float] = []
 
     def open(self, request: urllib.request.Request, timeout: float) -> io.BytesIO:
         """What `kit.http` calls."""
         self.requests.append(request)
+        self.timeouts.append(timeout)
         found = self.answer(request)
         status, body = found if isinstance(found, tuple) else (200, found)
         content = io.BytesIO(body.encode() if isinstance(body, str) else body)

@@ -85,7 +85,7 @@ class BuiltInManifests(unittest.TestCase):
     def test_passwords_and_keys_are_secret(self) -> None:
         for manifest in self.providers.values():
             for item in manifest.fields:
-                if item.key in ("password", "key", "client_secret", "token", "link"):
+                if item.key in ("password", "key", "client_secret", "token", "link", "topic"):
                     self.assertIn(item.key, manifest.secret_keys(), manifest.id)
 
     def test_private_capabilities_are_marked(self) -> None:

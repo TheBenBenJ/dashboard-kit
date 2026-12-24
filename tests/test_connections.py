@@ -56,11 +56,16 @@ class ConnectionsTest(KitTest):
         connection = self.connections.get(self.save("mail-imap", **IMAP, intruder="x"))
         self.assertNotIn("intruder", connection.settings)
 
-    def test_one_ai_replaces_the_former_one_and_erases_its_key(self) -> None:
-        first = self.save("ai-anthropic", key="sk-test")
-        second = self.save("ai-openai-url", service="ollama")
+    def test_one_place_for_the_weather_replaces_the_former_one(self) -> None:
+        first = self.save("weather-open-meteo", city="Lyon")
+        second = self.save("weather-open-meteo", city="Nantes")
         self.assertEqual([item.id for item in self.connections.all()], [second])
         self.assertFalse((self.folder / "secrets" / f"{first}.json").exists())
+
+    def test_two_ai_live_together(self) -> None:
+        self.save("ai-anthropic", key="sk-test")
+        self.save("ai-openai-url", service="ollama")
+        self.assertEqual(len(self.connections.of_capability("ai")), 2)
 
     def test_two_calendars_live_together(self) -> None:
         self.save("calendar-link", service="google", link="https://example.org/a.ics")

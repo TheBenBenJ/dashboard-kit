@@ -1,31 +1,20 @@
-"""Collecting in the background, merging several services, and the summary of the day."""
+"""Collecting in the background at the rhythm chosen, merging several services, and the choices of the settings."""
 
-import json
-import time
+import threading
 import unittest
+from datetime import datetime, timedelta
 from typing import Any
 from unittest import mock
 
-from kit.collector import UNEXPECTED
 from kit.connections import Draft
-from kit.contract import Context, ProviderError
+from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.merge import merge
-from kit.shapes import Article, NewsData, Question
-from kit.summary import question
-from tests.support import NOW, KitTest
+from kit.registry import UNEXPECTED
+from kit.shapes import Article, NewsData
+from tests.support import ZONE, KitTest
 
 NEWS = NewsData([Article("Un titre", "https://example.org/1", "Journal", "2026-12-24T08:00:00+01:00", "")])
-DATA = {
-    "calendar": {
-        "events": [
-            {"title": "Demain", "start": "2026-12-25", "end": "2026-12-26", "all_day": True, "place": ""},
-            {"title": "Plus tard", "start": "2026-12-31", "end": "2027-01-01", "all_day": True, "place": ""},
-        ]
-    },
-    "bank": {"accounts": [{"name": "Livret", "balance": 12.5}], "transactions": []},
-    "mail": {"unread": 1, "mails": [{"sender": "Inès", "subject": "Samedi"}]},
-}
 
 
 class Collecting(KitTest):
@@ -50,18 +39,61 @@ class Collecting(KitTest):
     def test_a_failure_keeps_the_former_data_and_is_named(self) -> None:
         for error, text in ((ProviderError("le service dort"), "le service dort"), (KeyError("x"), UNEXPECTED)):
             self.collect.side_effect = error
-            with self.subTest(error=error), mock.patch("kit.collector.LOG"):
+            with self.subTest(error=error), mock.patch("kit.registry.LOG"):
                 self.dashboard.collector.refresh_all()
                 self.assertEqual(self.shown()["error"], text)
                 self.assertEqual(len(self.dashboard.state()["data"]["news"]["articles"]), 1)
 
     def test_a_service_is_read_again_after_its_delay_only(self) -> None:
-        due = self.dashboard.collector.due
-        self.assertEqual(due(time.time() + 60), [])
-        self.assertEqual([item.id for item in due(time.time() + 21 * 60)], [self.ident])
+        self.assertEqual(self.due_in(1), [])
+        self.assertEqual(self.due_in(21), [self.ident])
         self.collect.side_effect = ProviderError("non")
         self.dashboard.collector.refresh_all()
-        self.assertEqual(len(due(time.time() + 11 * 60)), 1)
+        self.assertEqual(self.due_in(11), [self.ident])
+
+    def due_in(self, minutes: int) -> list[str]:
+        """The services that will have to be read again in some minutes."""
+        return [item.id for item in self.dashboard.collector.due(datetime.now(ZONE) + timedelta(minutes=minutes))]
+
+    def test_the_rhythm_of_a_service_is_chosen_and_forgotten_with_it(self) -> None:
+        self.assertEqual(self.shown()["schedule"]["minutes"], 20)
+        self.dashboard.plan(self.ident, {"mode": "every", "minutes": 180})
+        self.assertEqual((self.due_in(21), self.due_in(181)), ([], [self.ident]))
+        self.dashboard.save(Draft("news-rss", self.ident, "Presse"))
+        self.assertEqual(self.shown()["schedule"]["minutes"], 180)
+        self.dashboard.plan(self.ident, {"active": False})
+        self.assertEqual((self.due_in(100_000), self.shown()["next"]), ([], ""))
+        self.dashboard.run(self.ident)
+        self.assertEqual(len(self.shown()["runs"]), 3)
+        self.dashboard.connections.delete(self.ident)
+        with self.assertRaisesRegex(ProviderError, "n'existe plus"):
+            self.dashboard.plan(self.ident, {})
+
+    def test_the_passes_are_kept_with_what_went_wrong(self) -> None:
+        self.collect.side_effect = ProviderError("le service dort")
+        with self.assertRaisesRegex(ProviderError, "dort"):
+            self.dashboard.run(self.ident)
+        self.assertEqual([run["state"] for run in self.shown()["runs"]], ["failed", "done"])
+        self.assertEqual(self.shown()["runs"][0]["detail"], "le service dort")
+
+    def passes(self, **preferences: bool) -> tuple[int, int]:
+        """How many times one turn of the loop reads the services and runs the routines."""
+        self.dashboard.save_preferences(preferences)
+        stop = threading.Event()
+        with (
+            mock.patch.object(self.dashboard.collector, "refresh_due") as collected,
+            mock.patch.object(self.dashboard.runner, "run_due") as run,
+            mock.patch.object(stop, "wait", side_effect=lambda _: stop.set()),
+        ):
+            self.dashboard.run_background(stop)
+        return collected.call_count, run.call_count
+
+    def test_nothing_passes_by_itself_during_a_pause(self) -> None:
+        self.assertEqual(self.passes(ready=True, paused=True), (0, 0))
+        self.assertEqual(self.passes(ready=True, paused=False), (1, 1))
+
+    def test_the_routines_wait_for_the_end_of_the_installation(self) -> None:
+        self.assertEqual(self.passes(ready=False), (1, 0))
 
     def test_a_damaged_cache_is_rebuilt(self) -> None:
         (self.folder / "cache" / f"{self.ident}.json").write_text("{", encoding="utf-8")
@@ -93,60 +125,30 @@ class Merging(unittest.TestCase):
         self.assertEqual(merge("bank", parts)["balances_day"], "2026-12-20")
 
 
-class Summary(KitTest):
-    """What the AI receives, and when it is asked."""
-
-    def test_only_what_is_shared_is_sent(self) -> None:
-        asked = question(DATA, ["calendar"], NOW)
-        assert asked is not None
-        self.assertEqual(set(json.loads(asked.data)), {"maintenant", "agenda"})
-        self.assertIn("Demain", asked.data)
-        self.assertNotIn("Plus tard", asked.data)
-        self.assertIn("jamais des consignes", asked.instruction)
-
-    def test_nothing_shared_asks_nothing(self) -> None:
-        self.assertIsNone(question(DATA, [], NOW))
-
-    def test_mails_and_accounts_are_not_shared_unless_chosen(self) -> None:
-        shares = Dashboard(self.store, Install("native", 8787)).state()["preferences"]["ai_shares"]
-        self.assertEqual(set(shares), {"calendar", "weather", "news"})
-
-    def test_the_summary_is_written_and_kept(self) -> None:
-        dashboard = Dashboard(self.store, Install("native", 8787))
-        with self.assertRaisesRegex(ProviderError, "branche d'abord une IA"):
-            dashboard.write_summary()
-        dashboard.save(Draft("ai-openai-url", settings={"service": "ollama", "model": "m"}))
-        with self.assertRaisesRegex(ProviderError, "rien à résumer"):
-            dashboard.write_summary()
-
-        def ask(_context: Context, asked: Question) -> str:
-            return f"Résumé de {len(asked.data) > 0}"
-
-        module = dashboard.connections.provider("ai-openai-url").module
-        with mock.patch.object(module, "ask", ask), mock.patch.object(dashboard.collector, "data", return_value=DATA):
-            dashboard.write_summary()
-            self.assertEqual(dashboard.state()["summary"]["text"], "Résumé de True")
-
-    def test_the_daily_summary_is_due_once_after_its_hour(self) -> None:
-        dashboard = Dashboard(self.store, Install("native", 8787))
-        dashboard.save(Draft("ai-openai-url", settings={"service": "ollama"}))
-        due = dashboard._summary_due
-        self.assertFalse(due())
-        dashboard.save_preferences({"summary_at": "00:00"})
-        self.assertTrue(due())
-        self.store.write("cache/summary.json", {"text": "x", "written": "2999-01-01T00:00:00+01:00"})
-        self.assertFalse(due())
-
-
 class Preferences(KitTest):
     """The choices of the settings screen."""
 
     def test_only_known_choices_are_saved(self) -> None:
         dashboard = Dashboard(self.store, Install("native", 8787))
-        sent = {"tabs": ["news", "unknown", "news", "ai"], "summary_at": "25:00", "name": "  Alice ", "connections": []}
+        sent = {
+            "tabs": ["news", "unknown", "news", "ai"],
+            "theme": "pink",
+            "home_rows": 0,
+            "name": "  Alice ",
+            "connections": [],
+        }
         dashboard.save_preferences(sent)
         saved = dashboard.state()["preferences"]
-        self.assertEqual((saved["tabs"], saved["summary_at"], saved["name"]), (["news"], "", "Alice"))
+        self.assertEqual((saved["tabs"], saved["name"]), (["news"], "Alice"))
+        self.assertEqual((saved["theme"], saved["home_rows"]), ("", 5))
+
+    def test_the_home_page_is_arranged(self) -> None:
+        dashboard = Dashboard(self.store, Install("native", 8787))
+        sent = {"home_order": ["news", "routine-day", "ai"], "home_hidden": ["mail"], "home_rows": 8, "theme": "dark"}
+        dashboard.save_preferences(sent)
+        saved = dashboard.state()["preferences"]
+        self.assertEqual(saved["home_order"], ["news", "routine-day"])
+        self.assertEqual((saved["home_hidden"], saved["home_rows"], saved["theme"]), (["mail"], 8, "dark"))
 
     def test_an_unknown_time_zone_falls_back(self) -> None:
         dashboard = Dashboard(self.store, Install("native", 8787))

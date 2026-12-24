@@ -7,7 +7,7 @@ from kit.contract import Context, ProviderError
 from kit.http import HttpFailure, Request, send_json
 from kit.shapes import Question
 
-ANSWER_TIMEOUT_SECONDS = 180  # a local model may have to load first
+DEFAULT_TIMEOUT_SECONDS = 300  # a local model may have to load first, then reason slowly
 
 
 def _headers(context: Context) -> dict[str, str]:
@@ -43,7 +43,7 @@ def ask(context: Context, question: Question) -> str:
         method="POST",
         headers=_headers(context),
         body=json.dumps(payload).encode(),
-        timeout=ANSWER_TIMEOUT_SECONDS,
+        timeout=max(context.number("timeout", DEFAULT_TIMEOUT_SECONDS), 1),
     )
     try:
         text = send_json(request)["choices"][0]["message"]["content"] or ""

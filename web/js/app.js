@@ -1,14 +1,15 @@
 /** The application: password, first installation, then the tabs. */
 
 import { change, get, post, reload, SignedOut, store } from './api.js';
+import { applyTheme, restoreTheme } from './display.js';
 import { actionButton, button, el, notify } from './dom.js';
-import { bankScreen, calendarScreen, homeScreen, mailScreen, newsScreen } from './screens.js';
-import { settingsScreen } from './settings.js';
+import { homeScreen, wide } from './home.js';
+import { bankScreen, calendarScreen, mailScreen, newsScreen } from './screens.js';
+import { SETTINGS, settingsScreen } from './settings.js';
 import { startWizard } from './wizard.js';
 
 const RELOAD_MS = 60_000;
 const HOME = 'accueil';
-const SETTINGS = 'reglages';
 const SCREENS = { calendar: calendarScreen, mail: mailScreen, bank: bankScreen, news: newsScreen };
 const root = document.getElementById('app');
 
@@ -67,8 +68,11 @@ function showLogin() {
 
 const tabs = () => store.state.preferences.tabs.filter((id) => SCREENS[id]);
 
+/** The address after the sign #: a tab, and for the settings one of their pages. */
+const address = () => window.location.hash.slice(1).split('/');
+
 function currentTab() {
-  const wanted = window.location.hash.slice(1);
+  const [wanted] = address();
   return wanted === SETTINGS || tabs().includes(wanted) ? wanted : HOME;
 }
 
@@ -100,15 +104,19 @@ function refreshButton() {
 
 function screenOf(id) {
   if (id === HOME) return homeScreen(draw);
-  if (id === SETTINGS) return settingsScreen({ onChange: drawNavigation, onSignOut: showLogin });
+  if (id === SETTINGS)
+    return settingsScreen(address()[1] || '', { onChange: applyChoices, onSignOut: showLogin });
   return SCREENS[id]();
 }
 
-function drawNavigation() {
+/** The settings change the menu and the theme while they stay on screen. */
+function applyChoices() {
+  applyTheme(store.state.preferences.theme);
   document.querySelector('nav.tabs')?.replaceWith(navigation(currentTab()));
 }
 
 function draw() {
+  applyTheme(store.state.preferences.theme);
   const id = currentTab();
   const title = store.state.capabilities.find((item) => item.id === id)?.label || 'Réglages';
   const heading =
@@ -170,6 +178,10 @@ window.addEventListener('hashchange', () => {
   draw();
   window.scrollTo(0, 0);
 });
+wide.addEventListener('change', () => {
+  if (isMainShown() && currentTab() === HOME) draw();
+});
 document.addEventListener('visibilitychange', follow);
 setInterval(follow, RELOAD_MS);
+restoreTheme();
 boot();

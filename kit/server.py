@@ -57,7 +57,11 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/authorise/finish": lambda body: {"id": dashboard.finish_authorisation(str(body.get("address")))},
         "/api/refresh": lambda _: done(dashboard.collector.refresh_all()),
         "/api/preferences": lambda body: done(dashboard.save_preferences(body)),
-        "/api/summary": lambda _: done(dashboard.write_summary()),
+        "/api/run": lambda body: done(dashboard.run(str(body.get("id")))),
+        "/api/schedule": lambda body: done(dashboard.plan(str(body.get("id")), body.get("schedule"))),
+        "/api/routines/try": lambda body: {"text": dashboard.try_routine(body)},
+        "/api/routines/save": lambda body: {"id": dashboard.save_routine(body)},
+        "/api/routines/delete": lambda body: done(dashboard.delete_routine(str(body.get("id")))),
     }
 
 

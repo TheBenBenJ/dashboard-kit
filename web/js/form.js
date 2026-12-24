@@ -174,7 +174,18 @@ function textInput(field, context, id) {
     },
   };
   if (field.type === 'textarea') return el('textarea', { ...shared, rows: 3 });
-  return el('input', { ...shared, type: INPUT_TYPES[field.type] || 'text' });
+  const input = el('input', { ...shared, type: INPUT_TYPES[field.type] || 'text' });
+  return field.type === 'secret' ? revealed(input) : input;
+}
+
+/** A secret being typed can be read again: a key is long, and pasted wrong without a sign. */
+function revealed(input) {
+  const toggle = button('Afficher', () => {
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    toggle.textContent = isHidden ? 'Masquer' : 'Afficher';
+  });
+  return el('div', { class: 'inline' }, input, toggle);
 }
 
 function control(field, context, id) {

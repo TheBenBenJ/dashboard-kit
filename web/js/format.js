@@ -15,7 +15,7 @@ function formatted(date, options) {
   }
 }
 
-const capital = (text) => text[0].toUpperCase() + text.slice(1);
+export const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 /** The day (YYYY-MM-DD) of a moment, where the person is. */
 export function dayOf(moment) {
@@ -50,12 +50,15 @@ export const shortDay = (day) =>
 export const fullToday = () =>
   capital(formatted(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }));
 
-/** « 9 h 30 », « 18 h ». */
-export function hour(moment) {
-  const text = formatted(new Date(moment), { hour: 'numeric', minute: '2-digit' });
+/** « 9 h 30 », « 18 h », from « 09:30 ». */
+export function clock(text) {
   const [hours, minutes] = text.split(':');
   return `${Number(hours)}\u00a0h${minutes === '00' ? '' : `\u00a0${minutes}`}`;
 }
+
+/** The hour of a moment, where the person is. */
+export const hour = (moment) =>
+  clock(formatted(new Date(moment), { hour: 'numeric', minute: '2-digit' }));
 
 /** When something came: the hour today, else the day. */
 export function when(moment) {
@@ -64,6 +67,12 @@ export function when(moment) {
   if (day === today()) return hour(moment);
   return day === addDays(today(), -1) ? 'Hier' : inUtc(day, { day: 'numeric', month: 'short' });
 }
+
+/** « aujourd’hui à 7 h 30 », « demain à 18 h », « lundi 4 janvier à 9 h »: a pass, gone or to come. */
+export const moment = (text) => {
+  const name = dayName(dayOf(text));
+  return `${name[0].toLowerCase()}${name.slice(1)} à ${hour(text)}`;
+};
 
 export function euros(amount, { sign = false } = {}) {
   const options = { style: 'currency', currency: 'EUR', signDisplay: sign ? 'exceptZero' : 'auto' };
@@ -74,9 +83,10 @@ export const degrees = (value) => `${Math.round(value)}°`;
 
 export const plural = (count, one, many) => `${count}\u00a0${count > 1 ? many : one}`;
 
-/** French typography for the texts of the manifests: curved apostrophes, and no line starting with « ? ». */
+/** French typography, for the manifests and the AI: no line starts with « ? », nor with « h ». */
 export const typeset = (text) =>
   text
     .replaceAll("'", '\u2019')
     .replace(/« /g, '«\u00a0')
-    .replace(/ (?=[»:;?!€])/g, '\u00a0');
+    .replace(/ (?=[»:;?!€])/g, '\u00a0')
+    .replace(/(\d) (?=(?:h|min|km)\b|%)/g, '$1\u00a0');

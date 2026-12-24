@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Starts the dashboard. Nothing to install but Python 3.11 or newer.
-
-  python3 start.py                     serve the page (address: KIT_HOST and KIT_PORT, data: KIT_DATA)
-  python3 start.py --address           show the address again, with the setup code while there is no password
-  python3 start.py --reset-password    forget the password; the next start shows a new setup code
+"""Starts the dashboard. Nothing to install but Python 3.11 or newer; `--help` lists what it can do.
 
 The texts printed here are read by the person who installs it: they are in French.
 """
@@ -24,6 +20,12 @@ from kit.server import build_server
 from kit.store import Store, StoreError, default_folder
 
 DEFAULT_PORT = 8787
+ADDRESS, RESET_PASSWORD = "--address", "--reset-password"
+HELP = f"""python3 start.py                     démarre le Dashboard
+python3 start.py {ADDRESS}           redonne l'adresse, avec le code tant qu'il n'y a pas de mot de passe
+python3 start.py {RESET_PASSWORD}    oublie le mot de passe ; le démarrage suivant donne un nouveau code
+
+Réglages, en variables d'environnement : KIT_HOST et KIT_PORT (adresse), KIT_DATA (dossier des données)."""
 
 
 def _say(text: str) -> None:
@@ -59,9 +61,9 @@ def _welcome(auth: Auth, install: Install) -> None:
 
 def _command(store: Store, install: Install) -> int | None:
     """Run what the command line asks besides serving; None when it asks nothing."""
-    if "--reset-password" in sys.argv[1:]:
+    if RESET_PASSWORD in sys.argv[1:]:
         return _reset_password(store)
-    if "--address" in sys.argv[1:]:
+    if ADDRESS in sys.argv[1:]:
         _welcome(Auth(store), install)
         return 0
     return None
@@ -69,6 +71,10 @@ def _command(store: Store, install: Install) -> int | None:
 
 def main() -> int:
     """Serve until the process is stopped."""
+    unknown = set(sys.argv[1:]) - {ADDRESS, RESET_PASSWORD}
+    if unknown:
+        _say(HELP)
+        return 0 if unknown <= {"-h", "--help"} else 2
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     store, install = Store(default_folder()), _install()
     try:
@@ -97,7 +103,9 @@ def main() -> int:
     _welcome(auth, install)
     server.serve_forever()
     server.server_close()
-    return 0
+    # An AI may take minutes to answer, and Python would wait for it. Files are replaced in one go: leaving is safe.
+    logging.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":

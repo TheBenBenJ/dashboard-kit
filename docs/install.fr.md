@@ -41,6 +41,19 @@ Les étapes de chaque service sont aussi réunies dans [providers.fr.md](provide
 | Un modèle chez toi, ou une adresse | « Adresse d'un modèle » |
 | Une clé d'API Claude | « Clé API Claude » |
 
+## Le régler à ta façon
+
+Tout est dans l'onglet Réglages.
+
+- **Routines** : ce que l'IA écrit pour toi. Pars d'un modèle ou d'une page blanche, écris la consigne avec tes mots,
+  coche ce qu'elle lit, choisis l'IA et le moment : à heures fixes, à intervalle régulier, ou quand il y a du nouveau.
+  « Essayer » montre la réponse sans rien enregistrer.
+- **Lecture des services**, sur la même page : à quel rythme chaque service est lu, quels jours et entre quelles heures.
+- **Notifications** : branche ntfy, Discord, Slack ou une adresse dans Services, puis coche-la dans la routine.
+- **Affichage** : le thème, les onglets, les encarts de l'accueil et leur ordre.
+
+Un passage en échec garde l'ancien résultat à l'écran ; la raison est écrite sous la routine ou le service.
+
 ## L'ouvrir depuis le téléphone
 
 - `./install.sh --lan` l'ouvre aux appareils de la maison (avec Docker : `KIT_BIND=0.0.0.0` dans `.env`). La connexion

@@ -1,35 +1,22 @@
 /** The tabs. Each one reads the data of a capability; none of them knows which service it comes from. */
 
-import { change, connectionsOf, store } from './api.js';
-import { actionButton, columns, el } from './dom.js';
-import {
-  addDays,
-  dayName,
-  dayOf,
-  degrees,
-  euros,
-  fullToday,
-  hour,
-  plural,
-  shortDay,
-  today,
-  when,
-} from './format.js';
-import { skyIcon, skyName } from './weather.js';
+import { connectionsOf, store } from './api.js';
+import { columns, el } from './dom.js';
+import { addDays, dayName, dayOf, euros, hour, plural, today, when } from './format.js';
 
-const HOME_ROWS = 5;
 const AGENDA_DAYS_SHOWN = 21;
 const CATEGORIES_SHOWN = 8;
 const KINDS = { current: 'Comptes courants', savings: 'Épargne', debt: 'Crédits' };
 
-const data = (id) => store.state.data[id];
+/** The merged data of a capability, undefined while there is none. */
+export const data = (id) => store.state.data[id];
 
-function card(title, ...content) {
+export function card(title, ...content) {
   return el('section', { class: 'card' }, title && el('h2', {}, title), content);
 }
 
 /** What a tab says while it has nothing to show, and where to go. */
-function empty(id) {
+export function empty(id) {
   const [connection] = connectionsOf(id);
   const text = connection ? 'Rien à afficher pour l’instant.' : 'Aucun service branché.';
   const link = el('a', { class: 'button plain', href: '#reglages' }, 'Ouvrir les réglages');
@@ -52,7 +39,8 @@ function eventDays(event) {
   return days;
 }
 
-function eventsByDay() {
+/** The events of each day to come, in order: Map of day → events. */
+export function eventsByDay() {
   const days = new Map();
   for (const event of data('calendar')?.events || [])
     for (const day of eventDays(event)) days.set(day, [...(days.get(day) || []), event]);
@@ -70,7 +58,7 @@ function eventRow(event, day) {
   );
 }
 
-const dayBlock = (day, events) =>
+export const dayBlock = (day, events) =>
   el(
     'div',
     { class: 'day' },
@@ -94,7 +82,7 @@ export function calendarScreen() {
 
 /* ---- mails ---- */
 
-const mailRow = (mail) =>
+export const mailRow = (mail) =>
   el(
     'li',
     { class: 'row' },
@@ -114,14 +102,15 @@ export function mailScreen() {
 
 /* ---- bank ---- */
 
-function totals(accounts) {
+/** The balance of each kind of account that exists: [label, amount]. */
+export function totals(accounts) {
   return Object.entries(KINDS)
     .map(([kind, label]) => [label, accounts.filter((account) => account.kind === kind)])
     .filter(([, found]) => found.length)
     .map(([label, found]) => [label, found.reduce((sum, account) => sum + account.balance, 0)]);
 }
 
-const figures = (pairs) =>
+export const figures = (pairs) =>
   el(
     'dl',
     { class: 'figures' },
@@ -141,7 +130,7 @@ const accountRow = (account) =>
     el('b', {}, euros(account.balance)),
   );
 
-const operationRow = (operation) =>
+export const operationRow = (operation) =>
   el(
     'li',
     { class: 'row' },
@@ -213,7 +202,7 @@ export function bankScreen() {
 
 /* ---- news ---- */
 
-const articleRow = (article) =>
+export const articleRow = (article) =>
   el(
     'li',
     {},
@@ -230,115 +219,4 @@ export function newsScreen() {
   const articles = data('news')?.articles || [];
   if (!articles.length) return empty('news');
   return el('ul', { class: 'articles' }, articles.map(articleRow));
-}
-
-/* ---- home ---- */
-
-function weatherCard() {
-  const weather = data('weather');
-  if (!weather) return null;
-  const days = weather.days.filter((day) => day.day >= today());
-  return card(
-    '',
-    el(
-      'div',
-      { class: 'weather' },
-      el(
-        'div',
-        { class: 'now' },
-        skyIcon(weather.code),
-        el('strong', {}, degrees(weather.temperature)),
-        el('span', {}, weather.place, el('small', {}, skyName(weather.code))),
-      ),
-      el(
-        'ol',
-        { class: 'forecast' },
-        days.map((day) =>
-          el(
-            'li',
-            {},
-            el('span', {}, shortDay(day.day)),
-            skyIcon(day.code),
-            el('b', {}, degrees(day.high)),
-            el('small', {}, degrees(day.low)),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-function summaryCard(redraw) {
-  if (!connectionsOf('ai').length) return null;
-  const { text, written } = store.state.summary;
-  const write = actionButton(
-    text ? 'Réécrire' : 'Résumer ma journée',
-    async () => {
-      await change('/api/summary');
-      redraw();
-    },
-    { busy: 'L’IA lit ta journée…' },
-  );
-  return card(
-    'En bref',
-    text && el('p', { class: 'summary' }, text),
-    el('div', { class: 'actions' }, write.control, written && el('small', {}, when(written))),
-    write.message,
-  );
-}
-
-function homeCard(id, title, rows, list = 'rows') {
-  if (!rows.length || !store.state.preferences.tabs.includes(id)) return null;
-  return card(el('a', { href: `#${id}` }, title), el('ul', { class: list }, rows));
-}
-
-function agendaCard() {
-  const days = [...eventsByDay()].filter(([day]) => day <= addDays(today(), 7)).slice(0, 3);
-  if (!days.length || !store.state.preferences.tabs.includes('calendar')) return null;
-  return card(
-    el('a', { href: '#calendar' }, 'Agenda'),
-    days.map(([day, events]) => dayBlock(day, events.slice(0, HOME_ROWS))),
-  );
-}
-
-function bankCard() {
-  const bank = data('bank');
-  if (!bank || !store.state.preferences.tabs.includes('bank')) return null;
-  return card(
-    el('a', { href: '#bank' }, 'Banque'),
-    bank.accounts.length > 0 && figures(totals(bank.accounts)),
-    el('ul', { class: 'rows' }, bank.transactions.slice(0, HOME_ROWS).map(operationRow)),
-  );
-}
-
-export function homeScreen(redraw) {
-  const { name } = store.state.preferences;
-  const mails = data('mail');
-  const mailCard = homeCard(
-    'mail',
-    plural(mails?.unread || 0, 'mail non lu', 'mails non lus'),
-    (mails?.mails || []).slice(0, HOME_ROWS).map(mailRow),
-  );
-  const newsCard = homeCard(
-    'news',
-    'Actu',
-    (data('news')?.articles || []).slice(0, HOME_ROWS).map(articleRow),
-    'articles short',
-  );
-  const left = [summaryCard(redraw), agendaCard(), mailCard];
-  const right = [bankCard(), newsCard];
-  const greeting = el(
-    'header',
-    { class: 'greeting' },
-    el('h1', {}, name ? `Bonjour ${name}` : 'Bonjour'),
-    el('p', {}, fullToday()),
-  );
-  const nothing = ![...left, ...right, weatherCard()].some(Boolean);
-  return el(
-    'div',
-    { class: 'stack' },
-    greeting,
-    weatherCard(),
-    nothing ? empty('calendar') : columns(left, right),
-  );
 }

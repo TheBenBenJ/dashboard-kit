@@ -81,6 +81,12 @@ class Address(KitTest):
         self.module.ask(context(url="https://api.example.org/v1", model="m", key="k"), QUESTION)
         self.assertEqual(fake.requests[0].get_header("Authorization"), "Bearer k")
 
+    def test_a_slow_model_is_given_the_time_chosen(self) -> None:
+        fake = self.web(self.answer)
+        for chosen, expected in (("900", 900), ("", 300)):
+            self.module.ask(context(url="http://localhost/v1", model="m", timeout=chosen), QUESTION)
+            self.assertEqual(fake.timeouts[-1], expected)
+
     def test_failures_are_explained(self) -> None:
         cases = (
             (lambda _: (404, ""), "n'existe pas"),

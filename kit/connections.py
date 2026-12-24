@@ -18,12 +18,14 @@ from kit.contract import Context, Field, Manifest, ProviderError, is_visible
 from kit.oauth import Client, redeem, refreshed
 from kit.oauth import Pending as PendingAuthorisation
 from kit.registry import Provider
+from kit.schedule import MIN_MINUTES, Schedule
 from kit.store import Store
 
 CONFIG_FILE = "config.json"
 TOKEN_KEY = "$token"
 DEFAULT_ZONE = "Europe/Paris"
 NAME_CHARS = 60
+DEFAULT_ROWS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +70,13 @@ def default_config() -> dict[str, Any]:
         "timezone": DEFAULT_ZONE,
         "ready": False,
         "tabs": [capability.id for capability in CAPABILITIES if capability.tab],
-        "ai_shares": [item.id for item in CAPABILITIES if item.shape and not item.private],
-        "summary_at": "",
+        "paused": False,  # whether nothing passes by itself
+        "theme": "",  # light or dark; empty: the one of the device
+        "home_order": [],  # cards of the home page, capabilities and routines; the others come after
+        "home_hidden": [],
+        "home_rows": DEFAULT_ROWS,
+        "routines": None,  # until the first change, the ones a new dashboard starts with
+        "schedules": {},  # the rhythm chosen for a connection, by id
         "connections": [],
     }
 
@@ -213,6 +220,21 @@ class Connections:
         if not replaced:
             kept.append(saved)
         self.change_config(connections=[connection.to_dict() for connection in kept])
+
+    def schedule(self, connection: Connection) -> Schedule:
+        """The rhythm of a connection: the one chosen, else the one its provider suggests."""
+        chosen = self.config()["schedules"].get(connection.id)
+        usual = max(self.manifest(connection).refresh_minutes, MIN_MINUTES)
+        return Schedule.from_payload(chosen) if chosen else Schedule(minutes=usual)
+
+    def plan(self, ident: str, schedule: Schedule) -> None:
+        """Choose the rhythm of a connection."""
+        with self._lock:
+            known = {connection.id for connection in self.all()}
+            if ident not in known:
+                raise ProviderError("cette connexion n'existe plus")
+            kept = {key: value for key, value in self.config()["schedules"].items() if key in known}
+            self.change_config(schedules={**kept, ident: schedule.to_dict()})
 
     def _forget(self, ident: str) -> None:
         self._store.delete(f"secrets/{ident}.json")

@@ -26,6 +26,7 @@ assistant is drawn from the manifest.
 }
 ```
 
+- `refresh_minutes` is the rhythm at the start; the person can change it.
 - `rank` (50 by default) orders the choices of a capability: the easiest first.
 - `id` is the folder's name. Texts are read by the person: French, short, one gesture per step, with the exact words of
   the service's page. **Read the service's own documentation; never write a path from memory.**
@@ -59,6 +60,8 @@ def test(context: Context) -> str:
 ```
 
 - An AI provider has `ask(context, question) -> str` instead of `collect`.
+- A notification provider has `send(context, message) -> None` instead: `message` has a `title` and a `text`, which it
+  shortens to what the service accepts.
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
 - Standard library only. Go through `kit/http.py`, `kit/mailbox.py` and `kit/ics.py`.
 
