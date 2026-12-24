@@ -19,6 +19,7 @@ from kit.connections import Connections
 GIVEN = ("calendar", "mail", "bank", "health", "weather", "news")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
+AI = "ai"
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
 LOG = logging.getLogger(__name__)
@@ -53,8 +54,17 @@ class Giving:
 
     def refresh(self) -> set[str]:
         """Write what changed since the last time; the capabilities it concerns."""
-        data = self._collector.copied(GIVEN)
-        return {name for name in GIVEN if self._give(name, data.get(name))}
+        data = {**self._collector.copied(GIVEN), AI: self._models()}
+        return {name for name in (*GIVEN, AI) if self._give(name, data.get(name))}
+
+    def _models(self) -> dict[str, Any] | None:
+        """The AIs one can talk with, and the one the person lets read their data by itself."""
+        plugged = self._connections.usable(AI)
+        if not plugged:
+            return None
+        writer = self._connections.config()["writer"]
+        models = [{"id": item.id, "name": item.name} for item in plugged]
+        return {"models": models, "writer": writer if any(item.id == writer for item in plugged) else ""}
 
     def _give(self, name: str, data: dict[str, Any] | None) -> bool:
         path = self._folder / f"{name}.json"

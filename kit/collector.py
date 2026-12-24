@@ -165,12 +165,15 @@ class Collector:
         return self._merged(self._collected() if reads is None else self._read_by(reads))
 
     def copied(self, capabilities: Iterable[str]) -> dict[str, dict[str, Any]]:
-        """The merged data of these capabilities that may be written on the disk, whatever their service."""
+        """The merged data of these capabilities that may be written on the disk and read by an AI: whoever takes this
+        copy no longer knows which service each line comes from, nor what its terms say."""
         wanted = set(capabilities)
         return self._merged(
             item
             for item in self._collected()
-            if self._connections.manifest(item).capability in wanted and self._is_copied(item)
+            if self._connections.manifest(item).capability in wanted
+            and self._is_copied(item)
+            and not self._forbids(item, "ai")
         )
 
     def _merged(self, connections: Iterable[Connection]) -> dict[str, dict[str, Any]]:

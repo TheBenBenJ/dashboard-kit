@@ -69,6 +69,7 @@ class Engine:
         self.key = secrets.token_urlsafe(32)
         self.port = 0
         self.giving: Giving | None = None  # what tells it the data and the settings of the kit
+        self.ai_url = ""  # where it asks the AIs of the kit
         self._told = ""  # the time zone the server was started with
 
     @property
@@ -103,6 +104,7 @@ class Engine:
             "DASHBOARD_DATA": str(self.data),
             "DASHBOARD_CONFIG": str(self.config),
             "DASHBOARD_GIVEN": str(self.given),
+            "DASHBOARD_AI_URL": self.ai_url or "http://127.0.0.1:0",  # nobody answers there
             "DASHBOARD_HOST": "127.0.0.1",
             "DASHBOARD_PORT": str(self.port),
             "DASHBOARD_GATE_KEY": self.key,

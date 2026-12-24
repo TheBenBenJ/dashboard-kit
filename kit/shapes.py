@@ -336,10 +336,15 @@ CapabilityData = (
 
 @dataclass(frozen=True, slots=True)
 class Question:
-    """What an AI provider answers: the instruction and the data are apart, since the data is never an instruction."""
+    """What an AI provider answers: the instruction and the data are apart, since the data is never an instruction.
+
+    `schema` is the JSON schema the answer must follow, when there is one. The instruction says it too: a provider only
+    needs it when its service can enforce it.
+    """
 
     instruction: str
     data: str
+    schema: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)

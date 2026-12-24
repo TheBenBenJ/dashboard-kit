@@ -2,6 +2,7 @@
 
 import json
 import re
+from typing import Any
 
 from kit.contract import Context, Found, ProviderError
 from kit.http import TIMEOUT_SECONDS, HttpFailure, Request, host_of, send_json
@@ -11,6 +12,7 @@ DEFAULT_TIMEOUT_SECONDS = 300  # a local model may have to load first, then reas
 DETECTION_SECONDS = 2  # a server of this machine answers at once, or is not there
 THIS_MACHINE = ("localhost", "127.0.0.1", "host.docker.internal")
 NAMED_MODELS = 3
+FORM_REFUSED = (400, 422)
 WRONG_FORMAT = "cette adresse ne répond pas au format OpenAI"
 
 
@@ -42,6 +44,43 @@ def _model(context: Context) -> str:
     return models[0]
 
 
+def _form(schema: dict[str, Any]) -> dict[str, Any]:
+    """What makes a model fill a form rather than think aloud; local servers know all of it, the others not always."""
+    return {
+        "temperature": 0,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "answer", "schema": schema, "strict": True},
+        },
+    }
+
+
+def _complete(context: Context, payload: dict[str, Any]) -> Any:
+    """The answer of the address to one request."""
+    return send_json(
+        Request(
+            f"{_base(context)}/chat/completions",
+            method="POST",
+            headers=_headers(context),
+            body=json.dumps(payload).encode(),
+            timeout=max(context.number("timeout", DEFAULT_TIMEOUT_SECONDS), 1),
+        )
+    )
+
+
+def _asked(context: Context, payload: dict[str, Any], schema: dict[str, Any] | None) -> Any:
+    """The same question without the form when the address does not know it: the instruction says it too."""
+    if schema is None:
+        return _complete(context, payload)
+    try:
+        return _complete(context, {**payload, **_form(schema)})
+    except HttpFailure as error:
+        if error.status not in FORM_REFUSED:
+            raise
+        return _complete(context, payload)
+
+
 def ask(context: Context, question: Question) -> str:
     """The model's answer, without the reasoning some models write before it."""
     payload = {
@@ -51,15 +90,8 @@ def ask(context: Context, question: Question) -> str:
             {"role": "user", "content": question.data},
         ],
     }
-    request = Request(
-        f"{_base(context)}/chat/completions",
-        method="POST",
-        headers=_headers(context),
-        body=json.dumps(payload).encode(),
-        timeout=max(context.number("timeout", DEFAULT_TIMEOUT_SECONDS), 1),
-    )
     try:
-        text = send_json(request)["choices"][0]["message"]["content"] or ""
+        text = _asked(context, payload, question.schema)["choices"][0]["message"]["content"] or ""
     except HttpFailure as error:
         if error.status == 404:
             raise ProviderError(f"le modèle « {payload['model']} » n'existe pas à cette adresse") from error
