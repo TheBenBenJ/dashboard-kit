@@ -8,6 +8,20 @@ from unittest import mock
 from e2e.support import PHONE, BrowserTest, Locator, expect
 from kit.connections import Draft
 
+LATE_MS = 600
+# The page draws itself again after a change; here it does so while the person already types.
+LATE_REDRAW = (
+    f"const LATE_MS = {LATE_MS};"
+    + """
+  const real = window.fetch;
+  window.fetch = async (path, options) => {
+    const answer = await real(path, options);
+    if (String(path).includes('/brief-data.json')) await new Promise((go) => setTimeout(go, LATE_MS));
+    return answer;
+  };
+"""
+)
+
 
 class Rhythms(BrowserTest):
     """The card « Synchronisation » of the routines."""
@@ -92,6 +106,20 @@ class Rhythms(BrowserTest):
         self.press("Enregistrer")
         expect(self.frequency("Hacker News")).to_be_visible()
         self.assertEqual(self.schedule(self.news)["minutes"], 10)
+
+    def test_the_field_being_typed_in_stays_the_one_that_is_typed_in(self) -> None:
+        self.expected = [400]
+        self.page.add_init_script(LATE_REDRAW)
+        self.home()
+        self.screen("routines")
+        self.open_line("Hacker News", self.sync)
+        self.field("Toutes les", self.sync).fill("2")
+        self.press("Enregistrer")
+        self.see("Laisse entre 5 minutes et 7 jours", self.sync)
+        self.field("Toutes les", self.sync).select_text()
+        self.page.wait_for_timeout(2 * LATE_MS)
+        self.page.keyboard.type("10")
+        expect(self.field("Toutes les", self.sync)).to_have_value("10")
 
     def test_only_on_demand_then_synchronised_by_hand(self) -> None:
         self.choose("Hacker News", "À la demande")

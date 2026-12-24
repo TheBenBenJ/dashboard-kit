@@ -109,11 +109,34 @@ const snapshot = () =>
   JSON.stringify(store.state, (key, value) => (key === 'next' ? undefined : value));
 
 /**
+ * Gives the field being typed in its cursor back: the page takes a screen out and puts it back when it draws itself.
+ * Returns what to call in between, when the field has already lost it.
+ */
+function cursorKeeper(host) {
+  let typed = null;
+  host.addEventListener('focusin', (event) => {
+    typed = event.target;
+  });
+  // Left by the person, a field is forgotten at once; taken out by the page, it is known until it is back.
+  host.addEventListener('focusout', () =>
+    queueMicrotask(() => {
+      if (document.activeElement !== typed) typed = null;
+    }),
+  );
+  return () => {
+    const field = typed;
+    if (field && document.activeElement !== field)
+      queueMicrotask(() => field.focus({ preventScroll: true }));
+  };
+}
+
+/**
  * A screen of the settings. The page draws itself again whenever its data changes, even while the person is away
  * creating an application on another site: the screen stays the same element, and what is typed in it stays too.
  */
 function kept(screen) {
   const host = el('div', { class: 'kit-ecran' });
+  const keepCursor = cursorKeeper(host);
   let drawn = '';
   const draw = () => {
     drawn = snapshot();
@@ -130,6 +153,7 @@ function kept(screen) {
   // A slow device tells that the screen left and came back in one go: the last word counts.
   new IntersectionObserver((told) => told.at(-1).isIntersecting && refresh()).observe(host);
   return () => {
+    keepCursor();
     if (drawn) refresh();
     else draw();
     return host;
