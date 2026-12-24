@@ -21,7 +21,7 @@
         "when": { "tool": ["claude"], "$install": ["native"] }
       },
       {
-        "text": "Dans un terminal, lance l'outil une fois et connecte-toi avec ton compte Claude.",
+        "text": "Dans un terminal, connecte-toi avec ton compte Claude.",
         "copy": "claude auth login",
         "when": { "tool": ["claude"], "$install": ["native"] }
       },

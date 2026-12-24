@@ -1,5 +1,7 @@
 /** Builds the page's elements. Texts always go through text nodes: nothing a service sends is read as HTML. */
 
+import { typeset } from './format.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function setProperty(node, key, value) {
@@ -64,7 +66,7 @@ export function actionButton(label, action, { kind = 'plain', busy = 'Un instant
 /** A server's message as a sentence: capital letter and full stop. */
 export function sentence(text) {
   if (!text) return '';
-  const capital = text[0].toUpperCase() + text.slice(1);
+  const capital = typeset(text[0].toUpperCase() + text.slice(1));
   return /[.!?…]$/.test(capital) ? capital : `${capital}.`;
 }
 
@@ -77,4 +79,14 @@ export function notify(text) {
   notice.classList.add('shown');
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => notice.classList.remove('shown'), 4000);
+}
+
+/** Two columns side by side, one under the other on a phone; an empty one leaves its place to the other. */
+export function columns(...sides) {
+  const filled = sides.map((cards) => cards.filter(Boolean)).filter((cards) => cards.length);
+  return el(
+    'div',
+    { class: 'columns' },
+    filled.map((cards) => el('div', { class: 'stack' }, cards)),
+  );
 }

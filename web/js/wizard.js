@@ -4,6 +4,7 @@ import { capability, change, connectionsOf, store } from './api.js';
 import { CapabilityPanel } from './connect.js';
 import { actionButton, button, el } from './dom.js';
 import { checkRow } from './form.js';
+import { typeset } from './format.js';
 
 const ALWAYS_OFFERED = ['weather', 'ai']; // they are no tab: they complete the others
 
@@ -34,7 +35,7 @@ export function startWizard(root, onDone) {
       { class: 'wizard' },
       el('div', { class: 'progress', 'aria-hidden': 'true' }, el('i', { style: `width:${done}` })),
       el('small', {}, `Étape ${position + 1} sur ${count}`),
-      el('h1', {}, title),
+      el('h1', {}, typeset(title)),
       content,
       el(
         'div',

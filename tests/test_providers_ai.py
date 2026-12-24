@@ -1,0 +1,123 @@
+"""The three ways to plug an AI in: a program of the machine, an address, a Claude key."""
+
+import json
+import os
+import sys
+import time
+import unittest
+import urllib.request
+from unittest import mock
+
+from kit.contract import ProviderError
+from kit.shapes import Question
+from tests.support import KitTest, context, provider
+
+QUESTION = Question("Résume.", "Rendez-vous à 9 h")
+
+
+class Program(KitTest):
+    """`ai-command`, with a small program in place of the real tool."""
+
+    module = provider("ai-command")
+
+    def command(self, code: str) -> str:
+        path = self.folder / "tool.py"
+        path.write_text(code, encoding="utf-8")
+        return f'"{sys.executable}" -I "{path}"'
+
+    def test_the_question_goes_to_the_input_and_the_answer_comes_back(self) -> None:
+        command = self.command("import sys\nprint(sys.stdin.read().upper())\n")
+        answer = self.module.ask(context(tool="other", command=command), QUESTION)
+        self.assertEqual(answer, "RÉSUME.\n\nRENDEZ-VOUS À 9 H")
+
+    def test_the_program_starts_in_an_empty_folder(self) -> None:
+        command = self.command("import os\nprint(len(os.listdir('.')))\n")
+        self.assertEqual(self.module.ask(context(tool="other", command=command), QUESTION), "0")
+
+    def test_claude_uses_the_sign_in_and_not_a_key_of_the_environment(self) -> None:
+        command = self.command("import os\nprint(os.environ.get('ANTHROPIC_API_KEY', 'none'))\n")
+        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}):
+            self.assertEqual(self.module.ask(context(tool="claude", command=command), QUESTION), "none")
+            self.assertEqual(self.module.ask(context(tool="other", command=command), QUESTION), "sk-test")
+
+    def test_a_failure_gives_the_last_line_of_the_program(self) -> None:
+        command = self.command("import sys\nprint('debug\\nPlease run /login', file=sys.stderr)\nsys.exit(1)\n")
+        with self.assertRaisesRegex(ProviderError, "a échoué : Please run /login"):
+            self.module.ask(context(tool="other", command=command), QUESTION)
+
+    def test_a_program_that_never_ends_is_stopped(self) -> None:
+        command, start = self.command("import time\ntime.sleep(30)\n"), time.monotonic()
+        with self.assertRaisesRegex(ProviderError, "pas de réponse en 1 secondes"):
+            self.module.ask(context(tool="other", command=command, timeout="1"), QUESTION)
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_a_wrong_command_is_explained(self) -> None:
+        for command, text in (("no-such-tool -p", "introuvable"), ('claude "', "guillemet"), ("", "il manque")):
+            with self.subTest(command=command), self.assertRaisesRegex(ProviderError, text):
+                self.module.ask(context(tool="other", command=command), QUESTION)
+
+
+class Address(KitTest):
+    """`ai-openai-url`: local servers and online services share this format."""
+
+    module = provider("ai-openai-url")
+
+    def answer(self, request: urllib.request.Request) -> str:
+        if request.full_url.endswith("/models"):
+            return json.dumps({"data": [{"id": "first-model"}, {"id": "other"}]})
+        assert isinstance(request.data, bytes)
+        self.sent = json.loads(request.data)
+        return json.dumps({"choices": [{"message": {"content": "<think>hum</think>\nBonne journée."}}]})
+
+    def test_the_first_model_is_used_when_none_is_named(self) -> None:
+        fake = self.web(self.answer)
+        answer = self.module.ask(context(url="http://localhost:11434/v1/"), QUESTION)
+        self.assertEqual((answer, self.sent["model"]), ("Bonne journée.", "first-model"))
+        self.assertEqual(fake.requests[-1].full_url, "http://localhost:11434/v1/chat/completions")
+        self.assertIsNone(fake.requests[-1].get_header("Authorization"))
+
+    def test_a_key_is_sent_when_there_is_one(self) -> None:
+        fake = self.web(self.answer)
+        self.module.ask(context(url="https://api.example.org/v1", model="m", key="k"), QUESTION)
+        self.assertEqual(fake.requests[0].get_header("Authorization"), "Bearer k")
+
+    def test_failures_are_explained(self) -> None:
+        cases = (
+            (lambda _: (404, ""), "n'existe pas"),
+            (lambda _: "{}", "format OpenAI"),
+            (lambda _: (401, ""), "clé"),
+            (lambda _: json.dumps({"choices": [{"message": {"content": None}}]}), "vide"),
+        )
+        for answer, text in cases:
+            self.web(answer)
+            with self.subTest(text=text), self.assertRaisesRegex(ProviderError, text):
+                self.module.ask(context(url="http://localhost/v1", model="m"), QUESTION)
+
+
+class ClaudeKey(KitTest):
+    """`ai-anthropic`: the Messages API."""
+
+    module = provider("ai-anthropic")
+
+    def test_the_request_follows_the_api(self) -> None:
+        fake = self.web(lambda _: json.dumps({"content": [{"type": "thinking"}, {"type": "text", "text": "Bonjour."}]}))
+        self.assertEqual(self.module.ask(context(key="sk-ant", model="claude-opus-5-6"), QUESTION), "Bonjour.")
+        request = fake.requests[0]
+        assert isinstance(request.data, bytes)
+        sent = json.loads(request.data)
+        self.assertEqual((request.get_header("X-api-key"), sent["model"]), ("sk-ant", "claude-opus-5-6"))
+        self.assertEqual((sent["system"], sent["messages"][0]["content"]), (QUESTION.instruction, QUESTION.data))
+
+    def test_the_reason_given_by_the_api_is_shown(self) -> None:
+        self.web(lambda _: (400, json.dumps({"error": {"message": "Your credit balance is too low"}})))
+        with self.assertRaisesRegex(ProviderError, "credit balance"):
+            self.module.ask(context(key="k", model="m"), QUESTION)
+
+    def test_a_refusal_is_not_an_empty_summary(self) -> None:
+        self.web(lambda _: json.dumps({"stop_reason": "refusal", "content": []}))
+        with self.assertRaisesRegex(ProviderError, "refusé"):
+            self.module.ask(context(key="k", model="m"), QUESTION)
+
+
+if __name__ == "__main__":
+    unittest.main()

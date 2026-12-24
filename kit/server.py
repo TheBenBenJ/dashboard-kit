@@ -116,7 +116,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self) -> Payload | None:
         """The JSON sent by the page; None once a refusal has been answered."""
-        size = int(self.headers.get("Content-Length") or 0)
+        length = self.headers.get("Content-Length") or "0"
+        size = int(length) if length.isdecimal() else MAX_BODY_BYTES + 1
         if self.headers.get(GUARD_HEADER) != "1" or size > MAX_BODY_BYTES:
             self.close_connection = True
             self._json({"error": "demande refusée"}, HTTPStatus.FORBIDDEN)

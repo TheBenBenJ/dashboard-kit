@@ -2,6 +2,7 @@
 
 import { connectionsOf, store } from './api.js';
 import { button, el, icon, notify } from './dom.js';
+import { typeset } from './format.js';
 
 const CHECK = 'M9.5 17.6 4 12.1l1.9-1.9 3.6 3.6 8.6-8.6L20 7.1z';
 
@@ -16,12 +17,18 @@ export function isVisible(when, values) {
 const localised = (value) =>
   typeof value === 'string' ? value.replace('{local}', store.state.localHost) : value;
 
+/** A mailbox already connected is the most likely one to read. */
+const defaultOf = (field) =>
+  field.type === 'connection'
+    ? (connectionsOf(field.capability)[0]?.id ?? '')
+    : structuredClone(field.default);
+
 /** The values a form starts with: the saved ones, else the defaults. Secrets are never sent back. */
 export function startingValues(provider, connection) {
   return Object.fromEntries(
     provider.fields.map((field) => [
       field.key,
-      localised(connection?.settings[field.key] ?? structuredClone(field.default)),
+      localised(connection?.settings[field.key] ?? defaultOf(field)),
     ]),
   );
 }
@@ -39,7 +46,7 @@ function step(item) {
   return el(
     'li',
     {},
-    el('span', {}, item.text),
+    el('span', {}, typeset(item.text)),
     item.copy &&
       el(
         'div',
@@ -51,7 +58,7 @@ function step(item) {
       el(
         'a',
         { class: 'button plain', href: item.link, target: '_blank', rel: 'noopener noreferrer' },
-        item.linkLabel || 'Ouvrir la page',
+        typeset(item.linkLabel || 'Ouvrir la page'),
       ),
   );
 }
@@ -70,7 +77,7 @@ export function guideView(provider, values) {
     el(
       'dl',
       { class: 'facts' },
-      facts.map(([label, text]) => el('div', {}, el('dt', {}, label), el('dd', {}, text))),
+      facts.map(([label, text]) => el('div', {}, el('dt', {}, label), el('dd', {}, typeset(text)))),
     ),
     el('ol', { class: 'steps' }, guide.steps.filter((s) => isVisible(s.when, values)).map(step)),
     guide.limits.length > 0 &&
@@ -81,7 +88,7 @@ export function guideView(provider, values) {
         el(
           'ul',
           {},
-          guide.limits.map((limit) => el('li', {}, limit)),
+          guide.limits.map((limit) => el('li', {}, typeset(limit))),
         ),
       ),
   );
@@ -188,12 +195,17 @@ export function fieldsView(provider, context) {
         return el(
           'div',
           { class: 'field' },
-          el('label', { for: id }, field.label, !field.required && el('small', {}, 'facultatif')),
+          el(
+            'label',
+            { for: id },
+            typeset(field.label),
+            !field.required && el('small', {}, 'facultatif'),
+          ),
           control(field, context, id),
           field.type === 'file' &&
             context.connection?.secretsSet.includes(field.key) &&
             el('p', { class: 'help' }, 'Vide : le fichier déjà importé reste en place.'),
-          field.help && el('p', { class: 'help' }, field.help),
+          field.help && el('p', { class: 'help' }, typeset(field.help)),
         );
       }),
   );

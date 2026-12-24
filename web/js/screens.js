@@ -1,7 +1,7 @@
 /** The tabs. Each one reads the data of a capability; none of them knows which service it comes from. */
 
 import { change, connectionsOf, store } from './api.js';
-import { actionButton, el } from './dom.js';
+import { actionButton, columns, el } from './dom.js';
 import {
   addDays,
   dayName,
@@ -208,8 +208,7 @@ export function bankScreen() {
       figures(totals(bank.accounts)),
       el('ul', { class: 'rows' }, bank.accounts.map(accountRow)),
     );
-  const side = [accounts, spendingCard(bank.transactions)].filter(Boolean);
-  return el('div', { class: 'columns' }, side, operationsCard(bank.transactions));
+  return columns([accounts, spendingCard(bank.transactions)], [operationsCard(bank.transactions)]);
 }
 
 /* ---- news ---- */
@@ -315,34 +314,31 @@ function bankCard() {
 export function homeScreen(redraw) {
   const { name } = store.state.preferences;
   const mails = data('mail');
-  const cards = [
-    summaryCard(redraw),
-    agendaCard(),
-    bankCard(),
-    homeCard(
-      'mail',
-      plural(mails?.unread || 0, 'mail non lu', 'mails non lus'),
-      (mails?.mails || []).slice(0, HOME_ROWS).map(mailRow),
-    ),
-    homeCard(
-      'news',
-      'Actu',
-      (data('news')?.articles || []).slice(0, HOME_ROWS).map(articleRow),
-      'articles short',
-    ),
-  ].filter(Boolean);
+  const mailCard = homeCard(
+    'mail',
+    plural(mails?.unread || 0, 'mail non lu', 'mails non lus'),
+    (mails?.mails || []).slice(0, HOME_ROWS).map(mailRow),
+  );
+  const newsCard = homeCard(
+    'news',
+    'Actu',
+    (data('news')?.articles || []).slice(0, HOME_ROWS).map(articleRow),
+    'articles short',
+  );
+  const left = [summaryCard(redraw), agendaCard(), mailCard];
+  const right = [bankCard(), newsCard];
   const greeting = el(
     'header',
     { class: 'greeting' },
     el('h1', {}, name ? `Bonjour ${name}` : 'Bonjour'),
     el('p', {}, fullToday()),
   );
-  const nothing = !cards.length && !weatherCard();
+  const nothing = ![...left, ...right, weatherCard()].some(Boolean);
   return el(
     'div',
-    { class: 'stack wide' },
+    { class: 'stack' },
     greeting,
     weatherCard(),
-    nothing ? empty('calendar') : el('div', { class: 'columns' }, cards),
+    nothing ? empty('calendar') : columns(left, right),
   );
 }

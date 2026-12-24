@@ -1,0 +1,18 @@
+[
+  { "when": {}, "values": {}, "visible": true },
+  { "when": { "service": ["gmail"] }, "values": { "service": "gmail" }, "visible": true },
+  { "when": { "service": ["gmail"] }, "values": { "service": "icloud" }, "visible": false },
+  { "when": { "service": ["gmail"] }, "values": {}, "visible": false },
+  { "when": { "mailbox": [""] }, "values": {}, "visible": true },
+  { "when": { "mailbox": [""] }, "values": { "mailbox": "box-1" }, "visible": false },
+  {
+    "when": { "mailbox": [""], "service": ["gmail", "icloud"] },
+    "values": { "mailbox": "", "service": "icloud" },
+    "visible": true
+  },
+  {
+    "when": { "mailbox": [""], "service": ["gmail"] },
+    "values": { "mailbox": "box-1", "service": "gmail" },
+    "visible": false
+  }
+]

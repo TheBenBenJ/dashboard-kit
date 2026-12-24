@@ -9,7 +9,8 @@
     "cost": "Gratuit",
     "steps": [
       { "text": "Coche tes journaux." },
-      { "text": "Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne." }
+      { "text": "Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne." },
+      { "text": "Appuie sur « Tester »." }
     ]
   },
   "fields": [

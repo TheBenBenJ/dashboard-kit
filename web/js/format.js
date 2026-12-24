@@ -70,6 +70,13 @@ export function euros(amount, { sign = false } = {}) {
   return new Intl.NumberFormat(LOCALE, options).format(amount);
 }
 
-export const degrees = (value) => `${Math.round(value)}\u00a0°`;
+export const degrees = (value) => `${Math.round(value)}°`;
 
 export const plural = (count, one, many) => `${count}\u00a0${count > 1 ? many : one}`;
+
+/** French typography for the texts of the manifests: curved apostrophes, and no line starting with « ? ». */
+export const typeset = (text) =>
+  text
+    .replaceAll("'", '\u2019')
+    .replace(/« /g, '«\u00a0')
+    .replace(/ (?=[»:;?!€])/g, '\u00a0');

@@ -33,7 +33,7 @@
         "link": "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
         "link_label": "Activer Google Calendar API"
       },
-      { "text": "Reviens ici, appuie sur « Autoriser » et accepte l'accès en lecture à tes agendas." }
+      { "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture à tes agendas." }
     ]
   },
   "fields": [

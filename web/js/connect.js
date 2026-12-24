@@ -3,7 +3,7 @@
 import { capability, change, connectionsOf, post, provider, reload, store } from './api.js';
 import { actionButton, button, el, notify, sentence } from './dom.js';
 import { fieldsView, guideView, startingValues } from './form.js';
-import { when } from './format.js';
+import { typeset, when } from './format.js';
 
 const AUTHORISATION_POLL_MS = 3000;
 
@@ -95,7 +95,7 @@ export class CapabilityPanel {
   show(view, details = {}) {
     this.details = details;
     const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
-    this.node.replaceChildren(...views[view]());
+    this.node.replaceChildren(...views[view]().filter(Boolean));
   }
 
   finished(text) {
@@ -145,8 +145,8 @@ export class CapabilityPanel {
               class: 'choice',
               onclick: () => this.show('form', { provider: item }),
             },
-            el('strong', {}, item.name),
-            el('span', {}, item.summary),
+            el('strong', {}, typeset(item.name)),
+            el('span', {}, typeset(item.summary)),
             el('small', {}, `${item.guide.duration} · ${item.guide.cost}`),
           ),
         ),
@@ -158,7 +158,7 @@ export class CapabilityPanel {
         { class: 'actions' },
         button('Retour', () => this.show('list')),
       );
-    return [el('ul', { class: 'choices' }, rows), back].filter(Boolean);
+    return [el('ul', { class: 'choices' }, rows), back];
   }
 
   form() {
@@ -184,7 +184,7 @@ export class CapabilityPanel {
     };
     draw();
     return [
-      el('h3', {}, chosen.name),
+      el('h3', {}, typeset(chosen.name)),
       body,
       this.nameField(name),
       this.formActions(chosen, connection, draft),

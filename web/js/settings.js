@@ -2,7 +2,7 @@
 
 import { change, post, store } from './api.js';
 import { CapabilityPanel } from './connect.js';
-import { actionButton, button, el, notify } from './dom.js';
+import { actionButton, button, columns, el, notify } from './dom.js';
 import { checkRow } from './form.js';
 
 const preferences = () => store.state.preferences;
@@ -137,14 +137,12 @@ function accountSection(onChange, onSignOut) {
 
 /** The settings screen. `onChange` redraws the menu, `onSignOut` goes back to the password. */
 export function settingsScreen({ onChange, onSignOut }) {
-  const node = el('div', { class: 'columns' });
-  const draw = () =>
-    node.replaceChildren(
-      ...servicesSections(onChange),
-      tabsSection(draw, onChange),
-      sharesSection(onChange),
-      accountSection(onChange, onSignOut),
-    );
+  const node = el('div');
+  const draw = () => {
+    const choices = [tabsSection(draw, onChange), sharesSection(onChange)];
+    const account = accountSection(onChange, onSignOut);
+    node.replaceChildren(columns(servicesSections(onChange), [...choices, account]));
+  };
   draw();
   return node;
 }

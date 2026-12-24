@@ -84,7 +84,8 @@ def send(request: Request) -> bytes:
             content = answer.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as error:
         detail = MESSAGES.get(error.code, f"erreur {error.code}")
-        body = error.read(MAX_BYTES).decode("utf-8", "replace")
+        with error:
+            body = error.read(MAX_BYTES).decode("utf-8", "replace")
         raise HttpFailure(f"{host} : {detail}", error.code, body) from error
     except TimeoutError as error:
         raise HttpFailure(f"{host} ne répond pas à temps") from error

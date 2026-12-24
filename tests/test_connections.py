@@ -1,0 +1,110 @@
+"""Saving a service: presets, required fields, and secrets that never reach the page."""
+
+import json
+import unittest
+
+from kit.connections import TOKEN_KEY, Connections, Draft
+from kit.contract import ProviderError
+from kit.dashboard import Dashboard, Install
+from kit.registry import discover
+from tests.support import KitTest
+
+IMAP = {"service": "gmail", "user": "alice@example.org", "password": "abcd efgh"}
+
+
+class ConnectionsTest(KitTest):
+    """The saved services."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.connections = Connections(self.store, discover(), "localhost")
+
+    def save(self, provider: str, ident: str = "", **settings: object) -> str:
+        return self.connections.save(Draft(provider, ident, "", dict(settings))).id
+
+    def test_the_secret_is_kept_apart_in_a_private_file(self) -> None:
+        ident = self.save("mail-imap", **IMAP)
+        self.assertNotIn("abcd", (self.folder / "config.json").read_text(encoding="utf-8"))
+        secret = self.folder / "secrets" / f"{ident}.json"
+        self.assertEqual(json.loads(secret.read_text(encoding="utf-8")), {"password": "abcd efgh"})
+        self.assertEqual(secret.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(secret.parent.stat().st_mode & 0o777, 0o700)
+
+    def test_a_preset_fills_the_fields_it_hides(self) -> None:
+        connection = self.connections.get(self.save("mail-imap", **{**IMAP, "service": "icloud"}))
+        self.assertEqual(connection.settings["host"], "imap.mail.me.com")
+
+    def test_an_empty_secret_keeps_the_saved_one(self) -> None:
+        ident = self.save("mail-imap", **IMAP)
+        self.save("mail-imap", ident, **{**IMAP, "user": "bob@example.org", "password": ""})
+        saved = self.connections.context(self.connections.get(ident))
+        self.assertEqual((saved.text("user"), saved.text("password")), ("bob@example.org", "abcd efgh"))
+
+    def test_what_is_missing_is_named(self) -> None:
+        with self.assertRaisesRegex(ProviderError, "Adresse mail, Mot de passe d'application"):
+            self.save("mail-imap", service="gmail")
+        with self.assertRaisesRegex(ProviderError, "Serveur IMAP"):
+            self.save("mail-imap", **{**IMAP, "service": "other"})
+
+    def test_unknown_settings_are_dropped(self) -> None:
+        connection = self.connections.get(self.save("mail-imap", **IMAP, intruder="x"))
+        self.assertNotIn("intruder", connection.settings)
+
+    def test_one_ai_replaces_the_former_one_and_erases_its_key(self) -> None:
+        first = self.save("ai-anthropic", key="sk-test")
+        second = self.save("ai-openai-url", service="ollama")
+        self.assertEqual([item.id for item in self.connections.all()], [second])
+        self.assertFalse((self.folder / "secrets" / f"{first}.json").exists())
+
+    def test_two_calendars_live_together(self) -> None:
+        self.save("calendar-link", service="google", link="https://example.org/a.ics")
+        self.save("calendar-link", service="google", link="https://example.org/b.ics")
+        self.assertEqual(len(self.connections.of_capability("calendar")), 2)
+
+    def test_deleting_erases_the_secret_and_the_data(self) -> None:
+        ident = self.save("mail-imap", **IMAP)
+        self.store.write(f"cache/{ident}.json", {"data": {}})
+        self.connections.delete(ident)
+        left = [path for name in ("secrets", "cache") for path in (self.folder / name).iterdir()]
+        self.assertEqual((self.connections.all(), left), ([], []))
+
+    def test_the_machine_has_another_name_inside_docker(self) -> None:
+        docker = Connections(self.store, discover(), "host.docker.internal")
+        saved = docker.save(Draft("ai-openai-url", settings={"service": "ollama"}))
+        self.assertEqual(saved.settings["url"], "http://host.docker.internal:11434/v1")
+
+    def test_bankin_reads_a_mailbox_already_connected(self) -> None:
+        mailbox = self.save("mail-imap", **IMAP)
+        ident = self.save("bank-bankin", mailbox=mailbox)
+        linked = self.connections.context(self.connections.get(ident)).linked
+        self.assertEqual(linked[mailbox]["password"], "abcd efgh")
+        self.assertEqual(linked[mailbox]["host"], "imap.gmail.com")
+
+    def test_the_access_is_lost_only_with_another_application(self) -> None:
+        settings = {"client_id": "one", "client_secret": "s"}
+        ident = self.save("calendar-google", **settings)
+        saved = self.connections.secrets(ident)
+        self.store.write(f"secrets/{ident}.json", {**saved, TOKEN_KEY: {"refresh_token": "r"}})
+        self.save("calendar-google", ident, client_id="one", client_secret="", excluded="Fériés")
+        self.assertIn(TOKEN_KEY, self.connections.secrets(ident))
+        self.save("calendar-google", ident, client_id="two", client_secret="")
+        self.assertNotIn(TOKEN_KEY, self.connections.secrets(ident))
+
+
+class PublicState(KitTest):
+    """What the page receives."""
+
+    def test_no_secret_leaves_the_server(self) -> None:
+        dashboard = Dashboard(self.store, Install("native", 8787))
+        ident = dashboard.connections.save(Draft("mail-imap", settings=IMAP)).id
+        saved = dashboard.connections.secrets(ident)
+        self.store.write(f"secrets/{ident}.json", {**saved, TOKEN_KEY: {"access_token": "very-secret"}})
+        state = dashboard.state()
+        text = json.dumps(state)
+        self.assertNotIn("abcd", text)
+        self.assertNotIn("very-secret", text)
+        self.assertEqual(state["connections"][0]["secretsSet"], ["password"])
+
+
+if __name__ == "__main__":
+    unittest.main()

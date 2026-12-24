@@ -175,18 +175,14 @@ nav.tabs a[aria-current] {
   min-width: 0;
 }
 
-.columns {
-  columns: 2 380px;
-  column-gap: 16px;
+.stack {
+  align-content: start;
 }
 
-/* inline-grid: the margin of a column's last card would otherwise start the next column */
-.columns > .card {
-  display: inline-grid;
-  width: 100%;
-  margin-bottom: 16px;
-  vertical-align: top;
-  break-inside: avoid;
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 16px;
 }
 
 .card {
@@ -770,10 +766,6 @@ details li {
   .screen {
     margin-left: 0;
     padding: 20px 16px 96px;
-  }
-
-  .columns {
-    columns: auto;
   }
 
   .card {

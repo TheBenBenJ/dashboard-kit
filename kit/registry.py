@@ -53,7 +53,7 @@ def discover(*extra: Path) -> dict[str, Provider]:
         for path in sorted(root.glob("*/provider.json")):
             try:
                 provider = load_provider(path.parent)
-            except (ManifestError, ImportError, SyntaxError, OSError) as error:
+            except Exception as error:  # noqa: BLE001 - loading runs the plugin's code: it may raise anything
                 LOG.error("provider %s ignored: %s", path.parent.name, error)
                 continue
             found[provider.manifest.id] = provider
