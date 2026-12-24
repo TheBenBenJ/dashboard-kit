@@ -162,8 +162,20 @@ class Collector:
 
     def data(self, reads: Iterable[str] | None = None) -> dict[str, dict[str, Any]]:
         """The merged data of each capability that has some; only that of `reads` when it is given."""
+        return self._merged(self._collected() if reads is None else self._read_by(reads))
+
+    def copied(self, capabilities: Iterable[str]) -> dict[str, dict[str, Any]]:
+        """The merged data of these capabilities that may be written on the disk, whatever their service."""
+        wanted = set(capabilities)
+        return self._merged(
+            item
+            for item in self._collected()
+            if self._connections.manifest(item).capability in wanted and self._is_copied(item)
+        )
+
+    def _merged(self, connections: Iterable[Connection]) -> dict[str, dict[str, Any]]:
         parts: defaultdict[str, list[dict[str, Any]]] = defaultdict(list)
-        for connection in self._collected() if reads is None else self._read_by(reads):
+        for connection in connections:
             data = self.entry(connection.id).get("data")
             if data:
                 parts[self._connections.manifest(connection).capability].append(data)

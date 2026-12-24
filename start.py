@@ -17,6 +17,7 @@ if sys.version_info < (3, 11):  # noqa: UP036 - the person may start it with an 
 from kit.auth import AUTH_FILE, SESSIONS_FILE, Auth
 from kit.dashboard import DEFAULT_PORT, THIS_MACHINE, Dashboard, Install
 from kit.engine import Engine, is_installed
+from kit.giving import Giving
 from kit.server import SETTINGS, build_server
 from kit.store import Store, StoreError, default_folder
 
@@ -76,6 +77,13 @@ def _command(store: Store, install: Install) -> int | None:
     return None
 
 
+def _engine(dashboard: Dashboard) -> Engine:
+    """The program of the page, told what the services of the kit answer."""
+    engine = Engine(dashboard.store.folder / "engine", f"{SETTINGS}/")
+    engine.giving = Giving(dashboard.collector, dashboard.connections, engine.given, engine.config)
+    return engine
+
+
 def main() -> int:
     """Serve until the process is stopped."""
     unknown = set(sys.argv[1:]) - {ADDRESS, RESET_PASSWORD}
@@ -91,7 +99,7 @@ def main() -> int:
         auth = Auth(store)
         dashboard = Dashboard(store, install)
         address = (os.environ.get("KIT_HOST") or "127.0.0.1", int(os.environ.get("KIT_PORT") or DEFAULT_PORT))
-        engine = Engine(store.folder / "engine", f"{SETTINGS}/") if is_installed() else None
+        engine = _engine(dashboard) if is_installed() else None
         server = build_server(dashboard, auth, address, engine=engine)
     except StoreError as error:
         _complain(f"Un fichier de données est abîmé : {error}")
