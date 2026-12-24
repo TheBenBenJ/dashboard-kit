@@ -146,19 +146,27 @@ export class CapabilityPanel {
     return { provider: provider(found.provider), settings: found.settings, failure };
   }
 
-  /** Tests what was found, then saves it. When it does not answer, its form opens with the reason and the steps. */
+  /**
+   * Tests what was found, then saves it. When it does not answer, its form opens with the reason and the steps.
+   * A slow model takes minutes: a form opened meanwhile stays, and the result is only said.
+   */
   async plug(found) {
     const draft = { provider: found.provider, settings: found.settings };
     try {
       await post('/api/test', draft);
     } catch (error) {
       const failure = `${found.name} ne répond pas encore. ${sentence(error.message)}`;
-      this.show('form', this.formOf(found, failure));
+      if (this.view === 'form') notify(failure);
+      else this.show('form', this.formOf(found, failure));
       return;
     }
     await change('/api/connections/save', draft);
-    const left = this.found.filter((item) => item !== found);
-    this.finished(`${found.name} est branché.`, left);
+    const left = this.found?.filter((item) => item !== found);
+    const text = `${found.name} est branché.`;
+    if (this.view === 'form') {
+      this.found = left;
+      notify(text);
+    } else this.finished(text, left);
   }
 
   list() {
