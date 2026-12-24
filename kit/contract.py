@@ -16,6 +16,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 FIELD_TYPES = ("text", "url", "secret", "number", "textarea", "select", "checks", "file", "connection")
+PRESET_KEYS = ("service", "tool")
 PROVIDER_ID = re.compile(r"^[a-z][a-z0-9-]*$")
 DEFAULT_REFRESH_MINUTES = 30
 DEFAULT_RANK = 50
@@ -31,15 +32,20 @@ class ManifestError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Option:
-    """One choice of a `select` or `checks` field; `fill` gives values to other fields when it is picked."""
+    """One choice of a `select` or `checks` field.
+
+    `fill` gives values to other fields when it is picked. `caution` is what to know before choosing it: it is shown
+    under the field, and such a choice is never plugged in at one touch.
+    """
 
     value: str
     label: str
     fill: dict[str, str] = field(default_factory=dict)
+    caution: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
-        return {"value": self.value, "label": self.label, "fill": self.fill}
+        return {"value": self.value, "label": self.label, "fill": self.fill, "caution": self.caution}
 
 
 @dataclass(frozen=True, slots=True)
@@ -143,6 +149,10 @@ class Manifest:
         """The fields that never leave the server once saved: secrets, and imported files."""
         return {item.key for item in self.fields if item.type in ("secret", "file")}
 
+    def preset(self) -> Field | None:
+        """The field that chooses the service: it fills the others and names the connection."""
+        return next((item for item in self.fields if item.type == "select" and item.key in PRESET_KEYS), None)
+
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
         return {
@@ -154,6 +164,18 @@ class Manifest:
             "guide": self.guide.to_dict(),
             "oauth": self.oauth is not None,
         }
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """What a provider's `available` answers when the machine has the service; else None, or ProviderError.
+
+    `key` tells whether two connections use the same thing; `settings` completes those of the form.
+    """
+
+    key: str
+    detail: str
+    settings: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

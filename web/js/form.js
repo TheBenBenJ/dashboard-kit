@@ -194,6 +194,12 @@ function control(field, context, id) {
   return field.type === 'file' ? fileInput(field, context, id) : textInput(field, context, id);
 }
 
+/** What to know about the choice made, before testing it. */
+function cautionOf(field, values) {
+  const chosen = field.options.find((option) => option.value === values[field.key]);
+  return chosen?.caution && el('p', { class: 'help' }, typeset(chosen.caution));
+}
+
 /** The visible fields. `context` holds the values, the connection being edited and `redraw`. */
 export function fieldsView(provider, context) {
   return el(
@@ -217,6 +223,7 @@ export function fieldsView(provider, context) {
             context.connection?.secretsSet.includes(field.key) &&
             el('p', { class: 'help' }, 'Vide : le fichier déjà importé reste en place.'),
           field.help && el('p', { class: 'help' }, typeset(field.help)),
+          cautionOf(field, context.values),
         );
       }),
   );

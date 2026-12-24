@@ -102,12 +102,11 @@ def completed(manifest: Manifest, given: dict[str, Any]) -> dict[str, Any]:
 
 def usual_name(manifest: Manifest, values: dict[str, Any]) -> str:
     """The name of a connection the person did not name: the service chosen in the form, else the provider."""
-    for item in manifest.fields:
-        if item.type == "select" and item.key in ("service", "tool") and is_visible(item.when, values):
-            chosen = next((option for option in item.options if option.value == values[item.key]), None)
-            if chosen and chosen.value != "other":
-                return chosen.label
-    return manifest.name
+    item = manifest.preset()
+    if item is None or not is_visible(item.when, values):
+        return manifest.name
+    chosen = next((option for option in item.options if option.value == values[item.key]), None)
+    return chosen.label if chosen and chosen.value != "other" else manifest.name
 
 
 def check(manifest: Manifest, values: dict[str, Any]) -> None:

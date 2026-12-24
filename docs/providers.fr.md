@@ -7,9 +7,9 @@ Elle est écrite par `tools/provider_guide.py` : ne la modifie pas à la main.
 
 ### Programme installé sur cette machine
 
-Ton abonnement Claude, Codex ou tout autre outil en ligne de commande déjà connecté.
+Ton abonnement Claude, ChatGPT, Grok, Copilot… par son outil en ligne de commande, ou OpenCode.
 
-Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : Un abonnement ou un compte chez l'éditeur de l'outil.
+Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : Un compte chez l'éditeur de l'outil, et l'abonnement qu'il demande.
 
 - **Claude, installation directe** : Installe Claude Code. [Page d'installation](https://code.claude.com/docs/en/setup)
 
@@ -23,7 +23,7 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : U
   claude auth login
   ```
 
-- **Codex, installation directe** : Installe Codex. [Documentation de Codex](https://learn.chatgpt.com/docs/codex)
+- **Codex, installation directe** : Installe Codex. [Documentation de Codex](https://learn.chatgpt.com/docs/codex/cli)
 
   ```
   npm install -g @openai/codex
@@ -35,19 +35,86 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : U
   codex login
   ```
 
-- **Claude, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).
+- **OpenCode, installation directe** : Installe OpenCode. [Documentation d'OpenCode](https://opencode.ai/docs/)
+
+  ```
+  curl -fsSL https://opencode.ai/v2/install | bash
+  ```
+
+- **OpenCode, installation directe** : Dans un terminal, lance OpenCode, tape /connect et choisis ton fournisseur.
+
+  ```
+  opencode
+  ```
+
+- **OpenCode** : Pour choisir le modèle, ajoute à la fin de la commande ci-dessous --model, puis son nom complet (fournisseur/modèle). [Choisir un modèle](https://opencode.ai/docs/models/)
+- **Grok, installation directe** : Installe Grok. [Documentation de Grok](https://docs.grok.com/build/overview)
+
+  ```
+  curl -fsSL https://x.ai/cli/unified/install.sh | bash
+  ```
+
+- **Grok, installation directe** : Dans un terminal, connecte-toi avec ton compte.
+
+  ```
+  grok login
+  ```
+
+- **GitHub Copilot, installation directe** : Installe Copilot (il lui faut Node.js 22 ou plus récent). [Page d'installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli)
+
+  ```
+  npm install -g @github/copilot
+  ```
+
+- **GitHub Copilot, installation directe** : Dans un terminal, connecte-toi avec ton compte GitHub.
+
+  ```
+  copilot login
+  ```
+
+- **Mistral Vibe, installation directe** : Installe Vibe. [Page d'installation](https://docs.mistral.ai/getting-started/quickstarts/vibe-code/install-cli)
+
+  ```
+  curl -LsSf https://mistral.ai/vibe/install.sh | bash
+  ```
+
+- **Mistral Vibe, installation directe** : Dans un terminal, lance Vibe : il propose de te connecter.
+
+  ```
+  vibe
+  ```
+
+- **Qwen Code, installation directe** : Installe Qwen Code. [Page d'installation](https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/)
+
+  ```
+  npm install -g @qwen-code/qwen-code@latest
+  ```
+
+- **Qwen Code, installation directe** : Dans un terminal, lance Qwen Code et suis son menu de connexion.
+
+  ```
+  qwen
+  ```
+
+- **Claude, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas). Pour plusieurs outils, garde une seule ligne et sépare les noms par un espace.
 
   ```
   AI_CLI=@anthropic-ai/claude-code
   ```
 
-- **Codex, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).
+- **Codex, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas). Pour plusieurs outils, garde une seule ligne et sépare les noms par un espace.
 
   ```
   AI_CLI=@openai/codex
   ```
 
-- **Claude ou Codex, installation avec Docker** : Dans ce dossier, reconstruis le conteneur avec l'outil dedans.
+- **OpenCode, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas). Pour plusieurs outils, garde une seule ligne et sépare les noms par un espace.
+
+  ```
+  AI_CLI=@opencode/cli
+  ```
+
+- **Claude ou Codex ou OpenCode, installation avec Docker** : Dans ce dossier, reconstruis le conteneur avec l'outil dedans.
 
   ```
   docker compose up -d --build
@@ -65,6 +132,18 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : U
   docker compose exec dashboard codex login --device-auth
   ```
 
+- **OpenCode, installation avec Docker** : Lance OpenCode dans le conteneur, tape /connect et choisis ton fournisseur.
+
+  ```
+  docker compose exec dashboard opencode
+  ```
+
+- **Grok ou GitHub Copilot ou Mistral Vibe ou Qwen Code, installation avec Docker** : Cet outil ne s'ajoute pas au conteneur. Pour l'utiliser, installe le Dashboard sans Docker.
+
+  ```
+  ./install.sh
+  ```
+
 - **Autre commande** : Installe l'outil sur cette machine et connecte-toi dedans, comme son éditeur l'indique.
 - **Autre commande** : Écris la commande ci-dessous : elle reçoit la demande sur son entrée standard et écrit sa réponse sur sa sortie standard.
 - Appuie sur « Tester » : l'outil doit répondre en quelques secondes.
@@ -73,7 +152,7 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : U
 
 - Le Dashboard ne voit jamais ton mot de passe ni ton jeton : tu te connectes dans l'outil lui-même.
 - L'usage compte dans les limites de ton abonnement.
-- Avec « Autre commande », coupe toi-même l'accès de l'outil aux fichiers et aux commandes : il lit des textes venus de l'extérieur.
+- Si l'outil refuse une option, mets-le à jour : les options sont celles des versions de décembre 2026.
 
 ### Adresse d'un modèle
 

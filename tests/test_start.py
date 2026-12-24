@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from kit.connections import Draft
 from kit.dashboard import Dashboard, Install
@@ -44,6 +45,13 @@ class Start(unittest.TestCase):
         done = self.start("--address")
         self.assertEqual(done.returncode, 1)
         self.assertIn("abîmé", done.stderr)
+
+    def test_a_new_installation_says_which_ais_the_machine_has(self) -> None:
+        tool = self.data / "claude"
+        tool.write_text("#!/bin/sh\n", encoding="utf-8")
+        tool.chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": str(self.data)}):
+            self.assertIn("IA trouvées ici : Claude", self.start("--address").stdout)
 
     def test_the_address_keeps_the_same_code(self) -> None:
         first, second = self.start("--address"), self.start("--address")

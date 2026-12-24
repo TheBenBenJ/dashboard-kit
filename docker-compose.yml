@@ -2,7 +2,7 @@
 # Settings, in a file named .env next to this one (all optional):
 #   KIT_PORT=8787         the port on this machine
 #   KIT_BIND=0.0.0.0      open it to the other devices of the home network (127.0.0.1 by default: this machine only)
-#   AI_CLI=…              the npm package of an AI program to put in the container
+#   AI_CLI=…              the npm packages of AI programs to put in the container, separated by spaces
 services:
   dashboard:
     build:

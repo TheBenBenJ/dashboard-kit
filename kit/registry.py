@@ -25,6 +25,11 @@ class Provider:
     manifest: Manifest
     module: ModuleType
 
+    @property
+    def detects(self) -> bool:
+        """Whether it can tell that the machine already has the service (`available`, which is optional)."""
+        return callable(getattr(self.module, "available", None))
+
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
         try:

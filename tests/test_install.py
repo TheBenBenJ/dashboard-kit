@@ -17,7 +17,7 @@ SYSTEMCTL = """#!/usr/bin/env bash
 echo "systemctl $*" >>"$CALLS"
 case "$*" in *restart*)
   unit="$HOME/.config/systemd/user/dashboard-kit.service"
-  export $(sed -n 's/^Environment=//p' "$unit")
+  while read -r line; do eval "export $line"; done < <(sed -n 's/^Environment=//p' "$unit")
   eval "$(sed -n 's/^ExecStart=//p' "$unit") >/dev/null 2>&1 &"
   echo $! >"$PROCESS" ;;
 esac
@@ -28,6 +28,12 @@ if [ "$1" = bootstrap ]; then
   KIT_PORT=$TEST_PORT python3 "$(dirname "$INSTALLER")/start.py" >/dev/null 2>&1 &
   echo $! >"$PROCESS"
 fi
+"""
+
+
+# Says what it was asked, with the AI programs the image would hold.
+DOCKER = """#!/usr/bin/env bash
+echo "docker $* AI_CLI=$(sed -n 's/^AI_CLI=//p' .env 2>/dev/null)" >>"$CALLS"
 """
 
 
@@ -70,7 +76,7 @@ class Installer(unittest.TestCase):
     def install(self, *options: str) -> subprocess.CompletedProcess[str]:
         environment = {
             "HOME": str(self.home),
-            "PATH": f"{self.tools}:{os.environ['PATH']}",
+            "PATH": f"{self.tools}:{self.root / 'other tools'}:{self.root / '50%'}:{os.environ['PATH']}",
             "KIT_DATA": str(self.root / "data"),
             "CALLS": str(self.calls),
             "PROCESS": str(self.process),
@@ -78,7 +84,9 @@ class Installer(unittest.TestCase):
             "TEST_PORT": str(self.port),
         }
         command = [str(self.program / "install.sh"), *options]
-        return subprocess.run(command, env=environment, capture_output=True, text=True, timeout=30, check=False)
+        return subprocess.run(
+            command, env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False
+        )
 
     def test_linux_gets_a_service_and_the_address_with_its_code(self) -> None:
         done = self.install("--port", str(self.port))
@@ -87,6 +95,27 @@ class Installer(unittest.TestCase):
         unit = (self.home / ".config/systemd/user/dashboard-kit.service").read_text(encoding="utf-8")
         self.assertIn(f"KIT_HOST=127.0.0.1 KIT_PORT={self.port} ", unit)
         self.assertIn("systemctl --user enable dashboard-kit.service", self.calls.read_text(encoding="utf-8"))
+
+    def test_the_service_finds_the_programs_of_the_terminal(self) -> None:
+        self.tool("claude", "#!/bin/sh\n")
+        done = self.install("--port", str(self.port))
+        self.assertIn("IA trouvées ici : Claude", done.stdout)
+        unit = (self.home / ".config/systemd/user/dashboard-kit.service").read_text(encoding="utf-8")
+        path = next(line for line in unit.splitlines() if "PATH=" in line)
+        self.assertTrue(path.startswith(f'Environment="PATH={self.tools}:{self.root / "other tools"}:'), path)
+        self.assertNotIn("%", path)  # systemd would read it as a code of its own
+
+    def test_docker_proposes_the_programs_of_the_machine(self) -> None:
+        self.tool("docker", DOCKER)
+        for name in ("claude", "codex", "opencode"):
+            self.tool(name, "#!/bin/sh\n")
+        done = self.install("--docker")
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertIn("./install.sh --docker --ai claude,codex,opencode", done.stdout)
+        self.assertNotIn("@", self.calls.read_text(encoding="utf-8"))
+        done = self.install("--docker", "--ai", "claude,codex")
+        self.assertNotIn("IA trouvées", done.stdout)
+        self.assertIn("AI_CLI=@anthropic-ai/claude-code @openai/codex\n", self.calls.read_text(encoding="utf-8"))
 
     def test_running_it_again_keeps_the_choices(self) -> None:
         self.install("--port", str(self.port), "--lan")
@@ -108,6 +137,7 @@ class Installer(unittest.TestCase):
         content = plistlib.loads(agent.read_bytes())
         self.assertEqual(content["EnvironmentVariables"]["KIT_PORT"], str(self.port))
         self.assertEqual(content["ProgramArguments"][1], str(self.program / "start.py"))
+        self.assertTrue(content["EnvironmentVariables"]["PATH"].startswith(f"{self.tools}:"))
 
     def test_without_a_service_manager_it_gives_the_command(self) -> None:
         self.tool("systemctl", "#!/bin/sh\nexit 1\n")
@@ -123,7 +153,7 @@ class Installer(unittest.TestCase):
         self.assertTrue((self.root / "data").exists())
 
     def test_a_wrong_option_is_refused(self) -> None:
-        for options in (("--port", "abc"), ("--unknown",)):
+        for options in (("--port", "abc"), ("--unknown",), ("--ai", "claude,unknown"), ("--ai",)):
             with self.subTest(options=options):
                 self.assertNotEqual(self.install(*options).returncode, 0)
 

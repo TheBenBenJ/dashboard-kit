@@ -1,12 +1,12 @@
-# The dashboard needs Python and nothing else. AI_CLI adds one npm package, for an AI used through its own program
-# (Claude Code, Codex…): see docs/providers.fr.md.
+# The dashboard needs Python and nothing else. AI_CLI adds npm packages, separated by spaces, for the AIs used through
+# their own program (Claude Code, Codex…): see docs/providers.fr.md.
 FROM python:3.14-slim
 
 ARG AI_CLI=""
 RUN if [ -n "$AI_CLI" ]; then \
       apt-get update \
       && apt-get install -y --no-install-recommends nodejs npm git \
-      && npm install -g "$AI_CLI" \
+      && npm install -g $AI_CLI \
       && npm cache clean --force \
       && rm -rf /var/lib/apt/lists/*; \
     fi

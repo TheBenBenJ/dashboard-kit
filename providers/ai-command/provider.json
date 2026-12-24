@@ -3,15 +3,15 @@
   "name": "Programme installé sur cette machine",
   "capability": "ai",
   "rank": 10,
-  "summary": "Ton abonnement Claude, Codex ou tout autre outil en ligne de commande déjà connecté.",
+  "summary": "Ton abonnement Claude, ChatGPT, Grok, Copilot… par son outil en ligne de commande, ou OpenCode.",
   "guide": {
     "duration": "5 minutes",
     "cost": "Compris dans l'abonnement de l'outil",
-    "needs": "Un abonnement ou un compte chez l'éditeur de l'outil",
+    "needs": "Un compte chez l'éditeur de l'outil, et l'abonnement qu'il demande",
     "limits": [
       "Le Dashboard ne voit jamais ton mot de passe ni ton jeton : tu te connectes dans l'outil lui-même.",
       "L'usage compte dans les limites de ton abonnement.",
-      "Avec « Autre commande », coupe toi-même l'accès de l'outil aux fichiers et aux commandes : il lit des textes venus de l'extérieur."
+      "Si l'outil refuse une option, mets-le à jour : les options sont celles des versions de décembre 2026."
     ],
     "steps": [
       {
@@ -35,7 +35,7 @@
       {
         "text": "Installe Codex.",
         "copy": "npm install -g @openai/codex",
-        "link": "https://learn.chatgpt.com/docs/codex",
+        "link": "https://learn.chatgpt.com/docs/codex/cli",
         "link_label": "Documentation de Codex",
         "when": {
           "tool": ["codex"],
@@ -51,7 +51,105 @@
         }
       },
       {
-        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).",
+        "text": "Installe OpenCode.",
+        "copy": "curl -fsSL https://opencode.ai/v2/install | bash",
+        "link": "https://opencode.ai/docs/",
+        "link_label": "Documentation d'OpenCode",
+        "when": {
+          "tool": ["opencode"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, lance OpenCode, tape /connect et choisis ton fournisseur.",
+        "copy": "opencode",
+        "when": {
+          "tool": ["opencode"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Pour choisir le modèle, ajoute à la fin de la commande ci-dessous --model, puis son nom complet (fournisseur/modèle).",
+        "link": "https://opencode.ai/docs/models/",
+        "link_label": "Choisir un modèle",
+        "when": {
+          "tool": ["opencode"]
+        }
+      },
+      {
+        "text": "Installe Grok.",
+        "copy": "curl -fsSL https://x.ai/cli/unified/install.sh | bash",
+        "link": "https://docs.grok.com/build/overview",
+        "link_label": "Documentation de Grok",
+        "when": {
+          "tool": ["grok"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, connecte-toi avec ton compte.",
+        "copy": "grok login",
+        "when": {
+          "tool": ["grok"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Installe Copilot (il lui faut Node.js 22 ou plus récent).",
+        "copy": "npm install -g @github/copilot",
+        "link": "https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli",
+        "link_label": "Page d'installation",
+        "when": {
+          "tool": ["copilot"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, connecte-toi avec ton compte GitHub.",
+        "copy": "copilot login",
+        "when": {
+          "tool": ["copilot"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Installe Vibe.",
+        "copy": "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+        "link": "https://docs.mistral.ai/getting-started/quickstarts/vibe-code/install-cli",
+        "link_label": "Page d'installation",
+        "when": {
+          "tool": ["vibe"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, lance Vibe : il propose de te connecter.",
+        "copy": "vibe",
+        "when": {
+          "tool": ["vibe"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Installe Qwen Code.",
+        "copy": "npm install -g @qwen-code/qwen-code@latest",
+        "link": "https://qwenlm.github.io/qwen-code-docs/en/users/quickstart/",
+        "link_label": "Page d'installation",
+        "when": {
+          "tool": ["qwen"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, lance Qwen Code et suis son menu de connexion.",
+        "copy": "qwen",
+        "when": {
+          "tool": ["qwen"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas). Pour plusieurs outils, garde une seule ligne et sépare les noms par un espace.",
         "copy": "AI_CLI=@anthropic-ai/claude-code",
         "when": {
           "tool": ["claude"],
@@ -59,7 +157,7 @@
         }
       },
       {
-        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).",
+        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas). Pour plusieurs outils, garde une seule ligne et sépare les noms par un espace.",
         "copy": "AI_CLI=@openai/codex",
         "when": {
           "tool": ["codex"],
@@ -67,10 +165,18 @@
         }
       },
       {
+        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas). Pour plusieurs outils, garde une seule ligne et sépare les noms par un espace.",
+        "copy": "AI_CLI=@opencode/cli",
+        "when": {
+          "tool": ["opencode"],
+          "$install": ["docker"]
+        }
+      },
+      {
         "text": "Dans ce dossier, reconstruis le conteneur avec l'outil dedans.",
         "copy": "docker compose up -d --build",
         "when": {
-          "tool": ["claude", "codex"],
+          "tool": ["claude", "codex", "opencode"],
           "$install": ["docker"]
         }
       },
@@ -87,6 +193,22 @@
         "copy": "docker compose exec dashboard codex login --device-auth",
         "when": {
           "tool": ["codex"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Lance OpenCode dans le conteneur, tape /connect et choisis ton fournisseur.",
+        "copy": "docker compose exec dashboard opencode",
+        "when": {
+          "tool": ["opencode"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Cet outil ne s'ajoute pas au conteneur. Pour l'utiliser, installe le Dashboard sans Docker.",
+        "copy": "./install.sh",
+        "when": {
+          "tool": ["grok", "copilot", "vibe", "qwen"],
           "$install": ["docker"]
         }
       },
@@ -125,22 +247,61 @@
           "value": "codex",
           "label": "Codex",
           "fill": {
-            "command": "codex exec --sandbox read-only --skip-git-repo-check --ephemeral --ignore-user-config -"
+            "command": "codex exec --sandbox read-only --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules --no-subagents --web-search disabled --disable shell_tool --disable view_image --disable apps --disable plugins -"
           }
+        },
+        {
+          "value": "opencode",
+          "label": "OpenCode",
+          "fill": {
+            "command": "opencode run --standalone"
+          }
+        },
+        {
+          "value": "grok",
+          "label": "Grok",
+          "fill": {
+            "command": "grok -p --tools todo_write --disallowed-tools \"todo_write,CallMcpTool,GetMcpTools,FetchMcpResource,ListMcpResources\" --no-subagents --no-plan --no-memory --disable-web-search"
+          }
+        },
+        {
+          "value": "copilot",
+          "label": "GitHub Copilot",
+          "fill": {
+            "command": "copilot -s"
+          },
+          "caution": "Le Dashboard ne sait pas couper les outils de ce programme : un texte piégé dans un mail ou un article pourrait lui faire lire des fichiers de cette machine."
+        },
+        {
+          "value": "vibe",
+          "label": "Mistral Vibe",
+          "fill": {
+            "command": "vibe -p"
+          },
+          "caution": "Le Dashboard ne sait pas couper les outils de ce programme : un texte piégé dans un mail ou un article pourrait lui faire lire des fichiers de cette machine."
+        },
+        {
+          "value": "qwen",
+          "label": "Qwen Code",
+          "fill": {
+            "command": "qwen"
+          },
+          "caution": "Le Dashboard ne sait pas couper les outils de ce programme : un texte piégé dans un mail ou un article pourrait lui faire lire des fichiers de cette machine."
         },
         {
           "value": "other",
           "label": "Autre commande",
           "fill": {
             "command": ""
-          }
+          },
+          "caution": "Coupe toi-même l'accès de l'outil aux fichiers et aux commandes : il lit des textes venus de l'extérieur."
         }
       ]
     },
     {
       "key": "command",
       "label": "Commande à lancer",
-      "help": "Les options coupent les outils, les fichiers et les réglages : le programme ne fait que répondre.",
+      "help": "Pour Claude, Codex, OpenCode et Grok, les options coupent les outils et les fichiers : le programme ne fait que répondre.",
       "placeholder": "mon-outil --option",
       "default": "claude -p --tools \"\" --strict-mcp-config --setting-sources \"\" --disable-slash-commands --no-session-persistence"
     },

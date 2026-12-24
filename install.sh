@@ -9,6 +9,7 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PORT=
 HOST=
 MODE=native
+AI=
 
 usage() {
   cat <<'TEXT'
@@ -19,6 +20,7 @@ usage() {
   --port 8787             change le port
   --lan                   l'ouvre aux autres appareils de la maison
   --local                 le réserve à cette machine (réglage de départ)
+  --ai claude,codex       avec --docker : met ces IA dans le conteneur (claude, codex, opencode)
 TEXT
 }
 
@@ -38,9 +40,24 @@ remember() {
   printf '%s\n' ${rest:+"$rest"} "$1=$2" >"$HERE/.env"
 }
 
+# The npm packages of AI programs given by their names, separated by commas.
+packages() {
+  local name list=
+  for name in ${1//,/ }; do
+    case "$name" in
+      claude) list="$list @anthropic-ai/claude-code" ;;
+      codex) list="$list @openai/codex" ;;
+      opencode) list="$list @opencode/cli" ;;
+      *) return 1 ;;
+    esac
+  done
+  [ -n "$list" ] && say "${list# }"
+}
+
 read_settings() {
   if [ -n "$PORT" ]; then remember KIT_PORT "$PORT"; fi
   if [ -n "$HOST" ]; then remember KIT_BIND "$HOST"; fi
+  if [ -n "$AI" ]; then remember AI_CLI "$(packages "$AI")"; fi
   PORT=$(saved KIT_PORT 8787)
   HOST=$(saved KIT_BIND 127.0.0.1)
 }
@@ -55,6 +72,11 @@ read_options() {
       --port)
         PORT=${2:-}
         [[ $PORT =~ ^[0-9]+$ ]] || fail "Il faut un numéro après --port."
+        shift
+        ;;
+      --ai)
+        AI=${2:-}
+        packages "$AI" >/dev/null || fail "Après --ai, écris une ou plusieurs IA parmi claude, codex et opencode."
         shift
         ;;
       -h | --help) usage; exit 0 ;;
@@ -108,6 +130,16 @@ check_path() {
   fi
 }
 
+# A service starts with a short PATH: it gets the one of this terminal, to find the AI programs the person uses.
+service_path() {
+  local folder kept=
+  local IFS=:
+  for folder in $PATH; do
+    [[ $folder != /* || $folder == *[\"\\%\<\>\&\$]* ]] || kept=$kept:$folder
+  done
+  say "${kept#:}"
+}
+
 install_systemd() {
   local unit="$HOME/.config/systemd/user/$NAME.service"
   mkdir -p "$(dirname "$unit")"
@@ -120,6 +152,7 @@ After=network-online.target
 ExecStart="$1" "$HERE/start.py"
 WorkingDirectory=$HERE
 Environment=KIT_HOST=$HOST KIT_PORT=$PORT PYTHONDONTWRITEBYTECODE=1
+Environment="PATH=$(service_path)"
 Restart=on-failure
 RestartSec=5
 UMask=0077
@@ -151,6 +184,7 @@ install_launchd() {
     <key>KIT_HOST</key><string>$HOST</string>
     <key>KIT_PORT</key><string>$PORT</string>
     <key>PYTHONDONTWRITEBYTECODE</key><string>1</string>
+    <key>PATH</key><string>$(service_path)</string>
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
@@ -193,10 +227,28 @@ install_native() {
   show_address "$python"
 }
 
+# A container does not see the programs of the machine: they are offered, not added without a word.
+offer_ai() {
+  local name answer found=
+  [ -z "$(saved AI_CLI "")" ] || return 0
+  for name in claude codex opencode; do
+    if command -v "$name" >/dev/null; then found=${found:+$found,}$name; fi
+  done
+  [ -n "$found" ] || return 0
+  say "IA trouvées sur cette machine : ${found//,/, }. Le conteneur ne les voit pas."
+  if [ -t 0 ]; then
+    read -r -p "Les installer aussi dans le conteneur ? Tu t'y connecteras ensuite. [o/N] " answer
+    if [[ $answer =~ ^[oOyY] ]]; then remember AI_CLI "$(packages "$found")"; fi
+  else
+    say "Pour les y mettre : ./install.sh --docker --ai $found"
+  fi
+}
+
 install_docker() {
   command -v docker >/dev/null || fail "Docker n'est pas installé : https://docs.docker.com/get-docker/"
   docker compose version >/dev/null 2>&1 || fail "Il manque « docker compose » : https://docs.docker.com/compose/install/"
   cd "$HERE"
+  offer_ai
   docker compose up -d --build --wait
   docker compose exec dashboard python3 start.py --address
 }

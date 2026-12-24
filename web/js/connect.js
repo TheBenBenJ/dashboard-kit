@@ -83,25 +83,90 @@ function authorisationView(connection, onDone) {
   return node;
 }
 
+/** What the machine has, before it is searched: undefined, or nothing when no provider of the capability can tell. */
+const unsearched = (id) =>
+  store.state.providers.some((item) => item.capability === id && item.detects) ? undefined : [];
+
 /** The panel of one capability: its services, and the way to add, change or remove one. */
 export class CapabilityPanel {
   constructor(id, onChange = () => {}) {
     this.id = id;
     this.onChange = onChange;
+    this.found = unsearched(id);
     this.node = el('div', { class: 'panel' });
     this.show(connectionsOf(id).length ? 'list' : 'choose');
   }
 
   show(view, details = {}) {
+    this.view = view;
     this.details = details;
     const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
     this.node.replaceChildren(...views[view]().filter(Boolean));
   }
 
-  finished(text) {
+  /** Back to the services. What the machine has is searched again, unless what is left of it is given. */
+  finished(text, found = unsearched(this.id)) {
+    this.found = found;
     if (text) notify(text);
     this.show(connectionsOf(this.id).length ? 'list' : 'choose');
     this.onChange();
+  }
+
+  /** Asks what the machine already has, then draws again the view that waits for it. */
+  async search() {
+    this.found = null;
+    const answer = await post('/api/detect', { capability: this.id }).catch(() => ({ found: [] }));
+    this.found = answer.found;
+    if (this.view !== 'form') this.show(this.view);
+  }
+
+  /** What the machine already has: one touch tests it and plugs it in. */
+  foundView() {
+    if (this.found === undefined) this.search();
+    if (!this.found?.length) return null;
+    const messages = [];
+    const rows = this.found.map((found) => {
+      const plug = found.caution
+        ? { control: button('Régler', () => this.show('form', this.formOf(found))) }
+        : actionButton('Brancher', () => this.plug(found), { busy: 'Essai en cours…' });
+      messages.push(plug.message);
+      const texts = el('div', {}, el('strong', {}, found.name), el('small', {}, found.detail));
+      return el('li', { class: 'row' }, texts, plug.control);
+    });
+    return el(
+      'section',
+      {},
+      el('h3', {}, 'Déjà sur cette machine'),
+      el('ul', { class: 'rows' }, rows),
+      messages,
+    );
+  }
+
+  formOf(found, failure = '') {
+    return { provider: provider(found.provider), settings: found.settings, failure };
+  }
+
+  /**
+   * Tests what was found, then saves it. When it does not answer, its form opens with the reason and the steps.
+   * A slow model takes minutes: a form opened meanwhile stays, and the result is only said.
+   */
+  async plug(found) {
+    const draft = { provider: found.provider, settings: found.settings };
+    try {
+      await post('/api/test', draft);
+    } catch (error) {
+      const failure = `${found.name} ne répond pas encore. ${sentence(error.message)}`;
+      if (this.view === 'form') notify(failure);
+      else this.show('form', this.formOf(found, failure));
+      return;
+    }
+    await change('/api/connections/save', draft);
+    const left = this.found?.filter((item) => item !== found);
+    const text = `${found.name} est branché.`;
+    if (this.view === 'form') {
+      this.found = left;
+      notify(text);
+    } else this.finished(text, left);
   }
 
   list() {
@@ -128,10 +193,13 @@ export class CapabilityPanel {
         { class: 'actions' },
         button(add, () => this.show('choose')),
       ),
+      this.foundView(),
     ];
   }
 
   choose() {
+    const found = this.foundView();
+    if (!this.found) return [el('p', { class: 'message' }, 'Recherche sur cette machine…')];
     const rows = store.state.providers
       .filter((item) => item.capability === this.id)
       .map((item) =>
@@ -158,12 +226,13 @@ export class CapabilityPanel {
         { class: 'actions' },
         button('Retour', () => this.show('list')),
       );
-    return [el('ul', { class: 'choices' }, rows), back];
+    const others = found && el('h3', {}, 'Brancher autre chose');
+    return [found, others, el('ul', { class: 'choices' }, rows), back];
   }
 
   form() {
-    const { provider: chosen, connection } = this.details;
-    const values = startingValues(chosen, connection);
+    const { provider: chosen, connection, settings, failure } = this.details;
+    const values = { ...startingValues(chosen, connection), ...settings };
     const name = el('input', {
       id: 'connection-name',
       value: connection?.name || '',
@@ -178,8 +247,10 @@ export class CapabilityPanel {
       settings: context.values,
     });
     const body = el('div', { class: 'stack' });
+    const reason = failure && el('p', { class: 'message failed', role: 'status' }, failure);
     const draw = (focused) => {
-      body.replaceChildren(guideView(chosen, values), fieldsView(chosen, context));
+      const parts = [!focused && reason, guideView(chosen, values), fieldsView(chosen, context)];
+      body.replaceChildren(...parts.filter(Boolean)); // another choice: the reason no longer applies
       if (focused) document.getElementById(focused)?.focus();
     };
     draw();
