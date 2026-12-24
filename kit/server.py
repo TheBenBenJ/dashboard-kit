@@ -33,6 +33,7 @@ COOKIE = "dashboard_kit_session"
 GUARD_HEADER = "X-Dashboard-Kit"
 MAX_BODY_BYTES = 12_000_000  # a bank export of several years
 CALLBACK = "/oauth/callback"
+NOTE_PATH = "/notes/"  # one whole note, asked for by a touch
 SECURITY_HEADERS = {
     # The pictures of the news and the logos come from other sites; nothing else does.
     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
@@ -104,6 +105,7 @@ class Handler(BaseHTTPRequestHandler):
     files: dict[str, Path]
     assets: dict[str, Asset]
     reads: dict[str, Callable[[], Payload]]
+    note: Callable[[str], Payload]
     actions: dict[str, Callable[[Payload], Payload]]
     server_version = "dashboard-kit"
     sys_version = ""
@@ -121,6 +123,8 @@ class Handler(BaseHTTPRequestHandler):
             self._guarded(self.dashboard.state)
         elif path in self.reads:
             self._guarded(self.reads[path])
+        elif path.startswith(NOTE_PATH):
+            self._guarded(lambda: self.note(unquote(path.removeprefix(NOTE_PATH))))
         elif path == CALLBACK:
             self._finish_authorisation()
         elif path.startswith(FILES_PATH):
@@ -327,6 +331,7 @@ def build_server(
         "files": {**web_files(), **logo_files(dashboard)},
         "assets": {**made, **(pictures or {})},
         "reads": page.reads(),
+        "note": page.note,
         "actions": {**actions(dashboard), **page.writes()},
     }
     return ThreadingHTTPServer(address, type("BoundHandler", (Handler,), parts))

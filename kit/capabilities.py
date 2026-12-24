@@ -14,6 +14,7 @@ from kit.shapes import (
     MailData,
     MusicData,
     NewsData,
+    NotesData,
     TreatmentData,
     WeatherData,
 )
@@ -23,7 +24,8 @@ from kit.shapes import (
 class Capability:
     """One thing the dashboard can do: `multiple` allows several connections, `private` is personal data.
 
-    `tab` says that it has a screen, and `usual` that a new dashboard has it in its menu.
+    `tab` says that it has a screen, `usual` that a new dashboard has it in its menu, and `copied` that what a service
+    answers may be kept on the disk: a note can hold a password.
     """
 
     id: str
@@ -34,6 +36,7 @@ class Capability:
     private: bool = False
     tab: bool = True
     usual: bool = True
+    copied: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
@@ -59,6 +62,7 @@ CAPABILITIES = (
     Capability("health", "Santé", "D'où viennent tes mesures et tes séances ?", HealthData, private=True),
     Capability("treatment", "Traitement", "Suis-tu un traitement ?", TreatmentData, private=True, usual=False),
     Capability("files", "Fichiers", "Où sont tes fichiers ?", FilesData, private=True),
+    Capability("notes", "Notes", "Où sont tes notes ?", NotesData, private=True, copied=False),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 BY_ID = {capability.id: capability for capability in CAPABILITIES}

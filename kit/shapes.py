@@ -275,8 +275,62 @@ class FilesData:
     is_complete: bool = True
 
 
+@dataclass(frozen=True, slots=True)
+class CheckItem:
+    """One box of a note."""
+
+    text: str
+    done: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class NoteLink:
+    """An address a note gives under a name."""
+
+    title: str
+    url: str
+
+
+@dataclass(frozen=True, slots=True)
+class Note:
+    """One note. `kit.notes.notes_data` fills the last lines; `modified` and `created` come from `kit.notes.moment`."""
+
+    id: str
+    title: str
+    modified: str
+    text: str = ""
+    items: list[CheckItem] = field(default_factory=list)
+    links: list[NoteLink] = field(default_factory=list)
+    created: str = ""
+    folder: str = ""
+    link: str = ""  # where its service opens it
+    pinned: bool = False
+    archived: bool = False
+    source: str = ""
+    secret: bool = False  # it seems to hold a code
+    typed: str | None = None  # as the person typed it, when it is written in the page
+
+
+@dataclass(frozen=True, slots=True)
+class NotesData:
+    """The notes of one service; `writable` when the person writes them in the page."""
+
+    notes: list[Note] = field(default_factory=list)
+    writable: bool = False
+    is_complete: bool = True
+
+
 CapabilityData = (
-    CalendarData | WeatherData | NewsData | MailData | BankData | MusicData | HealthData | TreatmentData | FilesData
+    CalendarData
+    | WeatherData
+    | NewsData
+    | MailData
+    | BankData
+    | MusicData
+    | HealthData
+    | TreatmentData
+    | FilesData
+    | NotesData
 )
 
 

@@ -51,6 +51,7 @@ are enough, never the content:
 | `health` | nothing: it is on their phone | which watch, and iPhone or Android. The phone must reach the dashboard (`./install.sh --lan --name …`, or Tailscale), and the last steps are done on it |
 | `treatment` | nothing, ever: do not look for it, do not deduce it from a mail or a file | nothing: say in the last message that « Traitement » exists in the services. They write their medicines themselves in the page |
 | `files` | whether a synchronised folder exists (iCloud Drive, OneDrive, Dropbox, Nextcloud): its presence only, never the names of what it holds | which one to show, and which folders to leave out |
+| `notes` | covered by `search` for Apple's Notes and Obsidian; whether Joplin is installed. Never open a note | where they write their notes, and which folders to leave out; without any, `notes-page` lets them write here |
 | `notify` | whether ntfy, Telegram or Home Assistant is there | where they want to be told |
 
 `flatpak list --app`, `ls /Applications`, `systemctl --user list-units --type=service` and
@@ -94,11 +95,11 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
 - `timezone` is the one of the machine (`readlink /etc/localtime`), unless they say otherwise.
 - A routine needs an AI plugged in. Offer two or three that fit what is plugged, in their words. `reads` takes
   capabilities or connection ids; `notify` takes the ids of notification services; `quiet` keeps it silent when there is
-  nothing to say. One that reads `mail`, `bank`, `health`, `treatment` or `files` (their names only) sends
-  them to the AI chosen: say it before adding it.
+  nothing to say. One that reads `mail`, `bank`, `health`, `treatment`, `files` (their names only) or `notes` (never one that holds a code)
+  sends them to the AI chosen: say it before adding it.
 - `mode` is `at` (`hours`), `every` (`minutes`, 5 at least) or, for a routine, `new` (when something came). A service has
   an advised rhythm from the start, and `rhythm CONNECTION '{}'` goes back to it: change it only if they ask.
-- `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `health`, `treatment`, `files`,
+- `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `health`, `treatment`, `files`, `notes`,
   `music`, `tasks`, or the id of a routine),
   `home_order` sorts the answers of the routines, `logos` shows brand logos: they are asked to Google by the name of the
   site, so ask before turning them on.

@@ -44,7 +44,7 @@ assistant is drawn from the manifest.
   `client_secret` unless the service accepts PKCE alone; `context.access_token()` gives a valid token. `{callback}` in the
   text to copy of a step becomes the address to declare in the application.
 - `forbids` lists what the terms of the service refuse, and the core applies it: `ai`, no routine reads its data; `disk`,
-  its data is never written. **Read the terms of the service before writing the provider**, and say it in the first
+  its data is never written (notes never are, whatever the service). **Read the terms of the service before writing the provider**, and say it in the first
   `limits`.
 - `credit` (`name`, `link`) is the mention shown under the data whose `source` is this `name`. With `"logo": true`, the
   folder holds the official `logo.svg` (for a light page) and `logo-dark.svg`, unmodified.
@@ -77,7 +77,7 @@ def test(context: Context) -> str:
   or the documentation of what sends: the same thing often comes twice, under another key or as a total and its parts, and
   its « test » button may send invented values.
 - `edit(context, kept, change) -> dict | None` is optional, for what the person writes in the page itself
-  (`providers/treatment-list`): `change` is one gesture of a screen, sent by `POST` to the address of that screen
+  (`providers/treatment-list`, `providers/notes-page`): `change` is one gesture of a screen, sent by `POST` to the address of that screen
   (`kit/page/service.py`). It returns what to keep, or `None` when the gesture is about another list; `collect` finds it in
   `context.received`. Such a service is never read again: it is collected after each gesture.
 - `download(context, ident) -> kit.files.Download` is optional, for files whose service has no page to open them: their
@@ -92,8 +92,8 @@ def test(context: Context) -> str:
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
 - Standard library only. Go through the shared doors: `kit/http.py`, `kit/mailbox.py`, `kit/ics.py`, `kit/desktop.py`,
   `kit/feeds.py` (RSS and Atom, several at once, with their pictures), `kit/forecast.py` (the town a person types, days
-  made from hours), `kit/ofx.py`, `kit/sport.py` (kinds of sessions), `kit/files.py` (`files_data` keeps the newest ones) and
-  `kit/google.py` (`ask`).
+  made from hours), `kit/ofx.py`, `kit/sport.py` (kinds of sessions), `kit/files.py` (`files_data` keeps the newest ones),
+  `kit/notes.py` (`from_markdown`, and `notes_data`, which hides the notes that hold a code) and `kit/google.py` (`ask`).
 - `context.connection` and `context.name` are the id and the name of the connection, for an address or a sentence.
 - Fill what the page can show: `section` puts an article in a list (« À la une », « Sport », or a name of yours), `image` is
   the public address of its photo or of a cover, `address` and `link` of a mail give its logo and open it. An address that

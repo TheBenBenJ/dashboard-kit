@@ -1,4 +1,6 @@
 const RK_SHAPE_RECORD_DELAY_MS = 1800;
+const RK_LOADING_GIVE_UP_MS = 15000;
+const RK_LOADING_GIVE_UP_TEXT = 'Pas de réponse pour l’instant.';
 const RK_SHAPE_LIMIT = 260;
 const RK_SHAPE_CARDS =
   'nav.themes,.rk-cadre,.rk-kpi,.carte.afaire,.carte.journee,.journee.hero,.nt-carte,' +
@@ -65,6 +67,48 @@ function rkAddTextShapes(text, add) {
     const bar = height * RK_SHAPE_TEXT_RATIO;
     add(0, new DOMRect(left, top + (height - bar) / 2, width, bar), RK_SHAPE_TEXT_RADIUS_PX);
   });
+}
+function rkRememberShape(host, key) {
+  if (!host.isConnected || document.hidden || host.classList.contains('rk-attend')) return;
+  const { width, height } = host.getBoundingClientRect();
+  const block = host.closest('.bloc');
+  const isAside = !!block && block.style.display === 'none' && !!block.closest('.diapo.active');
+  if (width > 0)
+    window.rkGhost.write(key, {
+      height: Math.round(height),
+      shapes: rkCollectShapes(host, height),
+    });
+  else if (isAside) window.rkGhost.write(key, { height: 0, shapes: [] });
+}
+function rkRememberSoon(host, key) {
+  setTimeout(() => rkRememberShape(host, key), RK_SHAPE_RECORD_DELAY_MS);
+}
+function rkHoldLoading(host, { key, guess }) {
+  const memory = window.rkGhost.read(key);
+  const { height, shapes } = memory || window.rkGhost.guess(guess);
+  const layer = window.rkGhost.paint(shapes);
+  const stepsAside = !!memory && !height;
+  host.classList.add('rk-attend');
+  host.setAttribute('aria-busy', 'true');
+  host.style.minHeight = height + 'px';
+  host.appendChild(layer);
+  if (stepsAside) hideEnclosingBlock(host, true);
+  const giveUp = setTimeout(() => {
+    layer.classList.add('rk-ghost-muet');
+    layer.appendChild(el('span', 'rk-ghost-mot', RK_LOADING_GIVE_UP_TEXT));
+  }, RK_LOADING_GIVE_UP_MS);
+  let isSettled = false;
+  return (isLoaded = true) => {
+    if (isSettled) return;
+    isSettled = true;
+    clearTimeout(giveUp);
+    layer.remove();
+    host.classList.remove('rk-attend');
+    host.removeAttribute('aria-busy');
+    host.style.minHeight = '';
+    if (stepsAside) hideEnclosingBlock(host, false);
+    if (isLoaded) rkRememberSoon(host, key);
+  };
 }
 let rkPageShapeTimer = 0;
 function rkRememberPage() {

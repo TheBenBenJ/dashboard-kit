@@ -1,0 +1,32 @@
+{
+  "id": "notes-notion",
+  "name": "Notion",
+  "capability": "notes",
+  "rank": 50,
+  "refresh_minutes": 60,
+  "summary": "Tes dernières pages Notion, avec leur texte et leurs cases à cocher.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un espace Notion dont tu es propriétaire",
+    "limits": [
+      "Le jeton donne à ce Dashboard les mêmes droits que toi dans Notion. Il ne fait que lire.",
+      "Le jeton expire au bout d'un an au plus : il faudra en créer un autre.",
+      "Les 50 pages modifiées le plus récemment sont montrées : Notion limite le nombre de demandes."
+    ],
+    "steps": [
+      {
+        "text": "Ouvre la page des jetons personnels de Notion et appuie sur « New token ».",
+        "link": "https://www.notion.so/developers/tokens",
+        "link_label": "Ouvrir les jetons Notion"
+      },
+      {
+        "text": "Donne-lui un nom, choisis ton espace si Notion le demande, coche la capacité « Notion API » seulement, et « 1 year » comme expiration."
+      },
+      {
+        "text": "Appuie sur « Create token », copie le jeton : il ne s'affiche qu'une fois. Colle-le ci-dessous et appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [{ "key": "token", "label": "Jeton", "type": "secret", "placeholder": "ntn_…" }]
+}

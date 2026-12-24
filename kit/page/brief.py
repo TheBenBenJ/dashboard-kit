@@ -17,6 +17,7 @@ from kit.page.inbox import calendar_block, mail_lines, mails_block
 from kit.page.money import figures, ledger_of, money_blocks
 from kit.page.music import Credit, music_blocks, music_summary
 from kit.page.news import news_blocks
+from kit.page.notes import notes_block, notes_summary
 from kit.page.today import marks_by_day, tiles, week_strip, week_tasks
 from kit.page.treatment import treatment_blocks, treatment_tiles
 
@@ -89,6 +90,13 @@ def _files(page: Page) -> list[Wire]:
     return [files_summary(sources, page.now), *blocks] if blocks else []
 
 
+def _notes(page: Page) -> list[Wire]:
+    notes = page.data.get("notes")
+    if not notes or not (notes["notes"] or notes["writable"]):
+        return []
+    return [*([notes_summary(notes, page.now)] if notes["notes"] else []), notes_block(notes)]
+
+
 def _treatment(page: Page) -> list[Wire]:
     treatment = page.data.get("treatment")
     return treatment_blocks(treatment, page.now) if treatment else []
@@ -108,6 +116,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     health = _summed_up(page, "health", _health(page))
     treatment = _summed_up(page, "treatment", _treatment(page))
     files = _summed_up(page, "files", _files(page))
+    notes = _summed_up(page, "notes", _notes(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
     has = page.capabilities
     kit = [Theme(name, title, [{"type": "ecran", "nom": name}]) for name, title in SETTINGS]
@@ -122,6 +131,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
         ),
         Theme("sante", "Santé", _screen("health", "health" in has, health)),
         Theme("traitement", "Traitement", _screen("treatment", "treatment" in has, treatment)),
+        Theme("notes", "Notes", _screen("notes", "notes" in has, notes)),
         Theme("fichiers", "Fichiers", _screen("files", "files" in has, files)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
         *kit,
@@ -136,6 +146,7 @@ SCREEN_TABS = {
     "sante": "health",
     "traitement": "treatment",
     "fichiers": "files",
+    "notes": "notes",
     "a-traiter": "mail",
 }
 

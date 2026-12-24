@@ -2,6 +2,7 @@ let CHART_FULL_WIDTH = 0;
 const BLOCK_RENDERERS = {
   traitements: renderTreatmentsBlock,
   papiers: renderFilesBlock,
+  notes: renderNotesBlock,
   analyse: renderAnalysisBlock,
   anneau: renderDonutBlock,
   repartition: renderBreakdownBlock,

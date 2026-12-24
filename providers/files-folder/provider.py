@@ -6,14 +6,13 @@ the password of the Apple account.
 
 import logging
 import os
-import sys
 from collections import deque
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
 from kit.contract import Context, Found, ProviderError
-from kit.files import Download, described, files_data, is_hidden, own_link, stamp
+from kit.files import Download, closed_folder, described, files_data, is_hidden, own_link, stamp
 from kit.shapes import File, FilesData
 
 ENTRIES_READ = 200_000
@@ -52,16 +51,6 @@ def _root(context: Context) -> Path:
     return root
 
 
-def _refused() -> ProviderError:
-    if sys.platform != "darwin":
-        return ProviderError("ton Dashboard n'a pas le droit de lire ce dossier")
-    program = Path(sys.executable).resolve()
-    return ProviderError(
-        "macOS protège ce dossier. Ouvre « Réglages Système », « Confidentialité et sécurité », "
-        f"« Accès complet au disque », ajoute {program}, puis réessaie"
-    )
-
-
 def _scan(folder: Path, is_root: bool) -> list[os.DirEntry[str]]:
     """What a folder holds; one that cannot be read is left out, unless it is the one chosen."""
     try:
@@ -69,7 +58,7 @@ def _scan(folder: Path, is_root: bool) -> list[os.DirEntry[str]]:
             return list(found)
     except OSError as error:
         if is_root:
-            raise _refused() from error
+            raise closed_folder() from error
         LOG.warning("folder left out: %s", error.strerror)
         return []
 
@@ -135,7 +124,7 @@ def download(context: Context, ident: str) -> Download:
     except FileNotFoundError as error:
         raise ProviderError(GONE) from error
     except PermissionError as error:
-        raise _refused() from error
+        raise closed_folder() from error
     except OSError as error:
         raise ProviderError(NOT_HERE) from error
     return Download(content, path.stat().st_size)

@@ -305,6 +305,57 @@ class Files(BrowserTest):
         expect(opened.value.get_by_text("Merci pour les clés")).to_be_visible()
 
 
+class Notes(BrowserTest):
+    """The notes written in the page: a list to tick, and a code that waits for a touch."""
+
+    def write(self, title: str, text: str) -> None:
+        """Add a note from the bar of the screen."""
+        self.press("Nouvelle note")
+        self.field("Titre").fill(title)
+        self.field("Texte").fill(text)
+        self.press("Enregistrer")
+        self.see("Note ajoutée.")
+        expect(self.page.locator(".rk-fiche")).to_have_count(0)
+
+    def boxes(self) -> list[bool]:
+        """What is kept of the boxes of the list."""
+        notes = self.dashboard.collector.data()["notes"]["notes"]
+        return [item["done"] for note in notes if note["title"] == "Courses" for item in note["items"]]
+
+    def test_a_list_and_a_code(self) -> None:
+        self.install()
+        self.screen("services")
+        card = self.card("Notes")
+        self.open_line("Notes écrites ici", card)
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("Écrit dans l’écran", card)
+        self.screen("notes")
+        self.see("Tu n’as pas encore de note.")
+        wall, sheet = self.page.locator("#scene .diapo.active").first, self.page.locator(".rk-fiche")
+
+        self.write("Courses", "- Pain\n- Lait")
+        self.see("Lait", wall)
+        wall.get_by_text("Courses").click()
+        sheet.get_by_role("checkbox", name="Lait").click()
+        expect(sheet.get_by_role("checkbox", name="Lait")).to_be_checked()
+        sheet.get_by_role("button", name="Épingler").click()
+        self.see("Épinglées", wall)
+        self.see("1 élément terminé", wall)
+        self.assertEqual(self.boxes(), [False, True])
+
+        self.write("Portail", "digicode 4821")
+        expect(wall.get_by_text("Portail")).to_have_count(0)
+        wall.get_by_text(re.compile("Coffre-fort")).click()
+        expect(wall.get_by_text("digicode 4821")).to_have_count(0)
+        wall.get_by_role("button", name="Afficher", exact=True).click()
+        self.see("digicode 4821", wall)
+        wall.get_by_text("Portail").click()
+        sheet.get_by_role("button", name="Modifier").click()
+        self.press("Supprimer")
+        self.see("Supprimée.")
+        expect(wall.get_by_text("Portail")).to_have_count(0)
+
+
 class EveryScreen(BrowserTest):
     """Every screen opens with its data, without an error, and never wider than the window."""
 
@@ -320,8 +371,10 @@ class EveryScreen(BrowserTest):
         self.dashboard.save(Draft("files-folder", settings={"service": "folder", "path": "~"}))
         self.dashboard.save(Draft("treatment-list"))
         self.dashboard.edit("treatment", {"action": "save", "medicine": {"name": "Vitamine D", "until": "2026-12-31"}})
+        self.dashboard.save(Draft("notes-page"))
+        self.dashboard.edit("notes", {"action": "save", "note": {"title": "Courses", "text": "- Pain\n" + "x" * 90}})
         self.home()
-        fed = ["accueil", "a-traiter", "actu", "budget", "sante", "traitement", "fichiers", "musique"]
+        fed = ["accueil", "a-traiter", "actu", "budget", "sante", "traitement", "notes", "fichiers", "musique"]
         return [*fed, "services", "routines", "affichage"]
 
     def check(self) -> None:

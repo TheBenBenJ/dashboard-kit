@@ -112,3 +112,11 @@ Each one with its reason. Change it here when it changes.
     **iCloud Drive is the folder of a Mac**: Apple opens it to no other program, and the tools that sign in ask for the
     password of the Apple account, which this dashboard never does. OneDrive goes through its folder too: Microsoft now
     asks for an Azure account to declare an application.
+36. **Notes are read where they are, and one that holds a code says nothing by itself.** A rule of the core
+    (`kit/notes.py`) looks for passwords, door codes, cards, IBAN and keys: such a note is emptied before it goes to the page
+    with the others, is given whole when the person touches it, and no routine ever receives it. Hiding one for nothing costs a
+    touch. For the same reason nothing read from a service of notes is copied to the disk: `copied` is false for the
+    capability, so that a new provider cannot forget it. The notes written in the page are kept, as they exist nowhere else.
+    **Apple's Notes are read on a Mac only**, by its own application: iCloud opens them to no other program. **Google Keep
+    comes by its export**: its interface is for the administrators of companies. The tools that go around both ask for the
+    password of the account, which this dashboard never does.

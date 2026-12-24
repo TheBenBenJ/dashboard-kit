@@ -5,6 +5,7 @@ python3 tools/demo.py [PORT]    default 8899, password « demonstration »
 """
 
 import math
+import os
 import signal
 import sys
 import tempfile
@@ -333,6 +334,50 @@ def _folder(now: datetime) -> FilesData:
     return FilesData("iCloud Drive", files)
 
 
+WRITTEN_NOTES = (
+    # title, what was typed, pinned
+    ("Courses", "- Pain\n- Lait d'avoine\n☑ Citrons\n- Riz", True),
+    ("Cadeaux", "Louise : un livre de cuisine\nPaul : des graines pour le balcon", False),
+    ("Portail de l'immeuble", "Digicode 4821", False),
+)
+VAULT_NOTES = {
+    # path, days since the last change and text
+    "Recettes/Soupe de potimarron.md": (
+        2,
+        "# Soupe de potimarron\n\nPour **4 personnes**, 40 minutes.\n\n"
+        "- [x] Potimarron\n- [x] Oignon\n- [ ] Lait de coco\n\n"
+        "Voir aussi [la version au four](https://example.org/recette).\n",
+    ),
+    "Recettes/Pain maison.md": (31, "500 g de farine, 350 g d'eau, 10 g de sel.\n\nLaisser lever *toute la nuit*.\n"),
+    "Voyages/Portugal.md": (
+        1,
+        "---\npinned: true\n---\n## À voir\n- Lisbonne, le matin\n- Le musée des azulejos\n- Sintra en train\n",
+    ),
+    "Lectures.md": (9, "- [x] Le premier\n- [ ] Le suivant\n- [ ] Celui que Paul conseille\n"),
+    "Maison/Mesures du salon.md": (64, "Mur du fond : 3,42 m\nFenêtre : 1,20 m sur 1,35 m\nCanapé : 2,10 m au plus\n"),
+    "Maison/Wi-Fi.md": (200, "Mot de passe de la box : exemple-de-la-demo\n"),
+    "Idées.md": (5, "Un carnet par saison, avec une photo et trois lignes.\n"),
+}
+
+
+def _write_notes(dashboard: Dashboard, vault: Path, now: datetime) -> None:
+    """Some notes typed in the page, and a vault of Obsidian read as it would be on the person's machine."""
+    dashboard.save(Draft("notes-page", name="Mes notes"))
+    for title, text, is_pinned in WRITTEN_NOTES:
+        dashboard.edit("notes", {"action": "save", "note": {"title": title, "text": text}})
+        if is_pinned:
+            (note,) = dashboard.collector.data()["notes"]["notes"]
+            dashboard.edit("notes", {"action": "pin", "id": note["id"], "on": True})
+    (vault / ".obsidian").mkdir(parents=True)
+    for place, (days, text) in VAULT_NOTES.items():
+        file = vault / place
+        file.parent.mkdir(exist_ok=True)
+        file.write_text(text, encoding="utf-8")
+        changed = (now - timedelta(days=days)).timestamp()
+        os.utime(file, (changed, changed))
+    dashboard.save(Draft("notes-machine", name="Obsidian", settings={"service": "folder", "path": str(vault)}))
+
+
 def _write_choices(store: Store, today: date) -> None:
     """Some budgets and some tasks, as a person would have set them."""
     book = ChoiceBook(store)
@@ -375,6 +420,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
     dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key, "logos": False})
     _write_choices(store, now.date())
     _write_medicines(dashboard, now.date())
+    _write_notes(dashboard, store.folder / "Carnet", now)
 
 
 def main() -> int:

@@ -40,14 +40,6 @@ function filesMatching(entries, text) {
     filesFold([file.nom, file.chemin, folder].filter(Boolean).join(' ')).includes(query)
   );
 }
-function filesLatest(entries) {
-  return entries
-    .slice()
-    .sort((first, second) =>
-      String(second.file.modifie || '').localeCompare(String(first.file.modifie || ''))
-    )
-    .slice(0, FILES_LATEST);
-}
 function filesDate(file) {
   const date = file.date_nom || file.modifie || '';
   return date.length > FILES_MONTH_LENGTH || !date
@@ -65,10 +57,6 @@ function filesBuildRow({ file }, { note, date }) {
   filesPaintPicture(row.querySelector('.rk-li-pic'), file);
   row.title = [file.nom, file.taille].filter(Boolean).join(' · ');
   return row;
-}
-function filesBuildPlacedRow(entry, date) {
-  const note = entry.folder + ' · ' + entry.source;
-  return filesBuildRow(entry, { note, date });
 }
 function filesList(rows) {
   const list = el('ul', 'rk-liste');
