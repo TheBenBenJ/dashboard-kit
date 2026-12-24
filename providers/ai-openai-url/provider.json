@@ -73,7 +73,11 @@
         { "value": "llamacpp", "label": "llama.cpp", "fill": { "url": "http://{local}:8080/v1" } },
         { "value": "openai", "label": "OpenAI", "fill": { "url": "https://api.openai.com/v1" } },
         { "value": "mistral", "label": "Mistral", "fill": { "url": "https://api.mistral.ai/v1" } },
-        { "value": "openrouter", "label": "OpenRouter", "fill": { "url": "https://openrouter.ai/api/v1" } },
+        {
+          "value": "openrouter",
+          "label": "OpenRouter",
+          "fill": { "url": "https://openrouter.ai/api/v1" }
+        },
         { "value": "other", "label": "Autre adresse", "fill": { "url": "" } }
       ]
     },

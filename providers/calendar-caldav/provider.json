@@ -6,7 +6,9 @@
   "guide": {
     "duration": "3 minutes",
     "cost": "Gratuit",
-    "limits": ["Changer le mot de passe du compte Apple supprime ses mots de passe pour applications."],
+    "limits": [
+      "Changer le mot de passe du compte Apple supprime ses mots de passe pour applications."
+    ],
     "steps": [
       {
         "text": "Connecte-toi à ton compte Apple. L'identification à deux facteurs doit être active.",
@@ -54,7 +56,11 @@
           "label": "Nextcloud",
           "fill": { "url": "https://mon-serveur/remote.php/dav" }
         },
-        { "value": "fastmail", "label": "Fastmail", "fill": { "url": "https://caldav.fastmail.com/dav/" } },
+        {
+          "value": "fastmail",
+          "label": "Fastmail",
+          "fill": { "url": "https://caldav.fastmail.com/dav/" }
+        },
         { "value": "other", "label": "Autre", "fill": { "url": "" } }
       ]
     },

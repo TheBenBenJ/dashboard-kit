@@ -8,7 +8,9 @@
     "cost": "Gratuit",
     "limits": ["Rien ne se met à jour tout seul : importe un nouveau fichier quand tu veux."],
     "steps": [
-      { "text": "Sur le site de ta banque, ouvre le compte puis cherche « Télécharger » ou « Exporter les opérations »." },
+      {
+        "text": "Sur le site de ta banque, ouvre le compte puis cherche « Télécharger » ou « Exporter les opérations »."
+      },
       { "text": "Choisis le format CSV et la période voulue." },
       { "text": "Choisis le fichier ci-dessous, puis appuie sur « Tester »." }
     ]

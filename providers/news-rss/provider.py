@@ -53,7 +53,8 @@ def read_feed(content: bytes, address: str, zone: ZoneInfo) -> list[Article]:
         root = ET.fromstring(content)
     except ET.ParseError as error:
         raise ProviderError(f"{host_of(address)} : ce n'est pas un flux RSS") from error
-    source = _plain(root.findtext("channel/title") or root.findtext(f"{ATOM}title")) or host_of(address)
+    title = _plain(root.findtext("channel/title") or root.findtext(f"{ATOM}title"))
+    source = re.split(r"\s[-\u2013|:]\s", title)[0] or host_of(address)  # « Le Journal - Toute l'actualité… »
     articles = []
     for item in [*root.iter("item"), *root.iter(f"{ATOM}entry")][:ARTICLES_PER_FEED]:
         title, link = _plain(item.findtext("title") or item.findtext(f"{ATOM}title")), _link(item)

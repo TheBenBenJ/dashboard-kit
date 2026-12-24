@@ -2,6 +2,7 @@
 """Starts the dashboard. Nothing to install but Python 3.11 or newer.
 
   python3 start.py                     serve the page (address: KIT_HOST and KIT_PORT, data: KIT_DATA)
+  python3 start.py --address           show the address again, with the setup code while there is no password
   python3 start.py --reset-password    forget the password; the next start shows a new setup code
 
 The texts printed here are read by the person who installs it: they are in French.
@@ -51,14 +52,24 @@ def _welcome(auth: Auth, install: Install) -> None:
         _say(f"Dashboard prêt : {address}")
 
 
+def _command(store: Store, install: Install) -> int | None:
+    """Run what the command line asks besides serving; None when it asks nothing."""
+    if "--reset-password" in sys.argv[1:]:
+        return _reset_password(store)
+    if "--address" in sys.argv[1:]:
+        _welcome(Auth(store), install)
+        return 0
+    return None
+
+
 def main() -> int:
     """Serve until the process is stopped."""
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    store = Store(default_folder())
-    if "--reset-password" in sys.argv[1:]:
-        return _reset_password(store)
-    install = _install()
+    store, install = Store(default_folder()), _install()
     try:
+        done = _command(store, install)
+        if done is not None:
+            return done
         auth = Auth(store)
         dashboard = Dashboard(store, install)
         address = (os.environ.get("KIT_HOST") or "127.0.0.1", int(os.environ.get("KIT_PORT") or DEFAULT_PORT))

@@ -34,6 +34,12 @@ class ConnectionsTest(KitTest):
         connection = self.connections.get(self.save("mail-imap", **{**IMAP, "service": "icloud"}))
         self.assertEqual(connection.settings["host"], "imap.mail.me.com")
 
+    def test_a_connection_without_a_name_takes_the_service_chosen(self) -> None:
+        self.assertEqual(self.connections.get(self.save("mail-imap", **IMAP)).name, "Gmail")
+        mailbox = self.save("mail-imap", **{**IMAP, "service": "other", "host": "imap.example.org"})
+        self.assertEqual(self.connections.get(mailbox).name, "Boîte mail")
+        self.assertEqual(self.connections.get(self.save("bank-bankin", mailbox=mailbox)).name, "Bankin'")
+
     def test_an_empty_secret_keeps_the_saved_one(self) -> None:
         ident = self.save("mail-imap", **IMAP)
         self.save("mail-imap", ident, **{**IMAP, "user": "bob@example.org", "password": ""})

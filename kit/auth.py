@@ -14,8 +14,9 @@ import time
 from kit.contract import ProviderError
 from kit.store import Store
 
-AUTH_FILE, SESSIONS_FILE = "auth.json", "sessions.json"
+AUTH_FILE, SESSIONS_FILE, SETUP_FILE = "auth.json", "sessions.json", "setup.json"
 PASSWORD_MIN_CHARS = 8
+SETUP_CODE_BYTES = 6  # typed by hand from another device: hexadecimal, 5 tries a minute
 SESSION_SECONDS = 90 * 24 * 3600
 FAILURES_ALLOWED = 5
 LOCK_SECONDS = 60
@@ -37,7 +38,15 @@ class Auth:
         self._store = store
         self._lock = threading.Lock()
         self._failures: dict[str, list[float]] = {}
-        self.setup_code = "" if self.claimed() else secrets.token_urlsafe(9)
+        self.setup_code = "" if self.claimed() else self._setup_code()
+
+    def _setup_code(self) -> str:
+        """The code of the first opening, the same after a restart: the installer shows it from another process."""
+        code = str(self._store.read(SETUP_FILE, {}).get("code") or "")
+        if not code:
+            code = secrets.token_hex(SETUP_CODE_BYTES)
+            self._store.write(SETUP_FILE, {"code": code})
+        return code
 
     def claimed(self) -> bool:
         """Whether the dashboard already has a password."""
@@ -54,6 +63,7 @@ class Auth:
                 raise ProviderError("ce code n'est pas le bon : reprends celui du terminal")
             self._set_password(password)
             self.setup_code = ""
+            self._store.delete(SETUP_FILE)
             return self._open_session()
 
     def login(self, password: str, client: str) -> str:

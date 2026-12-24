@@ -1,0 +1,132 @@
+"""The installer, on a copy of the program, with stand-ins for the system's service managers."""
+
+import os
+import plistlib
+import shutil
+import signal
+import socket
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PARTS = ("install.sh", "start.py", "kit", "providers", "web")
+# `restart` and `bootstrap` start the program the way the unit says, and leave its number to stop it.
+SYSTEMCTL = """#!/usr/bin/env bash
+echo "systemctl $*" >>"$CALLS"
+case "$*" in *restart*)
+  unit="$HOME/.config/systemd/user/dashboard-kit.service"
+  export $(sed -n 's/^Environment=//p' "$unit")
+  eval "$(sed -n 's/^ExecStart=//p' "$unit") >/dev/null 2>&1 &"
+  echo $! >"$PROCESS" ;;
+esac
+"""
+LAUNCHCTL = """#!/usr/bin/env bash
+echo "launchctl $*" >>"$CALLS"
+if [ "$1" = bootstrap ]; then
+  KIT_PORT=$TEST_PORT python3 "$(dirname "$INSTALLER")/start.py" >/dev/null 2>&1 &
+  echo $! >"$PROCESS"
+fi
+"""
+
+
+def free_port() -> int:
+    """A port nobody listens on."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class Installer(unittest.TestCase):
+    """What install.sh writes and says."""
+
+    def setUp(self) -> None:
+        self.root = Path(tempfile.mkdtemp(prefix="kit-install-"))
+        self.addCleanup(shutil.rmtree, self.root)
+        self.program, self.home, tools = self.root / "my dashboard", self.root / "home", self.root / "tools"
+        for folder in (self.program, self.home, tools):
+            folder.mkdir()
+        for part in PARTS:
+            copy = shutil.copytree if (ROOT / part).is_dir() else shutil.copy2
+            copy(ROOT / part, self.program / part)
+        self.tools, self.port = tools, free_port()
+        self.tool("systemctl", SYSTEMCTL)
+        self.tool("loginctl", "#!/bin/sh\nexit 0\n")
+        self.calls, self.process = self.root / "calls", self.root / "process"
+        self.addCleanup(self.stop)
+
+    def tool(self, name: str, code: str) -> None:
+        """Put a stand-in before the real command."""
+        (self.tools / name).write_text(code, encoding="utf-8")
+        (self.tools / name).chmod(0o755)
+
+    def stop(self) -> None:
+        """End the program the stand-in started."""
+        if self.process.exists():
+            os.kill(int(self.process.read_text()), signal.SIGTERM)
+            self.process.unlink()
+
+    def install(self, *options: str) -> subprocess.CompletedProcess[str]:
+        environment = {
+            "HOME": str(self.home),
+            "PATH": f"{self.tools}:{os.environ['PATH']}",
+            "KIT_DATA": str(self.root / "data"),
+            "CALLS": str(self.calls),
+            "PROCESS": str(self.process),
+            "INSTALLER": str(self.program / "install.sh"),
+            "TEST_PORT": str(self.port),
+        }
+        command = [str(self.program / "install.sh"), *options]
+        return subprocess.run(command, env=environment, capture_output=True, text=True, timeout=30, check=False)
+
+    def test_linux_gets_a_service_and_the_address_with_its_code(self) -> None:
+        done = self.install("--port", str(self.port))
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertRegex(done.stdout, rf"http://localhost:{self.port}/#code=[0-9a-f]{{12}}")
+        unit = (self.home / ".config/systemd/user/dashboard-kit.service").read_text(encoding="utf-8")
+        self.assertIn(f"KIT_HOST=127.0.0.1 KIT_PORT={self.port} ", unit)
+        self.assertIn("systemctl --user enable dashboard-kit.service", self.calls.read_text(encoding="utf-8"))
+
+    def test_running_it_again_keeps_the_choices(self) -> None:
+        self.install("--port", str(self.port), "--lan")
+        settings = self.program / ".env"
+        settings.write_text(settings.read_text(encoding="utf-8") + "AI_CLI=some-tool\n", encoding="utf-8")
+        self.stop()
+        self.assertEqual(self.install().returncode, 0)
+        unit = (self.home / ".config/systemd/user/dashboard-kit.service").read_text(encoding="utf-8")
+        self.assertIn(f"KIT_HOST=0.0.0.0 KIT_PORT={self.port} ", unit)
+        self.assertIn("AI_CLI=some-tool", settings.read_text(encoding="utf-8"))
+
+    def test_macos_gets_a_launch_agent(self) -> None:
+        self.tool("uname", "#!/bin/sh\necho Darwin\n")
+        self.tool("launchctl", LAUNCHCTL)
+        done = self.install("--port", str(self.port))
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+        self.assertIn("#code=", done.stdout)
+        agent = self.home / "Library/LaunchAgents/org.dashboard-kit.plist"
+        content = plistlib.loads(agent.read_bytes())
+        self.assertEqual(content["EnvironmentVariables"]["KIT_PORT"], str(self.port))
+        self.assertEqual(content["ProgramArguments"][1], str(self.program / "start.py"))
+
+    def test_without_a_service_manager_it_gives_the_command(self) -> None:
+        self.tool("systemctl", "#!/bin/sh\nexit 1\n")
+        done = self.install("--port", str(self.port))
+        self.assertEqual(done.returncode, 0)
+        self.assertIn(f"KIT_PORT={self.port}", done.stdout)
+
+    def test_removing_the_service_keeps_the_data(self) -> None:
+        self.install("--port", str(self.port))
+        done = self.install("--uninstall")
+        self.assertEqual(done.returncode, 0)
+        self.assertFalse((self.home / ".config/systemd/user/dashboard-kit.service").exists())
+        self.assertTrue((self.root / "data").exists())
+
+    def test_a_wrong_option_is_refused(self) -> None:
+        for options in (("--port", "abc"), ("--unknown",)):
+            with self.subTest(options=options):
+                self.assertNotEqual(self.install(*options).returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

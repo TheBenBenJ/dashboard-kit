@@ -79,6 +79,12 @@ class CalDav(KitTest):
         reports = [request.full_url for request in fake.requests if request.get_method() == "REPORT"]
         self.assertEqual(reports, [f"{HOME}home/"])
 
+    def test_a_wrong_password_is_explained(self) -> None:
+        for status in (401, 403):
+            self.web(lambda _, status=status: (status, ""))
+            with self.subTest(status=status), self.assertRaisesRegex(ProviderError, "mot de passe d'application"):
+                self.module.collect(self.read())
+
     def test_the_password_never_goes_to_another_domain(self) -> None:
         self.home = "https://elsewhere.example.net/"
         fake = self.web(self.answer)

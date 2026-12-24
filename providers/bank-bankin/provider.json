@@ -19,7 +19,9 @@
         "link": "https://support.bankin.com/hc/fr/articles/20570860948241",
         "link_label": "Aide de Bankin' : notifications quotidiennes"
       },
-      { "text": "Choisis les comptes à inclure et coche le canal « Email » : ce mail donne les soldes chaque matin." },
+      {
+        "text": "Choisis les comptes à inclure et coche le canal « Email » : ce mail donne les soldes chaque matin."
+      },
       {
         "text": "Reviens à Mon Profil, « Notifications & Alertes », « Alertes de transaction », et active « Email » : ces mails donnent les opérations.",
         "link": "https://support.bankin.com/hc/fr/articles/20570553980945",
@@ -63,7 +65,12 @@
       "when": { "mailbox": [""], "service": ["other"] }
     },
     { "key": "user", "label": "Adresse mail", "when": { "mailbox": [""] } },
-    { "key": "password", "label": "Mot de passe d'application", "type": "secret", "when": { "mailbox": [""] } },
+    {
+      "key": "password",
+      "label": "Mot de passe d'application",
+      "type": "secret",
+      "when": { "mailbox": [""] }
+    },
     {
       "key": "banks",
       "label": "Tes banques",
@@ -72,6 +79,12 @@
       "placeholder": "Banque Populaire\nBoursoBank",
       "help": "Une par ligne, écrites comme dans le mail de Bankin' : elles séparent la banque du nom du compte."
     },
-    { "key": "days", "label": "Jours d'opérations", "type": "number", "required": false, "default": 35 }
+    {
+      "key": "days",
+      "label": "Jours d'opérations",
+      "type": "number",
+      "required": false,
+      "default": 35
+    }
   ]
 }

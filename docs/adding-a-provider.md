@@ -1,0 +1,68 @@
+# Adding a provider
+
+A folder in `providers/` (shipped with the dashboard) or in `data/plugins/` (yours only). No screen to touch: the
+assistant is drawn from the manifest.
+
+## `provider.json`
+
+```json
+{
+  "id": "news-example",
+  "name": "Mon service",
+  "capability": "news",
+  "summary": "Ce que ça apporte, en une phrase.",
+  "refresh_minutes": 30,
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte chez Exemple",
+    "limits": ["Ce qu'il faut savoir avant de choisir."],
+    "steps": [
+      { "text": "Crée une clé.", "link": "https://example.org/keys", "link_label": "Clés" },
+      { "text": "Colle-la ci-dessous, puis appuie sur « Tester »." }
+    ]
+  },
+  "fields": [{ "key": "key", "label": "Clé", "type": "secret" }]
+}
+```
+
+- `id` is the folder's name. Texts are read by the person: French, short, one gesture per step, with the exact words of
+  the service's page. **Read the service's own documentation; never write a path from memory.**
+- Field types: `text`, `url`, `secret`, `number`, `textarea`, `select`, `checks`, `file`, `connection` (another service
+  already plugged in; `capability` says which kind). `secret` and `file` values are stored apart and never sent back.
+- `options` may `fill` other fields: choosing « Gmail » writes its server. A `select` named `service` or `tool` also
+  gives the connection its usual name.
+- `when` shows a field or a step for some choices only: `{ "service": ["gmail"] }`. In a step, `$install` is `native` or
+  `docker`.
+- `{local}` in an address becomes the name of the machine itself, inside or outside Docker.
+- `oauth` (`authorize_url`, `token_url`, `scope`, `params`) adds the « Autoriser » button; the form needs `client_id` and
+  `client_secret`, and `context.access_token()` gives a valid token.
+
+## `provider.py`
+
+```python
+from kit.contract import Context, ProviderError
+from kit.http import Request, send_json
+from kit.shapes import Article, NewsData
+
+
+def collect(context: Context) -> NewsData:
+    """The latest articles."""
+    answer = send_json(Request("https://example.org/news", headers={"X-Key": context.text("key")}))
+    return NewsData([Article(item["title"], item["url"], "Exemple", item["date"], "") for item in answer["items"]])
+
+
+def test(context: Context) -> str:
+    """What the « Tester » button shows."""
+    return f"{len(collect(context).articles)} articles."
+```
+
+- An AI provider has `ask(context, question) -> str` instead of `collect`.
+- Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
+- Standard library only. Go through `kit/http.py`, `kit/mailbox.py` and `kit/ics.py`.
+
+## Before the pull request
+
+1. A test with a stand-in for the service (`tests/support.py`): the usual answer, the wrong password, an odd answer.
+2. `python3 tools/provider_guide.py`, which rewrites `docs/providers.fr.md`.
+3. The table of `README.md`.

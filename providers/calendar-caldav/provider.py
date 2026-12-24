@@ -5,11 +5,12 @@ import xml.etree.ElementTree as ET
 from datetime import UTC, timedelta
 
 from kit.contract import Context, ProviderError
-from kit.http import Request, basic_auth, send
+from kit.http import HttpFailure, Request, basic_auth, host_of, send
 from kit.ics import Window, read_events
 from kit.shapes import CalendarData, Event
 
 DAYS_AHEAD = 60
+REFUSED = (401, 403)  # iCloud answers 403 to a wrong password
 DAV, CAL = "{DAV:}", "{urn:ietf:params:xml:ns:caldav}"
 PRINCIPAL = '<propfind xmlns="DAV:"><prop><current-user-principal/></prop></propfind>'
 HOME = '<propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><c:calendar-home-set/></prop></propfind>'
@@ -50,6 +51,11 @@ class _Account:
         }
         try:
             return ET.fromstring(send(Request(url, method=method, headers=headers, body=body.encode())))
+        except HttpFailure as error:
+            if error.status not in REFUSED:
+                raise
+            text = f"{host_of(url)} refuse l'identifiant ou le mot de passe (mot de passe d'application ?)"
+            raise ProviderError(text) from error
         except ET.ParseError as error:
             raise ProviderError("cette adresse ne répond pas comme un serveur CalDAV") from error
 

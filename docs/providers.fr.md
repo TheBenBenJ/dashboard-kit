@@ -1,0 +1,260 @@
+# Brancher chaque service
+
+Ces étapes sont celles que l'assistant affiche ; cette page les réunit pour les lire avant de commencer.
+Elle est écrite par `tools/provider_guide.py` : ne la modifie pas à la main.
+
+## IA
+
+### Clé API Claude
+
+Claude payé à l'usage, sans programme à installer.
+
+Durée : 5 minutes. Coût : À l'usage, avec du crédit prépayé. Il te faut : Un compte Claude Console et un moyen de paiement.
+
+- Crée un compte dans la console, puis ajoute du crédit dans « Billing ». [Crédit de la console](https://platform.claude.com/settings/billing)
+- Dans « API keys », crée une clé et copie-la : elle ne s'affiche qu'une fois. [Clés de la console](https://platform.claude.com/settings/keys)
+- Colle la clé ci-dessous, puis appuie sur « Tester ».
+
+À savoir :
+
+- C'est un compte à part : un abonnement Claude ne paie pas l'usage d'une clé.
+
+### Programme installé sur cette machine
+
+Ton abonnement Claude, Codex ou tout autre outil en ligne de commande déjà connecté.
+
+Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : Un abonnement ou un compte chez l'éditeur de l'outil.
+
+- **Claude, installation directe** : Installe Claude Code. [Page d'installation](https://code.claude.com/docs/en/setup)
+
+  ```
+  curl -fsSL https://claude.ai/install.sh | bash
+  ```
+
+- **Claude, installation directe** : Dans un terminal, connecte-toi avec ton compte Claude.
+
+  ```
+  claude auth login
+  ```
+
+- **Codex, installation directe** : Installe Codex. [Documentation de Codex](https://learn.chatgpt.com/docs/codex)
+
+  ```
+  npm install -g @openai/codex
+  ```
+
+- **Codex, installation directe** : Dans un terminal, connecte-toi avec ton compte ChatGPT.
+
+  ```
+  codex login
+  ```
+
+- **Claude, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).
+
+  ```
+  AI_CLI=@anthropic-ai/claude-code
+  ```
+
+- **Codex, installation avec Docker** : Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).
+
+  ```
+  AI_CLI=@openai/codex
+  ```
+
+- **Claude ou Codex, installation avec Docker** : Dans ce dossier, reconstruis le conteneur avec l'outil dedans.
+
+  ```
+  docker compose up -d --build
+  ```
+
+- **Claude, installation avec Docker** : Connecte-toi dans le conteneur : une adresse s'affiche, ouvre-la et colle le code reçu.
+
+  ```
+  docker compose exec dashboard claude auth login
+  ```
+
+- **Codex, installation avec Docker** : Connecte-toi dans le conteneur : une adresse et un code s'affichent.
+
+  ```
+  docker compose exec dashboard codex login --device-auth
+  ```
+
+- **Autre commande** : Installe l'outil sur cette machine et connecte-toi dedans, comme son éditeur l'indique.
+- **Autre commande** : Écris la commande ci-dessous : elle reçoit la demande sur son entrée standard et écrit sa réponse sur sa sortie standard.
+- Appuie sur « Tester » : l'outil doit répondre en quelques secondes.
+
+À savoir :
+
+- Le Dashboard ne voit jamais ton mot de passe ni ton jeton : tu te connectes dans l'outil lui-même.
+- L'usage compte dans les limites de ton abonnement.
+- Avec « Autre commande », coupe toi-même l'accès de l'outil aux fichiers et aux commandes : il lit des textes venus de l'extérieur.
+
+### Adresse d'un modèle
+
+Un modèle chez toi (Ollama, LM Studio, llama.cpp) ou un service en ligne compatible OpenAI.
+
+Durée : 5 à 15 minutes. Coût : Gratuit chez toi, à l'usage en ligne.
+
+- **Ollama** : Installe Ollama, puis télécharge un modèle. [Télécharger Ollama](https://ollama.com/download)
+
+  ```
+  ollama pull qwen3:8b
+  ```
+
+- **LM Studio** : Dans LM Studio, télécharge un modèle, puis démarre le serveur dans l'onglet Developer. [Télécharger LM Studio](https://lmstudio.ai)
+- **llama.cpp** : Démarre le serveur de llama.cpp avec ton modèle. [Page de llama.cpp](https://github.com/ggml-org/llama.cpp)
+
+  ```
+  llama-server -m modele.gguf --port 8080
+  ```
+
+- **Ollama ou LM Studio ou llama.cpp, installation avec Docker** : Le modèle est sur la même machine que Docker : garde host.docker.internal dans l'adresse, et règle le modèle pour qu'il écoute sur toutes les interfaces (pour Ollama : OLLAMA_HOST=0.0.0.0).
+- **OpenAI** : Crée une clé, copie-la, puis ajoute du crédit au compte. [Clés OpenAI](https://platform.openai.com/api-keys)
+- **Mistral** : Choisis une offre, crée une clé et copie-la. [Clés Mistral](https://console.mistral.ai/api-keys)
+- **OpenRouter** : Crée une clé et copie-la. [Clés OpenRouter](https://openrouter.ai/keys)
+- **OpenAI ou Mistral ou OpenRouter** : Écris le nom exact du modèle à utiliser.
+- **Autre adresse** : Colle l'adresse du service : elle se termine en général par /v1.
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Un petit modèle local peut se tromper dans son résumé.
+
+## Agenda
+
+### iCloud, Nextcloud ou CalDAV
+
+Tous les agendas d'un compte iCloud, Nextcloud, Fastmail ou d'un serveur CalDAV.
+
+Durée : 3 minutes. Coût : Gratuit.
+
+- **iCloud** : Connecte-toi à ton compte Apple. L'identification à deux facteurs doit être active. [Compte Apple](https://account.apple.com)
+- **iCloud** : Dans « Connexion et sécurité », ouvre « Mots de passe pour applications ».
+- **iCloud** : Génère un mot de passe nommé Dashboard et copie-le.
+- **Nextcloud** : Dans Nextcloud, ouvre Paramètres, Sécurité, puis crée un mot de passe d'application.
+- **Nextcloud** : Remplace « mon-serveur » par le nom de ton Nextcloud dans l'adresse.
+- **Fastmail** : Dans Fastmail, ouvre Settings, Privacy & Security, et crée un mot de passe pour application avec l'accès aux calendriers.
+- **Autre** : Trouve l'adresse CalDAV de ton service et, s'il en propose, crée un mot de passe d'application.
+- Remplis les champs, puis appuie sur « Tester ».
+
+À savoir :
+
+- Changer le mot de passe du compte Apple supprime ses mots de passe pour applications.
+
+### Compte Google
+
+Tous tes agendas Google d'un coup, à jour en quelques minutes. Demande une application Google.
+
+Durée : 10 minutes. Coût : Gratuit. Il te faut : Un compte Google personnel.
+
+- Ouvre la page « Personal mode » de Google Cloud avec le compte dont tu veux lire les agendas. Ce mode évite la validation de Google et l'expiration au bout de 7 jours. [Créer l'application Google](https://console.cloud.google.com/auth/overview/personal)
+- Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode ».
+- Dans « Application type », choisis « Desktop app ».
+- Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue ».
+- Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois.
+- Vérifie en haut de la page que ce même projet est choisi, puis appuie sur « Activer ». [Activer Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)
+- Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture à tes agendas.
+
+À savoir :
+
+- Pour un seul agenda, « Lien d'agenda » suffit et prend 2 minutes.
+- Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.
+
+### Lien d'agenda
+
+Le lien secret de Google Agenda, d'Outlook ou de tout agenda au format iCal. Lecture seule.
+
+Durée : 2 minutes. Coût : Gratuit.
+
+- **Google Agenda** : Sur un ordinateur, ouvre les paramètres de Google Agenda. [Paramètres de Google Agenda](https://calendar.google.com/calendar/u/0/r/settings)
+- **Google Agenda** : Dans « Paramètres de mes agendas », choisis l'agenda, puis « Intégrer l'agenda ».
+- **Google Agenda** : Copie « Adresse secrète au format iCal ».
+- **Outlook.com** : Sur Outlook.com, ouvre Paramètres, Calendrier, puis « Calendriers partagés ». [Calendriers partagés d'Outlook](https://outlook.live.com/calendar/0/options/calendar/SharedCalendars)
+- **Outlook.com** : Sous « Publier un calendrier », choisis l'agenda et le niveau de détail, puis « Publier ».
+- **Outlook.com** : Copie le lien ICS, pas le lien HTML.
+- **Autre** : Copie le lien iCal (.ics ou webcal) que donne ton service.
+- Colle le lien ci-dessous, puis appuie sur « Tester ».
+
+À savoir :
+
+- Lecture seule, un lien par agenda.
+- Un changement peut mettre quelques heures à arriver : c'est le service qui décide.
+- Ce lien donne accès à l'agenda : ne le partage avec personne.
+
+## Mails
+
+### Boîte mail
+
+Les mails non lus de Gmail, iCloud, Orange, Free ou de toute boîte IMAP. Rien n'est marqué comme lu.
+
+Durée : 3 minutes. Coût : Gratuit.
+
+- **Gmail** : Active la validation en deux étapes de ton compte Google, si ce n'est pas fait. [Validation en deux étapes](https://myaccount.google.com/signinoptions/twosv)
+- **Gmail** : Crée un mot de passe d'application nommé Dashboard et copie ses 16 lettres. [Mots de passe d'application Google](https://myaccount.google.com/apppasswords)
+- **iCloud** : Connecte-toi à ton compte Apple. L'identification à deux facteurs doit être active. [Compte Apple](https://account.apple.com)
+- **iCloud** : Dans « Connexion et sécurité », « Mots de passe pour applications », génère un mot de passe nommé Dashboard et copie-le.
+- **Orange ou Free** : Utilise l'adresse et le mot de passe de ta boîte mail.
+- **Autre** : Cherche le serveur IMAP dans l'aide de ton service. Si ton compte a une double authentification, crée un mot de passe d'application.
+- Remplis les champs, puis appuie sur « Tester ».
+
+À savoir :
+
+- Outlook.com et Hotmail ne marchent pas : Microsoft refuse ce type de connexion.
+- Changer le mot de passe d'un compte Google ou Apple supprime ses mots de passe d'application.
+
+## Banque
+
+### Bankin'
+
+Tes soldes et tes opérations, lus dans les mails que Bankin' t'envoie. Aucun accès à ta banque.
+
+Durée : 5 minutes. Coût : Gratuit, avec un compte Bankin'. Il te faut : Tes banques déjà reliées dans l'application Bankin'.
+
+- Dans l'application Bankin', ouvre Mon Profil, Notifications, puis « Notifications quotidiennes ». [Aide de Bankin' : notifications quotidiennes](https://support.bankin.com/hc/fr/articles/20570860948241)
+- Choisis les comptes à inclure et coche le canal « Email » : ce mail donne les soldes chaque matin.
+- Reviens à Mon Profil, « Notifications & Alertes », « Alertes de transaction », et active « Email » : ces mails donnent les opérations. [Aide de Bankin' : alertes de transaction](https://support.bankin.com/hc/fr/articles/20570553980945)
+- Choisis ci-dessous la boîte mail qui reçoit ces messages.
+- **Gmail** : Pour Gmail, crée un mot de passe d'application (la validation en deux étapes doit être active). [Mots de passe d'application Google](https://myaccount.google.com/apppasswords)
+- Attends le premier mail, demain matin au plus tard, puis appuie sur « Tester ».
+
+À savoir :
+
+- Les soldes datent du dernier mail quotidien.
+- L'historique commence quand tu actives les mails : Bankin' ne renvoie pas les anciens.
+- Si Bankin' change la forme de ses mails, la lecture peut s'arrêter jusqu'à une mise à jour.
+
+### Fichier de ma banque
+
+Les opérations d'un export CSV, que presque toutes les banques proposent. Marche partout, à la main.
+
+Durée : 3 minutes. Coût : Gratuit.
+
+- Sur le site de ta banque, ouvre le compte puis cherche « Télécharger » ou « Exporter les opérations ».
+- Choisis le format CSV et la période voulue.
+- Choisis le fichier ci-dessous, puis appuie sur « Tester ».
+
+À savoir :
+
+- Rien ne se met à jour tout seul : importe un nouveau fichier quand tu veux.
+
+## Météo
+
+### Open-Meteo
+
+La météo d'une ville, sans compte ni clé.
+
+Durée : 1 minute. Coût : Gratuit pour un usage personnel.
+
+- Écris ta ville, puis appuie sur « Tester ».
+
+## Actu
+
+### Journaux et sites
+
+Les derniers articles des journaux de ton choix, ou de n'importe quel site qui a un flux RSS.
+
+Durée : 1 minute. Coût : Gratuit.
+
+- Coche tes journaux.
+- Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne.
+- Appuie sur « Tester ».

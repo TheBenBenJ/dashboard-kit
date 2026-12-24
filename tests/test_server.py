@@ -80,6 +80,11 @@ class Opening(ServerTest):
         self.assertEqual(self.request("POST", "/api/claim", {"code": code, "password": "another one"})[0], 403)
         self.assertEqual(Auth(self.store).setup_code, "")
 
+    def test_the_code_survives_a_restart_and_dies_with_the_password(self) -> None:
+        self.assertEqual(Auth(self.store).setup_code, self.auth.setup_code)
+        self.claim()
+        self.assertFalse((self.folder / "setup.json").exists())
+
     def test_the_cookie_is_out_of_reach_of_scripts_and_other_sites(self) -> None:
         self.claim()
         self.request("POST", "/api/login", {"password": PASSWORD})

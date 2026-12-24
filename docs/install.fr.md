@@ -1,0 +1,63 @@
+# Installer le Dashboard
+
+## Le plus simple : Linux ou Mac
+
+Dans un terminal, depuis le dossier du Dashboard :
+
+```bash
+./install.sh
+```
+
+Il faut Python 3.11 ou plus récent. S'il manque, le script propose d'en installer un sans toucher au système.
+Le Dashboard démarre ensuite tout seul avec ta session.
+
+Sur Mac, range le dossier ailleurs que dans Documents, Bureau ou Téléchargements : macOS les interdit aux services.
+
+## Avec Docker : partout, Windows compris
+
+Installe [Docker](https://docs.docker.com/get-docker/), puis dans le dossier du Dashboard :
+
+```bash
+docker compose up -d --build
+docker compose exec dashboard python3 start.py --address
+```
+
+La seconde commande donne l'adresse à ouvrir. Sur Linux et Mac, `./install.sh --docker` fait les deux.
+
+## La première ouverture
+
+1. Ouvre l'adresse affichée : elle contient un code qui prouve que la machine est à toi.
+2. Choisis un mot de passe.
+3. L'assistant te demande ce que tu veux voir, puis te fait brancher chaque service. Tu peux passer, et y revenir dans
+   les réglages.
+
+Les étapes de chaque service sont aussi réunies dans [providers.fr.md](providers.fr.md).
+
+## Quelle IA choisir
+
+| Tu as | Choisis |
+|---|---|
+| Un abonnement Claude ou ChatGPT | « Programme installé sur cette machine » : tu te connectes dans Claude Code ou Codex, le Dashboard le lance |
+| Un modèle chez toi, ou une adresse | « Adresse d'un modèle » |
+| Une clé d'API Claude | « Clé API Claude » |
+
+## L'ouvrir depuis le téléphone
+
+- `./install.sh --lan` l'ouvre aux appareils de la maison (avec Docker : `KIT_BIND=0.0.0.0` dans `.env`). La connexion
+  n'est pas chiffrée : garde cela pour un réseau de confiance.
+- Hors de la maison, passe par [Tailscale](https://tailscale.com) : `tailscale serve --bg 8787` donne une adresse
+  chiffrée, visible de tes seuls appareils. N'ouvre pas le port sur ta box.
+
+## Au quotidien
+
+| Besoin | Commande |
+|---|---|
+| Retrouver l'adresse | `python3 start.py --address` |
+| Mot de passe oublié | `python3 start.py --reset-password`, puis relance |
+| Mettre à jour | récupère la nouvelle version, puis `./install.sh` (avec Docker : `docker compose up -d --build`) |
+| Changer le port | `./install.sh --port 9000` |
+| Retirer le service | `./install.sh --uninstall` |
+| Sauvegarder | copie le dossier `data` : il contient tes mots de passe, garde-le pour toi |
+
+Avec Docker, fais précéder les commandes `python3` de `docker compose exec dashboard`, et relance avec
+`docker compose restart`.

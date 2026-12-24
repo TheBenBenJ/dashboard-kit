@@ -56,7 +56,12 @@
         { "value": "other", "label": "Autre" }
       ]
     },
-    { "key": "link", "label": "Lien de l'agenda", "type": "secret", "placeholder": "https://…/basic.ics" },
+    {
+      "key": "link",
+      "label": "Lien de l'agenda",
+      "type": "secret",
+      "placeholder": "https://…/basic.ics"
+    },
     {
       "key": "name",
       "label": "Nom affiché",

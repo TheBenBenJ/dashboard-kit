@@ -24,16 +24,22 @@
         "link": "https://console.cloud.google.com/auth/overview/personal",
         "link_label": "Créer l'application Google"
       },
-      { "text": "Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode »." },
+      {
+        "text": "Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode »."
+      },
       { "text": "Dans « Application type », choisis « Desktop app »." },
       { "text": "Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue »." },
-      { "text": "Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois." },
+      {
+        "text": "Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois."
+      },
       {
         "text": "Vérifie en haut de la page que ce même projet est choisi, puis appuie sur « Activer ».",
         "link": "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
         "link_label": "Activer Google Calendar API"
       },
-      { "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture à tes agendas." }
+      {
+        "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture à tes agendas."
+      }
     ]
   },
   "fields": [

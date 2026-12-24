@@ -7,7 +7,7 @@ import urllib.request
 from kit.contract import ProviderError
 from tests.support import KitTest, context, provider
 
-RSS = """<?xml version="1.0"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Le Journal</title>
+RSS = """<?xml version="1.0"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Le Journal - Actu</title>
 <item><title>Un &amp;eacute;t&amp;eacute;</title><link>https://example.org/1</link>
 <pubDate>Thu, 24 Dec 2026 07:00:00 GMT</pubDate>
 <description>&lt;p&gt;Du &lt;b&gt;texte&lt;/b&gt;&lt;/p&gt;</description>
