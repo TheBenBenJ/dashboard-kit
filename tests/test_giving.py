@@ -5,7 +5,7 @@ import stat
 from typing import Any
 from unittest import mock
 
-from kit.connections import Draft
+from kit.connections import TOKEN_KEY, Draft
 from kit.dashboard import Dashboard, Install
 from kit.giving import Giving
 from kit.shapes import Article, NewsData
@@ -94,6 +94,17 @@ class Handed(KitTest):
         self.dashboard.connections.delete(first)
         self.assertEqual(self.giving.refresh(), {"ai"})
         self.assertFalse((self.given / "ai.json").exists())
+
+    def test_of_the_music_only_what_can_be_done_is_written(self) -> None:
+        ident = self.dashboard.save(Draft("music-spotify", settings={"client_id": "0" * 32}))
+        self.assertEqual(self.giving.refresh(), {"music"})
+        self.assertEqual(self.read("music"), {"heard": True, "player": False})
+        self.store.write(f"secrets/{ident}.json", {TOKEN_KEY: {"access_token": "T"}})
+        self.assertEqual(self.giving.refresh(), {"music"})
+        self.assertEqual(self.read("music"), {"heard": True, "player": True})
+        self.dashboard.mute(ident, muted=True)
+        self.giving.refresh()
+        self.assertFalse((self.given / "music.json").exists())
 
     def test_the_name_is_given_and_the_rest_stays(self) -> None:
         owner = self.config / "owner.json"

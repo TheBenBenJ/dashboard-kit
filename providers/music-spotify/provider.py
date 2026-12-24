@@ -3,17 +3,19 @@
 Spotify's terms forbid keeping its content and giving it to an AI: the manifest says so, and the core applies it.
 """
 
+import re
 from datetime import datetime
 from typing import Any
 
 from kit.contract import Context, ProviderError
-from kit.http import HttpFailure, Request, send_json, web_link, with_query
+from kit.http import HttpFailure, Request, send, send_json, web_link, with_query
 from kit.shapes import Artist, MusicData, Playlist, Track
 from kit.wording import counted
 
 API = "https://api.spotify.com/v1"
 SOURCE = "Spotify"
 RECENT, FAVOURITES, PLAYLISTS = 30, 10, 50
+REMOTE = re.compile(r"/me/(player|tracks)([/?].*)?")  # what plays and where, and the titles that are liked
 COVER_PIXELS = 160  # enough for a line of the page, on a phone too
 
 
@@ -94,6 +96,16 @@ def collect(context: Context) -> MusicData:
         artists=[Artist(item["name"], _link(item), SOURCE, _image(item)) for item in artists],
         playlists=_playlists(context),
     )
+
+
+def remote(context: Context, method: str, path: str, body: bytes) -> bytes:
+    """Pass on what the remote control of the page asks of the player: what plays, on which device, pause, next…"""
+    if context.access_token is None:
+        raise ProviderError("appuie d'abord sur « Autoriser »")
+    if not REMOTE.fullmatch(path):
+        raise ProviderError("la télécommande ne demande pas cela")
+    headers = {"Authorization": f"Bearer {context.access_token()}", "Content-Type": "application/json"}
+    return send(Request(API + path, method=method, headers=headers, body=body or None))
 
 
 def test(context: Context) -> str:

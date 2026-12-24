@@ -187,6 +187,11 @@ class Connections:
         muted = self.config()["muted"]
         return [item for item in self.of_capability(capability) if item.id not in muted]
 
+    def player(self) -> Connection | None:
+        """The music service whose playback the page can drive, when there is one."""
+        found = (item for item in self.usable("music") if self.provider(item.provider).plays and self.authorised(item))
+        return next(found, None)
+
     def manifest(self, connection: Connection) -> Manifest:
         """The manifest of a connection's provider."""
         return self.providers[connection.provider].manifest

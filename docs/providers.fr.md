@@ -434,7 +434,7 @@ Durée : 1 minute. Coût : Gratuit.
 
 ### Spotify
 
-Tes dernières écoutes, tes préférés, tes playlists. Demande un compte Premium.
+Tes dernières écoutes, tes préférés, tes playlists et une télécommande. Demande un compte Premium.
 
 Durée : 5 minutes. Coût : Compris dans Spotify Premium. Il te faut : Un compte Spotify Premium.
 
@@ -449,7 +449,7 @@ Durée : 5 minutes. Coût : Compris dans Spotify Premium. Il te faut : Un compte
 - Accepte les conditions, puis appuie sur « Save ».
 - Copie le « Client ID » de l'application dans le champ ci-dessous. Le « Client secret » ne sert pas.
 - Si le compte à lire n'est pas celui qui a créé l'application, ajoute-le dans son onglet « User Management » (5 personnes au plus).
-- Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture.
+- Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès à tes écoutes et à la lecture sur tes appareils.
 
 À savoir :
 

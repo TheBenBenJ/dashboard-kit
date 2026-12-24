@@ -6,13 +6,14 @@ import urllib.request
 from typing import Any
 from unittest import mock
 
-from kit.connections import Draft
+from kit.connections import TOKEN_KEY, Draft
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.gateway import IN_JSON, Gateway, read_question
-from kit.shapes import Question
+from kit.shapes import MusicData, Question, Track
 from tests.support import KitTest
 
+API = "https://api.spotify.com/v1"
 SCHEMA = {"type": "object", "properties": {"kind": {"type": "string"}}}
 # The rest of the kit has no web in the tests; the gateway is asked for real, on this machine.
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
@@ -32,7 +33,7 @@ class Asked(KitTest):
         self.ai, self.other = (
             self.dashboard.save(Draft("ai-openai-url", name=name, settings=settings)) for name in ("Une", "Autre")
         )
-        self.gateway = Gateway(self.dashboard.connections)
+        self.gateway = Gateway(self.dashboard.connections, self.dashboard.collector)
         self.gateway.start()
         self.addCleanup(self.gateway.stop)
 
@@ -88,3 +89,63 @@ class Asked(KitTest):
         for messages in (None, ["text"], [{"role": "user", "content": [{"type": "image_url"}]}]):
             with self.subTest(messages=messages), self.assertRaises(ValueError):
                 read_question({"messages": messages})
+
+
+class Music(KitTest):
+    """What was heard and the remote control, for the services that have one."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.dashboard = Dashboard(self.store, Install("native", 8787))
+        self.gateway = Gateway(self.dashboard.connections, self.dashboard.collector)
+        self.addCleanup(self.gateway._server.server_close)
+        self.key = f"/{self.gateway.url.rpartition('/')[2]}"
+
+    def ask(self, path: str, method: str = "GET", body: bytes = b"") -> tuple[int, Any]:
+        """What one address answers."""
+        return self.gateway.answer(method, self.key + path, body)
+
+    def plug(self, provider: str, *, is_authorised: bool = True) -> str:
+        """Plug a music service in, that heard one track."""
+        heard = MusicData(recent=[Track("Un titre", "Quelqu'un", source="Spotify")])
+        patch = mock.patch.object(self.dashboard.connections.provider(provider).module, "collect", return_value=heard)
+        patch.start()
+        self.addCleanup(patch.stop)
+        ident = self.dashboard.save(Draft(provider, settings={"client_id": "0" * 32}))
+        if is_authorised:
+            self.store.write(f"secrets/{ident}.json", {TOKEN_KEY: {"access_token": "T", "expires_at": 4e9}})
+            self.dashboard.collector.refresh_all()
+        return ident
+
+    def test_what_was_heard_stays_in_memory_and_is_told_with_its_service(self) -> None:
+        self.assertEqual(self.ask("/music")[1]["music"]["recent"], [])
+        self.plug("music-spotify")
+        status, told = self.ask("/music")
+        self.assertEqual((status, told["music"]["recent"][0]["title"]), (200, "Un titre"))
+        self.assertEqual([credit["provider"] for credit in told["credits"]], ["music-spotify"])
+        written = [path for path in self.folder.rglob("*.json") if "Un titre" in path.read_text()]
+        self.assertEqual(written, [])
+
+    def test_the_remote_control_goes_with_the_access_of_the_kit(self) -> None:
+        self.plug("music-spotify")
+        fake = self.web(lambda _: "")
+        self.assertEqual(self.ask("/spotify/me/player/play?device_id=a1", "PUT", b'{"uris": []}'), (200, b""))
+        [request] = fake.requests
+        self.assertEqual((request.full_url, request.method), (f"{API}/me/player/play?device_id=a1", "PUT"))
+        self.assertEqual((request.data, request.get_header("Authorization")), (b'{"uris": []}', "Bearer T"))
+
+    def test_only_the_player_is_reached(self) -> None:
+        self.plug("music-spotify")
+        for path in ("/me", "/me/playerx", "/playlists/1/items", "/../v1/me/player"):
+            with self.subTest(path=path):
+                self.assertEqual(self.ask(f"/spotify{path}")[0], 502)
+
+    def test_a_refusal_of_the_service_keeps_its_number(self) -> None:
+        self.plug("music-spotify")
+        self.web(lambda _: (404, "{}"))
+        self.assertEqual(self.ask("/spotify/me/player")[0], 404)
+
+    def test_without_a_player_that_is_authorised_nothing_is_driven(self) -> None:
+        self.assertEqual(self.ask("/spotify/me/player")[0], 502)
+        self.plug("music-spotify", is_authorised=False)
+        self.assertEqual(self.ask("/spotify/me/player")[0], 502)

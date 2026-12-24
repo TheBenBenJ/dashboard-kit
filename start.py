@@ -82,9 +82,9 @@ def _engine(dashboard: Dashboard) -> Engine:
     """The program of the page, told what the services of the kit answer."""
     engine = Engine(dashboard.store.folder / "engine", f"{SETTINGS}/")
     engine.giving = Giving(dashboard.collector, dashboard.connections, engine.given, engine.config)
-    gateway = Gateway(dashboard.connections)
+    gateway = Gateway(dashboard.connections, dashboard.collector)
     gateway.start()
-    engine.ai_url = gateway.url
+    engine.gateway_url = gateway.url
     dashboard.has_program = True
     return engine
 

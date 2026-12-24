@@ -1,7 +1,9 @@
-"""Lets the program of the page (`engine/`) ask the AIs the person plugged in, whatever they are.
+"""Answers the program of the page (`engine/`) about what cannot be a file (`kit/giving.py`).
 
-It speaks the chat format of the servers of models (`/v1/chat/completions`): the program knows no other. It listens on
-this machine only, and its address holds a key: another account of the machine cannot ask anything.
+- The AIs the person plugged in, whatever they are, in the chat format of the servers of models.
+- What was heard, which some services forbid to write on the disk, and the remote control of what plays.
+
+It listens on this machine only, and its address holds a key: another account of the machine cannot ask anything.
 """
 
 from __future__ import annotations
@@ -11,16 +13,20 @@ import re
 import secrets
 import threading
 from collections import defaultdict
+from collections.abc import Callable
 from contextlib import suppress
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from kit.collector import Collector
 from kit.connections import Connection, Connections
 from kit.contract import ProviderError
-from kit.shapes import Question
+from kit.http import HttpFailure
+from kit.shapes import MusicData, Question, to_wire
 
-AI = "ai"
+AI, MUSIC = "ai", "music"
+PLAYER = "/spotify"  # the program speaks to a player in the words of Spotify, the only service that has one
 BODY_LIMIT = 2_000_000  # bytes: a day of mails and figures is far below
 IN_JSON = "Réponds par un seul objet JSON, sans rien autour, conforme à ce schéma :"
 POLL_SECONDS = 0.2
@@ -60,7 +66,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
             return
         status, content = self.gateway.answer(self.command, self.path, self.rfile.read(length))
-        data = json.dumps(content).encode()
+        data = content if isinstance(content, bytes) else json.dumps(content).encode()
         with suppress(ConnectionError):  # the program no longer waits for this answer
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
@@ -68,17 +74,17 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
 
-    do_GET = do_POST = _reply  # noqa: N815 - the names http.server calls
+    do_GET = do_POST = do_PUT = _reply  # noqa: N815 - the names http.server calls
 
     def log_message(self, format: str, *args: Any) -> None:
         """Keep no journal: the address holds the key."""
 
 
 class Gateway:
-    """The AIs of the person as one server of models: each connection is a model, named by its id."""
+    """What the program asks: each AI is a model named by its connection, the music is what the services just said."""
 
-    def __init__(self, connections: Connections) -> None:
-        self._connections = connections
+    def __init__(self, connections: Connections, collector: Collector) -> None:
+        self._connections, self._collector = connections, collector
         self._key = secrets.token_urlsafe(32)
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), type("BoundHandler", (Handler,), {"gateway": self}))
@@ -113,20 +119,51 @@ class Gateway:
             raise ProviderError("cette IA n'est plus branchée")
         return found
 
-    def answer(self, method: str, path: str, body: bytes) -> tuple[HTTPStatus, dict[str, Any]]:
+    def heard(self) -> dict[str, Any]:
+        """What the music services said last, and how they ask to be named next to it."""
+        named = [self._connections.manifest(item) for item in self._connections.usable(MUSIC)]
+        credits = [
+            {"provider": item.id, "name": item.credit.name, "link": item.credit.link, "logo": item.credit.logo}
+            for item in named
+            if item.credit
+        ]
+        return {"music": self._collector.data().get(MUSIC) or to_wire(MusicData()), "credits": credits}
+
+    def play(self, method: str, path: str, body: bytes) -> bytes:
+        """Pass on a request of the remote control, with the access the person gave to the kit."""
+        connection = self._connections.player()
+        if connection is None:
+            raise ProviderError("aucun lecteur n'est branché")
+        provider = self._connections.provider(connection.provider)
+        return bytes(provider.call("remote", self._connections.context(connection), method, path, body))
+
+    def _talk(self, body: bytes) -> dict[str, Any]:
+        payload = json.loads(body)
+        text = self.ask(payload if isinstance(payload, dict) else {})
+        return {"choices": [{"message": {"role": "assistant", "content": text}}]}
+
+    def _content(self, method: str, wanted: str, body: bytes) -> dict[str, Any] | bytes | None:
+        """What is at an address, None when nothing is."""
+        if wanted.startswith(f"{PLAYER}/"):
+            return self.play(method, wanted.removeprefix(PLAYER), body)
+        places: dict[tuple[str, str], Callable[[], dict[str, Any]]] = {
+            ("GET", "/health"): lambda: {"status": "ok"},
+            ("GET", "/v1/models"): lambda: {"data": [{"id": item.id} for item in self._connections.usable(AI)]},
+            ("POST", "/v1/chat/completions"): lambda: self._talk(body),
+            ("GET", "/music"): self.heard,
+        }
+        read = places.get((method, wanted))
+        return read() if read else None
+
+    def answer(self, method: str, path: str, body: bytes) -> tuple[int, dict[str, Any] | bytes]:
         """What a request receives. Without the key, nothing says that somebody is there."""
-        wanted = path.removeprefix(f"/{self._key}") if path.startswith(f"/{self._key}/") else ""
-        if (method, wanted) == ("GET", "/health"):
-            return HTTPStatus.OK, {"status": "ok"}
-        if (method, wanted) == ("GET", "/v1/models"):
-            return HTTPStatus.OK, {"data": [{"id": item.id} for item in self._connections.usable(AI)]}
-        if (method, wanted) != ("POST", "/v1/chat/completions"):
-            return HTTPStatus.NOT_FOUND, {}
+        key = f"/{self._key}"
         try:
-            payload = json.loads(body)
-            text = self.ask(payload if isinstance(payload, dict) else {})
+            content = self._content(method, path.removeprefix(key), body) if path.startswith(f"{key}/") else None
         except ValueError as error:
             return HTTPStatus.BAD_REQUEST, {"error": {"message": str(error)}}
+        except HttpFailure as error:
+            return error.status or HTTPStatus.BAD_GATEWAY, {"error": {"message": str(error)}}
         except ProviderError as error:
             return HTTPStatus.BAD_GATEWAY, {"error": {"message": str(error)}}
-        return HTTPStatus.OK, {"choices": [{"message": {"role": "assistant", "content": text}}]}
+        return (HTTPStatus.NOT_FOUND, {}) if content is None else (HTTPStatus.OK, content)

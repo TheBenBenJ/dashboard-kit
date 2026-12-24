@@ -113,6 +113,8 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   its connection, whatever its provider. It listens on loopback, behind a key drawn at each start. One talks with any of
   them; only the one chosen as `writer` in the preferences reads the mails and the figures by itself, and none does until
   it is chosen.
+- What was heard is asked at the same place (`DASHBOARD_AROUND_URL`) instead of being given: some services forbid writing
+  it. A music provider that has `remote` also passes on the remote control of the page, with the access the kit keeps.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
   itself. The kit must be stopped; what it already had is set aside, never erased.
 
