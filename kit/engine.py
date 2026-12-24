@@ -22,13 +22,24 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from kit.giving import Giving
+
 PROGRAM = Path(__file__).resolve().parent.parent / "engine"
 GATE_HEADER = "X-Dashboard-Gate"
 PASS_SECONDS = 600  # between two passes, as on the dashboard the program comes from
 BUILD_SECONDS, STOP_SECONDS = 180, 5
 LOOK_SECONDS = 2.0  # between two looks at the server and at what is due
 PRIVATE_DIR = 0o700
-FIRST_PAGE = ("write_brief.py", "build_site.py")  # enough to show a page: a whole pass takes minutes the first time
+PAGE = ("write_brief.py", "build_site.py")  # enough to show a page: a whole pass takes minutes the first time
+# The collectors of the program that take what the kit gives, by capability.
+READERS = {
+    "calendar": ("collectors/agenda.py",),
+    "mail": ("collectors/gmail.py",),
+    "bank": ("collectors/gmail.py",),
+    "health": ("collectors/strava.py", "collectors/health.py"),
+    "weather": ("collectors/web.py",),
+    "news": ("collectors/web.py",),
+}
 ENVIRONMENT = "environment.json"
 OWN_VARIABLES = ("DASHBOARD_", "TICKET", "HOME_SERVER_", "NOTIFICATIONS_", "AI_PROVIDER_")
 LOG = logging.getLogger(__name__)
@@ -50,14 +61,15 @@ class Engine:
     """The program of one data folder. `settings` is the address of the kit's own screens, which its menu leads to."""
 
     def __init__(self, folder: Path, settings: str, program: Path = PROGRAM) -> None:
-        self.data, self.config = folder / "data", folder / "config"
+        self.data, self.config, self.given = folder / "data", folder / "config", folder / "given"
         self._home, self._machine = folder / "home", folder / "machine"
         self._settings, self._program = settings, program
         self._server: subprocess.Popen[bytes] | None = None
         self._pass: subprocess.Popen[bytes] | None = None
         self.key = secrets.token_urlsafe(32)
         self.port = 0
-        self.timezone = ""
+        self.giving: Giving | None = None  # what tells it the data and the settings of the kit
+        self._told = ""  # the time zone the server was started with
 
     @property
     def has_page(self) -> bool:
@@ -75,7 +87,7 @@ class Engine:
         machine = self._machine
         return {
             **kept,
-            **({"TZ": self.timezone} if self.timezone else {}),
+            **({"TZ": self.giving.zone, "DASHBOARD_TIMEZONE": self.giving.zone} if self.giving else {}),
             "DASHBOARD_CAR_BRIDGE": str(machine / "car"),
             "DASHBOARD_MAC_RELAY": str(machine / "relay"),
             "DASHBOARD_UPDATES_STATUS": str(machine / "updates.json"),
@@ -90,6 +102,7 @@ class Engine:
             "PYTHONDONTWRITEBYTECODE": "1",
             "DASHBOARD_DATA": str(self.data),
             "DASHBOARD_CONFIG": str(self.config),
+            "DASHBOARD_GIVEN": str(self.given),
             "DASHBOARD_HOST": "127.0.0.1",
             "DASHBOARD_PORT": str(self.port),
             "DASHBOARD_GATE_KEY": self.key,
@@ -112,7 +125,7 @@ class Engine:
 
     def prepare(self) -> None:
         """Make the folders, and give the settings that are not there yet: those of the person are never replaced."""
-        for folder in (self.data, self.config, self._home, self._machine):
+        for folder in (self.data, self.config, self.given, self._home, self._machine):
             folder.mkdir(mode=PRIVATE_DIR, parents=True, exist_ok=True)
         for example in (self._program / "config" / "example").glob("*.json"):
             if not (self.config / example.name).exists():
@@ -142,18 +155,41 @@ class Engine:
         elif self._pass.returncode:
             LOG.warning("%s ended with %s: see %s", script, self._pass.returncode, self._machine / "journal.log")
 
+    def _serve(self) -> None:
+        """Keep the server up; it is started again when the person changed what it reads once, name or time zone."""
+        told = self.giving.zone if self.giving else ""
+        is_renamed = self.giving is not None and self.giving.introduce()
+        if self._server and self.is_answering and (is_renamed or told != self._told):
+            _end(self._server)
+        if not self.is_answering:
+            self._told = told
+            self.port = _free_port()
+            self._server = self._open("server.py")
+
+    def _follow(self, stop: threading.Event) -> None:
+        """Bring what the services of the kit just answered to the page, without waiting for the next pass."""
+        changed = self.giving.refresh() if self.giving else set()
+        for script in dict.fromkeys(
+            script for name, scripts in READERS.items() if name in changed for script in scripts
+        ):
+            self._run(script, stop)
+        if changed and self.has_page:
+            self._build(stop)
+
+    def _build(self, stop: threading.Event) -> None:
+        for script in PAGE:
+            self._run(script, stop)
+
     def run(self, stop: threading.Event, is_paused: Callable[[], bool]) -> None:
         """Keep the server up and make the passes until `stop` is set."""
         self.prepare()
         due = 0.0
         while not stop.is_set():
-            if not self.is_answering:
-                self.port = _free_port()
-                self._server = self._open("server.py")
+            self._serve()
             if not self.has_page:
-                for script in FIRST_PAGE:
-                    self._run(script, stop)
-            elif time.monotonic() >= due and not is_paused():
+                self._build(stop)
+            self._follow(stop)
+            if time.monotonic() >= due and not is_paused():
                 due = time.monotonic() + PASS_SECONDS
                 self._run("refresh.py", stop, PASS_SECONDS)
             stop.wait(LOOK_SECONDS)

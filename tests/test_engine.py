@@ -119,6 +119,53 @@ class Environment(EngineTest):
         self.assertFalse(is_installed(self.folder / "nothing"))
 
 
+class Told(EngineTest):
+    """What the kit knows reaches the program without waiting for its next pass."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.giving = mock.Mock(zone="Europe/Paris", **{"introduce.return_value": False, "refresh.return_value": set()})
+        self.engine.giving = self.giving
+        self.engine.prepare()
+
+    def ran(self, *changed: str) -> list[str]:
+        """The scripts that run after some capabilities answered."""
+        self.giving.refresh.return_value = set(changed)
+        with mock.patch.object(self.engine, "_run") as run:
+            self.engine._follow(threading.Event())
+        return [call.args[0] for call in run.call_args_list]
+
+    def test_the_program_lives_in_the_time_zone_of_the_person(self) -> None:
+        told = self.engine.environment()
+        self.assertEqual((told["TZ"], told["DASHBOARD_TIMEZONE"]), ("Europe/Paris", "Europe/Paris"))
+        self.assertEqual(told["DASHBOARD_GIVEN"], str(self.engine.given))
+
+    def test_what_changed_is_read_once_then_the_page_is_built_again(self) -> None:
+        self.assertEqual(self.ran("mail", "bank"), ["collectors/gmail.py"])
+        page = self.engine.data / "output" / "brief.html"
+        page.parent.mkdir()
+        page.write_text("page")
+        self.assertEqual(self.ran("mail", "bank"), ["collectors/gmail.py", "write_brief.py", "build_site.py"])
+        self.assertEqual(self.ran(), [])
+
+    def test_the_server_starts_again_only_for_what_it_reads_once(self) -> None:
+        started = [mock.Mock(**{"poll.return_value": None}) for _ in range(3)]
+        with (
+            mock.patch.object(self.engine, "_open", side_effect=started) as opened,
+            mock.patch("kit.engine._end", side_effect=lambda process: process.poll.configure_mock(return_value=0)),
+        ):
+            self.engine._serve()
+            self.engine._serve()
+            self.assertEqual(opened.call_count, 1)
+            self.giving.zone = "America/Montreal"
+            self.engine._serve()
+            self.assertEqual(opened.call_count, 2)
+            self.giving.introduce.side_effect = [True, False]
+            self.engine._serve()
+            self.engine._serve()
+            self.assertEqual(opened.call_count, 3)
+
+
 class Relay(EngineTest):
     """The program behind the password."""
 

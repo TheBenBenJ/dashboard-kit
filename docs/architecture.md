@@ -8,6 +8,7 @@ web/js/         the kit's own screens: first opening, assistant, services, routi
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
 kit/engine.py      runs the whole program of `engine/`, when it is there · kit/relay.py, what goes to it and back
+kit/giving.py      tells that program what the services answered, and who the person is
 kit/moving.py      takes over a dashboard that ran by itself
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
@@ -103,6 +104,11 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 - It listens on loopback only and asks for the key of the kit, drawn at each start: another account of the machine cannot
   skip the password. `kit/relay.py` lets through the headers the program reads, never the session cookie; a change is only
   taken from the page itself (`Origin`).
+- `kit/giving.py` hands it what the services of the kit answered: one file per capability in `data/engine/given/`, in the
+  shapes of `kit/shapes.py`. When one changes, only the collectors that read it run (`READERS`), then the page is built
+  again. A capability nobody plugged in has no file, and the program does what it does by itself. What a service forbids
+  to copy on the disk is never given, nor are the notes. The first name and the time zone chosen in the kit are the
+  program's too.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
   itself. The kit must be stopped; what it already had is set aside, never erased.
 
@@ -130,7 +136,7 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 | `cache/` | last data of each connection (unless its service forbids copies, and never the notes), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |
-| `engine/` | the folders of the program of the page: `data`, `config`, `home` (its secrets), `machine` (its journal) |
+| `engine/` | the folders of the program of the page: `data`, `config`, `given` (what the services answered), `home` (its secrets), `machine` (its journal) |
 
 ## Settings of the process
 
