@@ -15,6 +15,7 @@ one brand, and adding a service means adding a folder.
 [docs/providers.fr.md](docs/providers.fr.md).
 
 ```bash
+git clone https://github.com/TheBenBenJ/dashboard-kit.git && cd dashboard-kit
 ./install.sh             # Linux and macOS: Python 3.11 or newer, nothing else
 ./install.sh --docker    # anywhere Docker runs
 ./install.sh --with claude   # or codex, opencode, grok: the agent searches the machine and fills the dashboard with you

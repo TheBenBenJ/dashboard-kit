@@ -2,11 +2,16 @@
 
 ## Le plus simple : Linux ou Mac
 
-Dans un terminal, depuis le dossier du Dashboard :
+Dans un terminal :
 
 ```bash
+git clone https://github.com/TheBenBenJ/dashboard-kit.git
+cd dashboard-kit
 ./install.sh
 ```
+
+Sans `git`, prends le [fichier ZIP](https://github.com/TheBenBenJ/dashboard-kit/archive/refs/heads/production.zip),
+ouvre-le, et lance `./install.sh` dans son dossier.
 
 Il faut Python 3.11 ou plus récent. S'il manque, le script propose d'en installer un sans toucher au système.
 Le Dashboard démarre ensuite tout seul avec ta session.
@@ -121,7 +126,7 @@ Un passage en échec garde l'ancien résultat à l'écran ; la raison est écrit
 |---|---|
 | Retrouver l'adresse | `python3 start.py --address` |
 | Mot de passe oublié | `python3 start.py --reset-password`, puis relance |
-| Mettre à jour | récupère la nouvelle version, puis `./install.sh` (avec Docker : `docker compose up -d --build`) |
+| Mettre à jour | `git pull`, puis `./install.sh` (avec Docker : `docker compose up -d --build`) |
 | Changer le port | `./install.sh --port 9000` |
 | Retirer le service | `./install.sh --uninstall` |
 | Sauvegarder | copie le dossier `data` : il contient tes mots de passe, garde-le pour toi |
