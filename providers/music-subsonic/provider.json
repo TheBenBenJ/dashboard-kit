@@ -1,0 +1,41 @@
+{
+  "id": "music-subsonic",
+  "name": "Serveur de musique (Navidrome, Subsonic)",
+  "capability": "music",
+  "rank": 50,
+  "summary": "Ta musique chez toi : Navidrome, Gonic, Airsonic et les autres serveurs qui parlent Subsonic. L'IA peut la lire.",
+  "refresh_minutes": 5,
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "needs": "Un serveur de musique déjà installé",
+    "limits": [
+      "Ces serveurs retiennent les écoutes par album : la liste montre des albums, pas des titres."
+    ],
+    "steps": [
+      {
+        "text": "Copie l'adresse avec laquelle tu ouvres ton serveur de musique."
+      },
+      {
+        "text": "Écris le nom et le mot de passe que tu y utilises, puis appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "url",
+      "label": "Adresse du serveur",
+      "type": "url",
+      "default": "http://{local}:4533"
+    },
+    {
+      "key": "user",
+      "label": "Nom d'utilisateur"
+    },
+    {
+      "key": "password",
+      "label": "Mot de passe",
+      "type": "secret"
+    }
+  ]
+}

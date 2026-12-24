@@ -36,6 +36,14 @@ def _bank(parts: list[Data]) -> Data:
     }
 
 
+def _music(parts: list[Data]) -> Data:
+    return {
+        "playing": next((part["playing"] for part in parts if part.get("playing")), None),
+        "recent": sorted(_all(parts, "recent"), key=lambda track: track["played"], reverse=True),
+        **{key: _all(parts, key) for key in ("top", "artists", "playlists")},
+    }
+
+
 def _weather(parts: list[Data]) -> Data:
     return parts[0]
 
@@ -45,6 +53,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "mail": _mail,
     "news": _news,
     "bank": _bank,
+    "music": _music,
     "weather": _weather,
 }
 

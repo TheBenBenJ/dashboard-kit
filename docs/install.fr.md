@@ -51,6 +51,17 @@ Pour Copilot, Vibe et Qwen Code, le Dashboard ne sait pas couper l'accès aux fi
 | Un modèle chez toi, ou une adresse | « Adresse d'un modèle » |
 | Une clé d'API Claude | « Clé API Claude » |
 
+## Quelle musique choisir
+
+| Tu veux | Choisis |
+|---|---|
+| Que l'IA puisse en parler | Last.fm : Spotify, Deezer et beaucoup de lecteurs s'y relient |
+| Voir ton compte Spotify (Premium) | Spotify |
+| Voir tes préférés et tes playlists Deezer | Deezer |
+| Suivre ta musique à la maison | « Serveur de musique » |
+
+Spotify et Deezer interdisent de donner leurs données à une IA : elles s'affichent, mais aucune routine ne les lit.
+
 ## Le régler à ta façon
 
 Tout est dans l'onglet Réglages.

@@ -38,8 +38,14 @@ assistant is drawn from the manifest.
 - `when` shows a field or a step for some choices only: `{ "service": ["gmail"] }`. In a step, `$install` is `native` or
   `docker`.
 - `{local}` in an address becomes the name of the machine itself, inside or outside Docker.
-- `oauth` (`authorize_url`, `token_url`, `scope`, `params`) adds the « Autoriser » button; the form needs `client_id` and
-  `client_secret`, and `context.access_token()` gives a valid token.
+- `oauth` (`authorize_url`, `token_url`, `scope`, `params`) adds the « Autoriser » button; the form needs `client_id`, and
+  `client_secret` unless the service accepts PKCE alone; `context.access_token()` gives a valid token. `{callback}` in the
+  text to copy of a step becomes the address to declare in the application.
+- `forbids` lists what the terms of the service refuse, and the core applies it: `ai`, no routine reads its data; `disk`,
+  its data is never written. **Read the terms of the service before writing the provider**, and say it in the first
+  `limits`.
+- `credit` (`name`, `link`) is the mention shown under the data whose `source` is this `name`. With `"logo": true`, the
+  folder holds the official `logo.svg` (for a light page) and `logo-dark.svg`, unmodified.
 
 ## `provider.py`
 

@@ -20,6 +20,7 @@ INTRODUCTION = """# Brancher chaque service
 Ces étapes sont celles que l'assistant affiche ; cette page les réunit pour les lire avant de commencer.
 Elle est écrite par `tools/provider_guide.py` : ne la modifie pas à la main.
 """
+CALLBACK = "http://127.0.0.1:8787/oauth/callback"  # the assistant shows the port really used
 INSTALLS = {"native": "installation directe", "docker": "installation avec Docker"}
 
 
@@ -39,7 +40,7 @@ def _step(manifest: Manifest, step: Step) -> str:
     text = f"- {_condition(manifest, step)}{step.text}"
     if step.link:
         text += f" [{step.link_label}]({step.link})"
-    return text + (f"\n\n  ```\n  {step.copy}\n  ```\n" if step.copy else "")
+    return text + (f"\n\n  ```\n  {step.copy.replace('{callback}', CALLBACK)}\n  ```\n" if step.copy else "")
 
 
 def _provider(manifest: Manifest) -> str:

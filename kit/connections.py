@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from kit.capabilities import BY_ID, CAPABILITIES
 from kit.contract import Context, Field, Manifest, ProviderError, is_visible
-from kit.oauth import Client, redeem, refreshed
+from kit.oauth import AccessLost, Client, redeem, refreshed
 from kit.oauth import Pending as PendingAuthorisation
 from kit.registry import Provider
 from kit.schedule import MIN_MINUTES, Schedule
@@ -304,6 +304,11 @@ class Connections:
         with self._lock:
             self._store.write(f"secrets/{ident}.json", {**self.secrets(ident), TOKEN_KEY: token})
 
+    def _drop_token(self, ident: str) -> None:
+        with self._lock:
+            kept = {key: value for key, value in self.secrets(ident).items() if key != TOKEN_KEY}
+            self._store.write(f"secrets/{ident}.json", kept)
+
     def _access_token(self, ident: str) -> str:
         """A valid access token, renewed when needed; one renewal at a time."""
         connection = self.get(ident)
@@ -312,7 +317,11 @@ class Connections:
             token = self.secrets(ident).get(TOKEN_KEY)
             if oauth is None or not token:
                 raise ProviderError("appuie d'abord sur « Autoriser »")
-            new = refreshed(oauth, self.client(connection), token)
+            try:
+                new = refreshed(oauth, self.client(connection), token)
+            except AccessLost:
+                self._drop_token(ident)  # the page then shows « Autoriser » again
+                raise
             if new is not token:
                 self._keep_token(ident, new)
         return str(new["access_token"])

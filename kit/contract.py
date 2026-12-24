@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 
 FIELD_TYPES = ("text", "url", "secret", "number", "textarea", "select", "checks", "file", "connection")
 PRESET_KEYS = ("service", "tool")
+FORBIDDEN_USES = ("ai", "disk")
+LOGOS = ("logo.svg", "logo-dark.svg")
 PROVIDER_ID = re.compile(r"^[a-z][a-z0-9-]*$")
 DEFAULT_REFRESH_MINUTES = 30
 DEFAULT_RANK = 50
@@ -132,8 +134,24 @@ class OAuth:
 
 
 @dataclass(frozen=True, slots=True)
+class Credit:
+    """The mention a service asks for next to its data; `logo` when its brand rules impose the logo itself."""
+
+    name: str
+    link: str
+    logo: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize for the page."""
+        return {"name": self.name, "link": self.link, "logo": self.logo}
+
+
+@dataclass(frozen=True, slots=True)
 class Manifest:
-    """A provider as its `provider.json` declares it."""
+    """A provider as its `provider.json` declares it.
+
+    `forbids` is what the service's terms refuse: « ai », its data never goes to an AI; « disk », it is never written.
+    """
 
     id: str
     name: str
@@ -144,6 +162,8 @@ class Manifest:
     refresh_minutes: int = DEFAULT_REFRESH_MINUTES
     rank: int = DEFAULT_RANK  # the assistant lists the easiest first: the lowest rank
     oauth: OAuth | None = None
+    forbids: tuple[str, ...] = ()
+    credit: Credit | None = None
 
     def secret_keys(self) -> set[str]:
         """The fields that never leave the server once saved: secrets, and imported files."""
@@ -163,6 +183,8 @@ class Manifest:
             "fields": [item.to_dict() for item in self.fields],
             "guide": self.guide.to_dict(),
             "oauth": self.oauth is not None,
+            "forbids": list(self.forbids),
+            "credit": self.credit.to_dict() if self.credit else None,
         }
 
 
@@ -230,10 +252,16 @@ def load_manifest(path: Path) -> Manifest:
                 "fields": tuple(_field(item) for item in raw.get("fields", [])),
                 "guide": _guide(raw["guide"]),
                 "oauth": OAuth(**raw["oauth"]) if raw.get("oauth") else None,
+                "forbids": tuple(raw.get("forbids", [])),
+                "credit": Credit(**raw["credit"]) if raw.get("credit") else None,
             }
         )
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise ManifestError(f"{path}: {error}") from error
     if not PROVIDER_ID.match(manifest.id) or manifest.id != path.parent.name:
         raise ManifestError(f"{path}: the id must be the folder's name")
+    if not set(manifest.forbids) <= set(FORBIDDEN_USES):
+        raise ManifestError(f"{path}: forbids knows {', '.join(FORBIDDEN_USES)}")
+    if manifest.credit and manifest.credit.logo and not all((path.parent / name).is_file() for name in LOGOS):
+        raise ManifestError(f"{path}: the credit needs {' and '.join(LOGOS)}")
     return manifest

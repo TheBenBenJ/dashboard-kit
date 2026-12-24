@@ -1,9 +1,10 @@
 /** The home page: one card per routine and per thing followed, in the order the person chose. */
 
 import { change, connectionsOf, store } from './api.js';
-import { ordered, spread } from './arrange.js';
+import { linesOf, ordered, spread } from './arrange.js';
 import { actionButton, el } from './dom.js';
 import { addDays, degrees, fullToday, plural, shortDay, today, typeset, when } from './format.js';
+import { playsShown } from './music.js';
 import {
   articleRow,
   card,
@@ -92,6 +93,11 @@ function newsCard() {
   return card(opens('news', 'Actu'), el('ul', { class: 'articles short' }, rows));
 }
 
+function musicCard() {
+  const plays = playsShown(rowsShown());
+  return plays && card(opens('music', 'Musique'), plays);
+}
+
 /** What the AI wrote last for a routine, and the way to ask it again. */
 function routineCard(routine, redraw) {
   if (!connectionsOf('ai').length) return null;
@@ -127,6 +133,7 @@ const CARDS = {
   mail: mailCard,
   bank: bankCard,
   news: newsCard,
+  music: musicCard,
 };
 
 /** Everything that can have a card, in the usual order. */
@@ -151,6 +158,7 @@ export function homeScreen(redraw) {
   const stacks = spread(
     cards.map((item) => item.node),
     wide.matches,
+    linesOf,
   )
     .filter((column) => column.length)
     .map((column) => el('div', { class: 'stack' }, column));

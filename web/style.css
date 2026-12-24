@@ -352,6 +352,51 @@ nav.pages a[aria-current] {
   display: none;
 }
 
+/* ---- music ---- */
+
+.row strong a {
+  text-decoration: none;
+}
+
+.row strong a:hover {
+  text-decoration: underline;
+}
+
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+/* Spotify's rules: its whole logo, at least 70 px wide, in black or in white. */
+.logo {
+  display: block;
+  width: 84px;
+  height: auto;
+}
+
+.logo.night,
+:root[data-theme='dark'] .logo.day {
+  display: none;
+}
+
+:root[data-theme='dark'] .logo.night {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .logo.night {
+    display: block;
+  }
+
+  :root:not([data-theme='light']) .logo.day {
+    display: none;
+  }
+}
+
 /* ---- weather ---- */
 
 .weather {
@@ -576,8 +621,15 @@ textarea {
   padding-left: 34px;
 }
 
-.check small {
+.check small,
+.field .check small {
   display: block;
+  margin-left: 0;
+}
+
+.check:has(input:disabled) {
+  color: var(--text-3);
+  cursor: default;
 }
 
 .check input {

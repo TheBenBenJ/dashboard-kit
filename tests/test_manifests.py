@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from kit.capabilities import BY_ID, CAPABILITIES
-from kit.contract import Manifest, ManifestError, is_visible, load_manifest
+from kit.contract import FORBIDDEN_USES, Manifest, ManifestError, is_visible, load_manifest
 from kit.registry import BUILT_IN, discover
 from tests.support import KitTest
 
@@ -88,6 +88,13 @@ class BuiltInManifests(unittest.TestCase):
                 if item.key in ("password", "key", "client_secret", "token", "link", "topic"):
                     self.assertIn(item.key, manifest.secret_keys(), manifest.id)
 
+    def test_a_forbidden_use_is_told_before_the_choice(self) -> None:
+        """Checked in the terms of each service, on 24 December 2026."""
+        forbidding = {item.id: set(item.forbids) for item in self.providers.values() if item.forbids}
+        self.assertEqual(forbidding, dict.fromkeys(("music-deezer", "music-spotify"), set(FORBIDDEN_USES)))
+        for ident in forbidding:
+            self.assertIn("interdit de donner ses données à une IA", self.providers[ident].guide.limits[0])
+
     def test_private_capabilities_are_marked(self) -> None:
         self.assertEqual({item.id for item in CAPABILITIES if item.private}, {"mail", "bank"})
 
@@ -136,6 +143,8 @@ class Loading(KitTest):
             self.manifest("bad", unknown=1),
             self.manifest("bad", fields=[{"key": "a", "label": "A", "type": "color"}]),
             self.manifest("bad", fields=[{"key": "a", "label": "A", "type": "select"}]),
+            self.manifest("bad", forbids=["ads"]),
+            self.manifest("bad", credit={"name": "Test", "link": "https://example.org", "logo": True}),
             {"id": "bad"},
         )
         folder = self.folder / "bad"

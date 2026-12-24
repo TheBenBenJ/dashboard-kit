@@ -25,6 +25,7 @@ from kit.server import build_server  # noqa: E402
 from kit.shapes import (  # noqa: E402
     Account,
     Article,
+    Artist,
     BankData,
     CalendarData,
     CapabilityData,
@@ -32,7 +33,10 @@ from kit.shapes import (  # noqa: E402
     Event,
     Mail,
     MailData,
+    MusicData,
     NewsData,
+    Playlist,
+    Track,
     Transaction,
     WeatherData,
     to_wire,
@@ -111,6 +115,25 @@ def _news(now: datetime) -> NewsData:
     )
 
 
+def _music(now: datetime) -> MusicData:
+    link, source = "https://example.org/music", "Last.fm"
+    titles = (
+        ("Les heures claires", "Marée Basse", "Phare d'Armen"),
+        ("Granit", "Ondine Velours", "Granit"),
+        ("Dernier tram", "Les Voisins du Dessus", "Quartier Libre"),
+        ("Sous la grande verrière", "Marée Basse", "Phare d'Armen"),
+        ("Papier buvard", "Colette & Sons", ""),
+    )
+    recent = [
+        Track(title, artist, album, (now - timedelta(minutes=35 * index)).isoformat(), link, source)
+        for index, (title, artist, album) in enumerate(titles)
+    ]
+    playlists = [Playlist("Dimanche matin", 42, link, source), Playlist("Route des vacances", 118, link, source)]
+    artists = [Artist(name, link, source) for name in dict.fromkeys(track.artist for track in recent)]
+    top = [Track(track.title, track.artist, link=link, source=source) for track in reversed(recent)]
+    return MusicData(recent[0], recent[1:], top, artists, playlists)
+
+
 def _passes(now: datetime, *states: str) -> dict[str, Any]:
     """An entry that has already passed, the oldest pass first and the last one now."""
     entry: dict[str, Any] = {}
@@ -150,6 +173,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
         ("bank-bankin", "Bankin'", mailbox, _bank(now)),
         ("weather-open-meteo", "Nantes", {"city": "Nantes"}, _weather(now)),
         ("news-rss", "Journaux", {}, _news(now)),
+        ("music-lastfm", "Last.fm", {"user": "demo", "api_key": "demo"}, _music(now)),
         ("notify-ntfy", "Mon téléphone", {"topic": "demo-topic"}, None),
     )
     plugged = {}

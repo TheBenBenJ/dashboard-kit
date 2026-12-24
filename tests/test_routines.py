@@ -44,6 +44,13 @@ class WhatTheAiReceives(unittest.TestCase):
         self.assertNotIn("Inès", asked.instruction)
         self.assertIn("Inès", asked.data)
 
+    def test_the_plays_go_with_the_favourite_artists(self) -> None:
+        track = {"title": "Titre", "artist": "Une", "album": "Disque", "played": "2026-12-24T08:00"}
+        music = {"recent": [track], "artists": [{"name": "Une"}]}
+        content = json.loads(Material.of({"music": music}, NOW, 2).question("Résume.", NOW, quiet=False).data)
+        self.assertEqual(content["musique"]["liste"][0]["titre"], "Titre")
+        self.assertEqual(content["musique"]["artistes les plus écoutés"], ["Une"])
+
     def test_only_what_is_new_is_sent_with_its_context(self) -> None:
         before = Material.of(DATA, NOW, 2)
         data = {**DATA, "mail": {"unread": 2, "mails": [LETTER, *DATA["mail"]["mails"]]}}

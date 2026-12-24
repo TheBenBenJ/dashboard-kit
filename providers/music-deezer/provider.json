@@ -1,0 +1,48 @@
+{
+  "id": "music-deezer",
+  "name": "Deezer",
+  "capability": "music",
+  "rank": 20,
+  "summary": "Tes titres les plus écoutés, tes artistes préférés et tes playlists, depuis ton profil public.",
+  "refresh_minutes": 60,
+  "forbids": ["ai", "disk"],
+  "credit": {
+    "name": "Deezer",
+    "link": "https://www.deezer.com"
+  },
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Deezer au profil public",
+    "limits": [
+      "Deezer interdit de donner ses données à une IA et d'en garder une copie : elles s'affichent, mais aucune routine ne les lit et rien n'est écrit sur le disque.",
+      "Deezer ne donne pas l'historique de tes écoutes. Pour l'avoir, relie Deezer à Last.fm (page « Préférences de partage » de ton compte Deezer, dans un navigateur) et branche Last.fm."
+    ],
+    "steps": [
+      {
+        "text": "Les conditions de Deezer réservent son accès aux développeurs inscrits, pour un usage privé et non commercial : crée ton compte développeur. Deezer peut le refuser.",
+        "link": "https://developers.deezer.com",
+        "link_label": "S'inscrire chez Deezer"
+      },
+      {
+        "text": "Dans Deezer, ouvre les paramètres du compte, puis « Préférences de partage », et vérifie que « Rendre mon profil privé » n'est pas choisi.",
+        "link": "https://www.deezer.com/account/share",
+        "link_label": "Préférences de partage"
+      },
+      {
+        "text": "Ouvre « Paramètres », puis « Gestion du compte » : ton numéro d'utilisateur est en haut de la page. Copie-le dans le champ ci-dessous."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "profile",
+      "label": "Ton profil",
+      "placeholder": "123456789",
+      "help": "Son numéro, ou son adresse : https://www.deezer.com/profile/123456789"
+    }
+  ]
+}

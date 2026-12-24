@@ -26,6 +26,11 @@ class Provider:
     module: ModuleType
 
     @property
+    def folder(self) -> Path:
+        """Where the provider lives."""
+        return Path(str(self.module.__file__)).parent
+
+    @property
     def detects(self) -> bool:
         """Whether it can tell that the machine already has the service (`available`, which is optional)."""
         return callable(getattr(self.module, "available", None))

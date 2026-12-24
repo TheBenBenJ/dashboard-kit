@@ -1,6 +1,6 @@
 /** The routines: what the AI writes and what the services are read for, each at the rhythm the person gives it. */
 
-import { change, connectionsOf, post, store } from './api.js';
+import { change, connectionsOf, post, provider, store } from './api.js';
 import { actionButton, button, el, notify, sentence } from './dom.js';
 import { checkRow } from './form.js';
 import { capital, dayOf, hour, moment, today, typeset } from './format.js';
@@ -174,6 +174,16 @@ function ticker(draft, key, value, after = () => {}) {
   };
 }
 
+/** Whether the terms of a service let an AI read its data. */
+const isReadable = (connection) => !provider(connection.provider)?.forbids.includes('ai');
+
+/** What to know about a capability before ticking it: nothing plugged in, or services closed to an AI. */
+function readingDetail(services) {
+  if (!services.length) return 'pas encore branché';
+  const closed = services.filter((item) => !isReadable(item)).map((item) => item.name);
+  return closed.length ? `sauf ${closed.join(', ')} : l’IA n’a pas le droit de le lire` : '';
+}
+
 /** What the routine reads: a whole capability, or only one of its services when there are several. */
 function readsField(draft, redraw) {
   const known = store.state.capabilities.filter((item) => item.data);
@@ -181,11 +191,13 @@ function readsField(draft, redraw) {
     [item.id, ...connectionsOf(item.id).map((c) => c.id)].some((id) => draft.reads.includes(id));
   const rows = known.flatMap((item) => {
     const services = connectionsOf(item.id);
+    const readable = services.filter(isReadable);
     const isWhole = draft.reads.includes(item.id);
-    const detail = services.length ? '' : 'pas encore branché';
-    const each = services.length > 1 && !isWhole ? services : [];
+    const isClosed = services.length > 0 && !readable.length && !isWhole;
+    const each = services.length > 1 && !isWhole ? readable : [];
+    const tick = isClosed ? null : ticker(draft, 'reads', item.id, redraw);
     return [
-      checkRow(item.label, isWhole, ticker(draft, 'reads', item.id, redraw), detail),
+      checkRow(item.label, isWhole, tick, typeset(readingDetail(services))),
       ...each.map((service) => {
         const isRead = draft.reads.includes(service.id);
         const row = checkRow(

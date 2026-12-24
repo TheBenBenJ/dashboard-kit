@@ -1,0 +1,83 @@
+{
+  "id": "music-lastfm",
+  "name": "Last.fm",
+  "capability": "music",
+  "rank": 30,
+  "summary": "Tes écoutes de tous tes lecteurs réunies : Spotify, Deezer et beaucoup d'autres s'y relient. L'IA peut les lire.",
+  "refresh_minutes": 5,
+  "credit": {
+    "name": "Last.fm",
+    "link": "https://www.last.fm"
+  },
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Last.fm",
+    "limits": [
+      "Last.fm n'enregistre que ce qui est écouté après avoir relié ton lecteur.",
+      "La clé est réservée à un usage non commercial."
+    ],
+    "steps": [
+      {
+        "text": "Crée un compte Last.fm si tu n'en as pas.",
+        "link": "https://www.last.fm/join",
+        "link_label": "Créer un compte"
+      },
+      {
+        "text": "Relie ce que tu écoutes. Spotify : dans Last.fm, « Settings », « Applications », puis « Connect » à côté de « Spotify Scrobbling ». Deezer : dans un navigateur, « Préférences de partage » de ton compte, Last.fm, puis « Lier ».",
+        "link": "https://www.last.fm/settings/applications",
+        "link_label": "Applications reliées à Last.fm"
+      },
+      {
+        "text": "Demande une clé : seul le nom de l'application est obligatoire, par exemple « Mon tableau ».",
+        "link": "https://www.last.fm/api/account/create",
+        "link_label": "Créer la clé"
+      },
+      {
+        "text": "Copie « API key » dans le champ ci-dessous. Le « Shared secret » ne sert pas."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "user",
+      "label": "Nom d'utilisateur"
+    },
+    {
+      "key": "api_key",
+      "label": "Clé (API key)",
+      "type": "secret"
+    },
+    {
+      "key": "period",
+      "label": "Tes préférés portent sur",
+      "type": "select",
+      "default": "1month",
+      "options": [
+        {
+          "value": "1month",
+          "label": "le dernier mois"
+        },
+        {
+          "value": "7day",
+          "label": "les 7 derniers jours"
+        },
+        {
+          "value": "3month",
+          "label": "les 3 derniers mois"
+        },
+        {
+          "value": "12month",
+          "label": "la dernière année"
+        },
+        {
+          "value": "overall",
+          "label": "toutes tes écoutes"
+        }
+      ]
+    }
+  ]
+}

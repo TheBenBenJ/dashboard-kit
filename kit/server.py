@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 from kit.auth import SESSION_SECONDS, Auth
 from kit.connections import Draft
-from kit.contract import ProviderError
+from kit.contract import LOGOS, ProviderError
 from kit.dashboard import Dashboard
 from kit.store import StoreError
 
@@ -41,6 +41,17 @@ def web_files() -> dict[str, Path]:
     """The files the server may send, by address: nothing outside `web/` can be asked."""
     files = {f"/{path.relative_to(WEB).as_posix()}": path for path in WEB.rglob("*") if path.is_file()}
     return {**files, "/": WEB / "index.html"}
+
+
+def logo_files(dashboard: Dashboard) -> dict[str, Path]:
+    """The logos some services impose next to their data, by address: `/logos/<provider>/logo.svg`."""
+    credited = [item for item in dashboard.connections.providers.values() if item.manifest.credit]
+    return {
+        f"/logos/{item.manifest.id}/{name}": item.folder / name
+        for item in credited
+        for name in LOGOS
+        if (item.folder / name).is_file()
+    }
 
 
 def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
@@ -204,5 +215,6 @@ class Handler(BaseHTTPRequestHandler):
 
 def build_server(dashboard: Dashboard, auth: Auth, address: tuple[str, int]) -> ThreadingHTTPServer:
     """A server ready to run for one dashboard."""
-    parts = {"dashboard": dashboard, "auth": auth, "files": web_files(), "actions": actions(dashboard)}
+    files = {**web_files(), **logo_files(dashboard)}
+    parts = {"dashboard": dashboard, "auth": auth, "files": files, "actions": actions(dashboard)}
     return ThreadingHTTPServer(address, type("BoundHandler", (Handler,), parts))

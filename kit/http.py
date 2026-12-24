@@ -96,12 +96,20 @@ def send(request: Request) -> bytes:
     return content
 
 
-def send_json(request: Request) -> Any:
-    """Send a request and read its answer as JSON."""
+def send_json(request: Request, *, may_be_empty: bool = False) -> Any:
+    """Send a request and read its answer as JSON. `may_be_empty`: the service answers nothing when it has nothing."""
+    content = send(request)
+    if may_be_empty and not content:
+        return {}
     try:
-        return json.loads(send(request))
+        return json.loads(content)
     except ValueError as error:
         raise HttpFailure(f"{host_of(request.url)} : réponse illisible") from error
+
+
+def web_link(value: object) -> str:
+    """The address given by a service when it is one the page may open, else nothing."""
+    return value if isinstance(value, str) and value.startswith(("https://", "http://")) else ""
 
 
 def with_query(url: str, **values: object) -> str:

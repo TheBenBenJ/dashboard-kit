@@ -113,7 +113,49 @@ class BankData:
     balances_day: str = ""
 
 
-CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData
+@dataclass(frozen=True, slots=True)
+class Track:
+    """One track, or one album for a service that only knows those; `played` is an ISO moment, empty for a favourite."""
+
+    title: str
+    artist: str
+    album: str = ""
+    played: str = ""
+    link: str = ""
+    source: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Artist:
+    """One artist the person listens to."""
+
+    name: str
+    link: str = ""
+    source: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Playlist:
+    """One playlist; `tracks` counts them, None when the service does not say."""
+
+    name: str
+    tracks: int | None = None
+    link: str = ""
+    source: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class MusicData:
+    """What the person listens to. Each service fills what it knows; `playing` is what was on at that moment."""
+
+    playing: Track | None = None
+    recent: list[Track] = field(default_factory=list)
+    top: list[Track] = field(default_factory=list)
+    artists: list[Artist] = field(default_factory=list)
+    playlists: list[Playlist] = field(default_factory=list)
+
+
+CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData | MusicData
 
 
 @dataclass(frozen=True, slots=True)

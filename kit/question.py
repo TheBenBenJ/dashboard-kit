@@ -11,7 +11,7 @@ from typing import Any
 
 from kit.shapes import Question
 
-EVENTS_SENT, MAILS_SENT, ARTICLES_SENT, OPERATIONS_SENT = 60, 25, 30, 40
+EVENTS_SENT, MAILS_SENT, ARTICLES_SENT, OPERATIONS_SENT, TRACKS_SENT = 60, 25, 30, 40, 40
 KEY_CHARS = 12
 NOTHING_WORD = "RIEN"
 RULES = """Tu écris pour le tableau de bord personnel de quelqu'un, en français, en le tutoyant.
@@ -63,12 +63,22 @@ def _news(data: Data, _now: datetime, _days: int) -> Part:
     return Part([{key: item[key] for key in kept if item.get(key)} for item in data["articles"][:ARTICLES_SENT]])
 
 
+def _music(data: Data, _now: datetime, _days: int) -> Part:
+    tracks = [
+        {"titre": track["title"], "artiste": track["artist"], "écouté": track["played"]}
+        for track in data["recent"][:TRACKS_SENT]
+    ]
+    artists = [artist["name"] for artist in data["artists"]]
+    return Part(tracks, {"artistes les plus écoutés": artists} if artists else {})
+
+
 _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "calendar": ("agenda", _calendar),
     "weather": ("météo", _weather),
     "mail": ("mails", _mail),
     "bank": ("banque", _bank),
     "news": ("presse", _news),
+    "music": ("musique", _music),
 }
 
 
