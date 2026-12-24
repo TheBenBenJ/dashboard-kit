@@ -3,6 +3,8 @@
 import re
 import unittest
 
+from playwright.sync_api import Locator
+
 from e2e.stand_ins import PASSWORD, SUMMARY, install_program
 from e2e.support import PHONE, SECRET, BrowserTest, expect
 from kit.connections import Draft
@@ -204,6 +206,71 @@ class Routines(BrowserTest):
         expect(card.get_by_role("button", name="Lancer")).to_have_count(0)
 
 
+class Medicines(BrowserTest):
+    """The list written in the page: its service puts the screen in the menu, then each gesture is drawn at once."""
+
+    def sheet(self) -> Locator:
+        """The sheet on screen."""
+        return self.page.locator(".rk-fiche")
+
+    def fill(self, **values: str) -> None:
+        """Write in the form, by the names of its fields."""
+        for key, value in values.items():
+            self.page.locator(f"#medicine-{key}").fill(value)
+
+    def save(self) -> None:
+        self.sheet().get_by_role("button", name="Enregistrer").click()
+        expect(self.sheet()).to_have_count(0)
+
+    def test_a_medicine_from_its_box_to_its_end(self) -> None:
+        self.expected = [400]  # the form without a name
+        self.install()
+        self.screen("services")
+        card = self.card("Traitement")
+        self.open_line("Liste de médicaments", card)
+        self.field("Ta pharmacie", card).fill("Pharmacie du Marché")
+        self.field("Son téléphone", card).fill("02 00 00 00 00")
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("Écrit dans l’écran", card)
+
+        self.page.get_by_role("tab", name="Traitement").first.click()  # new in the menu
+        self.see("Aucun traitement")
+        self.page.get_by_role("button", name="Options de Pharmacie").click()
+        self.see("Choisir les sources", self.card("Pharmacie"))
+        expect(self.card("Pharmacie").get_by_text("Régler la fréquence")).to_have_count(0)  # nothing is read
+        self.page.keyboard.press("Escape")
+        self.press("Ajouter un médicament")
+        self.press("Enregistrer")
+        self.see("Écris d'abord le nom du médicament.", self.sheet())
+        self.fill(name="Vitamine C", amount="0,5", left="2", box="20")
+        self.save()
+        card = self.card("Pharmacie")
+        self.see("4 jours", card)
+        self.see("Avant le", card)
+        stock = card.locator(".tr-stock")
+        self.assertEqual(card.get_by_role("link", name="Appeler").get_attribute("href"), "tel:0200000000")
+
+        self.open_line("Vitamine C", stock)
+        self.see("0,5 comprimé par jour", self.sheet())
+        self.press("Ajouter une boîte (20)")
+        self.see("44 jours", card)
+        self.open_line("Vitamine C", stock)
+        self.fill(left="10")
+        self.save()
+        self.see("20 jours", card)
+
+        self.open_line("Vitamine C", stock)
+        self.press("Modifier")
+        self.page.get_by_label("Rythme").select_option(label="au besoin")
+        expect(self.page.locator("#medicine-amount")).to_be_hidden()
+        self.save()
+        self.see("10 comprimés", card)
+        self.open_line("Vitamine C", stock)
+        self.press("Modifier")
+        self.press("Supprimer")
+        self.see("Aucun traitement")
+
+
 class EveryScreen(BrowserTest):
     """Every screen opens with its data, without an error, and never wider than the window."""
 
@@ -215,8 +282,11 @@ class EveryScreen(BrowserTest):
         self.dashboard.save(Draft("weather-open-meteo", settings={"city": "Lyon"}))
         self.dashboard.save(Draft("music-deezer", settings={"profile": "123"}))
         self.dashboard.save(Draft("health-intervals", settings={"key": PASSWORD}))
+        self.dashboard.save(Draft("treatment-list"))
+        self.dashboard.edit("treatment", {"action": "save", "medicine": {"name": "Vitamine D", "until": "2026-12-31"}})
         self.home()
-        return ["accueil", "a-traiter", "actu", "budget", "sante", "musique", "services", "routines", "affichage"]
+        fed = ["accueil", "a-traiter", "actu", "budget", "sante", "traitement", "musique"]
+        return [*fed, "services", "routines", "affichage"]
 
     def check(self) -> None:
         self.install()

@@ -101,7 +101,7 @@ class Dashboard:
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in CAPABILITIES],
             "providers": [
-                {**provider.manifest.to_dict(), "detects": provider.detects, "receives": provider.receives}
+                {**provider.manifest.to_dict(), "detects": provider.detects, "feed": provider.feed}
                 for provider in self.connections.providers.values()
             ],
             "connections": [self._public(connection) for connection in self.connections.all()],
@@ -186,9 +186,13 @@ class Dashboard:
         inbox = self._install.address + self.inbox.path
         return text.replace("{callback}", self._install.callback).replace("{inbox}", inbox)
 
+    def edit(self, capability: str, change: dict[str, Any]) -> None:
+        """Write what the person changed in a screen, and show it."""
+        self.collector.refresh_brought(self.connections.edit(capability, change))
+
     def receive(self, provider: str, sent: dict[str, Any]) -> None:
         """Take what a phone sends by itself, and show it at once."""
-        self.collector.refresh(self.connections.receive(provider, sent))
+        self.collector.refresh_brought(self.connections.receive(provider, sent))
 
     def save_preferences(self, payload: dict[str, Any]) -> None:
         """Save the choices of the settings screen; an unknown or damaged one is left out."""

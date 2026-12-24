@@ -8,6 +8,7 @@ import { lookOf, sheetPicture } from './looks.js';
 import { routinesScreen } from './routines.js';
 import { servicesScreen } from './services.js';
 import { SyncPanel } from './sync.js';
+import { editMedicine, openMedicine } from './treatment.js';
 import { kit, openScreen, ui } from './ui.js';
 
 /** The page keeps its own copy of what it says about the person. */
@@ -86,6 +87,12 @@ function creditsOf(id) {
   return [...new Map(credits.map((credit) => [credit.name, credit])).values()];
 }
 
+/** Whether what a card shows is only written in the page. */
+function isWritten(id) {
+  const plugged = connectionsOf(id);
+  return plugged.length > 0 && plugged.every((item) => provider(item.provider).feed === 'written');
+}
+
 async function signOut() {
   await post('/api/logout').catch(() => {});
   window.location.reload();
@@ -129,7 +136,15 @@ function kept(screen) {
 
 export function plugScreens() {
   refreshProfile();
-  Object.assign(kit(), { creditsOf, openRhythm, openSources, signOut });
+  Object.assign(kit(), {
+    creditsOf,
+    editMedicine,
+    isWritten,
+    openMedicine,
+    openRhythm,
+    openSources,
+    signOut,
+  });
   Object.assign(kit().screens, {
     vide: emptyScreen,
     services: kept(servicesScreen),

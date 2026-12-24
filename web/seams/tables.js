@@ -11,8 +11,13 @@ const KIT = {
   screens: {},
   /** The services to name next to the data of a card. */
   creditsOf: () => [],
+  /** Whether the person writes the data of a card in the page: nothing is read then. */
+  isWritten: () => false,
   /** Opens what feeds a card: `openSources('news')`. */
   openSources: () => {},
+  /** The sheet of a medicine, and the form that adds or changes one. */
+  openMedicine: () => {},
+  editMedicine: () => {},
   /** Opens how often what feeds a card is read: `openRhythm('news')`. */
   openRhythm: () => {},
   /** Closes the session. */
@@ -34,12 +39,12 @@ const SYNC_ENABLED = true;
 const RK_ADMIN = [];
 const RK_MOVED_TABS = {};
 const RK_NO_LINK_TABS = [];
-const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'sante', 'musique'];
+const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'sante', 'traitement', 'musique'];
 
 const RK_NAV_GROUPS = [
   { title: 'Aujourd’hui', ids: ['accueil', 'a-traiter', 'actu'] },
   { title: 'Argent', ids: ['budget'] },
-  { title: 'Santé', ids: ['sante'] },
+  { title: 'Santé', ids: ['sante', 'traitement'] },
   { title: 'Loisirs', ids: ['musique'] },
   { title: 'Réglages', ids: ['services', 'routines', 'affichage'] },
 ];
@@ -50,7 +55,9 @@ const RK_TAB_BAR_ITEMS = [
   { label: 'Musique', icon: 'musique' },
   { label: 'Réglages', icon: 'vt-cle' },
 ];
-const HOME_GROUPS = [{ title: 'En un coup d’œil', ids: ['budget', 'sante', 'musique'] }];
+const HOME_GROUPS = [
+  { title: 'En un coup d’œil', ids: ['budget', 'sante', 'traitement', 'musique'] },
+];
 
 /** The capability whose services feed each screen, for the menu of its cards. */
 const KIT_CAPABILITIES = {
@@ -58,12 +65,19 @@ const KIT_CAPABILITIES = {
   actu: 'news',
   budget: 'bank',
   sante: 'health',
+  traitement: 'treatment',
   musique: 'music',
 };
 /** The cards that another capability feeds, by the type of their block. */
 const KIT_CARD_CAPABILITIES = { agenda: 'calendar' };
 
-const NAV_TODO_RUBRIC_ICONS = { mail: 'mail', agenda: 'agenda', réglages: 'vt-cle' };
+const NAV_TODO_RUBRIC_ICONS = {
+  mail: 'mail',
+  agenda: 'agenda',
+  réglages: 'vt-cle',
+  pharmacie: 'rk-pilule',
+  ordonnance: 'rk-ordo',
+};
 /** A mail has no priority of its own: only what an agent left to finish says so. */
 const NAV_TODO_PRIORITIES = { haute: { label: 'À compléter', tone: 'ambre' } };
 const INBOX_COLUMNS = [
@@ -90,6 +104,7 @@ const RK_HALOS = {
   lecture: { main: 'var(--rk-c-violet)', second: 'var(--rk-bleu)' },
   musique: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-violet)' },
   sante: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-orange)' },
+  traitement: { main: 'var(--rk-vert)', second: 'var(--rk-c-cyan)' },
   playlists: { main: 'var(--rk-c-indigo)', second: 'var(--rk-c-violet)' },
   artistes: { main: 'var(--rk-c-orange)', second: 'var(--rk-c-rose)' },
   meteo: { main: 'var(--rk-c-cyan)', second: 'var(--rk-bleu)' },
@@ -116,6 +131,7 @@ const RK_FALLBACK_ICONS = {
   'a-traiter': ['mail', 'rk-colis', 'rk-carte', 'rk-alerte', 'agenda'],
   actu: ['actu', 'rk-info', 'rk-alerte', 'rk-bouclier'],
   sante: ['sante', 'activite', 'rk-horloge'],
+  traitement: ['rk-pilule', 'rk-ordo', 'rk-croix'],
   musique: ['musique', 'rk-etoile', 'rk-horloge', 'casque'],
 };
 const RK_GLYPH_ICON_RULES = [

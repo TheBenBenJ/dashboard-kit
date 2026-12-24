@@ -270,6 +270,23 @@ def _write_routines(dashboard: Dashboard, store: Store, now: datetime, phone: st
         store.write(f"cache/{ident}.json", entry)
 
 
+def _write_medicines(dashboard: Dashboard, today: date) -> None:
+    """A box that ends soon, a prescription to renew, one taken as needed and one that is over in some days."""
+
+    def day(offset: int) -> str:
+        return f"{today + timedelta(offset)}"
+
+    doctor = {"prescriber": "Dr Martin", "until": day(12)}
+    for medicine in (
+        {"name": "Cétirizine", "usage": "Le soir", "amount": 1, "period": 1, "left": 7, "box": 30, **doctor},
+        {"name": "Oméprazole", "unit": "gélule", "amount": 1, "period": 1, "left": 24, "box": 28, **doctor},
+        {"name": "Vitamine D", "unit": "ampoule", "amount": 1, "period": 30, "left": 2, "box": 2},
+        {"name": "Amoxicilline", "amount": 3, "period": 1, "left": 12, "box": 14, "stops": day(4)},
+        {"name": "Paracétamol", "usage": "8 h entre deux prises", "left": 13, "box": 16},
+    ):
+        dashboard.edit("treatment", {"action": "save", "medicine": medicine})
+
+
 def _write_choices(store: Store, today: date) -> None:
     """Some budgets and some tasks, as a person would have set them."""
     book = ChoiceBook(store)
@@ -294,6 +311,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
         ("news-rss", "Journaux", {}, _news(now)),
         ("music-lastfm", "Last.fm", {"user": "demo", "api_key": "demo"}, _music(now)),
         ("health-phone", "Ma montre", {}, _health(now)),
+        ("treatment-list", "Mes médicaments", {"pharmacy": "Pharmacie du Marché", "phone": "02 00 00 00 00"}, None),
         ("notify-ntfy", "Mon téléphone", {"topic": "demo-topic"}, None),
     )
     plugged = {}
@@ -306,6 +324,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
     _write_routines(dashboard, store, now, plugged["notify-ntfy"])
     dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key, "logos": False})
     _write_choices(store, now.date())
+    _write_medicines(dashboard, now.date())
 
 
 def main() -> int:

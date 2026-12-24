@@ -17,6 +17,7 @@ from kit.page.money import figures, ledger_of, money_blocks
 from kit.page.music import Credit, music_blocks, music_summary
 from kit.page.news import news_blocks
 from kit.page.today import marks_by_day, tiles, week_strip, week_tasks
+from kit.page.treatment import treatment_blocks, treatment_tiles
 
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 BUDGET_PARTS = (("suivi", "Suivi"), ("comptes", "Comptes"))
@@ -81,6 +82,11 @@ def _health(page: Page) -> list[Wire]:
     return [health_summary(health, page.now), *cards] if health and cards else []
 
 
+def _treatment(page: Page) -> list[Wire]:
+    treatment = page.data.get("treatment")
+    return treatment_blocks(treatment, page.now) if treatment else []
+
+
 def _money(page: Page) -> tuple[list[Wire], list[Figure]]:
     bank = page.data.get("bank")
     if not bank:
@@ -93,6 +99,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     budget = _summed_up(page, "bank", money)
     music = _summed_up(page, "music", _music(page))
     health = _summed_up(page, "health", _health(page))
+    treatment = _summed_up(page, "treatment", _treatment(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
     has = page.capabilities
     kit = [Theme(name, title, [{"type": "ecran", "nom": name}]) for name, title in SETTINGS]
@@ -106,13 +113,21 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
             BUDGET_PARTS if money else (),
         ),
         Theme("sante", "Santé", _screen("health", "health" in has, health)),
+        Theme("traitement", "Traitement", _screen("treatment", "treatment" in has, treatment)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
         *kit,
     ]
 
 
 SETTINGS = (("services", "Services"), ("routines", "Routines"), ("affichage", "Affichage"))
-SCREEN_TABS = {"actu": "news", "budget": "bank", "musique": "music", "sante": "health", "a-traiter": "mail"}
+SCREEN_TABS = {
+    "actu": "news",
+    "budget": "bank",
+    "musique": "music",
+    "sante": "health",
+    "traitement": "treatment",
+    "a-traiter": "mail",
+}
 
 
 def _to_plug(page: Page, tabs: list[str]) -> list[str]:
@@ -136,7 +151,11 @@ def brief(page: Page, tabs: list[str]) -> Data:
         "genere_a": f"{page.now:%Y-%m-%dT%H:%M}",
         "jour_libelle": capital(long_day(today)),
         "semaine": week if page.at_home("weather") else {**week, "meteo": None},
-        "tuiles": tiles(page.prepared, mails if page.at_home("mail") else []),
+        "tuiles": tiles(
+            page.prepared,
+            treatment_tiles(page.data.get("treatment"), page.now) if page.at_home("treatment") else [],
+            mails if page.at_home("mail") else [],
+        ),
         "taches_semaine": {**week_tasks(page.choices, today), "masquees": not page.at_home(TASKS_CARD)},
         "chiffres": [figure.to_dict() for figure in chiffres] if page.at_home("bank") else [],
         "photos": page.at_home("news"),

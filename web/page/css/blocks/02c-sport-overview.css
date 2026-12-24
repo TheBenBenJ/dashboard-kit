@@ -1,9 +1,6 @@
 :root body.rk .so-overview[hidden] {
   display: none;
 }
-:root body.rk .so-news [hidden] {
-  display: none !important;
-}
 :root body.rk .magazine.hero.so-news {
   grid-template-columns: minmax(0, 1fr);
 }

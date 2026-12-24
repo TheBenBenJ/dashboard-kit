@@ -70,6 +70,12 @@ def _health(parts: list[Data]) -> Data:
     return {"days": sorted(days.values(), key=lambda day: day["day"]), "workouts": sessions[::-1]}
 
 
+def _treatment(parts: list[Data]) -> Data:
+    """The lists of several people; the pharmacy is the first one written."""
+    phone = next((part for part in parts if part["phone"] or part["pharmacy"]), parts[0])
+    return {**phone, "medicines": _all(parts, "medicines")}
+
+
 def _weather(parts: list[Data]) -> Data:
     return parts[0]
 
@@ -82,6 +88,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "music": _music,
     "weather": _weather,
     "health": _health,
+    "treatment": _treatment,
 }
 
 

@@ -54,50 +54,7 @@ function rkBuildTabBar(brief) {
   bar.appendChild(capsule);
   document.body.appendChild(bar);
   rkAttachGlassLens(capsule);
-  rkBindKeyboardRealign();
-}
-const RK_VIEWPORT_SLACK_PX = 1;
-const RK_VIEWPORT_ZOOM_TOLERANCE = 0.01;
-const RK_KEYBOARD_CLOSE_MS = 400;
-const RK_REALIGN_TRIES = 3;
-let rkKeyboardRealignBound = false;
-function rkPageLeftOffset({ offsetTop, height, scale, typing, page }) {
-  if (Math.abs(scale - 1) > RK_VIEWPORT_ZOOM_TOLERANCE) return false;
-  if (typing && offsetTop + height <= page + RK_VIEWPORT_SLACK_PX) return false;
-  return offsetTop > RK_VIEWPORT_SLACK_PX;
-}
-function rkBindKeyboardRealign() {
-  const viewport = window.visualViewport;
-  if (rkKeyboardRealignBound || !viewport) return;
-  rkKeyboardRealignBound = true;
-  let tries = 0;
-  let timer = 0;
-  const realign = () => {
-    const typing = Boolean(document.activeElement?.matches('input, textarea, [contenteditable]'));
-    const { offsetTop, height, scale } = viewport;
-    const page = document.documentElement.clientHeight;
-    if (!rkPageLeftOffset({ offsetTop, height, scale, typing, page })) {
-      tries = 0;
-      return;
-    }
-    if (tries >= RK_REALIGN_TRIES) return;
-    tries += 1;
-    const { scrollX, scrollY } = window;
-    window.scrollTo(scrollX, scrollY > 0 ? scrollY - 1 : 1);
-    requestAnimationFrame(() => window.scrollTo(scrollX, scrollY));
-  };
-  const settle = () => {
-    clearTimeout(timer);
-    timer = setTimeout(realign, RK_KEYBOARD_CLOSE_MS);
-  };
-  const restart = () => {
-    tries = 0;
-    settle();
-  };
-  document.addEventListener('focusout', restart);
-  document.addEventListener('visibilitychange', restart);
-  viewport.addEventListener('resize', settle);
-  viewport.addEventListener('scroll', settle);
+  rkKeepOnScreen();
 }
 function rkUpdateTabBar(themeId) {
   const bar = document.getElementById('rk-tabbar');

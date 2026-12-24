@@ -76,6 +76,10 @@ def test(context: Context) -> str:
   `context.received`. Such a service has no rhythm: its line tells the last sending that brought something. Read the code
   or the documentation of what sends: the same thing often comes twice, under another key or as a total and its parts, and
   its « test » button may send invented values.
+- `edit(context, kept, change) -> dict | None` is optional, for what the person writes in the page itself
+  (`providers/treatment-list`): `change` is one gesture of a screen, sent by `POST` to the address of that screen
+  (`kit/page/service.py`). It returns what to keep, or `None` when the gesture is about another list; `collect` finds it in
+  `context.received`. Such a service is never read again: it is collected after each gesture.
 - `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
   server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
   and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.

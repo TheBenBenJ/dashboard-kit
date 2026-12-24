@@ -1,5 +1,6 @@
 let CHART_FULL_WIDTH = 0;
 const BLOCK_RENDERERS = {
+  traitements: renderTreatmentsBlock,
   analyse: renderAnalysisBlock,
   anneau: renderDonutBlock,
   repartition: renderBreakdownBlock,

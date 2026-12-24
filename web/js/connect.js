@@ -35,7 +35,10 @@ function statusOf(connection) {
   if (!connection.authorised) return 'À autoriser';
   if (connection.muted) return 'Coupé';
   if (connection.error) return '';
-  if (provider(connection.provider).receives)
+  const { feed } = provider(connection.provider);
+  if (feed === 'written')
+    return `Écrit dans l’écran « ${capability(connection.capability).label} »`;
+  if (feed === 'sent')
     return connection.collected
       ? `Dernier envoi, ${when(connection.collected)}`
       : 'Attend le premier envoi. Touche pour revoir les étapes.';
@@ -324,7 +327,7 @@ export class CapabilityPanel {
       capability(this.id).multiple &&
         field('connection-name', 'Nom de cette connexion', name, { isOptional: true }),
       capability(this.id).data &&
-        !chosen.receives &&
+        chosen.feed === 'read' &&
         field('connection-rhythm', 'Fréquence de synchronisation', rhythm),
       this.formActions(chosen, connection, draft),
     ];

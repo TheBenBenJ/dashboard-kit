@@ -5,12 +5,25 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from kit.shapes import BankData, CalendarData, CapabilityData, HealthData, MailData, MusicData, NewsData, WeatherData
+from kit.shapes import (
+    BankData,
+    CalendarData,
+    CapabilityData,
+    HealthData,
+    MailData,
+    MusicData,
+    NewsData,
+    TreatmentData,
+    WeatherData,
+)
 
 
 @dataclass(frozen=True, slots=True)
 class Capability:
-    """One thing the dashboard can do: `multiple` allows several connections, `private` is personal data."""
+    """One thing the dashboard can do: `multiple` allows several connections, `private` is personal data.
+
+    `tab` says that it has a screen, and `usual` that a new dashboard has it in its menu.
+    """
 
     id: str
     label: str
@@ -19,6 +32,7 @@ class Capability:
     multiple: bool = True
     private: bool = False
     tab: bool = True
+    usual: bool = True
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
@@ -42,6 +56,7 @@ CAPABILITIES = (
     Capability("news", "Actu", "Quels journaux veux-tu lire ?", NewsData),
     Capability("music", "Musique", "Où écoutes-tu ta musique ?", MusicData),
     Capability("health", "Santé", "D'où viennent tes mesures et tes séances ?", HealthData, private=True),
+    Capability("treatment", "Traitement", "Suis-tu un traitement ?", TreatmentData, private=True, usual=False),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 BY_ID = {capability.id: capability for capability in CAPABILITIES}

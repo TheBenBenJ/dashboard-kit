@@ -163,6 +163,44 @@ class Forbidden(KitTest):
                 self.assertEqual(self.dashboard.collector.data(reads), {})
 
 
+class Written(KitTest):
+    """What the person writes in the page, in one list or several."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.dashboard = Dashboard(self.store, Install("native", 8787))
+
+    def add(self, name: str, ident: str = "") -> None:
+        self.dashboard.edit("treatment", {"action": "save", "list": ident, "medicine": {"name": name, "left": 4}})
+
+    def shown(self) -> dict[str, dict[str, Any]]:
+        """The medicines on screen, by name."""
+        return {item["name"]: item for item in self.dashboard.state()["data"]["treatment"]["medicines"]}
+
+    def test_each_gesture_goes_to_its_list_and_is_shown_at_once(self) -> None:
+        with self.assertRaisesRegex(ProviderError, "branche d'abord"):
+            self.add("A")
+        self.dashboard.save(Draft("treatment-list", settings={"phone": "02"}))
+        louise = self.dashboard.save(Draft("treatment-list", settings={"who": "Louise"}))
+        self.add("A")
+        self.add("B", louise)
+        self.assertEqual({name: item["who"] for name, item in self.shown().items()}, {"A": "", "B": "Louise"})
+        self.assertEqual(self.dashboard.state()["data"]["treatment"]["phone"], "02")
+        self.dashboard.edit("treatment", {"action": "count", "id": self.shown()["B"]["id"], "left": 2})
+        self.assertEqual((self.shown()["A"]["left"], self.shown()["B"]["left"]), (4, 2))
+        with self.assertRaisesRegex(ProviderError, "n'existe plus"):
+            self.dashboard.edit("treatment", {"action": "remove", "id": "gone"})
+
+    def test_it_is_not_read_again_and_goes_with_its_service(self) -> None:
+        ident = self.dashboard.save(Draft("treatment-list"))
+        self.add("A")
+        self.assertEqual(self.dashboard.collector.due(datetime.now(ZONE) + timedelta(days=2)), [])
+        with self.assertRaisesRegex(ProviderError, "n'est pas relu"):
+            self.dashboard.connections.plan([ident], None)
+        self.dashboard.connections.delete(ident)
+        self.assertFalse((self.folder / "received" / f"{ident}.json").exists())
+
+
 class Merging(unittest.TestCase):
     """Several services behind one screen."""
 

@@ -72,6 +72,18 @@ class ConnectionsTest(KitTest):
         self.save("calendar-link", service="google", link="https://example.org/b.ics")
         self.assertEqual(len(self.connections.of_capability("calendar")), 2)
 
+    def test_the_first_service_of_a_screen_puts_it_in_the_menu(self) -> None:
+        def tabs() -> list[str]:
+            return list(self.connections.config()["tabs"])
+
+        self.assertNotIn("treatment", tabs())
+        self.save("treatment-list")
+        self.save("ai-anthropic", key="sk-test")
+        self.assertEqual((tabs()[-1], "ai" in tabs()), ("treatment", False))
+        self.connections.change_config(tabs=["calendar"])  # taken off by the person: a second list leaves it off
+        self.save("treatment-list")
+        self.assertEqual(tabs(), ["calendar"])
+
     def test_deleting_erases_the_secret_and_the_data(self) -> None:
         ident = self.save("mail-imap", **IMAP)
         self.store.write(f"cache/{ident}.json", {"data": {}})

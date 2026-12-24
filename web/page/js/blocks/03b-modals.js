@@ -376,3 +376,201 @@ function rkSheetRows(sheetArea, rows, options = {}) {
     sheetArea.appendChild(definitions);
   }
 }
+function affectedMedicines(head, meds) {
+  return meds.filter((med) => (head.ids || []).indexOf(med.id) >= 0);
+}
+function pharmacyPhone(pharmacy) {
+  const link = rkButton('Appeler', {
+    ariaLabel: 'Appeler ' + pharmacy.nom + ' au ' + pharmacy.tel,
+    href: 'tel:' + pharmacy.tel.replace(/\s/g, ''),
+  });
+  link.classList.add('tr-tel-btn');
+  link.title = pharmacy.nom + ' · ' + pharmacy.tel;
+  return link;
+}
+function pharmacyHeader(frame, block) {
+  const header = frame.querySelector('.rk-cadre-t');
+  if (!header) return;
+  header.querySelector('b').textContent = 'Pharmacie';
+  if (block.pharmacie?.tel && !block.tete) header.appendChild(pharmacyPhone(block.pharmacie));
+}
+function treatmentsPharmacyRow(block, openAlert) {
+  const head = block.tete;
+  const meds = block.meds || [];
+  const topRow = el('div', 'haut');
+  topRow.dataset.ton = head.ton;
+  const textBox = el('div', 'tx');
+  textBox.appendChild(el('b', null, head.titre));
+  textBox.appendChild(
+    el(
+      'span',
+      null,
+      affectedMedicines(head, meds)
+        .map((med) => med.court)
+        .join(' · ')
+    )
+  );
+  rkMakeFocusableAction(textBox, () => {
+    openAlert({
+      titre: head.fiche,
+      sous: affectedMedicines(head, meds)
+        .map((med) => med.court)
+        .join(' · '),
+      texte: head.texte,
+      pharmacie: true,
+    });
+  });
+  topRow.appendChild(textBox);
+  if (block.pharmacie?.tel) topRow.appendChild(pharmacyPhone(block.pharmacie));
+  return topRow;
+}
+function medicineItem(med, openMed) {
+  const cell = medicineCell(med);
+  const weekday = /^(lun|mar|mer|jeu|ven|sam|dim)\.\s+/i;
+  const row = rkListRow({
+    picture: cell.ico,
+    subject: 'medicament',
+    tint: cell.teinte,
+    title: cell.libelle,
+    trailing: [
+      cell.note ? el('small', 'tr-med-date', cell.note.replace(weekday, '')) : null,
+      el('span', 'tr-med-val', cell.valeur),
+    ],
+    onOpen: () => openMed(med),
+  });
+  if (med.etat === 'urgent' || med.etat === 'pharmacie') row.dataset.etat = med.etat;
+  return row;
+}
+function treatmentsBanner(meds, openMed) {
+  const list = el('ul', 'rk-liste');
+  meds.forEach((med) => {
+    list.appendChild(medicineItem(med, openMed));
+  });
+  return list;
+}
+function treatmentAlertRow(alert, onServer, openAlert) {
+  const rowRef = { element: null };
+  const aside = alert.rappel && onServer ? treatmentReminderCheckbox(alert, rowRef) : null;
+  const row = rkListRow({
+    picture: alert.icone || 'activite',
+    title: alert.titre,
+    subtitle: alert.sous,
+    trailing: aside,
+    onOpen: () => {
+      openAlert(alert);
+    },
+    tone:
+      !alert.rappel && (alert.ton === 'urgent' || alert.ton === 'bientot')
+        ? alert.ton === 'urgent'
+          ? 'mauvais'
+          : 'alerte'
+        : null,
+  });
+  rowRef.element = row;
+  if (alert.fait) row.dataset.fait = '1';
+  return row;
+}
+function treatmentAlertsColumn(alerts, onServer, openAlert) {
+  const alertsEl = el('div', 'tr-af');
+  const alertTitle = el('div', 'rk-col-t');
+  const alertList = el('ul', 'rk-liste' + (alerts.length > 1 ? ' deux' : ''));
+  alertTitle.appendChild(el('b', null, 'À faire'));
+  alertsEl.appendChild(alertTitle);
+  alerts.forEach((alert) => {
+    alertList.appendChild(treatmentAlertRow(alert, onServer, openAlert));
+  });
+  alertsEl.appendChild(alertList);
+  return alertsEl;
+}
+function prescriptionSheet(prescription) {
+  rkOpenSheetModal({
+    title: prescription.prescripteur,
+    subtitle: 'Ordonnance',
+    fill: (sheetArea) => {
+      rkSheetRows(sheetArea, prescriptionRows(prescription));
+    },
+  });
+}
+function prescriptionRow(prescription) {
+  const aside = prescription.a_renouveler
+    ? rkStatusBadge(
+        prescription.expiree ? 'Expirée' : 'À renouveler',
+        prescription.expiree ? 'rouge' : 'ambre'
+      )
+    : null;
+  return rkListRow({
+    picture: 'rk-ordo',
+    title: prescription.prescripteur,
+    subtitle: (prescription.traitements || []).join(' · '),
+    trailing: aside,
+    onOpen: () => {
+      prescriptionSheet(prescription);
+    },
+  });
+}
+function prescriptionsList(prescriptions) {
+  const details = el('section', 'tr-ords');
+  const list = el('ul', 'rk-liste');
+  prescriptions.forEach((prescription) => {
+    list.appendChild(prescriptionRow(prescription));
+  });
+  details.appendChild(list);
+  return details;
+}
+function treatmentAlertFooter(alert, block) {
+  const hasPhone = !!(alert.pharmacie && block.pharmacie && block.pharmacie.tel);
+  if (!hasPhone && !alert.mail) return null;
+  const actions = document.createDocumentFragment();
+  if (alert.mail) actions.appendChild(rkButton(alert.mail, { href: 'mailto:' + alert.mail }));
+  if (hasPhone)
+    actions.appendChild(
+      rkButton('Appeler ' + block.pharmacie.nom + ' · ' + block.pharmacie.tel, {
+        primary: true,
+        href: 'tel:' + block.pharmacie.tel.replace(/\s/g, ''),
+      })
+    );
+  return actions;
+}
+function treatmentAlertSheet(alert, block) {
+  rkOpenSheetModal({
+    title: alert.titre,
+    subtitle: alert.sous,
+    footer: treatmentAlertFooter(alert, block),
+    fill: (sheetArea) => {
+      (alert.texte || []).forEach((paragraph) => {
+        if (paragraph) sheetArea.appendChild(el('p', null, paragraph));
+      });
+    },
+  });
+}
+function renderTreatmentsBlock(block) {
+  const card = el('div', 'carte rk-pc rk-pc-palier rk-pc-trt');
+  panelHeader(card, block);
+  const onServer = /^https?:$/.test(location.protocol) && !PUBLIE;
+  const meds = block.meds || [];
+  const prescriptions = block.ordonnances || [];
+  const openAlert = (alert) => treatmentAlertSheet(alert, block);
+  if (block.tete) card.appendChild(treatmentsPharmacyRow(block, openAlert));
+  if (block.alertes?.length)
+    card.appendChild(treatmentAlertsColumn(block.alertes, onServer, openAlert));
+  if (meds.length || prescriptions.length) {
+    const stock = el('section', 'tr-stock');
+    const label =
+      meds.length && prescriptions.length
+        ? 'Stocks et ordonnances'
+        : meds.length
+          ? 'Stocks'
+          : 'Ordonnances';
+    const heading = el('h3', 'tr-stock-title', label);
+    const renewCount = prescriptions.filter((prescription) => prescription.a_renouveler).length;
+    if (renewCount) heading.appendChild(rkStatusBadge(renewCount + ' à renouveler', 'ambre'));
+    stock.appendChild(heading);
+    if (meds.length)
+      stock.appendChild(treatmentsBanner(meds, (med) => medicineSheet(med, onServer)));
+    if (prescriptions.length) stock.appendChild(prescriptionsList(prescriptions));
+    card.appendChild(stock);
+  } else if (!block.tete && !block.alertes?.length) {
+    card.appendChild(rkEmptyState('Aucun traitement'));
+  }
+  return card;
+}

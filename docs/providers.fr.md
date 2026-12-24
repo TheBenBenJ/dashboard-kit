@@ -592,6 +592,22 @@ Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Intervals.icu relié
 - Les séances que Intervals.icu reçoit de Strava ne sont pas transmises : relie ta montre directement.
 - Garmin a changé ses règles en octobre 2026 : Intervals.icu prévient qu'il devra sans doute couper ces données-là. Pour une Garmin, prends plutôt « Montre et téléphone ».
 
+## Traitement
+
+### Liste de médicaments
+
+Tes médicaments, écrits ici : ce qu'il en reste, quand racheter, quelle ordonnance renouveler.
+
+Durée : 2 minutes. Coût : Gratuit. Il te faut : Tes boîtes et tes ordonnances.
+
+- Appuie sur « Tester », puis sur « Enregistrer ». Tu ajoutes ensuite chaque médicament dans l'écran « Traitement ».
+
+À savoir :
+
+- Le Dashboard compte ce qui reste. Pour une dose ou un oubli, demande à ton médecin ou à ton pharmacien.
+- La liste reste sur cette machine. Une IA ne la lit que si tu l'ajoutes toi-même à une routine.
+- Débrancher ce service efface la liste.
+
 ## Notifications
 
 ### ntfy, sur le téléphone

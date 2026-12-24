@@ -6,14 +6,14 @@ import { pictureOf } from './looks.js';
 import { history, Panel, passes } from './passes.js';
 import { detailOf, rhythmSelect, scheduleForm } from './schedule.js';
 
-/** The services that are read again and again: all of them, or those of one capability. A phone sends by itself. */
+/** The services that are read again and again: all of them, or those of one capability. */
 export const readServices = (only) =>
   store.state.capabilities
     .filter((item) => item.data && (!only || item.id === only))
     .flatMap((item) => connectionsOf(item.id))
-    .filter((item) => !provider(item.provider).receives);
+    .filter((item) => provider(item.provider).feed === 'read');
 
-const NOTHING_TO_READ = 'Aucun service branché.';
+const NOTHING_TO_READ = 'Aucun service à relire.';
 const SENT_BY_ITSELF =
   'Ton téléphone envoie ses mesures lui-même : la fréquence se règle dans son app.';
 

@@ -1,0 +1,60 @@
+{
+  "id": "treatment-list",
+  "name": "Liste de médicaments",
+  "capability": "treatment",
+  "summary": "Tes médicaments, écrits ici : ce qu'il en reste, quand racheter, quelle ordonnance renouveler.",
+  "guide": {
+    "duration": "2 minutes",
+    "cost": "Gratuit",
+    "needs": "Tes boîtes et tes ordonnances",
+    "limits": [
+      "Le Dashboard compte ce qui reste. Pour une dose ou un oubli, demande à ton médecin ou à ton pharmacien.",
+      "La liste reste sur cette machine. Une IA ne la lit que si tu l'ajoutes toi-même à une routine.",
+      "Débrancher ce service efface la liste."
+    ],
+    "steps": [
+      {
+        "text": "Appuie sur « Tester », puis sur « Enregistrer ». Tu ajoutes ensuite chaque médicament dans l'écran « Traitement »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "pharmacy",
+      "label": "Ta pharmacie",
+      "type": "text",
+      "required": false,
+      "placeholder": "Pharmacie du Marché"
+    },
+    {
+      "key": "phone",
+      "label": "Son téléphone",
+      "type": "text",
+      "required": false,
+      "placeholder": "01 23 45 67 89",
+      "help": "Pour l'appeler d'un geste depuis l'écran « Traitement »."
+    },
+    {
+      "key": "refill_days",
+      "label": "Prévenir avant la fin d'une boîte (jours)",
+      "type": "number",
+      "required": false,
+      "default": 10
+    },
+    {
+      "key": "renewal_days",
+      "label": "Prévenir avant la fin d'une ordonnance (jours)",
+      "type": "number",
+      "required": false,
+      "default": 21
+    },
+    {
+      "key": "who",
+      "label": "Pour qui",
+      "type": "text",
+      "required": false,
+      "placeholder": "Moi",
+      "help": "Utile si tu suis aussi le traitement d'un proche : branche une liste par personne."
+    }
+  ]
+}

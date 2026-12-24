@@ -101,3 +101,7 @@ Each one with its reason. Change it here when it changes.
     nothing else. Strava stays a choice, for who pays its subscription; its terms forbid the AI and the disk.
 33. **Health is shown, never judged.** What was measured, averages, and no goal, score or advice: a dashboard does not know
     why somebody rests. The AI is told the same in every routine (`kit/question.py`).
+34. **The medicines are a list the person writes, and it only counts.** What is left, the day to go to the pharmacy, the end
+    of a prescription: never a dose, a reminder to take or a word on a missed one, which belong to a doctor or a
+    pharmacist. No service gives this list, so the page has a form (`edit` of a provider), and each count starts again from
+    the last box looked at. Its screen is out of the menu until a list is plugged in, and no routine reads it unless ticked.

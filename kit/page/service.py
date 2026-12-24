@@ -81,6 +81,7 @@ class PageService:
             "/expense-visibility": self._book.hide_expense,
             "/expense-deferral": self._book.move_expense,
             "/expense-category": lambda body: self._book.sort_expense(body, self._merchant(str(body.get("id")))),
+            "/treatments": lambda body: self._edit("treatment", body),
             "/refresh": lambda _: self._refresh(),
         }
 
@@ -88,6 +89,10 @@ class PageService:
         """The shop of an operation: the next ones of the same shop take its category."""
         movements = self._dashboard.collector.data().get("bank", {}).get("transactions", [])
         return next((merchant_key(item["label"]) for item in movements if item["id"] == ident), "")
+
+    def _edit(self, capability: str, change: Payload) -> Payload:
+        self._dashboard.edit(capability, change)
+        return {"ok": True}
 
     def _refresh(self) -> Payload:
         self._dashboard.collector.refresh_all()

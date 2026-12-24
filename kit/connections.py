@@ -18,7 +18,7 @@ from kit.capabilities import BY_ID, CAPABILITIES
 from kit.contract import Context, Field, Manifest, ProviderError, is_visible
 from kit.oauth import AccessLost, Client, redeem, refreshed
 from kit.oauth import Pending as PendingAuthorisation
-from kit.registry import Provider
+from kit.registry import READ, SENT, WRITTEN, Provider
 from kit.schedule import MIN_MINUTES, Schedule
 from kit.store import Guard, Store
 
@@ -84,7 +84,7 @@ def default_config() -> dict[str, Any]:
         "name": "",
         "timezone": DEFAULT_ZONE,
         "ready": False,
-        "tabs": [capability.id for capability in CAPABILITIES if capability.tab],
+        "tabs": [capability.id for capability in CAPABILITIES if capability.tab and capability.usual],
         "paused": False,  # whether nothing passes by itself
         "logos": True,  # whether the logos of the companies are asked to Google, by the name of their site
         "home_order": [],  # cards of the home page, capabilities and routines; the others come after
@@ -266,7 +266,13 @@ class Connections:
                 kept.append(other)
         if not replaced:
             kept.append(saved)
-        self.change_config(connections=[connection.to_dict() for connection in kept])
+        shown = {} if self.of_capability(manifest.capability) else self._shown(manifest.capability)
+        self.change_config(connections=[connection.to_dict() for connection in kept], **shown)
+
+    def _shown(self, capability: str) -> dict[str, list[str]]:
+        """The menu with the screen of a capability: its first service puts it there."""
+        tabs = self.config()["tabs"]
+        return {"tabs": [*tabs, capability]} if BY_ID[capability].tab and capability not in tabs else {}
 
     def schedule(self, connection: Connection) -> Schedule:
         """The rhythm of a connection: the one chosen, else the one its provider suggests."""
@@ -283,8 +289,8 @@ class Connections:
             known, wanted = {connection.id for connection in self.all()}, set(idents)
             if not wanted <= known:
                 raise ProviderError("cette connexion n'existe plus")
-            if any(self.receives(self.get(ident)) for ident in wanted):
-                raise ProviderError("ce service envoie ses données de lui-même : sa fréquence se règle chez lui")
+            if any(self.feed(self.get(ident)) != READ for ident in wanted):
+                raise ProviderError("ce service n'est pas relu : ses données arrivent d'elles-mêmes")
             others = {key: value for key, value in self.config()["schedules"].items() if key in known - wanted}
             chosen = dict.fromkeys(sorted(wanted), schedule.to_dict()) if schedule else {}
             self.change_config(schedules={**others, **chosen})
@@ -341,20 +347,35 @@ class Connections:
         """When something was last sent to a connection; empty when nothing ever was."""
         return str(self._store.read(f"received/{ident}.json", {}).get("at", ""))
 
-    def receives(self, connection: Connection) -> bool:
-        """Whether its data is sent to it, instead of being read."""
-        return self.providers[connection.provider].receives
+    def feed(self, connection: Connection) -> str:
+        """How its data comes: read, sent or written."""
+        return self.providers[connection.provider].feed
 
     def receive(self, provider: str, sent: dict[str, Any]) -> Connection:
         """Let a provider keep what it wants of what was sent to it."""
         found = next((item for item in self.all() if item.provider == provider), None)
-        if found is None or not self.providers[provider].receives:
+        if found is None or self.feed(found) != SENT:
             raise ProviderError("ce service n'est pas branché : enregistre-le d'abord dans ton Dashboard")
         with self._lock:
             kept = self.providers[provider].call("receive", self.context(found), self.received(found.id), sent)
-            moment = datetime.now(self.zone()).isoformat()
-            self._store.write(f"received/{found.id}.json", {"at": moment, "kept": kept})
+            self._keep(found, kept)
         return found
+
+    def _keep(self, connection: Connection, kept: dict[str, Any]) -> None:
+        moment = datetime.now(self.zone()).isoformat()
+        self._store.write(f"received/{connection.id}.json", {"at": moment, "kept": kept})
+
+    def edit(self, capability: str, change: dict[str, Any]) -> Connection:
+        """Write a change made in the page: in the list it names (`list`), else in the one that knows its subject."""
+        written = [item for item in self.of_capability(capability) if self.feed(item) == WRITTEN]
+        lists = [item for item in written if item.id == change.get("list")] or written
+        with self._lock:
+            for item in lists:
+                kept = self.providers[item.provider].call("edit", self.context(item), self.received(item.id), change)
+                if kept is not None:
+                    self._keep(item, kept)
+                    return item
+        raise ProviderError("cette ligne n'existe plus" if lists else "branche d'abord une liste dans Services")
 
     def _linked(self, manifest: Manifest, values: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """The settings of the other connection a field points to (the mailbox Bankin' writes to)."""

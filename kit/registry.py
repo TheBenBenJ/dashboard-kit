@@ -14,6 +14,7 @@ from kit.contract import Manifest, ManifestError, ProviderError, load_manifest
 
 BUILT_IN = Path(__file__).resolve().parent.parent / "providers"
 UNEXPECTED = "réponse inattendue du service"
+READ, SENT, WRITTEN = ("read", "sent", "written")
 SERVES = {"ai": "ask", "notify": "send"}  # the function of the capabilities that do not collect
 LOG = logging.getLogger(__name__)
 
@@ -41,9 +42,11 @@ class Provider:
         return callable(getattr(self.module, "search", None))
 
     @property
-    def receives(self) -> bool:
-        """Whether something sends it its data (`receive`, which is optional) instead of being read."""
-        return callable(getattr(self.module, "receive", None))
+    def feed(self) -> str:
+        """How its data comes: read at its rhythm, sent by a phone (`receive`) or written in the page (`edit`)."""
+        if callable(getattr(self.module, "receive", None)):
+            return SENT
+        return WRITTEN if callable(getattr(self.module, "edit", None)) else READ
 
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
