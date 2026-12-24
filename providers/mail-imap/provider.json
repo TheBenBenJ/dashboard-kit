@@ -2,7 +2,7 @@
   "id": "mail-imap",
   "name": "Boîte mail",
   "capability": "mail",
-  "summary": "Les mails non lus de Gmail, iCloud, Yahoo, Orange, Free, SFR, La Poste… ou de toute boîte IMAP. Rien n'est marqué comme lu.",
+  "summary": "Les mails non lus de Gmail, iCloud, Yahoo, Orange… ou de toute boîte IMAP. Rien n'est marqué comme lu.",
   "refresh_minutes": 10,
   "guide": {
     "duration": "3 minutes",

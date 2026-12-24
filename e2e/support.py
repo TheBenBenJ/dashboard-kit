@@ -32,7 +32,11 @@ WIDE, PHONE = {"width": 1440, "height": 900}, {"width": 390, "height": 844}
 WAIT_MS = int(os.environ.get("KIT_E2E_WAIT_MS", "10000"))
 STEP_SECONDS = 0.05  # between two looks of the collector at what is due
 SECRET = "un mot de passe"
-CONSENT_PAGES = ("https://accounts.google.com/**", "https://accounts.spotify.com/authorize**")
+CONSENT_PAGES = (
+    "https://accounts.google.com/**",
+    "https://accounts.spotify.com/authorize**",
+    "https://www.strava.com/oauth/authorize**",
+)
 
 expect.set_options(timeout=WAIT_MS)
 

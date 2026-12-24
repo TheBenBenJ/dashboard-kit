@@ -6,11 +6,16 @@ import { pictureOf } from './looks.js';
 import { history, Panel, passes } from './passes.js';
 import { detailOf, rhythmSelect, scheduleForm } from './schedule.js';
 
-/** The services that are read again and again: all of them, or those of one capability. */
-const readServices = (only) =>
+/** The services that are read again and again: all of them, or those of one capability. A phone sends by itself. */
+export const readServices = (only) =>
   store.state.capabilities
     .filter((item) => item.data && (!only || item.id === only))
-    .flatMap((item) => connectionsOf(item.id));
+    .flatMap((item) => connectionsOf(item.id))
+    .filter((item) => !provider(item.provider).receives);
+
+const NOTHING_TO_READ = 'Aucun service branché.';
+const SENT_BY_ITSELF =
+  'Ton téléphone envoie ses mesures lui-même : la fréquence se règle dans son app.';
 
 const changeRhythm = (services, schedule) =>
   change('/api/schedule', { ids: services.map((item) => item.id), schedule });
@@ -33,7 +38,10 @@ export class SyncPanel extends Panel {
 
   list() {
     const services = readServices(this.only);
-    if (!services.length) return [el('p', { class: 'note' }, 'Aucun service branché.')];
+    if (!services.length) {
+      const isSent = this.only && connectionsOf(this.only).length > 0;
+      return [el('p', { class: 'note' }, isSent ? SENT_BY_ITSELF : NOTHING_TO_READ)];
+    }
     const rows = services.map((item) => this.serviceRow(item));
     if (services.length > 1) rows.unshift(this.togetherRow(services));
     const now = actionButton('Tout synchroniser', () => change('/api/refresh'), {

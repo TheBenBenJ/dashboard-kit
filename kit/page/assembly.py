@@ -53,7 +53,7 @@ def _exported(kind: str) -> list[Path]:
 
 def page_script() -> str:
     """The scripts of the page and the seams of the kit, in the scope they share."""
-    seams = [WEB / "seams" / f"{name}.js" for name in ("tables", "cards", "menus", "music", "bridge")]
+    seams = [WEB / "seams" / f"{name}.js" for name in ("tables", "cards", "menus", "music", "health", "bridge")]
     return f"{OPENING}{_text([seams[0], *_exported('js'), *seams[1:]])}\n{CLOSING}"
 
 

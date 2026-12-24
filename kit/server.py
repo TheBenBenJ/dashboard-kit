@@ -18,6 +18,7 @@ from kit.auth import SESSION_SECONDS, Auth
 from kit.connections import Draft
 from kit.contract import LOGOS, ProviderError
 from kit.dashboard import Dashboard
+from kit.inbox import PREFIX
 from kit.page.assembly import HTML, Asset, assets, version_of
 from kit.page.service import PageService
 from kit.store import StoreError
@@ -126,11 +127,14 @@ class Handler(BaseHTTPRequestHandler):
             self._refuse("page introuvable", HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:  # noqa: N802 - the name http.server calls
-        """One action of the page."""
-        body = self._body()
+        """One action of the page, or what a phone sends."""
+        path = urlsplit(self.path).path
+        if path.startswith(PREFIX):
+            self._receive(path)
+            return
+        body = self._body(is_allowed=self.headers.get(GUARD_HEADER) == "1")
         if body is None:
             return
-        path = urlsplit(self.path).path
         client = self.client_address[0]
         openings = {
             "/api/claim": lambda: self.auth.claim(str(body.get("code")), str(body.get("password")), client),
@@ -149,13 +153,22 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._refuse("action inconnue", HTTPStatus.NOT_FOUND)
 
-    def _body(self) -> Payload | None:
-        """The JSON sent by the page; None once a refusal has been answered."""
+    def _receive(self, path: str) -> None:
+        """No session is asked: the key in the address proves that the person gave it to their phone."""
+        provider = self.dashboard.inbox.provider_of(path)
+        body = self._body(is_allowed=bool(provider))
+        if body is not None:
+            self._answer(lambda: self.dashboard.receive(provider, body) or {})
+
+    def _body(self, *, is_allowed: bool) -> Payload | None:
+        """The JSON that was sent; None once a refusal has been answered."""
         length = self.headers.get("Content-Length") or "0"
         size = int(length) if length.isdecimal() else MAX_BODY_BYTES + 1
-        if self.headers.get(GUARD_HEADER) != "1" or size > MAX_BODY_BYTES:
+        if not is_allowed or size > MAX_BODY_BYTES:
             self.close_connection = True
-            self._refuse("demande refusée", HTTPStatus.FORBIDDEN)
+            too_large = is_allowed and length.isdecimal()  # a phone then sends its measures in smaller parts
+            status = HTTPStatus.REQUEST_ENTITY_TOO_LARGE if too_large else HTTPStatus.FORBIDDEN
+            self._refuse("envoi trop lourd" if too_large else "demande refusée", status)
             return None
         try:
             body = json.loads(self.rfile.read(size) or b"{}")
@@ -190,6 +203,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.auth.valid(self._token()):
             self._refuse("session fermée", HTTPStatus.UNAUTHORIZED)
             return
+        self._answer(action)
+
+    def _answer(self, action: Callable[[], Payload]) -> None:
+        """Run an action and send what it returns, or why it failed."""
         try:
             answer = action()
         except ProviderError as error:

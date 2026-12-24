@@ -48,6 +48,7 @@ are enough, never the content:
 | `weather` | nothing: do not guess the town | the town; `weather-open-meteo` unless they want another service |
 | `news` | covered for Thunderbird and Newsboat; a FreshRSS or Miniflux at home | which papers and subjects: `news-rss` knows many by name, `news-google` follows a subject. For another one, find the address of its feed and `test` it |
 | `music` | whether Spotify, Deezer or a music server is installed | which one they listen to |
+| `health` | nothing: it is on their phone | which watch, and iPhone or Android. The phone must reach the dashboard (`./install.sh --lan --name …`, or Tailscale), and the last steps are done on it |
 | `notify` | whether ntfy, Telegram or Home Assistant is there | where they want to be told |
 
 `flatpak list --app`, `ls /Applications`, `systemctl --user list-units --type=service` and
@@ -91,10 +92,11 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
 - `timezone` is the one of the machine (`readlink /etc/localtime`), unless they say otherwise.
 - A routine needs an AI plugged in. Offer two or three that fit what is plugged, in their words. `reads` takes
   capabilities or connection ids; `notify` takes the ids of notification services; `quiet` keeps it silent when there is
-  nothing to say. One that reads `mail` or `bank` sends them to the AI chosen: say it before adding it.
+  nothing to say. One that reads `mail`, `bank` or `health` sends them to the AI chosen: say it before adding it.
 - `mode` is `at` (`hours`), `every` (`minutes`, 5 at least) or, for a routine, `new` (when something came). A service has
   an advised rhythm from the start, and `rhythm CONNECTION '{}'` goes back to it: change it only if they ask.
-- `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `music`, `tasks`, or the id of a routine),
+- `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `health`, `music`, `tasks`, or the id of a
+  routine),
   `home_order` sorts the answers of the routines, `logos` shows brand logos: they are asked to Google by the name of the
   site, so ask before turning them on.
 - `{"ready": true}` ends the installation: the assistant of the page is skipped and the routines start. Last, and only
@@ -102,6 +104,7 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
 
 ## 6. Hand over
 
-Run `state` again: every connection must say `ok`, or have its reason explained. Then one short message: what is plugged,
+Run `state` again: every connection must say `ok`, or have its reason explained (a phone waits for its first sending
+until they did the last steps on it). Then one short message: what is plugged,
 what they have to complete and where, what was not possible and why, and that everything can be changed in « Réglages ».
 Delete the temporary files you made.

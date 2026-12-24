@@ -13,6 +13,7 @@ const HOME_CARDS = {
   mail: 'Mails dans les rappels',
   news: 'Photos de l’actu',
   bank: 'Budget et comptes',
+  health: 'Santé',
   music: 'Musique',
   tasks: 'Tâches',
 };

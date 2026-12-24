@@ -1,0 +1,167 @@
+{
+  "id": "health-phone",
+  "name": "Montre et téléphone",
+  "capability": "health",
+  "rank": 10,
+  "summary": "Xiaomi, Garmin, Apple, Samsung… : pas, sommeil, cœur, poids et séances, envoyés par ton téléphone.",
+  "refresh_minutes": 60,
+  "guide": {
+    "duration": "10 minutes",
+    "cost": "Gratuit sur Android, app payante sur iPhone",
+    "needs": "Ton téléphone, avec l'app de ta montre",
+    "limits": [
+      "Ton téléphone doit pouvoir ouvrir ce Dashboard : installe-le avec `./install.sh --lan --name nas.local`, ou mets Tailscale sur les deux.",
+      "L'adresse ci-dessous contient ta clé : ne la donne à personne.",
+      "Rien ne sort de chez toi : le téléphone envoie directement ici. Les deux derniers mois sont gardés.",
+      "Garmin garde pour lui la Body Battery et le stress : ils n'arrivent ni dans Santé, ni dans Health Connect."
+    ],
+    "steps": [
+      {
+        "text": "Dans Mi Fitness : « Profil », « Paramètres de l'application », puis active la synchronisation avec le cloud. Reviens à « Profil », « Données tierces » (Third-party data), choisis « Health Connect » et connecte-le.",
+        "link": "https://www.mi.com/global/support/faq/details/KA-728033/",
+        "link_label": "Aide de Xiaomi",
+        "when": {
+          "service": ["xiaomi"],
+          "phone": ["android"]
+        }
+      },
+      {
+        "text": "Dans Mi Fitness : « Profil », « Données tierces » (Third-party data), active « Santé » et choisis les données.",
+        "link": "https://www.mi.com/global/support/faq/details/KA-230360/",
+        "link_label": "Aide de Xiaomi",
+        "when": {
+          "service": ["xiaomi"],
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Dans Garmin Connect, active le partage avec Health Connect. Il faut Android 14 ou plus récent.",
+        "link": "https://support.garmin.com/en-US/?faq=JToBEy0jfe6pIygark2Ui5",
+        "link_label": "Aide de Garmin",
+        "when": {
+          "service": ["garmin"],
+          "phone": ["android"]
+        }
+      },
+      {
+        "text": "Dans Garmin Connect : « Plus », « Paramètres », « Connect Apps », « Apple Health », puis « Connect with Apple Health ». Choisis les données et autorise.",
+        "link": "https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA",
+        "link_label": "Aide de Garmin",
+        "when": {
+          "service": ["garmin"],
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Rien à régler sur l'Apple Watch : elle écrit déjà dans Santé.",
+        "when": {
+          "service": ["apple"]
+        }
+      },
+      {
+        "text": "Dans l'app de ta montre, autorise le partage avec Health Connect (Android) ou Santé (iPhone).",
+        "when": {
+          "service": ["other"]
+        }
+      },
+      {
+        "text": "Appuie sur « Enregistrer » ci-dessous : l'adresse accepte les envois à partir de là. Ouvre ensuite ce Dashboard sur ton téléphone, reviens ici et copie-la.",
+        "copy": "{inbox}health-phone"
+      },
+      {
+        "text": "Installe « Health Connect to Webhook ». Dans « Données à synchroniser », active Pas, Distance, Calories actives, Fréquence cardiaque au repos, Variabilité de fréquence cardiaque, Poids, Sommeil et Séances d'exercice, et autorise l'accès, en arrière-plan aussi.",
+        "link": "https://play.google.com/store/apps/details?id=com.hcwebhook.app",
+        "link_label": "Voir l'app sur Google Play",
+        "when": {
+          "phone": ["android"]
+        }
+      },
+      {
+        "text": "Dans « Webhooks », appuie sur « Ajouter un webhook » et colle l'adresse. « Tester le Webhook » vérifie que ton téléphone joint le Dashboard.",
+        "when": {
+          "phone": ["android"]
+        }
+      },
+      {
+        "text": "Dans « Quand synchroniser », choisis « Intervalle », par exemple 60 minutes. Puis, dans « Synchronisation manuelle », prends « 30 derniers jours » et appuie sur « Synchroniser maintenant ».",
+        "when": {
+          "phone": ["android"]
+        }
+      },
+      {
+        "text": "Installe « Health Auto Export ». Ouvre « Exporter », « Automatisé », puis « Nouvelle automatisation ». Choisis « API REST », le format « JSON », et colle l'adresse. L'app fait payer ces envois : environ 7 $ par an ou 25 $ à vie, avec 7 jours d'essai.",
+        "link": "https://help.healthyapps.dev/fr/health-auto-export/automations/rest-api/",
+        "link_label": "Aide de l'app",
+        "when": {
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Dans « Type de données », prends « Indicateurs de santé » : pas, distance (marche et course), énergie active, fréquence cardiaque au repos, variabilité de la fréquence cardiaque, poids et sommeil. Active « Résumer les données », groupées par jour, puis enregistre.",
+        "when": {
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Appuie sur « Exécuter maintenant ». Pour les semaines passées, ouvre « Téléversement manuel » et choisis les dates.",
+        "when": {
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Pour tes séances, crée une deuxième automatisation avec la même adresse et « Entraînements » dans « Type de données », en « Version 2 ». Laisse les itinéraires désactivés : ils ne servent pas ici.",
+        "when": {
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Reviens ici après le premier envoi : « Tester » dit combien de jours et de séances ton téléphone a envoyés."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Ta montre",
+      "type": "select",
+      "default": "xiaomi",
+      "options": [
+        {
+          "value": "xiaomi",
+          "label": "Xiaomi (Mi Fitness)"
+        },
+        {
+          "value": "garmin",
+          "label": "Garmin"
+        },
+        {
+          "value": "apple",
+          "label": "Apple Watch",
+          "fill": {
+            "phone": "iphone"
+          }
+        },
+        {
+          "value": "other",
+          "label": "Une autre montre"
+        }
+      ]
+    },
+    {
+      "key": "phone",
+      "label": "Ton téléphone",
+      "type": "select",
+      "default": "android",
+      "options": [
+        {
+          "value": "android",
+          "label": "Android"
+        },
+        {
+          "value": "iphone",
+          "label": "iPhone"
+        }
+      ]
+    }
+  ]
+}

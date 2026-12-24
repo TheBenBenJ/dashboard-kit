@@ -1,11 +1,23 @@
 /* What the page of the kit adds to the exported one: the opening, the installation, the forms and the guides. */
 
 html {
+  --kit-nuit: #6366f1;
+  --kit-pas: #0d9488;
+  --kit-energie: #c026d3;
+  --kit-coeur: #ec4899;
+  --kit-variabilite: #0891b2;
+
   background: #ffffff;
   color: #171717;
 }
 
 html[data-theme='dark'] {
+  --kit-nuit: #a5b4fc;
+  --kit-pas: #2dd4bf;
+  --kit-energie: #e879f9;
+  --kit-coeur: #f472b6;
+  --kit-variabilite: #22d3ee;
+
   background: #0a0a0a;
   color: #fafafa;
 }
@@ -139,6 +151,7 @@ html.kit-gate .rk-cote {
 }
 
 .kit-failed,
+.kit-warning,
 :root body.rk .rk-li-tx small.kit-failed {
   color: var(--rk-rouge);
 }

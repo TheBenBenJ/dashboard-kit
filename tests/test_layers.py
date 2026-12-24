@@ -6,18 +6,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
-    {"shapes", "contract", "wording"},
+    {"shapes", "contract", "wording", "sport"},
     {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal"},
     {"feeds", "forecast", "ofx"},
     {"registry", "oauth", "merge", "question"},
-    {"connections", "auth"},
+    {"connections", "auth", "inbox"},
     {"collector", "routines", "detection"},
     {"runner"},
     {"dashboard"},
     {"page"},
     {"server", "command"},
 )
-OPEN_TO_PROVIDERS = {"contract", "shapes", "http", "ics", "mailbox", "desktop", "feeds", "forecast", "ofx", "wording"}
+DOORS = {"http", "ics", "mailbox", "desktop", "feeds", "forecast", "ofx"}
+OPEN_TO_PROVIDERS = {"contract", "shapes", "wording", "sport", *DOORS}
 
 
 def imported(path: Path) -> set[str]:

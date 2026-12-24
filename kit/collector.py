@@ -84,9 +84,25 @@ class Collector:
             and self._connections.authorised(item)
         ]
 
+    def _is_sent(self, connection: Connection) -> bool:
+        """Whether its data comes by itself; without its cache, what was sent before is read again."""
+        return self._connections.receives(connection) and "data" in self.entry(connection.id)
+
+    def _read(self) -> list[Connection]:
+        """Those to go and read: a phone sends its measures when it wants to."""
+        return [item for item in self._collected() if not self._is_sent(item)]
+
     def due(self, now: datetime) -> list[Connection]:
         """The connections to collect again, each at its own rhythm."""
-        return [item for item in self._collected() if self._connections.schedule(item).due(*self._last_pass(item), now)]
+        return [item for item in self._read() if self._connections.schedule(item).due(*self._last_pass(item), now)]
+
+    def _fresh_since(self, connection: Connection) -> str:
+        """The moment of the data on screen; for what is sent, that of the last sending that brought some."""
+        entry = self.entry(connection.id)
+        if not self._connections.receives(connection):
+            return str(entry.get("collected", ""))
+        has_some = any((entry.get("data") or {}).values())
+        return self._connections.received_at(connection.id) if has_some else ""
 
     def _last_pass(self, connection: Connection) -> tuple[float, int]:
         """When a connection was last read and its failures since; never, when its data left with the memory."""
@@ -102,9 +118,9 @@ class Collector:
             "schedule": schedule.to_dict(),
             "advised": self._connections.advised(connection).minutes,
             "error": entry.get("error", ""),
-            "collected": entry.get("collected", ""),
+            "collected": self._fresh_since(connection),
             "runs": entry.get("runs", []),
-            "next": coming.isoformat() if coming else "",
+            "next": coming.isoformat() if coming and not self._is_sent(connection) else "",
             "running": self._locks[connection.id].locked(),
         }
 
@@ -120,12 +136,13 @@ class Collector:
     def refresh_read(self, reads: Iterable[str]) -> None:
         """Read again what a routine is about to use, unless it has just been."""
         limit = time.time() - FRESH_SECONDS
-        old = [item for item in self._read_by(reads) if last_pass(self.entry(item.id))[0] < limit]
+        asked = [item for item in self._read_by(reads) if not self._is_sent(item)]
+        old = [item for item in asked if last_pass(self.entry(item.id))[0] < limit]
         list(self._pool.map(self.refresh, old))
 
     def refresh_all(self) -> None:
         """Collect everything now and wait for the end."""
-        list(self._pool.map(self.refresh, self._collected()))
+        list(self._pool.map(self.refresh, self._read()))
 
     def refresh_due(self) -> None:
         """Collect what is due and wait for the end."""

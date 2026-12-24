@@ -12,6 +12,7 @@ from kit.registry import BUILT_IN, discover
 from tests.support import KitTest
 
 INSTALLS = ("native", "docker")
+SUMMARY_LENGTH = 115  # characters
 
 
 def situations(manifest: Manifest) -> Iterator[dict[str, str]]:
@@ -30,6 +31,12 @@ class BuiltInManifests(unittest.TestCase):
     def test_every_folder_is_a_valid_provider(self) -> None:
         folders = {path.parent.name for path in BUILT_IN.glob("*/provider.json")}
         self.assertEqual(set(self.providers), folders)
+
+    def test_what_it_brings_is_read_whole_on_a_phone(self) -> None:
+        """The line of a service holds three lines on a phone: the rest would be cut."""
+        for ident, manifest in self.providers.items():
+            with self.subTest(provider=ident):
+                self.assertLessEqual(len(manifest.summary), SUMMARY_LENGTH)
 
     def test_every_capability_has_a_provider(self) -> None:
         self.assertEqual({item.capability for item in self.providers.values()}, set(BY_ID))
@@ -91,12 +98,14 @@ class BuiltInManifests(unittest.TestCase):
     def test_a_forbidden_use_is_told_before_the_choice(self) -> None:
         """Checked in the terms of each service, on 24 December 2026."""
         forbidding = {item.id: set(item.forbids) for item in self.providers.values() if item.forbids}
-        self.assertEqual(forbidding, dict.fromkeys(("music-deezer", "music-spotify"), set(FORBIDDEN_USES)))
+        self.assertEqual(
+            forbidding, dict.fromkeys(("health-strava", "music-deezer", "music-spotify"), set(FORBIDDEN_USES))
+        )
         for ident in forbidding:
             self.assertIn("interdit de donner ses données à une IA", self.providers[ident].guide.limits[0])
 
     def test_private_capabilities_are_marked(self) -> None:
-        self.assertEqual({item.id for item in CAPABILITIES if item.private}, {"mail", "bank"})
+        self.assertEqual({item.id for item in CAPABILITIES if item.private}, {"mail", "bank", "health"})
 
 
 class Loading(KitTest):

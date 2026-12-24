@@ -1,6 +1,6 @@
 /** What the kit adds to the page: its settings screens, the sources of each card, and the way out. */
 
-import { capability, changes, connectionsOf, post, provider, reload, store } from './api.js';
+import { capability, changes, connectionsOf, get, post, provider, reload, store } from './api.js';
 import { CapabilityPanel } from './connect.js';
 import { displayScreen } from './display.js';
 import { el, notify } from './dom.js';
@@ -16,10 +16,23 @@ export function refreshProfile() {
   Object.assign(kit().profile, { name, logos, title: name && `de ${name}` });
 }
 
-/** The page reads its data again at once, although somebody is using it: the change is theirs. */
-function refreshPage() {
-  window.RK_AWAIT_UPDATE = Date.now();
-  window.rkProbe?.();
+let asked = 0;
+let drawn = '';
+
+/**
+ * The page is drawn again at once, although somebody is using it: the change is theirs. Two changes
+ * in a row cross each other: only the last one is drawn, with what both left. Without an answer,
+ * the page tries again by itself.
+ */
+async function refreshPage() {
+  asked += 1;
+  const turn = asked;
+  const { version } = await get('/status');
+  if (turn !== asked || version === drawn) return;
+  const data = await get('/brief-data.json');
+  if (turn !== asked) return;
+  drawn = version;
+  window.DashboardPage.redraw(data);
 }
 
 /** What feeds a card: its services, each with its switch, and the way to plug another one in. */
@@ -124,5 +137,5 @@ export function plugScreens() {
     affichage: kept(displayScreen),
   });
   kit().openScreen = openScreen;
-  changes.addEventListener('change', refreshPage);
+  changes.addEventListener('change', () => refreshPage().catch(() => {}));
 }

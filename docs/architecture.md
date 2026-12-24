@@ -12,11 +12,13 @@ kit/runner.py      makes the passes of the routines · kit/routines.py, what a r
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
 kit/detection.py   what the machine already has and is not plugged in: programs, servers, accounts of other programs
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
+kit/inbox.py       the address a phone sends its measures to
 kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
 providers/<id>/    one folder per service
                    their shared doors: kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, and above them
-                   kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files)
+                   kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
+                   kit/sport.py (kinds of sessions)
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
@@ -28,7 +30,7 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
   OAuth endpoints; `provider.py` has `test` and `collect` (`ask` for an AI, `send` for a notification service).
 - **Connection**: a provider the person plugged in, with their settings. Two calendars are two connections.
 - **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
-  chosen days, between two hours, with its new tries after a failure. Every connection that has data has one, and every
+  chosen days, between two hours, with its new tries after a failure. Every connection that is read has one, and every
   routine.
 - **Routine** (`kit/routines.py`): an instruction the person writes, what the AI reads for it, which AI, its schedule, and
   where the answer goes (home page, notification services).
@@ -53,6 +55,9 @@ and shown under « À compléter » until the person has filled its form. The se
 
 1. Every 20 seconds `Collector.refresh_due` runs the providers whose schedule says so, four at a time. Nothing passes by
    itself while the person has paused the passes.
+   A provider with `receive` is not read: a phone sends it its measures, at `POST /in/<key>/<provider>`. The key, drawn
+   once (`data/secrets/inbox.json`), stands for the session; what the provider keeps goes to
+   `data/received/<connection>.json` with its moment, and `collect` makes the shape from it.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
    forbids the `disk`, the data stays in memory and is read again at the next start.
@@ -68,8 +73,9 @@ and shown under « À compléter » until the person has filled its form. The se
 `web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
 dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
 here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, and `bridge`, which gives the modules of `web/js/` the components of
-the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by declaring it.
+service feeds which card), `cards`, `menus`, `music`, `health`, and `bridge`, which gives the modules of `web/js/` the
+components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
+declaring it.
 
 `kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change.
 `web/kit.css` comes after and holds the kit's own styles.
@@ -94,6 +100,7 @@ the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a 
 | `config.json` | preferences, connections, services to complete, routines and rhythms, without any secret |
 | `page.json` | tasks, what is set aside, budgets, spendings moved, hidden or sorted |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
+| `received/` | what a phone sent, by connection: two months of measures |
 | `cache/` | last data of each connection (unless its service forbids copies), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |

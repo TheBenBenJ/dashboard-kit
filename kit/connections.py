@@ -283,6 +283,8 @@ class Connections:
             known, wanted = {connection.id for connection in self.all()}, set(idents)
             if not wanted <= known:
                 raise ProviderError("cette connexion n'existe plus")
+            if any(self.receives(self.get(ident)) for ident in wanted):
+                raise ProviderError("ce service envoie ses données de lui-même : sa fréquence se règle chez lui")
             others = {key: value for key, value in self.config()["schedules"].items() if key in known - wanted}
             chosen = dict.fromkeys(sorted(wanted), schedule.to_dict()) if schedule else {}
             self.change_config(schedules={**others, **chosen})
@@ -290,6 +292,7 @@ class Connections:
     def _forget(self, ident: str) -> None:
         self._store.delete(f"secrets/{ident}.json")
         self._store.delete(f"cache/{ident}.json")
+        self._store.delete(f"received/{ident}.json")
 
     def delete(self, ident: str) -> None:
         """Unplug a service and erase its secrets and its data."""
@@ -326,7 +329,32 @@ class Connections:
             timezone=zone,
             access_token=(lambda: self._access_token(ident)) if authorised else None,
             linked=self._linked(manifest, values),
+            received=self.received(ident),
         )
+
+    def received(self, ident: str) -> dict[str, Any]:
+        """What was kept of what was sent to a connection."""
+        kept: dict[str, Any] = self._store.read(f"received/{ident}.json", {}).get("kept", {}) if ident else {}
+        return kept
+
+    def received_at(self, ident: str) -> str:
+        """When something was last sent to a connection; empty when nothing ever was."""
+        return str(self._store.read(f"received/{ident}.json", {}).get("at", ""))
+
+    def receives(self, connection: Connection) -> bool:
+        """Whether its data is sent to it, instead of being read."""
+        return self.providers[connection.provider].receives
+
+    def receive(self, provider: str, sent: dict[str, Any]) -> Connection:
+        """Let a provider keep what it wants of what was sent to it."""
+        found = next((item for item in self.all() if item.provider == provider), None)
+        if found is None or not self.providers[provider].receives:
+            raise ProviderError("ce service n'est pas branché : enregistre-le d'abord dans ton Dashboard")
+        with self._lock:
+            kept = self.providers[provider].call("receive", self.context(found), self.received(found.id), sent)
+            moment = datetime.now(self.zone()).isoformat()
+            self._store.write(f"received/{found.id}.json", {"at": moment, "kept": kept})
+        return found
 
     def _linked(self, manifest: Manifest, values: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """The settings of the other connection a field points to (the mailbox Bankin' writes to)."""

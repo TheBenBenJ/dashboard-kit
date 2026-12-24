@@ -4,6 +4,7 @@
 python3 tools/demo.py [PORT]    default 8899, password « demonstration »
 """
 
+import math
 import signal
 import sys
 import tempfile
@@ -34,6 +35,8 @@ from kit.shapes import (  # noqa: E402
     CapabilityData,
     DayForecast,
     Event,
+    HealthData,
+    HealthDay,
     HourForecast,
     Mail,
     MailData,
@@ -43,6 +46,7 @@ from kit.shapes import (  # noqa: E402
     Track,
     Transaction,
     WeatherData,
+    Workout,
     to_wire,
 )
 from kit.store import Store  # noqa: E402
@@ -51,6 +55,7 @@ DEFAULT_PORT = 8899
 PASSWORD = "demonstration"
 ZONE = ZoneInfo("Europe/Paris")
 PICTURES = 3  # drawn for the articles
+HEALTH_DAYS = 42
 
 
 def _calendar(now: datetime) -> CalendarData:
@@ -209,6 +214,35 @@ def _music(now: datetime) -> MusicData:
     return MusicData(recent[0], recent[1:], top, artists, playlists)
 
 
+def _health(now: datetime) -> HealthData:
+    """Six weeks of a watch; the numbers follow waves, so that the lines look like those of a person."""
+    days = []
+    for back in range(HEALTH_DAYS, -1, -1):
+        day, wave, ripple = now.date() - timedelta(days=back), math.sin(back / 3), math.sin(back * 1.7)
+        days.append(
+            HealthDay(
+                day=f"{day}",
+                steps=round(5400 + 1500 * ripple) if back else 2140,
+                distance_km=round(3.9 + 1.1 * ripple, 1),
+                active_kcal=round(260 + 70 * ripple) if back else 96,
+                resting_bpm=round(59 + 2 * wave),
+                hrv_ms=round(44 - 6 * wave + 2 * ripple, 1),
+                sleep_minutes=round(435 + 40 * wave + 18 * ripple) if back != 5 else None,
+                weight_kg=round(68.4 + wave / 3, 1) if back % 6 == 0 else None,
+            )
+        )
+    walks = (
+        ("Marche au bord de l'Erdre", "walk", 1, 48, 3.4),
+        ("Vélo", "ride", 4, 35, 8.2),
+        ("Marche", "walk", 8, 30, 2.1),
+    )
+    sessions = [
+        Workout(f"{back}", name, kind, (now - timedelta(days=back, hours=2)).isoformat(), minutes, km, 96 + back)
+        for name, kind, back, minutes, km in walks
+    ]
+    return HealthData(days, sessions)
+
+
 def _passes(now: datetime, *states: str) -> dict[str, Any]:
     """An entry that has already passed, the oldest pass first and the last one now."""
     entry: dict[str, Any] = {}
@@ -259,6 +293,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
         ("weather-open-meteo", "Nantes", {"city": "Nantes"}, _weather(now)),
         ("news-rss", "Journaux", {}, _news(now)),
         ("music-lastfm", "Last.fm", {"user": "demo", "api_key": "demo"}, _music(now)),
+        ("health-phone", "Ma montre", {}, _health(now)),
         ("notify-ntfy", "Mon téléphone", {"topic": "demo-topic"}, None),
     )
     plugged = {}

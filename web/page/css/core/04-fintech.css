@@ -208,6 +208,23 @@ nav.themes .marque span {
 .journee .pt b {
   font-weight: 700;
 }
+.journee .maintenant {
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+}
+.journee .maintenant::before {
+  display: none;
+}
+.journee .maintenant div {
+  display: block;
+  height: 2px;
+  border-radius: var(--r-2xs);
+}
+.journee .maintenant div::after {
+  left: -2px;
+  top: -3.5px;
+  box-shadow: 0 0 0 3px var(--surface);
+}
 .chiffres {
   padding: 4px 0;
 }
@@ -370,6 +387,14 @@ nav.themes {
     width: 30px;
     height: 30px;
   }
+.journee .maintenant {
+    grid-template-columns: 44px 1fr;
+  }
+}
+.journee .maintenant div {
+  color: transparent;
+  overflow: hidden;
+  font-size: 0;
 }
 @media (max-width: 860px) {
 .direct .t {
@@ -481,7 +506,8 @@ nav.themes {
 }
 .journee .pt,
 .journee .pt.lien,
-.journee li.lien {
+.journee li.lien,
+.journee .maintenant {
   background: transparent !important;
   border-radius: 0;
 }

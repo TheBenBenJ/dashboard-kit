@@ -40,6 +40,11 @@ class Provider:
         """Whether it knows the files where other programs keep the same service (`search`, which is optional)."""
         return callable(getattr(self.module, "search", None))
 
+    @property
+    def receives(self) -> bool:
+        """Whether something sends it its data (`receive`, which is optional) instead of being read."""
+        return callable(getattr(self.module, "receive", None))
+
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
         try:

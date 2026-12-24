@@ -184,6 +184,29 @@ class Merging(unittest.TestCase):
         self.assertEqual([track["played"][-5:] for track in merged["recent"]], ["10:00", "09:00"])
         self.assertEqual((merged["playing"], len(merged["artists"])), ({"title": "A"}, 1))
 
+    def test_a_day_and_a_session_told_twice_appear_once(self) -> None:
+        def session(start: str, source: str, **known: Any) -> dict[str, Any]:
+            return {"name": "Marche", "start": start, "source": source, "km": None, "bpm": None, **known}
+
+        phone = {
+            "days": [{"day": "2026-12-24", "steps": 4000, "hrv_ms": None}],
+            "workouts": [session("2026-12-24T08:00:00+01:00", "Santé", bpm=95)],
+        }
+        site = {
+            "days": [{"day": "2026-12-24", "steps": 3900, "hrv_ms": 40.0}, {"day": "2026-12-23", "steps": 10}],
+            "workouts": [
+                session("2026-12-24T07:04:00+00:00", "Strava", km=3.1),
+                session("2026-12-24T07:09:00+00:00", "Strava"),
+                session("2026-12-23T08:00:00+01:00", "Strava"),
+            ],
+        }
+        merged = merge("health", [phone, site])
+        self.assertEqual([day["day"] for day in merged["days"]], ["2026-12-23", "2026-12-24"])
+        self.assertEqual((merged["days"][1]["steps"], merged["days"][1]["hrv_ms"]), (4000, 40.0))
+        starts = [item["start"][:16] for item in merged["workouts"]]
+        self.assertEqual(starts, ["2026-12-24T08:00", "2026-12-23T08:00"])
+        self.assertEqual((merged["workouts"][0]["km"], merged["workouts"][0]["bpm"]), (3.1, 95))
+
     def test_the_balances_day_is_the_oldest(self) -> None:
         parts = [
             {"accounts": [{}], "transactions": [], "balances_day": "2026-12-24"},

@@ -179,7 +179,44 @@ class MusicData:
     playlists: list[Playlist] = field(default_factory=list)
 
 
-CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData | MusicData
+@dataclass(frozen=True, slots=True)
+class HealthDay:
+    """What was measured on one day, None for what nothing measures. A night counts for the day it ends."""
+
+    day: str
+    steps: int | None = None
+    distance_km: float | None = None
+    active_kcal: int | None = None
+    resting_bpm: int | None = None
+    hrv_ms: float | None = None
+    sleep_minutes: int | None = None
+    weight_kg: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Workout:
+    """One session. `kind` comes from `kit/sport.py`; `start` is an ISO moment with its zone."""
+
+    id: str
+    name: str
+    kind: str
+    start: str
+    minutes: int
+    km: float | None = None
+    bpm: int | None = None
+    kcal: int | None = None
+    source: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class HealthData:
+    """The measures of the last weeks and the sessions."""
+
+    days: list[HealthDay] = field(default_factory=list)
+    workouts: list[Workout] = field(default_factory=list)
+
+
+CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData | MusicData | HealthData
 
 
 @dataclass(frozen=True, slots=True)

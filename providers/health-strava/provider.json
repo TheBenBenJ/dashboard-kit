@@ -1,0 +1,57 @@
+{
+  "id": "health-strava",
+  "name": "Strava",
+  "capability": "health",
+  "domain": "strava.com",
+  "rank": 20,
+  "summary": "Tes séances des deux derniers mois : durée, distance, cœur. Demande un abonnement Strava.",
+  "refresh_minutes": 60,
+  "forbids": ["ai", "disk"],
+  "oauth": {
+    "authorize_url": "https://www.strava.com/oauth/authorize",
+    "token_url": "https://www.strava.com/oauth/token",
+    "scope": "activity:read_all",
+    "params": {
+      "approval_prompt": "auto"
+    }
+  },
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Compris dans l'abonnement Strava",
+    "needs": "Un compte Strava avec abonnement",
+    "limits": [
+      "Strava interdit de donner ses données à une IA et de les garder plus de 7 jours : elles s'affichent, mais aucune routine ne les lit et rien n'est écrit sur le disque.",
+      "Depuis juin 2026, il faut un abonnement Strava pour créer une application, même pour lire ses propres séances.",
+      "Sans abonnement, passe par « Montre et téléphone » : tes séances y sont aussi, et l'IA peut les lire."
+    ],
+    "steps": [
+      {
+        "text": "Ouvre la page « My API Application » de Strava et crée une application. Donne-lui un nom, par exemple « Mon tableau ».",
+        "link": "https://www.strava.com/settings/api",
+        "link_label": "Créer l'application Strava"
+      },
+      {
+        "text": "Dans « Authorization Callback Domain », mets ceci.",
+        "copy": "127.0.0.1"
+      },
+      {
+        "text": "Copie « Client ID » et « Client Secret » dans les champs ci-dessous."
+      },
+      {
+        "text": "Appuie sur « Enregistrer », puis sur « Autoriser », et laisse cochée la lecture de tes activités."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "client_id",
+      "label": "Client ID",
+      "placeholder": "des chiffres"
+    },
+    {
+      "key": "client_secret",
+      "label": "Client Secret",
+      "type": "secret"
+    }
+  ]
+}

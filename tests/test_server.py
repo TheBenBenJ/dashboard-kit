@@ -8,7 +8,7 @@ import socket
 import struct
 import threading
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from unittest import mock
 
@@ -176,6 +176,8 @@ class Strangers(ServerTest):
         self.assertEqual(self.request("POST", "/api/unknown", {})[0], 404)
         size = {**GUARD, "Content-Length": "abc"}
         self.assertEqual(self.request("POST", "/api/preferences", {}, size)[0], 403)
+        with mock.patch("kit.server.MAX_BODY_BYTES", 5):
+            self.assertEqual(self.request("POST", "/api/preferences", {"name": "Alice"})[0], 413)
 
     def test_the_text_of_an_authorisation_failure_is_escaped(self) -> None:
         handler = self.server.RequestHandlerClass
@@ -229,6 +231,86 @@ class Actions(ServerTest):
         self.assertEqual(status, 400)
         self.assertIn("il manque", body["error"])
         self.assertEqual(self.request("POST", "/api/test", {"provider": "gone"})[0], 400)
+
+
+class FromAPhone(ServerTest):
+    """What a phone sends by itself: it has no session, only the address the person gave it."""
+
+    steps = {"data": {"metrics": [{"name": "step_count", "units": "count", "data": []}]}}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.claim()
+        now = datetime.now(ZONE)
+        self.steps["data"]["metrics"][0]["data"] = [{"date": f"{now:%Y-%m-%d %H:%M:%S %z}", "qty": 1234}]
+        self.inbox = f"/{self.request('GET', '/api/state')[1]['inbox']}"
+
+    def send(self, path: str, body: Any = None) -> tuple[int, Any]:
+        """Send as an application of the phone does, with no cookie and no header of the page."""
+        cookie, self.cookie = self.cookie, ""
+        try:
+            return self.request("POST", path, body or self.steps, {"Content-Type": "application/json"})
+        finally:
+            self.cookie = cookie
+
+    def plug(self) -> str:
+        ident: str = self.request("POST", "/api/connections/save", {"provider": "health-phone"})[1]["id"]
+        return ident
+
+    def test_what_it_sends_is_shown_at_once_and_erased_with_the_service(self) -> None:
+        ident = self.plug()
+        self.assertEqual(self.send(f"{self.inbox}health-phone")[0], 200)
+        self.assertEqual(self.request("GET", "/api/state")[1]["data"]["health"]["days"][0]["steps"], 1234)
+        self.assertTrue((self.folder / "received" / f"{ident}.json").exists())
+        self.request("POST", "/api/connections/delete", {"id": ident})
+        self.assertFalse((self.folder / "received" / f"{ident}.json").exists())
+
+    def test_the_line_of_the_service_tells_the_last_sending(self) -> None:
+        """It is never read by the clock: it would say « up to date » while the phone sends nothing."""
+        ident = self.plug()
+        dashboard = self.server.RequestHandlerClass.dashboard
+
+        def told() -> str:
+            self.request("POST", "/api/refresh", {})
+            found: str = self.request("GET", "/api/state")[1]["connections"][0]["collected"]
+            return found
+
+        self.assertEqual(told(), "")
+        self.send(f"{self.inbox}health-phone", {"test": True, "steps": []})
+        self.assertEqual(told(), "")
+        self.send(f"{self.inbox}health-phone")
+        self.assertEqual(told(), dashboard.connections.received_at(ident))
+        later = datetime.now(ZONE) + timedelta(days=2)
+        self.assertEqual(dashboard.collector.due(later), [])
+        (self.folder / "cache" / f"{ident}.json").unlink()  # what was sent is still there: it is read again
+        self.assertEqual([item.id for item in dashboard.collector.due(later)], [ident])
+
+    def test_without_the_key_nothing_is_read(self) -> None:
+        self.plug()
+        for path in ("/in/health-phone", "/in//health-phone", "/in/wrong/health-phone", "/in/", self.inbox):
+            with self.subTest(path=path):
+                self.assertEqual(self.send(path)[0], 403)
+        self.assertEqual(list((self.folder / "received").glob("*")), [])
+
+    def test_only_a_plugged_service_that_receives_takes_it(self) -> None:
+        self.request("POST", "/api/connections/save", {"provider": "notify-ntfy", "settings": {"topic": "x"}})
+        for provider in ("health-phone", "notify-ntfy", "unknown"):
+            with self.subTest(provider=provider):
+                status, body = self.send(f"{self.inbox}{provider}")
+                self.assertEqual(status, 400)
+                self.assertIn("pas branché", body["error"])
+
+    def test_the_key_opens_nothing_else_and_stays_the_same(self) -> None:
+        self.assertEqual(self.request("GET", "/api/state", None, {"Cookie": ""})[1]["inbox"], self.inbox[1:])
+        self.assertEqual(self.request("GET", f"{self.inbox}health-phone")[0], 404)
+        self.assertEqual((self.folder / "secrets" / "inbox.json").stat().st_mode & 0o777, 0o600)
+
+    def test_what_is_damaged_is_said_and_keeps_what_was_there(self) -> None:
+        self.plug()
+        self.send(f"{self.inbox}health-phone")
+        status, body = self.send(f"{self.inbox}health-phone", {"steps": "beaucoup"})
+        self.assertEqual((status, "réglages de l'app" in body["error"]), (400, True))
+        self.assertEqual(self.request("GET", "/api/state")[1]["data"]["health"]["days"][0]["steps"], 1234)
 
 
 class ThePage(ServerTest):

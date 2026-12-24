@@ -3,6 +3,8 @@
 import re
 import unittest
 from dataclasses import dataclass, field
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from e2e.stand_ins import PASSWORD, install_program
 from e2e.support import BrowserTest, Locator, expect
@@ -26,6 +28,7 @@ class Plug:
     chosen: dict[str, str] = field(default_factory=dict)
     file: str = ""
     oauth: bool = False
+    saved: str = ""  # what its line says once saved, when it is not the usual words
 
 
 PLUGS = {
@@ -92,6 +95,23 @@ PLUGS = {
         Plug("music-subsonic", "Serveur de musique (Navidrome, Subsonic)", "1 playlist", MUSIC_SERVER),
         Plug("music-spotify", "Spotify", "1 écoute récente, 1 playlist", {"Client ID": "app"}, oauth=True),
     ),
+    "health": (
+        Plug(
+            "health-phone",
+            "Montre et téléphone",
+            "L'adresse est prête",
+            chosen={"Ta montre": "Garmin"},
+            saved="Attend le premier envoi",
+        ),
+        Plug(
+            "health-strava",
+            "Strava",
+            "1 séance en deux mois",
+            {"Client ID": "app", "Client Secret": PASSWORD},
+            oauth=True,
+        ),
+        Plug("health-intervals", "Intervals.icu", "1 jour mesuré", {"Clé API": PASSWORD}),
+    ),
     "notify": (
         Plug("notify-ntfy", "ntfy, sur le téléphone", "regarde ton téléphone", {"Nom du sujet": "alice-dashboard"}),
         Plug("notify-telegram", "Telegram", "Message envoyé", {"Clé du bot": PASSWORD}),
@@ -122,7 +142,13 @@ class Assistant(BrowserTest):
         self.press("Enregistrer")
         self.see("À jour")
         self.press("Continuer")
-        for question in ("D'où viennent tes comptes ?", "Quels journaux", "Où écoutes-tu", "Quel temps"):
+        for question in (
+            "tes comptes ?",
+            "Quels journaux",
+            "Où écoutes-tu",
+            "tes mesures et tes séances",
+            "Quel temps",
+        ):
             self.see(question)
             self.press("Plus tard")
         self.see("Quelle IA veux-tu utiliser ?")
@@ -177,6 +203,35 @@ class FromAnotherDevice(BrowserTest):
         expect(field).to_have_value(f"http://127.0.0.1:{self.port}/oauth/callback")
 
 
+class ThePhone(BrowserTest):
+    """What a phone sends by itself, from the address copied in the form to the page."""
+
+    def test_the_address_of_the_form_receives_the_steps(self) -> None:
+        self.install()
+        self.screen("services")
+        card = self.card("Santé")
+        self.open_line("Montre et téléphone", card)
+        address = card.get_by_text(re.compile("/in/.+/health-phone$"))
+        self.field("Ton téléphone", card).select_option(label="iPhone")
+        self.see("Health Auto Export", card)
+        sent_to = address.inner_text()
+        self.see("ton téléphone ne la joindra pas", card)
+        self.assertTrue(sent_to.startswith(f"http://localhost:{self.port}/in/"), sent_to)
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("Attend le premier envoi", card)
+        now = datetime.now(ZoneInfo("Europe/Paris"))
+        steps = {"date": f"{now:%Y-%m-%d %H:%M:%S %z}", "qty": 4321, "source": "Montre"}
+        metric = {"name": "step_count", "units": "count", "data": [steps]}
+        phone = self.playwright.request.new_context()
+        self.addCleanup(phone.dispose)
+        self.assertEqual(phone.post(sent_to, data={"data": {"metrics": [metric]}}).status, 200)
+        self.home()
+        self.screen("sante")
+        self.see("Pas par jour")
+        self.screen("services")
+        self.see("Dernier envoi", self.card("Santé"))
+
+
 class EveryService(BrowserTest):
     """Each provider, from the screen of the services: chosen, filled, tried, saved, read, then unplugged."""
 
@@ -217,6 +272,9 @@ class EveryService(BrowserTest):
     def test_music(self) -> None:
         self.check("music")
 
+    def test_health(self) -> None:
+        self.check("health")
+
     def test_notify(self) -> None:
         self.check("notify")
 
@@ -243,7 +301,7 @@ class EveryService(BrowserTest):
         self.see(plug.answer, card)
         expect(card.locator(".kit-failed:visible")).to_have_count(0)
         card.get_by_role("button", name="Enregistrer").click()
-        self.see("À jour" if BY_ID[capability].shape else "Branché", card)
+        self.see(plug.saved or ("À jour" if BY_ID[capability].shape else "Branché"), card)
 
     def grant(self, card: Locator) -> None:
         """Save the application, accept the access on the site of the service, then open the settings again."""

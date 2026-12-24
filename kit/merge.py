@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 Data = dict[str, Any]
+SAME_SESSION_SECONDS = 600  # two services rarely agree on the second a session began
 
 
 def _all(parts: list[Data], key: str) -> list[Data]:
@@ -44,6 +46,30 @@ def _music(parts: list[Data]) -> Data:
     }
 
 
+def _completed(known: Data, other: Data) -> None:
+    """Take from another service what the first one does not know."""
+    known.update({key: value for key, value in other.items() if known.get(key) is None})
+
+
+def _is_same_session(one: Data, other: Data) -> bool:
+    gap = datetime.fromisoformat(other["start"]) - datetime.fromisoformat(one["start"])
+    return one["source"] != other["source"] and abs(gap.total_seconds()) < SAME_SESSION_SECONDS
+
+
+def _health(parts: list[Data]) -> Data:
+    """Each day and each session once: a watch often tells the same thing to several services."""
+    days: dict[str, Data] = {}
+    for day in _all(parts, "days"):
+        _completed(days.setdefault(day["day"], {}), day)
+    sessions: list[Data] = []
+    for session in sorted(_all(parts, "workouts"), key=lambda item: datetime.fromisoformat(item["start"])):
+        if sessions and _is_same_session(sessions[-1], session):
+            _completed(sessions[-1], session)
+        else:
+            sessions.append(dict(session))
+    return {"days": sorted(days.values(), key=lambda day: day["day"]), "workouts": sessions[::-1]}
+
+
 def _weather(parts: list[Data]) -> Data:
     return parts[0]
 
@@ -55,6 +81,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "bank": _bank,
     "music": _music,
     "weather": _weather,
+    "health": _health,
 }
 
 
