@@ -1,0 +1,178 @@
+"""The dashboard itself: what the page asks, answered from the connections, the collected data and the routines."""
+
+from __future__ import annotations
+
+import logging
+import threading
+from dataclasses import dataclass
+from typing import Any
+
+from kit.capabilities import BY_ID, CAPABILITIES
+from kit.collector import LOOP_SECONDS, Collector
+from kit.connections import NAME_CHARS, Connection, Connections, Draft
+from kit.contract import ProviderError
+from kit.oauth import Authorisations
+from kit.registry import discover
+from kit.routines import TEMPLATES, Routines
+from kit.runner import Runner
+from kit.schedule import Schedule
+from kit.store import Store
+
+THEMES = ("", "light", "dark")
+MIN_ROWS, MAX_ROWS = 1, 20
+LOG = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class Install:
+    """How this dashboard runs: `kind` is native or docker; `port` is the one the person's browser uses."""
+
+    kind: str
+    port: int
+
+    @property
+    def local_host(self) -> str:
+        """The name under which the programs of the machine itself are reached."""
+        return "host.docker.internal" if self.kind == "docker" else "localhost"
+
+
+class Dashboard:
+    """The actions of the page. Every method may raise ProviderError, whose text is shown."""
+
+    def __init__(self, store: Store, install: Install) -> None:
+        self._store = store
+        self._install = install
+        self.connections = Connections(store, discover(store.folder / "plugins"), install.local_host)
+        self.collector = Collector(store, self.connections)
+        self.routines = Routines(self.connections)
+        self.runner = Runner(store, self.connections, self.collector, self.routines)
+        self._authorisations = Authorisations()
+
+    def state(self) -> dict[str, Any]:
+        """Everything the page draws. No secret leaves: only the names of those that are set."""
+        config = self.connections.config()
+        kept = ("name", "timezone", "ready", "tabs", "paused", "theme", "home_order", "home_hidden", "home_rows")
+        return {
+            "install": self._install.kind,
+            "localHost": self._install.local_host,
+            "preferences": {key: config[key] for key in kept},
+            "capabilities": [capability.to_dict() for capability in CAPABILITIES],
+            "providers": [provider.manifest.to_dict() for provider in self.connections.providers.values()],
+            "connections": [self._public(connection) for connection in self.connections.all()],
+            "data": self.collector.data(),
+            "routines": [self.runner.public(routine) for routine in self.routines.all()],
+            "templates": [template.to_dict() for template in TEMPLATES],
+        }
+
+    def _public(self, connection: Connection) -> dict[str, Any]:
+        manifest = self.connections.manifest(connection)
+        hidden = self.connections.secrets(connection.id)
+        return {
+            **connection.to_dict(),
+            **self.collector.public(connection),
+            "capability": manifest.capability,
+            "secretsSet": sorted(key for key in manifest.secret_keys() if hidden.get(key)),
+            "authorised": self.connections.authorised(connection),
+        }
+
+    def test(self, draft: Draft) -> str:
+        """Try a draft without saving it; returns what the service answered."""
+        return str(self.connections.provider(draft.provider).call("test", self.connections.draft_context(draft)))
+
+    def save(self, draft: Draft) -> str:
+        """Save a connection and collect it at once; returns its id."""
+        connection = self.connections.save(draft)
+        self._refresh_if_possible(connection)
+        return connection.id
+
+    def _refresh_if_possible(self, connection: Connection) -> None:
+        manifest = self.connections.manifest(connection)
+        if BY_ID[manifest.capability].shape and self.connections.authorised(connection):
+            self.collector.refresh(connection)
+
+    def authorise(self, ident: str) -> str:
+        """The address of the provider's site where the access is granted."""
+        connection = self.connections.get(ident)
+        oauth = self.connections.manifest(connection).oauth
+        if oauth is None:
+            raise ProviderError("ce service ne demande pas d'autorisation")
+        redirect = f"http://127.0.0.1:{self._install.port}/oauth/callback"
+        return self._authorisations.start(ident, oauth, self.connections.client(connection), redirect)
+
+    def finish_authorisation(self, address: str) -> str:
+        """Take the address the provider's site came back to; returns the connection's id."""
+        connection = self.connections.grant(*self._authorisations.answer(address))
+        self._refresh_if_possible(connection)
+        return connection.id
+
+    def save_preferences(self, payload: dict[str, Any]) -> None:
+        """Save the choices of the settings screen; an unknown or damaged one is left out."""
+        changes: dict[str, Any] = {}
+        cards = {item.id for item in CAPABILITIES if item.shape} | {routine.id for routine in self.routines.all()}
+        for key, allowed in (
+            ("tabs", {item.id for item in CAPABILITIES if item.tab}),
+            ("home_order", cards),
+            ("home_hidden", cards),
+        ):
+            if isinstance(payload.get(key), list):
+                changes[key] = [item for item in dict.fromkeys(payload[key]) if item in allowed]
+        for key in ("name", "timezone"):
+            if isinstance(payload.get(key), str):
+                changes[key] = payload[key].strip()[:NAME_CHARS]
+        for key in ("ready", "paused"):
+            if isinstance(payload.get(key), bool):
+                changes[key] = payload[key]
+        if payload.get("theme") in THEMES:
+            changes["theme"] = payload["theme"]
+        rows = payload.get("home_rows")
+        if isinstance(rows, int) and MIN_ROWS <= rows <= MAX_ROWS:
+            changes["home_rows"] = int(rows)
+        self.connections.change_config(**changes)
+
+    def plan(self, ident: str, schedule: Any) -> None:
+        """Choose when a connected service is read."""
+        self.connections.plan(ident, Schedule.from_payload(schedule))
+
+    def run(self, ident: str) -> None:
+        """Make one pass now, of a routine or of a connected service, whatever its rhythm."""
+        routine = self.routines.find(ident)
+        if routine:
+            self.runner.run(routine)
+            return
+        connection = self.connections.get(ident)
+        self.collector.refresh(connection)
+        error = self.collector.entry(ident).get("error")
+        if error:
+            raise ProviderError(error)
+
+    def try_routine(self, payload: dict[str, Any]) -> str:
+        """The answer the AI gives to a draft: nothing is saved nor sent."""
+        return self.runner.attempt(self.routines.draft(payload))
+
+    def save_routine(self, payload: dict[str, Any]) -> str:
+        """Save a routine and whether it has its card on the home page; returns its id."""
+        saved = self.routines.save(self.routines.draft(payload))
+        hidden = [item for item in self.connections.config()["home_hidden"] if item != saved.id]
+        self.connections.change_config(home_hidden=hidden if payload.get("home", True) else [*hidden, saved.id])
+        return saved.id
+
+    def delete_routine(self, ident: str) -> None:
+        """Forget a routine, its answers and its place on the home page."""
+        self.routines.delete(ident)
+        config = self.connections.config()
+        places = {key: [item for item in config[key] if item != ident] for key in ("home_order", "home_hidden")}
+        self.connections.change_config(**places)
+        self.runner.forget(ident)
+
+    def run_background(self, stop: threading.Event) -> None:
+        """Make the passes that are due, until `stop` is set; the routines wait for the end of the installation."""
+        while not stop.is_set():
+            try:
+                config = self.connections.config()
+                if not config["paused"]:
+                    self.collector.refresh_due()
+                    if config["ready"]:
+                        self.runner.run_due()
+            except Exception:  # noqa: BLE001 - the loop must outlive an unforeseen failure (full disk…)
+                LOG.exception("background pass failed")
+            stop.wait(LOOP_SECONDS)

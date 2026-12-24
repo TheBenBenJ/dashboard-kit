@@ -1,0 +1,155 @@
+{
+  "id": "ai-command",
+  "name": "Programme installé sur cette machine",
+  "capability": "ai",
+  "rank": 10,
+  "summary": "Ton abonnement Claude, Codex ou tout autre outil en ligne de commande déjà connecté.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Compris dans l'abonnement de l'outil",
+    "needs": "Un abonnement ou un compte chez l'éditeur de l'outil",
+    "limits": [
+      "Le Dashboard ne voit jamais ton mot de passe ni ton jeton : tu te connectes dans l'outil lui-même.",
+      "L'usage compte dans les limites de ton abonnement.",
+      "Avec « Autre commande », coupe toi-même l'accès de l'outil aux fichiers et aux commandes : il lit des textes venus de l'extérieur."
+    ],
+    "steps": [
+      {
+        "text": "Installe Claude Code.",
+        "copy": "curl -fsSL https://claude.ai/install.sh | bash",
+        "link": "https://code.claude.com/docs/en/setup",
+        "link_label": "Page d'installation",
+        "when": {
+          "tool": ["claude"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, connecte-toi avec ton compte Claude.",
+        "copy": "claude auth login",
+        "when": {
+          "tool": ["claude"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Installe Codex.",
+        "copy": "npm install -g @openai/codex",
+        "link": "https://learn.chatgpt.com/docs/codex",
+        "link_label": "Documentation de Codex",
+        "when": {
+          "tool": ["codex"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, connecte-toi avec ton compte ChatGPT.",
+        "copy": "codex login",
+        "when": {
+          "tool": ["codex"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).",
+        "copy": "AI_CLI=@anthropic-ai/claude-code",
+        "when": {
+          "tool": ["claude"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Sur la machine qui fait tourner Docker, ajoute cette ligne au fichier .env du dossier du Dashboard (crée-le s'il n'existe pas).",
+        "copy": "AI_CLI=@openai/codex",
+        "when": {
+          "tool": ["codex"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Dans ce dossier, reconstruis le conteneur avec l'outil dedans.",
+        "copy": "docker compose up -d --build",
+        "when": {
+          "tool": ["claude", "codex"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Connecte-toi dans le conteneur : une adresse s'affiche, ouvre-la et colle le code reçu.",
+        "copy": "docker compose exec dashboard claude auth login",
+        "when": {
+          "tool": ["claude"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Connecte-toi dans le conteneur : une adresse et un code s'affichent.",
+        "copy": "docker compose exec dashboard codex login --device-auth",
+        "when": {
+          "tool": ["codex"],
+          "$install": ["docker"]
+        }
+      },
+      {
+        "text": "Installe l'outil sur cette machine et connecte-toi dedans, comme son éditeur l'indique.",
+        "when": {
+          "tool": ["other"]
+        }
+      },
+      {
+        "text": "Écris la commande ci-dessous : elle reçoit la demande sur son entrée standard et écrit sa réponse sur sa sortie standard.",
+        "when": {
+          "tool": ["other"]
+        }
+      },
+      {
+        "text": "Appuie sur « Tester » : l'outil doit répondre en quelques secondes."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "tool",
+      "label": "Outil",
+      "type": "select",
+      "default": "claude",
+      "options": [
+        {
+          "value": "claude",
+          "label": "Claude",
+          "fill": {
+            "command": "claude -p --tools \"\" --strict-mcp-config --setting-sources \"\" --disable-slash-commands --no-session-persistence"
+          }
+        },
+        {
+          "value": "codex",
+          "label": "Codex",
+          "fill": {
+            "command": "codex exec --sandbox read-only --skip-git-repo-check --ephemeral --ignore-user-config -"
+          }
+        },
+        {
+          "value": "other",
+          "label": "Autre commande",
+          "fill": {
+            "command": ""
+          }
+        }
+      ]
+    },
+    {
+      "key": "command",
+      "label": "Commande à lancer",
+      "help": "Les options coupent les outils, les fichiers et les réglages : le programme ne fait que répondre.",
+      "placeholder": "mon-outil --option",
+      "default": "claude -p --tools \"\" --strict-mcp-config --setting-sources \"\" --disable-slash-commands --no-session-persistence"
+    },
+    {
+      "key": "timeout",
+      "label": "Temps maximum (secondes)",
+      "type": "number",
+      "required": false,
+      "default": 120
+    }
+  ]
+}

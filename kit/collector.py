@@ -1,0 +1,120 @@
+"""Collects the data of each connection in the background and keeps the last good answer.
+
+A service that fails keeps its former data on screen; only its line in the settings says what is wrong.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections import defaultdict
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from typing import Any
+
+from kit.capabilities import BY_ID
+from kit.connections import Connection, Connections
+from kit.contract import ProviderError
+from kit.journal import DONE, FAILED, last_pass, recorded
+from kit.merge import merge
+from kit.shapes import to_wire
+from kit.store import Store
+
+LOOP_SECONDS = 20
+WORKERS = 4
+FRESH_SECONDS = 120  # a routine does not have a service read again when it was read this recently
+
+
+class Collector:
+    """Runs the providers of the saved connections."""
+
+    def __init__(self, store: Store, connections: Connections) -> None:
+        self._store = store
+        self._connections = connections
+        self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+        self._pool = ThreadPoolExecutor(WORKERS, thread_name_prefix="collect")
+
+    def entry(self, ident: str) -> dict[str, Any]:
+        """The last data of a connection and the state of its last collection."""
+        return self._store.read_cache(f"{ident}.json", {})
+
+    def refresh(self, connection: Connection) -> None:
+        """Collect one connection now; a collection already under way is waited for, not repeated."""
+        lock = self._locks[connection.id]
+        if not lock.acquire(blocking=False):
+            with lock:
+                return
+        try:
+            self._collect(connection)
+        finally:
+            lock.release()
+
+    def _collect(self, connection: Connection) -> None:
+        before, begun, zone = self.entry(connection.id), time.time(), self._connections.zone()
+        try:
+            provider = self._connections.provider(connection.provider)
+            data = provider.call("collect", self._connections.context(connection))
+            fresh = {"data": to_wire(data), "collected": datetime.now(zone).isoformat()}
+            entry = {**recorded(before, begun, zone, DONE), **fresh}
+        except ProviderError as error:
+            entry = recorded(before, begun, zone, FAILED, str(error))
+        if any(item.id == connection.id for item in self._connections.all()):  # it may have been unplugged meanwhile
+            self._store.write(f"cache/{connection.id}.json", entry)
+
+    def _collected(self) -> list[Connection]:
+        """The connections that have data to collect: neither an AI, nor a service still to authorise."""
+        return [
+            item
+            for item in self._connections.all()
+            if BY_ID[self._connections.manifest(item).capability].shape and self._connections.authorised(item)
+        ]
+
+    def due(self, now: datetime) -> list[Connection]:
+        """The connections to collect again, each at its own rhythm."""
+        return [
+            item
+            for item in self._collected()
+            if self._connections.schedule(item).due(*last_pass(self.entry(item.id)), now)
+        ]
+
+    def public(self, connection: Connection) -> dict[str, Any]:
+        """The passes of a connection, as the page shows them."""
+        entry, schedule = self.entry(connection.id), self._connections.schedule(connection)
+        coming = schedule.next(*last_pass(entry), datetime.now(self._connections.zone()))
+        return {
+            "schedule": schedule.to_dict(),
+            "error": entry.get("error", ""),
+            "collected": entry.get("collected", ""),
+            "runs": entry.get("runs", []),
+            "next": coming.isoformat() if coming else "",
+            "running": self._locks[connection.id].locked(),
+        }
+
+    def _read_by(self, reads: Iterable[str]) -> list[Connection]:
+        """The connections a routine reads: named themselves, or by their capability."""
+        wanted = set(reads)
+        return [item for item in self._collected() if wanted & {item.id, self._connections.manifest(item).capability}]
+
+    def refresh_read(self, reads: Iterable[str]) -> None:
+        """Read again what a routine is about to use, unless it has just been."""
+        limit = time.time() - FRESH_SECONDS
+        old = [item for item in self._read_by(reads) if last_pass(self.entry(item.id))[0] < limit]
+        list(self._pool.map(self.refresh, old))
+
+    def refresh_all(self) -> None:
+        """Collect everything now and wait for the end."""
+        list(self._pool.map(self.refresh, self._collected()))
+
+    def refresh_due(self) -> None:
+        """Collect what is due and wait for the end."""
+        list(self._pool.map(self.refresh, self.due(datetime.now(self._connections.zone()))))
+
+    def data(self, reads: Iterable[str] | None = None) -> dict[str, dict[str, Any]]:
+        """The merged data of each capability that has some; only that of `reads` when it is given."""
+        parts: defaultdict[str, list[dict[str, Any]]] = defaultdict(list)
+        for connection in self._collected() if reads is None else self._read_by(reads):
+            data = self.entry(connection.id).get("data")
+            if data:
+                parts[self._connections.manifest(connection).capability].append(data)
+        return {capability: merge(capability, found) for capability, found in parts.items()}

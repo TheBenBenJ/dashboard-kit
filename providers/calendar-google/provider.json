@@ -1,0 +1,57 @@
+{
+  "id": "calendar-google",
+  "name": "Compte Google",
+  "capability": "calendar",
+  "rank": 30,
+  "summary": "Tous tes agendas Google d'un coup, à jour en quelques minutes. Demande une application Google.",
+  "refresh_minutes": 10,
+  "oauth": {
+    "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token_url": "https://oauth2.googleapis.com/token",
+    "scope": "https://www.googleapis.com/auth/calendar.readonly",
+    "params": { "access_type": "offline", "prompt": "consent" }
+  },
+  "guide": {
+    "duration": "10 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Google personnel",
+    "limits": [
+      "Pour un seul agenda, « Lien d'agenda » suffit et prend 2 minutes.",
+      "Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne."
+    ],
+    "steps": [
+      {
+        "text": "Ouvre la page « Personal mode » de Google Cloud avec le compte dont tu veux lire les agendas. Ce mode évite la validation de Google et l'expiration au bout de 7 jours.",
+        "link": "https://console.cloud.google.com/auth/overview/personal",
+        "link_label": "Créer l'application Google"
+      },
+      {
+        "text": "Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode »."
+      },
+      { "text": "Dans « Application type », choisis « Desktop app »." },
+      { "text": "Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue »." },
+      {
+        "text": "Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois."
+      },
+      {
+        "text": "Vérifie en haut de la page que ce même projet est choisi, puis appuie sur « Activer ».",
+        "link": "https://console.cloud.google.com/apis/library/calendar-json.googleapis.com",
+        "link_label": "Activer Google Calendar API"
+      },
+      {
+        "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture à tes agendas."
+      }
+    ]
+  },
+  "fields": [
+    { "key": "client_id", "label": "Client ID", "placeholder": "….apps.googleusercontent.com" },
+    { "key": "client_secret", "label": "Client secret", "type": "secret" },
+    {
+      "key": "excluded",
+      "label": "Agendas à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne."
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+"""An IMAP mailbox opened for reading only, shared by the mail and Bankin' providers."""
+
+from __future__ import annotations
+
+import email
+import email.header
+import email.message
+import email.utils
+import imaplib
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
+from datetime import date, datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from kit.contract import ProviderError
+
+IMAP_PORT = 993
+TIMEOUT_SECONDS = 30
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+ALL_MAIL_FOLDER = re.compile(r'\\All\b[^)]*\) (?:"[^"]*"|NIL) (.+)$')
+
+
+def imap_day(day: date) -> str:
+    """A day as IMAP writes it, whatever the language of the machine."""
+    return f"{day.day:02d}-{MONTHS[day.month - 1]}-{day.year}"
+
+
+class Mailbox:
+    """The few reading commands the providers need. Nothing is ever marked as read."""
+
+    def __init__(self, connection: imaplib.IMAP4) -> None:
+        self._connection = connection
+
+    def open_inbox(self) -> None:
+        """Select the inbox."""
+        self._select("INBOX")
+
+    def open_everything(self) -> None:
+        """Select the folder that holds every mail (Gmail names it in the account's language), else the inbox."""
+        _, folders = self._connection.list()
+        for folder in folders or []:
+            name = ALL_MAIL_FOLDER.search(folder.decode("ascii", "replace")) if isinstance(folder, bytes) else None
+            if name:
+                self._select(name.group(1).strip())
+                return
+        self.open_inbox()
+
+    def _select(self, folder: str) -> None:
+        status, _ = self._connection.select(folder, readonly=True)
+        if status != "OK":
+            raise ProviderError("la boîte mail s'ouvre, mais pas son dossier de réception")
+
+    def search(self, criterion: str) -> list[bytes]:
+        """The numbers of the mails that match, oldest first."""
+        status, found = self._connection.search(None, criterion)
+        return found[0].split() if status == "OK" and found and found[0] else []
+
+    def messages(self, numbers: list[bytes], part: str) -> Iterator[email.message.Message]:
+        """The mails with these numbers; `part` is what to download, as IMAP writes it."""
+        for number in numbers:
+            status, fetched = self._connection.fetch(number.decode(), f"({part})")
+            for piece in fetched if status == "OK" else []:
+                if isinstance(piece, tuple):
+                    yield email.message_from_bytes(piece[1])
+
+
+def _sign_in(connection: imaplib.IMAP4, host: str, settings: dict[str, Any]) -> None:
+    # Google shows its app passwords in groups of four letters; the spaces are not part of them.
+    password = re.sub(r"\s", "", str(settings.get("password") or ""))
+    user = str(settings.get("user") or "").strip()
+    try:
+        connection.login(user, password)
+    except (imaplib.IMAP4.error, UnicodeEncodeError) as error:
+        connection.shutdown()
+        raise ProviderError(f"{host} refuse l'adresse ou le mot de passe (mot de passe d'application ?)") from error
+
+
+@contextmanager
+def open_mailbox(settings: dict[str, Any]) -> Iterator[Mailbox]:
+    """A signed-in mailbox from `host`, `user` and `password`, closed at the end."""
+    host = str(settings.get("host") or "").strip()
+    if not host:
+        raise ProviderError("il manque l'adresse du serveur de mails")
+    try:
+        connection = imaplib.IMAP4_SSL(host, IMAP_PORT, timeout=TIMEOUT_SECONDS)
+    except (OSError, imaplib.IMAP4.error) as error:
+        raise ProviderError(f"{host} est injoignable") from error
+    _sign_in(connection, host, settings)
+    try:
+        yield Mailbox(connection)
+    except (OSError, imaplib.IMAP4.error) as error:
+        raise ProviderError(f"{host} a coupé la lecture") from error
+    finally:
+        with suppress(OSError, imaplib.IMAP4.error):
+            connection.logout()
+
+
+def header(message: email.message.Message, name: str) -> str:
+    """A header with its encoded words decoded, on one line."""
+    parts = []
+    for chunk, charset in email.header.decode_header(str(message.get(name) or "")):
+        if isinstance(chunk, str):
+            parts.append(chunk)
+            continue
+        try:
+            parts.append(chunk.decode(charset or "utf-8", "replace"))
+        except LookupError:  # a charset Python does not know
+            parts.append(chunk.decode("latin-1"))
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def sender_name(message: email.message.Message) -> str:
+    """The sender's name, else the address."""
+    name, address = email.utils.parseaddr(header(message, "From"))
+    return name or address
+
+
+def received(message: email.message.Message, zone: ZoneInfo) -> datetime | None:
+    """When the mail was sent, None when its date is unreadable."""
+    try:
+        moment = email.utils.parsedate_to_datetime(str(message.get("Date") or ""))
+    except (TypeError, ValueError):
+        return None
+    return (moment if moment.tzinfo else moment.replace(tzinfo=ZoneInfo("UTC"))).astimezone(zone)

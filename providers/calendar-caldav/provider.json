@@ -1,0 +1,85 @@
+{
+  "id": "calendar-caldav",
+  "name": "iCloud, Nextcloud ou CalDAV",
+  "capability": "calendar",
+  "rank": 20,
+  "summary": "Tous les agendas d'un compte iCloud, Nextcloud, Fastmail ou d'un serveur CalDAV.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "limits": [
+      "Changer le mot de passe du compte Apple supprime ses mots de passe pour applications."
+    ],
+    "steps": [
+      {
+        "text": "Connecte-toi à ton compte Apple. L'identification à deux facteurs doit être active.",
+        "link": "https://account.apple.com",
+        "link_label": "Compte Apple",
+        "when": { "service": ["icloud"] }
+      },
+      {
+        "text": "Dans « Connexion et sécurité », ouvre « Mots de passe pour applications ».",
+        "when": { "service": ["icloud"] }
+      },
+      {
+        "text": "Génère un mot de passe nommé Dashboard et copie-le.",
+        "when": { "service": ["icloud"] }
+      },
+      {
+        "text": "Dans Nextcloud, ouvre Paramètres, Sécurité, puis crée un mot de passe d'application.",
+        "when": { "service": ["nextcloud"] }
+      },
+      {
+        "text": "Remplace « mon-serveur » par le nom de ton Nextcloud dans l'adresse.",
+        "when": { "service": ["nextcloud"] }
+      },
+      {
+        "text": "Dans Fastmail, ouvre Settings, Privacy & Security, et crée un mot de passe pour application avec l'accès aux calendriers.",
+        "when": { "service": ["fastmail"] }
+      },
+      {
+        "text": "Trouve l'adresse CalDAV de ton service et, s'il en propose, crée un mot de passe d'application.",
+        "when": { "service": ["other"] }
+      },
+      { "text": "Remplis les champs, puis appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Service",
+      "type": "select",
+      "default": "icloud",
+      "options": [
+        { "value": "icloud", "label": "iCloud", "fill": { "url": "https://caldav.icloud.com" } },
+        {
+          "value": "nextcloud",
+          "label": "Nextcloud",
+          "fill": { "url": "https://mon-serveur/remote.php/dav" }
+        },
+        {
+          "value": "fastmail",
+          "label": "Fastmail",
+          "fill": { "url": "https://caldav.fastmail.com/dav/" }
+        },
+        { "value": "other", "label": "Autre", "fill": { "url": "" } }
+      ]
+    },
+    {
+      "key": "url",
+      "label": "Adresse",
+      "type": "url",
+      "default": "https://caldav.icloud.com",
+      "when": { "service": ["nextcloud", "fastmail", "other"] }
+    },
+    { "key": "user", "label": "Identifiant", "placeholder": "nom@icloud.com" },
+    { "key": "password", "label": "Mot de passe d'application", "type": "secret" },
+    {
+      "key": "excluded",
+      "label": "Agendas à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne."
+    }
+  ]
+}

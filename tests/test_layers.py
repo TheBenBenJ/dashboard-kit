@@ -1,0 +1,46 @@
+"""The order of docs/architecture.md: a provider knows the contract and the shared doors, never the core."""
+
+import ast
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LAYERS = (
+    {"shapes", "contract"},
+    {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "schedule", "journal"},
+    {"registry", "oauth", "merge", "question"},
+    {"connections", "auth"},
+    {"collector", "routines"},
+    {"runner"},
+    {"dashboard"},
+    {"server"},
+)
+OPEN_TO_PROVIDERS = {"contract", "shapes", "http", "ics", "mailbox"}
+
+
+def imported(path: Path) -> set[str]:
+    """The modules of `kit` a file imports."""
+    nodes = ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+    names = [node.module for node in nodes if isinstance(node, ast.ImportFrom) and node.module]
+    return {name.split(".")[1] for name in names if name.startswith("kit.")}
+
+
+class Layers(unittest.TestCase):
+    """Who imports whom."""
+
+    def test_the_core_imports_downwards(self) -> None:
+        rank = {name: index for index, layer in enumerate(LAYERS) for name in layer}
+        modules = {path.stem: imported(path) for path in (ROOT / "kit").glob("*.py") if path.stem != "__init__"}
+        self.assertEqual(set(modules), set(rank))
+        for name, found in modules.items():
+            with self.subTest(module=name):
+                self.assertTrue(all(rank[other] <= rank[name] for other in found), found)
+
+    def test_a_provider_imports_the_doors_only(self) -> None:
+        for path in (ROOT / "providers").glob("*/provider.py"):
+            with self.subTest(provider=path.parent.name):
+                self.assertLessEqual(imported(path), OPEN_TO_PROVIDERS)
+
+
+if __name__ == "__main__":
+    unittest.main()

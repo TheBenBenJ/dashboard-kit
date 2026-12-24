@@ -1,0 +1,46 @@
+{
+  "id": "notify-ntfy",
+  "name": "ntfy, sur le téléphone",
+  "capability": "notify",
+  "rank": 10,
+  "summary": "Une vraie notification sur iPhone ou Android, sans créer de compte.",
+  "guide": {
+    "duration": "2 minutes",
+    "cost": "Gratuit",
+    "needs": "L'application ntfy sur ton téléphone",
+    "limits": [
+      "Le nom du sujet sert de mot de passe : qui le devine lit tes messages. Choisis-le long et sans rapport avec toi.",
+      "Les messages passent par le serveur ntfy.sh, sauf si tu donnes l'adresse du tien.",
+      "Un message trop long est coupé : le texte entier reste sur le Dashboard."
+    ],
+    "steps": [
+      {
+        "text": "Installe l'application ntfy sur ton téléphone.",
+        "link": "https://docs.ntfy.sh/subscribe/phone/",
+        "link_label": "Liens vers les magasins"
+      },
+      {
+        "text": "Dans l'application, abonne-toi à un sujet que tu inventes : des lettres, des chiffres et des tirets, 64 caractères au plus."
+      },
+      {
+        "text": "Écris le même nom ci-dessous, puis appuie sur « Tester » : le téléphone doit sonner."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "topic",
+      "label": "Nom du sujet",
+      "type": "secret",
+      "help": "Exactement celui de l'application, majuscules comprises."
+    },
+    { "key": "server", "label": "Serveur", "type": "url", "default": "https://ntfy.sh" },
+    {
+      "key": "token",
+      "label": "Jeton d'accès",
+      "type": "secret",
+      "required": false,
+      "help": "Seulement pour un sujet protégé."
+    }
+  ]
+}

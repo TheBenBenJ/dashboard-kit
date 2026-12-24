@@ -1,0 +1,31 @@
+# docker compose up -d --build, then: docker compose exec dashboard python3 start.py --address
+# Settings, in a file named .env next to this one (all optional):
+#   KIT_PORT=8787         the port on this machine
+#   KIT_BIND=0.0.0.0      open it to the other devices of the home network (127.0.0.1 by default: this machine only)
+#   AI_CLI=…              the npm package of an AI program to put in the container
+services:
+  dashboard:
+    build:
+      context: .
+      args:
+        AI_CLI: ${AI_CLI:-}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${KIT_BIND:-127.0.0.1}:${KIT_PORT:-8787}:8787"
+    environment:
+      KIT_PUBLIC_PORT: ${KIT_PORT:-8787}
+    volumes:
+      - data:/data
+    extra_hosts:
+      - host.docker.internal:host-gateway # an AI model that runs on this machine
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  data:

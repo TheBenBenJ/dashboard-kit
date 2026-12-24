@@ -1,0 +1,40 @@
+# Decisions
+
+Each one with its reason. Change it here when it changes.
+
+1. **A new repository, not a fork of the owner's dashboard.** That one is built around one person's services, data names
+   and habits. Here nothing personal may enter: names and data in tests and in the demo are invented.
+2. **Capability → provider → connection.** The screens depend on a few capabilities, never on a brand. Adding a service
+   adds a folder; the assistant, the settings and the documentation come from its manifest.
+3. **No package, no build step.** Python's standard library and the browser's modules. A friend installs it with one
+   command, nothing breaks at the next update of a dependency, and the code that holds the passwords can be read whole.
+   The price: HTTP requests, iCalendar and IMAP are read by our own small modules, which the tests cover. This is also
+   why the Claude API is called over plain HTTP rather than with its SDK.
+4. **Two ways to install, one program.** `install.sh` where Python exists: lighter, and an AI program already signed in on
+   the machine works at once. Docker elsewhere, and for Windows.
+5. **An AI subscription is used through the vendor's own program, unmodified, started as a command.** Anthropic does not
+   allow another application to offer its sign-in, nor to collect or keep its tokens
+   ([legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)); a person may sign in to Claude Code
+   themselves and run it. So the dashboard never asks for a token: the person signs in inside the program, and gives the
+   command. The same door serves Codex or any other tool. `ANTHROPIC_API_KEY` is removed from the environment of
+   Claude: with it, the run would be billed to the key.
+6. **The preset commands cut tools, files and settings.** The question holds mail subjects and article titles written by
+   strangers: the program may only answer.
+7. **Mails and bank are not shared with the AI at the start.** A routine reads only what is ticked in it. The first
+   routine reads the agenda, the weather and the news; the templates that read mails or accounts are chosen by the person.
+8. **A password from the first opening, even at home.** The page shows accounts and can choose a command to run.
+9. **Google Agenda: the secret link first, the Google application second.** The link takes two minutes. For every calendar
+   at once, the guide uses Google's « Personal mode »: no review by Google, no access that expires after 7 days.
+10. **Bankin' through its mails.** No access to the bank and no key to ask for: its daily mail gives the balances and its
+    alerts the operations. The mailbox is read only, and nothing is marked as read.
+11. **Left out of the first version**: Strava (creating an application there now asks for a paid subscription) and Garmin,
+    whose access rules need a closer look; Outlook.com mails (Microsoft refuses passwords over IMAP: it needs an
+    application of its own); home automation.
+12. **Everything that passes has a rhythm of its own, with one form.** Reading a service and asking the AI use the same
+    `Schedule`. Five minutes at least; five new tries in a row at most, so that a wrong password does not lock an account.
+13. **A chosen AI that is unplugged is not replaced by another.** The routine fails and says so: its data may be private,
+    and going from a local model to a cloud one is the person's decision. « Par défaut » is the first AI plugged in.
+14. **« Quand il y a du nouveau » looks at what was read, not at a push from the service.** No service has to reach the
+    machine at home, which stays closed to the outside.
+15. **Notifications: ntfy first, then a web address.** ntfy needs neither an account nor a key, and its server can be the
+    person's own. Discord, Slack and home automation share one provider, since each is an address that takes a message.

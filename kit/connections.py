@@ -1,0 +1,319 @@
+"""The services a person plugged in: their settings, their secrets, and what a provider receives from them.
+
+A connection is one use of a provider (two calendars are two connections). Its plain settings are in `config.json`,
+its secrets in `secrets/<id>.json`: the page learns which secrets are set, never their value.
+"""
+
+from __future__ import annotations
+
+import secrets
+import threading
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from kit.capabilities import BY_ID, CAPABILITIES
+from kit.contract import Context, Field, Manifest, ProviderError, is_visible
+from kit.oauth import Client, redeem, refreshed
+from kit.oauth import Pending as PendingAuthorisation
+from kit.registry import Provider
+from kit.schedule import MIN_MINUTES, Schedule
+from kit.store import Store
+
+CONFIG_FILE = "config.json"
+TOKEN_KEY = "$token"
+DEFAULT_ZONE = "Europe/Paris"
+NAME_CHARS = 60
+DEFAULT_ROWS = 5
+
+
+@dataclass(frozen=True, slots=True)
+class Connection:
+    """One plugged-in service."""
+
+    id: str
+    provider: str
+    name: str
+    settings: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize for `config.json`."""
+        return {"id": self.id, "provider": self.provider, "name": self.name, "settings": self.settings}
+
+
+@dataclass(frozen=True, slots=True)
+class Draft:
+    """What the form sends: a new connection when `id` is empty. An empty secret keeps the one already saved."""
+
+    provider: str
+    id: str = ""
+    name: str = ""
+    settings: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any]) -> Draft:
+        """Read the page's request."""
+        settings = payload.get("settings")
+        return cls(
+            provider=str(payload.get("provider") or ""),
+            id=str(payload.get("id") or ""),
+            name=str(payload.get("name") or "").strip()[:NAME_CHARS],
+            settings=settings if isinstance(settings, dict) else {},
+        )
+
+
+def default_config() -> dict[str, Any]:
+    """The settings of a dashboard nobody has set up yet."""
+    return {
+        "name": "",
+        "timezone": DEFAULT_ZONE,
+        "ready": False,
+        "tabs": [capability.id for capability in CAPABILITIES if capability.tab],
+        "paused": False,  # whether nothing passes by itself
+        "theme": "",  # light or dark; empty: the one of the device
+        "home_order": [],  # cards of the home page, capabilities and routines; the others come after
+        "home_hidden": [],
+        "home_rows": DEFAULT_ROWS,
+        "routines": None,  # until the first change, the ones a new dashboard starts with
+        "schedules": {},  # the rhythm chosen for a connection, by id
+        "connections": [],
+    }
+
+
+def _filled(item: Field, fields: tuple[Field, ...], values: dict[str, Any]) -> Any:
+    """The value a field takes when the person gave none: the one its preset fills, else its default."""
+    for other in fields:
+        chosen = next((option for option in other.options if option.value == values.get(other.key)), None)
+        if chosen and item.key in chosen.fill:
+            return chosen.fill[item.key]
+    return item.default
+
+
+def completed(manifest: Manifest, given: dict[str, Any]) -> dict[str, Any]:
+    """The declared fields only, with presets and defaults where nothing was given."""
+    values: dict[str, Any] = {}
+    for item in manifest.fields:
+        value = given.get(item.key)
+        missing = value is None or (value == "" and not is_visible(item.when, {**given, **values}))
+        values[item.key] = _filled(item, manifest.fields, {**given, **values}) if missing else value
+    return values
+
+
+def usual_name(manifest: Manifest, values: dict[str, Any]) -> str:
+    """The name of a connection the person did not name: the service chosen in the form, else the provider."""
+    for item in manifest.fields:
+        if item.type == "select" and item.key in ("service", "tool") and is_visible(item.when, values):
+            chosen = next((option for option in item.options if option.value == values[item.key]), None)
+            if chosen and chosen.value != "other":
+                return chosen.label
+    return manifest.name
+
+
+def check(manifest: Manifest, values: dict[str, Any]) -> None:
+    """ProviderError when a visible required field is empty."""
+    empty = [
+        item.label
+        for item in manifest.fields
+        if item.required and is_visible(item.when, values) and not values[item.key]
+    ]
+    if empty:
+        raise ProviderError(f"il manque : {', '.join(empty)}")
+
+
+class Connections:
+    """Reads and changes the connections of one dashboard."""
+
+    def __init__(self, store: Store, providers: dict[str, Provider], local_host: str) -> None:
+        self._store = store
+        self._local_host = local_host
+        self._lock = threading.RLock()
+        self._token_lock = threading.Lock()
+        self.providers = providers
+
+    def config(self) -> dict[str, Any]:
+        """The dashboard's settings, completed when a newer version added some."""
+        return {**default_config(), **self._store.read(CONFIG_FILE, {})}
+
+    def change_config(self, **changes: Any) -> None:
+        """Replace some of the settings."""
+        with self._lock:
+            self._store.write(CONFIG_FILE, {**self.config(), **changes})
+
+    def all(self) -> list[Connection]:
+        """The connections whose provider is still installed."""
+        found = [Connection(**raw) for raw in self.config()["connections"]]
+        return [connection for connection in found if connection.provider in self.providers]
+
+    def get(self, ident: str) -> Connection:
+        """One connection; ProviderError when it is gone."""
+        found = next((connection for connection in self.all() if connection.id == ident), None)
+        if found is None:
+            raise ProviderError("cette connexion n'existe plus")
+        return found
+
+    def of_capability(self, capability: str) -> list[Connection]:
+        """The connections that serve one capability."""
+        return [item for item in self.all() if self.manifest(item).capability == capability]
+
+    def manifest(self, connection: Connection) -> Manifest:
+        """The manifest of a connection's provider."""
+        return self.providers[connection.provider].manifest
+
+    def provider(self, ident: str) -> Provider:
+        """One provider; ProviderError when it is not installed."""
+        if ident not in self.providers:
+            raise ProviderError("ce service n'est pas installé")
+        return self.providers[ident]
+
+    def secrets(self, ident: str) -> dict[str, Any]:
+        """The secrets of a connection, for the server only."""
+        return self._store.read(f"secrets/{ident}.json", {}) if ident else {}
+
+    def _values(self, draft: Draft) -> dict[str, Any]:
+        """The full settings of a draft: an empty secret takes the saved one."""
+        manifest = self.provider(draft.provider).manifest
+        saved = self.secrets(self.get(draft.id).id) if draft.id else {}
+        given = dict(draft.settings)
+        for key in manifest.secret_keys():
+            given[key] = given.get(key) or saved.get(key, "")
+        values = completed(manifest, given)
+        return {
+            key: value.replace("{local}", self._local_host) if isinstance(value, str) else value
+            for key, value in values.items()
+        }
+
+    def save(self, draft: Draft) -> Connection:
+        """Save a draft; the secrets go to their own file. A changed application loses its former access."""
+        manifest = self.provider(draft.provider).manifest
+        with self._lock:
+            if draft.id and self.get(draft.id).provider != draft.provider:
+                raise ProviderError("cette connexion appartient à un autre service")
+            values = self._values(draft)
+            check(manifest, values)
+            ident = draft.id or f"{manifest.id}-{secrets.token_hex(4)}"
+            hidden = {key: values[key] for key in manifest.secret_keys()}
+            before = self.secrets(draft.id)
+            if TOKEN_KEY in before and not self._client_changed(draft.id, manifest, values, before):
+                hidden[TOKEN_KEY] = before[TOKEN_KEY]
+            plain = {key: value for key, value in values.items() if key not in hidden}
+            saved = Connection(ident, manifest.id, draft.name or usual_name(manifest, values), plain)
+            self._store.write(f"secrets/{ident}.json", hidden)
+            self._replace(saved, manifest)
+        return saved
+
+    def _client_changed(self, ident: str, manifest: Manifest, values: dict[str, Any], before: dict[str, Any]) -> bool:
+        old = {**self.get(ident).settings, **before}
+        return manifest.oauth is not None and any(old.get(k) != values.get(k) for k in ("client_id", "client_secret"))
+
+    def _replace(self, saved: Connection, manifest: Manifest) -> None:
+        """Put the connection in the settings; a capability served by one service only drops the former one."""
+        kept, replaced = [], False
+        for other in self.all():
+            if other.id == saved.id:
+                kept.append(saved)
+                replaced = True
+            elif not BY_ID[manifest.capability].multiple and self.manifest(other).capability == manifest.capability:
+                self._forget(other.id)
+            else:
+                kept.append(other)
+        if not replaced:
+            kept.append(saved)
+        self.change_config(connections=[connection.to_dict() for connection in kept])
+
+    def schedule(self, connection: Connection) -> Schedule:
+        """The rhythm of a connection: the one chosen, else the one its provider suggests."""
+        chosen = self.config()["schedules"].get(connection.id)
+        usual = max(self.manifest(connection).refresh_minutes, MIN_MINUTES)
+        return Schedule.from_payload(chosen) if chosen else Schedule(minutes=usual)
+
+    def plan(self, ident: str, schedule: Schedule) -> None:
+        """Choose the rhythm of a connection."""
+        with self._lock:
+            known = {connection.id for connection in self.all()}
+            if ident not in known:
+                raise ProviderError("cette connexion n'existe plus")
+            kept = {key: value for key, value in self.config()["schedules"].items() if key in known}
+            self.change_config(schedules={**kept, ident: schedule.to_dict()})
+
+    def _forget(self, ident: str) -> None:
+        self._store.delete(f"secrets/{ident}.json")
+        self._store.delete(f"cache/{ident}.json")
+
+    def delete(self, ident: str) -> None:
+        """Unplug a service and erase its secrets and its data."""
+        with self._lock:
+            self.get(ident)
+            self.change_config(connections=[item.to_dict() for item in self.all() if item.id != ident])
+            self._forget(ident)
+
+    def zone(self) -> ZoneInfo:
+        """The person's time zone."""
+        try:
+            return ZoneInfo(self.config()["timezone"])
+        except (ZoneInfoNotFoundError, ValueError, OSError):
+            return ZoneInfo(DEFAULT_ZONE)
+
+    def draft_context(self, draft: Draft) -> Context:
+        """What the provider receives to test a draft that may not be saved yet."""
+        manifest = self.provider(draft.provider).manifest
+        values = self._values(draft)
+        check(manifest, values)
+        return self._context(draft.id, manifest, values)
+
+    def context(self, connection: Connection) -> Context:
+        """What the provider receives to serve a saved connection."""
+        values = completed(self.manifest(connection), {**connection.settings, **self.secrets(connection.id)})
+        return self._context(connection.id, self.manifest(connection), values)
+
+    def _context(self, ident: str, manifest: Manifest, values: dict[str, Any]) -> Context:
+        zone = self.zone()
+        authorised = manifest.oauth is not None and TOKEN_KEY in self.secrets(ident)
+        return Context(
+            settings=values,
+            now=datetime.now(zone),
+            timezone=zone,
+            access_token=(lambda: self._access_token(ident)) if authorised else None,
+            linked=self._linked(manifest, values),
+        )
+
+    def _linked(self, manifest: Manifest, values: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        """The settings of the other connection a field points to (the mailbox Bankin' writes to)."""
+        chosen = {values[item.key] for item in manifest.fields if item.type == "connection" and values[item.key]}
+        found = [connection for connection in self.all() if connection.id in chosen]
+        return {item.id: completed(self.manifest(item), {**item.settings, **self.secrets(item.id)}) for item in found}
+
+    def client(self, connection: Connection) -> Client:
+        """The application the person created at the provider's."""
+        secret = str(self.secrets(connection.id).get("client_secret") or "").strip()
+        return Client(str(connection.settings.get("client_id") or "").strip(), secret)
+
+    def authorised(self, connection: Connection) -> bool:
+        """Whether the provider's site granted the access, when it has to."""
+        return self.manifest(connection).oauth is None or TOKEN_KEY in self.secrets(connection.id)
+
+    def grant(self, pending: PendingAuthorisation, code: str) -> Connection:
+        """Keep the access the person has just granted."""
+        connection = self.get(pending.connection)
+        oauth = self.manifest(connection).oauth
+        if oauth is None:
+            raise ProviderError("ce service ne demande pas d'autorisation")
+        self._keep_token(connection.id, redeem(oauth, self.client(connection), pending, code))
+        return connection
+
+    def _keep_token(self, ident: str, token: dict[str, Any]) -> None:
+        with self._lock:
+            self._store.write(f"secrets/{ident}.json", {**self.secrets(ident), TOKEN_KEY: token})
+
+    def _access_token(self, ident: str) -> str:
+        """A valid access token, renewed when needed; one renewal at a time."""
+        connection = self.get(ident)
+        oauth = self.manifest(connection).oauth
+        with self._token_lock:
+            token = self.secrets(ident).get(TOKEN_KEY)
+            if oauth is None or not token:
+                raise ProviderError("appuie d'abord sur « Autoriser »")
+            new = refreshed(oauth, self.client(connection), token)
+            if new is not token:
+                self._keep_token(ident, new)
+        return str(new["access_token"])

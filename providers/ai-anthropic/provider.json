@@ -1,0 +1,40 @@
+{
+  "id": "ai-anthropic",
+  "name": "Clé API Claude",
+  "capability": "ai",
+  "rank": 30,
+  "summary": "Claude payé à l'usage, sans programme à installer.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "À l'usage, avec du crédit prépayé",
+    "needs": "Un compte Claude Console et un moyen de paiement",
+    "limits": ["C'est un compte à part : un abonnement Claude ne paie pas l'usage d'une clé."],
+    "steps": [
+      {
+        "text": "Crée un compte dans la console, puis ajoute du crédit dans « Billing ».",
+        "link": "https://platform.claude.com/settings/billing",
+        "link_label": "Crédit de la console"
+      },
+      {
+        "text": "Dans « API keys », crée une clé et copie-la : elle ne s'affiche qu'une fois.",
+        "link": "https://platform.claude.com/settings/keys",
+        "link_label": "Clés de la console"
+      },
+      { "text": "Colle la clé ci-dessous, puis appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    { "key": "key", "label": "Clé", "type": "secret", "placeholder": "sk-ant-…" },
+    {
+      "key": "model",
+      "label": "Modèle",
+      "type": "select",
+      "default": "claude-opus-5-6",
+      "options": [
+        { "value": "claude-opus-5-6", "label": "Opus 5.6, le plus fin" },
+        { "value": "claude-sonnet-5-6", "label": "Sonnet 5.6, moitié moins cher" },
+        { "value": "claude-haiku-5-5", "label": "Haiku 5.5, le moins cher" }
+      ]
+    }
+  ]
+}
