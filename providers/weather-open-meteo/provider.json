@@ -1,0 +1,19 @@
+{
+  "id": "weather-open-meteo",
+  "name": "Open-Meteo",
+  "capability": "weather",
+  "summary": "La météo d'une ville, sans compte ni clé.",
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit pour un usage personnel",
+    "steps": [{ "text": "Écris ta ville, puis appuie sur « Tester »." }]
+  },
+  "fields": [
+    {
+      "key": "city",
+      "label": "Ville",
+      "placeholder": "Rennes",
+      "help": "Plusieurs villes du même nom : ajoute le département ou le pays après une virgule."
+    }
+  ]
+}

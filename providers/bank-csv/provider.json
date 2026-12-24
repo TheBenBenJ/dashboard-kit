@@ -1,0 +1,28 @@
+{
+  "id": "bank-csv",
+  "name": "Fichier de ma banque",
+  "capability": "bank",
+  "summary": "Les opérations d'un export CSV, que presque toutes les banques proposent. Marche partout, à la main.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "limits": ["Rien ne se met à jour tout seul : importe un nouveau fichier quand tu veux."],
+    "steps": [
+      { "text": "Sur le site de ta banque, ouvre le compte puis cherche « Télécharger » ou « Exporter les opérations »." },
+      { "text": "Choisis le format CSV et la période voulue." },
+      { "text": "Choisis le fichier ci-dessous, puis appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    { "key": "file", "label": "Fichier CSV", "type": "file" },
+    { "key": "bank", "label": "Banque", "required": false, "placeholder": "Ma banque" },
+    { "key": "account", "label": "Nom du compte", "required": false, "default": "Compte courant" },
+    {
+      "key": "balance",
+      "label": "Solde actuel",
+      "required": false,
+      "placeholder": "1 234,56",
+      "help": "Vide : seules les opérations s'affichent."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "news-rss",
+  "name": "Journaux et sites",
+  "capability": "news",
+  "summary": "Les derniers articles des journaux de ton choix, ou de n'importe quel site qui a un flux RSS.",
+  "refresh_minutes": 20,
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "steps": [
+      { "text": "Coche tes journaux." },
+      { "text": "Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne." }
+    ]
+  },
+  "fields": [
+    {
+      "key": "papers",
+      "label": "Journaux",
+      "type": "checks",
+      "required": false,
+      "default": ["https://www.francetvinfo.fr/titres.rss"],
+      "options": [
+        { "value": "https://www.francetvinfo.fr/titres.rss", "label": "Franceinfo" },
+        { "value": "https://www.lemonde.fr/rss/une.xml", "label": "Le Monde" },
+        { "value": "https://www.france24.com/fr/rss", "label": "France 24" },
+        { "value": "https://www.ouest-france.fr/rss/une", "label": "Ouest-France" },
+        { "value": "https://www.numerama.com/feed/", "label": "Numerama" },
+        { "value": "https://korben.info/feed", "label": "Korben" },
+        { "value": "https://feeds.bbci.co.uk/news/rss.xml", "label": "BBC News" }
+      ]
+    },
+    {
+      "key": "feeds",
+      "label": "Autres flux",
+      "type": "textarea",
+      "required": false,
+      "placeholder": "https://exemple.fr/feed"
+    }
+  ]
+}
