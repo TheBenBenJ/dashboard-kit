@@ -1,8 +1,8 @@
 # dashboard-kit
 
-A personal dashboard that runs on your own machine: agenda, tasks, mails, budget, weather, news and music on one screen,
-and routines written by the AI of your choice. Every part of the page lets you pick its **providers**: nothing is tied to
-one brand, and adding a service means adding a folder.
+A personal dashboard that runs on your own machine: agenda, tasks, mails, budget, health, weather, news and music on one
+screen, and routines written by the AI of your choice. Every part of the page lets you pick its **providers**: nothing is
+tied to one brand, and adding a service means adding a folder.
 
 <p>
   <img src="docs/images/home.jpg" width="70%" alt="The home page on a computer, with invented data">
@@ -41,6 +41,7 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 | Weather | Open-Meteo (with the model of Météo-France or of six others) · MET Norway · OpenWeather |
 | News | About 90 feeds of newspapers sorted by section, and any RSS or Atom address · Google News, by section or subject · FreshRSS or Miniflux · Mastodon · Hacker News |
 | Music | Spotify · Deezer · Last.fm · ListenBrainz · a server at home (Navidrome, Gonic, Airsonic: anything that speaks Subsonic) |
+| Health | Any watch that writes to Health Connect (Android) or Apple Health (iPhone): Xiaomi, Garmin, Apple, Samsung…, sent by the phone itself · Strava · Intervals.icu |
 | Notifications | ntfy (iPhone, Android) · Telegram · Discord, Slack, Home Assistant or any address that takes a JSON message |
 
 ## What can be customized
@@ -60,9 +61,10 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 - The page never receives a saved secret, and asks for a password even at home.
 - Photos and covers come from the sites that publish them. Brand logos are asked to Google by the name of the site: one
   switch turns them off.
-- Each routine gives the AI only what you tick; mails and bank accounts are not ticked at the start.
-- What the terms of a service forbid is applied, not only written: the data of Spotify and Deezer goes to no AI and is
-  never written to the disk.
+- Each routine gives the AI only what you tick; mails, bank accounts and health are not ticked at the start.
+- A phone sends its measures straight to the dashboard, to an address that holds a key of its own.
+- What the terms of a service forbid is applied, not only written: the data of Spotify, Deezer and Strava goes to no AI
+  and is never written to the disk.
 - A notification leaves the machine: a routine sends one only to the services you tick in it.
 
 ## Develop

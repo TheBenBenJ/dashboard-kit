@@ -182,8 +182,9 @@ class EveryScreen(BrowserTest):
         self.dashboard.save(BANK)
         self.dashboard.save(Draft("weather-open-meteo", settings={"city": "Lyon"}))
         self.dashboard.save(Draft("music-deezer", settings={"profile": "123"}))
+        self.dashboard.save(Draft("health-intervals", settings={"key": PASSWORD}))
         self.home()
-        return ["accueil", "a-traiter", "actu", "budget", "musique", "services", "routines", "affichage"]
+        return ["accueil", "a-traiter", "actu", "budget", "sante", "musique", "services", "routines", "affichage"]
 
     def check(self) -> None:
         self.install()

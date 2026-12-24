@@ -108,7 +108,7 @@ class Commands:
         fields = [{**item.to_dict(), "secret": item.key in hidden} for item in manifest.fields]
         guide = manifest.guide.to_dict()
         for step in guide["steps"]:
-            step["copy"] = step["copy"].replace("{callback}", self._install.callback)
+            step["copy"] = self._dashboard.to_copy(step["copy"])
         details = {"fields": fields, "guide": guide, "authorised_in_the_page": manifest.oauth is not None}
         lean: JsonObject = _lean(details)
         return lean

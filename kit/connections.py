@@ -290,6 +290,7 @@ class Connections:
     def _forget(self, ident: str) -> None:
         self._store.delete(f"secrets/{ident}.json")
         self._store.delete(f"cache/{ident}.json")
+        self._store.delete(f"received/{ident}.json")
 
     def delete(self, ident: str) -> None:
         """Unplug a service and erase its secrets and its data."""
@@ -326,7 +327,22 @@ class Connections:
             timezone=zone,
             access_token=(lambda: self._access_token(ident)) if authorised else None,
             linked=self._linked(manifest, values),
+            received=self.received(ident),
         )
+
+    def received(self, ident: str) -> dict[str, Any]:
+        """What was kept of what was sent to a connection."""
+        return self._store.read(f"received/{ident}.json", {}) if ident else {}
+
+    def receive(self, provider: str, sent: dict[str, Any]) -> Connection:
+        """Let a provider keep what it wants of what was sent to it."""
+        found = next((item for item in self.all() if item.provider == provider), None)
+        if found is None or not self.providers[provider].receives:
+            raise ProviderError("ce service n'est pas branché : enregistre-le d'abord dans ton Dashboard")
+        with self._lock:
+            kept = self.providers[provider].call("receive", self.context(found), self.received(found.id), sent)
+            self._store.write(f"received/{found.id}.json", kept)
+        return found
 
     def _linked(self, manifest: Manifest, values: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """The settings of the other connection a field points to (the mailbox Bankin' writes to)."""

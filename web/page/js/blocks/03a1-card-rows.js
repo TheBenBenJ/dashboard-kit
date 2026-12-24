@@ -9,3 +9,7 @@ function cardRow(cards, variant) {
   row.append(...present);
   return row;
 }
+function overviewPart(title, rows) {
+  const present = rows.filter(Boolean);
+  return present.length ? [el('h2', 'hl-title', title), ...present] : [];
+}

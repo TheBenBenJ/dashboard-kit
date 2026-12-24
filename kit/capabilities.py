@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from kit.shapes import BankData, CalendarData, CapabilityData, MailData, MusicData, NewsData, WeatherData
+from kit.shapes import BankData, CalendarData, CapabilityData, HealthData, MailData, MusicData, NewsData, WeatherData
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +41,7 @@ CAPABILITIES = (
     Capability("weather", "Météo", "Quel temps veux-tu voir ?", WeatherData, multiple=False, tab=False),
     Capability("news", "Actu", "Quels journaux veux-tu lire ?", NewsData),
     Capability("music", "Musique", "Où écoutes-tu ta musique ?", MusicData),
+    Capability("health", "Santé", "D'où viennent tes mesures et tes séances ?", HealthData, private=True),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 BY_ID = {capability.id: capability for capability in CAPABILITIES}

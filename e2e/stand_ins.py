@@ -243,6 +243,19 @@ def _subsonic(call: Call) -> Answer:
     return _json({"subsonic-response": {"status": "ok", **answers.get(call[0].rsplit("/", 1)[-1], {})}})
 
 
+def _strava(call: Call) -> Answer:
+    if call[0] == "/oauth/token":
+        return _token(call)
+    session = {"id": 1, "name": "Balade", "sport_type": "Walk", "start_date": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}
+    return _json([{**session, "moving_time": 1800, "distance": 2400.0}])
+
+
+def _intervals(call: Call) -> Answer:
+    if call[0].endswith("/wellness"):
+        return _json([{"id": f"{_now():%Y-%m-%d}", "sleepSecs": 26400, "restingHR": 57}])
+    return _json([])
+
+
 def _open_model(call: Call) -> Answer:
     if call[0].endswith("/models"):
         return _json({"data": [{"id": "un-modele"}]})
@@ -289,6 +302,8 @@ SERVICES: dict[str, Callable[[Call], Answer]] = {
     "ws.audioscrobbler.com": _lastfm,
     "api.listenbrainz.org": _listenbrainz,
     "music.example": _subsonic,
+    "www.strava.com": _strava,
+    "intervals.icu": _intervals,
     "models.example": _open_model,
     "api.anthropic.com": _anthropic,
     "ntfy.sh": lambda _: (200, "{}"),

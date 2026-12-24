@@ -37,6 +37,7 @@ assistant is drawn from the manifest.
 - `caution`, on an option, is what to know before choosing it: shown under the field, and it takes the one-touch button away.
 - `when` shows a field or a step for some choices only: `{ "service": ["gmail"] }`. In a step, `$install` is `native` or
   `docker`.
+- `{inbox}` in the text to copy of a step becomes the address other programs send to: add the id of the provider to it.
 - `{local}` in an address becomes the name of the machine itself, inside or outside Docker.
 - `oauth` (`authorize_url`, `token_url`, `scope`, `params`) adds the « Autoriser » button; the form needs `client_id`, and
   `client_secret` unless the service accepts PKCE alone; `context.access_token()` gives a valid token. `{callback}` in the
@@ -69,6 +70,9 @@ def test(context: Context) -> str:
 - An AI provider has `ask(context, question) -> str` instead of `collect`.
 - A notification provider has `send(context, message) -> None` instead: `message` has a `title` and a `text`, which it
   shortens to what the service accepts.
+- `receive(context, kept, sent) -> dict` is optional, for what comes by itself (a phone, a sensor) at `{inbox}<id>`: it
+  returns what to keep of `kept` and of the JSON `sent`, without what is too old. `collect` then finds it in
+  `context.received`. The same thing often comes twice: give each measure a key.
 - `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
   server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
   and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.
@@ -78,7 +82,7 @@ def test(context: Context) -> str:
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
 - Standard library only. Go through the shared doors: `kit/http.py`, `kit/mailbox.py`, `kit/ics.py`, `kit/desktop.py`,
   `kit/feeds.py` (RSS and Atom, several at once, with their pictures), `kit/forecast.py` (the town a person types, days
-  made from hours) and `kit/ofx.py`.
+  made from hours), `kit/ofx.py` and `kit/sport.py` (kinds of sessions).
 - Fill what the page can show: `section` puts an article in a list (« À la une », « Sport », or a name of yours), `image` is
   the public address of its photo or of a cover, `address` and `link` of a mail give its logo and open it. An address that
   carries a password or a key is never an `image`.

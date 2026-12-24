@@ -224,6 +224,7 @@ class Context:
     timezone: ZoneInfo
     access_token: Callable[[], str] | None = None
     linked: dict[str, dict[str, Any]] = field(default_factory=dict)
+    received: dict[str, Any] = field(default_factory=dict)  # what `receive` kept of what was sent here
 
     def text(self, key: str) -> str:
         """A setting as stripped text, empty when it is missing."""

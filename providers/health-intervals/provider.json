@@ -1,0 +1,38 @@
+{
+  "id": "health-intervals",
+  "name": "Intervals.icu",
+  "capability": "health",
+  "domain": "intervals.icu",
+  "rank": 30,
+  "summary": "Séances, sommeil et cœur au repos des montres reliées à Intervals.icu : Polar, Suunto, Coros, Amazfit, Wahoo, Huawei, Garmin.",
+  "refresh_minutes": 60,
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Intervals.icu relié à ta montre",
+    "limits": [
+      "Les séances que Intervals.icu reçoit de Strava ne sont pas transmises : relie ta montre directement.",
+      "Garmin a changé ses règles en octobre 2026 : Intervals.icu prévient qu'il devra sans doute couper ces données-là. Pour une Garmin, prends plutôt « Montre et téléphone »."
+    ],
+    "steps": [
+      {
+        "text": "Crée un compte et relie ta montre dans les réglages.",
+        "link": "https://intervals.icu/settings",
+        "link_label": "Réglages d'Intervals.icu"
+      },
+      {
+        "text": "Tout en bas de la même page, dans « Developer Settings », crée une clé API et copie-la ci-dessous."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "key",
+      "label": "Clé API",
+      "type": "secret"
+    }
+  ]
+}

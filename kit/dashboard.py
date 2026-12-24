@@ -15,6 +15,7 @@ from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import ProviderError
 from kit.detection import detect
+from kit.inbox import Inbox
 from kit.oauth import Authorisations
 from kit.registry import discover
 from kit.routines import TEMPLATES, Routines
@@ -84,6 +85,7 @@ class Dashboard:
         self.collector = Collector(store, self.connections)
         self.routines = Routines(self.connections)
         self.runner = Runner(store, self.connections, self.collector, self.routines)
+        self.inbox = Inbox(store)
         self._authorisations = Authorisations()
 
     def state(self) -> dict[str, Any]:
@@ -94,6 +96,8 @@ class Dashboard:
             "install": self._install.kind,
             "localHost": self._install.local_host,
             "callback": self._install.callback,
+            "address": self._install.address,
+            "inbox": self.inbox.path,
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in CAPABILITIES],
             "providers": [
@@ -176,6 +180,15 @@ class Dashboard:
         connection = self.connections.grant(*self._authorisations.answer(address))
         self._refresh_if_possible(connection)
         return connection.id
+
+    def to_copy(self, text: str) -> str:
+        """The text a guide gives to copy, with the addresses of this dashboard."""
+        inbox = self._install.address + self.inbox.path
+        return text.replace("{callback}", self._install.callback).replace("{inbox}", inbox)
+
+    def receive(self, provider: str, sent: dict[str, Any]) -> None:
+        """Take what a phone sends by itself, and show it at once."""
+        self.collector.refresh(self.connections.receive(provider, sent))
 
     def save_preferences(self, payload: dict[str, Any]) -> None:
         """Save the choices of the settings screen; an unknown or damaged one is left out."""

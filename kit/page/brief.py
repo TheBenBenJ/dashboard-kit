@@ -11,6 +11,7 @@ from kit.capabilities import TASKS_CARD
 from kit.page.blocks import Figure, Point, Reading, Theme, Wire
 from kit.page.choices import Choices
 from kit.page.french import capital, long_day
+from kit.page.health import health_blocks, health_summary
 from kit.page.inbox import calendar_block, mail_lines, mails_block
 from kit.page.money import figures, ledger_of, money_blocks
 from kit.page.music import Credit, music_blocks, music_summary
@@ -74,6 +75,12 @@ def _music(page: Page) -> list[Wire]:
     return [music_summary(music, page.now), *lists] if lists else []
 
 
+def _health(page: Page) -> list[Wire]:
+    health = page.data.get("health")
+    cards = health_blocks(health, page.now) if health else []
+    return [health_summary(health, page.now), *cards] if health and cards else []
+
+
 def _money(page: Page) -> tuple[list[Wire], list[Figure]]:
     bank = page.data.get("bank")
     if not bank:
@@ -85,6 +92,7 @@ def _money(page: Page) -> tuple[list[Wire], list[Figure]]:
 def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     budget = _summed_up(page, "bank", money)
     music = _summed_up(page, "music", _music(page))
+    health = _summed_up(page, "health", _health(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
     has = page.capabilities
     kit = [Theme(name, title, [{"type": "ecran", "nom": name}]) for name, title in SETTINGS]
@@ -97,13 +105,14 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
             _screen("bank", "bank" in has, budget),
             BUDGET_PARTS if money else (),
         ),
+        Theme("sante", "Santé", _screen("health", "health" in has, health)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
         *kit,
     ]
 
 
 SETTINGS = (("services", "Services"), ("routines", "Routines"), ("affichage", "Affichage"))
-SCREEN_TABS = {"actu": "news", "budget": "bank", "musique": "music", "a-traiter": "mail"}
+SCREEN_TABS = {"actu": "news", "budget": "bank", "musique": "music", "sante": "health", "a-traiter": "mail"}
 
 
 def _to_plug(page: Page, tabs: list[str]) -> list[str]:

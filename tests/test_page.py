@@ -11,6 +11,7 @@ from typing import Any
 from kit.contract import ProviderError
 from kit.page.brief import Page, brief
 from kit.page.choices import ChoiceBook, Choices
+from kit.page.health import health_blocks, health_summary
 from kit.page.inbox import mail_lines
 from kit.page.merchants import merchant_key, merchant_name
 from kit.page.money import (
@@ -34,6 +35,8 @@ from kit.shapes import (
     CalendarData,
     DayForecast,
     Event,
+    HealthData,
+    HealthDay,
     HourForecast,
     Mail,
     MailData,
@@ -42,6 +45,7 @@ from kit.shapes import (
     Track,
     Transaction,
     WeatherData,
+    Workout,
     to_wire,
 )
 from tests.support import NOW, KitTest
@@ -90,6 +94,7 @@ class Home(unittest.TestCase):
         "news": NewsData([Article("Titre", "https://example.org/1", "Journal")]),
         "music": MusicData(recent=[Track("Titre", "Une", played="2026-12-24T08:00:00+01:00", source="S")]),
         "bank": BANK,
+        "health": HealthData([HealthDay("2026-12-24", sleep_minutes=425)]),
     }
 
     def page(self, tabs: list[str], **changes: Any) -> dict[str, Any]:
@@ -120,7 +125,7 @@ class Home(unittest.TestCase):
 
     def test_each_part_of_the_home_page_can_be_taken_off(self) -> None:
         def parts(hidden: set[str]) -> set[str]:
-            day = self.page(["news", "bank", "music"], hidden=frozenset(hidden))
+            day = self.page(["news", "bank", "music", "health"], hidden=frozenset(hidden))
             summed_up = {
                 theme["id"] for theme in day["themes"] if any(block.get("masque_rubrique") for block in theme["blocs"])
             }
@@ -132,13 +137,14 @@ class Home(unittest.TestCase):
                     "news": day["photos"],
                     "bank": day["chiffres"] and "budget" in summed_up,
                     "music": "musique" in summed_up,
+                    "health": "sante" in summed_up,
                     "tasks": not day["taches_semaine"]["masquees"],
                 }.items()
                 if shown
             }
 
         everything = parts(set())
-        self.assertEqual(everything, {"weather", "mail", "news", "bank", "music", "tasks"})
+        self.assertEqual(everything, {"weather", "mail", "news", "bank", "music", "health", "tasks"})
         for name in everything:
             with self.subTest(hidden=name):
                 self.assertEqual(parts({name}), everything - {name})
@@ -279,6 +285,50 @@ class Music(unittest.TestCase):
         self.assertEqual((top["items"][0]["sous"], top["items"][0]["moment"]), ("Une · Disque", ""))
         self.assertEqual([item["nom"] for item in top["mentions"]], ["B"])
         self.assertEqual(artists["titre"], "Artistes préférés")
+
+
+class Health(unittest.TestCase):
+    """The nights, the days and the sessions, as they were measured."""
+
+    def blocks(self, *days: HealthDay, workouts: tuple[Workout, ...] = ()) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = plain(health_blocks(to_wire(HealthData(list(days), list(workouts))), NOW))
+        return found
+
+    def test_the_day_under_way_does_not_lower_the_average_of_the_steps(self) -> None:
+        days = [HealthDay(f"2026-12-{day}", steps=steps) for day, steps in ((22, 4000), (23, 6000), (24, 100))]
+        (figure,) = self.blocks(*days)[0]["items"]
+        self.assertEqual((figure["valeur"], figure["note"]), ("5 000", "moyenne sur 7 jours"))
+
+    def test_a_day_nothing_measured_is_not_a_zero(self) -> None:
+        _, bars = self.blocks(HealthDay("2026-12-24", sleep_minutes=450), HealthDay("2026-12-22", sleep_minutes=390))
+        self.assertEqual((bars["titre"], bars["series"][0]["valeurs"][-3:]), ("Durée de sommeil", [6.5, 0, 7.5]))
+        self.assertEqual(bars["manquants"], [*range(11), 12])
+        self.assertIn("12 sans relevé", bars["sous_titre"])
+
+    def test_a_few_points_make_no_line(self) -> None:
+        days = [HealthDay(f"2026-12-{day}", resting_bpm=58) for day in (20, 21, 22, 23)]
+        self.assertEqual([block["type"] for block in self.blocks(*days[:3])], ["kpis"])
+        self.assertEqual([block["type"] for block in self.blocks(*days)], ["kpis", "lignes"])
+
+    def test_a_session_says_what_is_known_of_it(self) -> None:
+        full = Workout("1", "", "walk", "2026-12-24T08:00:00+01:00", 65, 4.21, 98)
+        bare = Workout("2", "Étirements", "other", "2026-12-20T18:30:00+01:00", 20, 0.0)
+        (block,) = self.blocks(workouts=(full, bare))
+        self.assertEqual([item["titre"] for item in block["items"]], ["Marche", "Étirements"])
+        self.assertEqual([item["sous"] for item in block["items"]], ["1 h 05 · 4,2 km · 98 bpm", "20 min"])
+        self.assertEqual(block["items"][1]["quand"], "20 déc.")
+
+    def test_the_home_page_starts_with_the_last_night(self) -> None:
+        session = Workout("1", "Marche", "walk", "2026-12-24T08:00:00+01:00", 30)
+        nights = [HealthDay("2026-12-24", sleep_minutes=425)]
+        for days, sessions, title in (
+            (nights, [session], "Nuit de 7 h 05"),
+            ([], [session], "1 séance"),
+            ([HealthDay("2026-12-20", steps=10)], [], "Tes dernières mesures"),
+        ):
+            with self.subTest(title=title):
+                said = health_summary(to_wire(HealthData(days, sessions)), NOW)
+                self.assertEqual(plain(said)["titre"], title)
 
 
 class Money(unittest.TestCase):

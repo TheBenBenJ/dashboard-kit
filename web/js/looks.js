@@ -9,6 +9,7 @@ const LOOKS = {
   bank: { halo: 'budget', mark: 'budget' },
   weather: { halo: 'meteo', mark: 'meteo' },
   news: { halo: 'artistes', mark: 'actu' },
+  health: { halo: 'sante', mark: 'sante' },
   music: { halo: 'musique', mark: 'musique' },
   notify: { halo: 'taches', mark: 'notifications' },
 };

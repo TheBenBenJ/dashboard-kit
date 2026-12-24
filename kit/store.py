@@ -66,7 +66,7 @@ class Store:
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
-        for part in (folder, folder / "secrets", folder / "cache", folder / "plugins"):
+        for part in (folder, folder / "secrets", folder / "cache", folder / "received", folder / "plugins"):
             part.mkdir(parents=True, exist_ok=True)
             part.chmod(PRIVATE_DIR)
         self.guard = Guard(folder / LOCK_FILE)

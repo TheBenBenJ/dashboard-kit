@@ -34,27 +34,30 @@ const SYNC_ENABLED = true;
 const RK_ADMIN = [];
 const RK_MOVED_TABS = {};
 const RK_NO_LINK_TABS = [];
-const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'musique'];
+const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'sante', 'musique'];
 
 const RK_NAV_GROUPS = [
   { title: 'Aujourd’hui', ids: ['accueil', 'a-traiter', 'actu'] },
   { title: 'Argent', ids: ['budget'] },
+  { title: 'Santé', ids: ['sante'] },
   { title: 'Loisirs', ids: ['musique'] },
   { title: 'Réglages', ids: ['services', 'routines', 'affichage'] },
 ];
 const RK_TAB_BAR_ITEMS = [
   { label: 'Accueil', icon: 'accueil' },
   { label: 'Argent', icon: 'budget' },
+  { label: 'Santé', icon: 'sante' },
   { label: 'Musique', icon: 'musique' },
   { label: 'Réglages', icon: 'vt-cle' },
 ];
-const HOME_GROUPS = [{ title: 'En un coup d’œil', ids: ['budget', 'musique'] }];
+const HOME_GROUPS = [{ title: 'En un coup d’œil', ids: ['budget', 'sante', 'musique'] }];
 
 /** The capability whose services feed each screen, for the menu of its cards. */
 const KIT_CAPABILITIES = {
   'a-traiter': 'mail',
   actu: 'news',
   budget: 'bank',
+  sante: 'health',
   musique: 'music',
 };
 /** The cards that another capability feeds, by the type of their block. */
@@ -86,6 +89,7 @@ const RK_HALOS = {
   taches: { main: 'var(--rk-c-sarcelle)', second: 'var(--rk-bleu)' },
   lecture: { main: 'var(--rk-c-violet)', second: 'var(--rk-bleu)' },
   musique: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-violet)' },
+  sante: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-orange)' },
   playlists: { main: 'var(--rk-c-indigo)', second: 'var(--rk-c-violet)' },
   artistes: { main: 'var(--rk-c-orange)', second: 'var(--rk-c-rose)' },
   meteo: { main: 'var(--rk-c-cyan)', second: 'var(--rk-bleu)' },
@@ -111,6 +115,7 @@ const RK_FALLBACK_ICONS = {
   accueil: ['activite', 'agenda', 'mail', 'rk-cible', 'rk-horloge'],
   'a-traiter': ['mail', 'rk-colis', 'rk-carte', 'rk-alerte', 'agenda'],
   actu: ['actu', 'rk-info', 'rk-alerte', 'rk-bouclier'],
+  sante: ['sante', 'activite', 'rk-horloge'],
   musique: ['musique', 'rk-etoile', 'rk-horloge', 'casque'],
 };
 const RK_GLYPH_ICON_RULES = [
@@ -120,6 +125,9 @@ const RK_GLYPH_ICON_RULES = [
   { pattern: /épargne|trésorerie|mensualité|charges|€/, icon: 'euro' },
 ];
 const RK_ICON_RULES = [
+  { pattern: /sommeil|nuit/, icon: 'rk-lune', tone: 'indigo' },
+  { pattern: /cœur|cardiaque|poids/, icon: 'sante', tone: 'rose' },
+  { pattern: /\bpas\b/, icon: 'activite', tone: 'vert' },
   { pattern: /épargne/, icon: 'rk-tirelire', tone: 'vert' },
   { pattern: /crédit|emprunt|dette/, icon: 'rk-calcul', tone: 'indigo' },
   { pattern: /compte|solde/, icon: 'rk-carte', tone: 'bleu' },

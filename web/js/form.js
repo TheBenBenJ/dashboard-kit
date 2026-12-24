@@ -49,8 +49,16 @@ async function copy(node) {
   notify('Copié.');
 }
 
-/** The address an application has to be given, known only once the dashboard is installed. */
-const toCopy = (item) => item.copy.replace('{callback}', store.state.callback);
+/** The address a phone sends to: this page's, unless it only means this machine. */
+function inboxAddress() {
+  const { hostname, origin } = window.location;
+  const base = hostname === 'localhost' ? store.state.address : `${origin}/`;
+  return base + store.state.inbox;
+}
+
+/** The address another program has to be given, known only once the dashboard is installed. */
+const toCopy = ({ copy: text }) =>
+  text.replace('{callback}', store.state.callback).replace('{inbox}', inboxAddress());
 
 /** A command or an address to paste elsewhere. */
 function copied(text) {

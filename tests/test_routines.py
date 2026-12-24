@@ -51,6 +51,16 @@ class WhatTheAiReceives(unittest.TestCase):
         self.assertEqual(content["musique"]["liste"][0]["titre"], "Titre")
         self.assertEqual(content["musique"]["artistes les plus écoutés"], ["Une"])
 
+    def test_the_sessions_go_with_the_last_days(self) -> None:
+        days = [{"day": "2026-12-23", "steps": 4000, "weight_kg": None}, {"day": "2026-11-01", "steps": 1}]
+        session = {"name": "Marche", "start": "2026-12-23T08:00:00+01:00", "minutes": 30, "km": 2.5}
+        health = {"days": days, "workouts": [session, {**session, "start": "2026-11-01T08:00:00+01:00"}]}
+        asked = Material.of({"health": health}, NOW, 2).question("Résume.", NOW, quiet=False)
+        content = json.loads(asked.data)["santé"]
+        self.assertEqual(content["jours"], [{"jour": "2026-12-23", "pas": 4000}])
+        self.assertEqual([item["séance"] for item in content["liste"]], ["Marche"])
+        self.assertIn("ne pousse jamais à l'effort", asked.instruction)
+
     def test_only_what_is_new_is_sent_with_its_context(self) -> None:
         before = Material.of(DATA, NOW, 2)
         data = {**DATA, "mail": {"unread": 2, "mails": [LETTER, *DATA["mail"]["mails"]]}}

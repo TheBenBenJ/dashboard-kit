@@ -85,6 +85,18 @@ Pour Copilot, Vibe et Qwen Code, le Dashboard ne sait pas couper l'accès aux fi
 
 Spotify et Deezer interdisent de donner leurs données à une IA : elles s'affichent, mais aucune routine ne les lit.
 
+## Ta montre et tes séances
+
+| Tu as | Choisis |
+|---|---|
+| Une montre Xiaomi, Garmin, Apple, Samsung… | « Montre et téléphone » : ton téléphone envoie tes mesures tout seul, sans donner de mot de passe |
+| Un abonnement Strava | Strava, pour tes séances. Il interdit de donner ses données à une IA |
+| Un compte Intervals.icu | Intervals.icu, avec une simple clé |
+
+Pour « Montre et téléphone », ton téléphone doit pouvoir joindre le Dashboard : voir
+[L'ouvrir depuis le téléphone](#louvrir-depuis-le-téléphone). Sur Android, l'app d'envoi est gratuite ; sur iPhone, elle
+est payante.
+
 ## Quelles sources pour le reste
 
 | Partie | Choix |

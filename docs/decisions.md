@@ -31,9 +31,8 @@ Each one with its reason. Change it here when it changes.
    at once, the guide uses Google's « Personal mode »: no review by Google, no access that expires after 7 days.
 10. **Bankin' through its mails.** No access to the bank and no key to ask for: its daily mail gives the balances and its
     alerts the operations. The mailbox is read only, and nothing is marked as read.
-11. **Left out of the first version**: Strava (creating an application there now asks for a paid subscription) and Garmin,
-    whose access rules need a closer look; Outlook.com mails (Microsoft refuses passwords over IMAP: it needs an
-    application of its own); home automation.
+11. **Left out of the first version**: Outlook.com mails (Microsoft refuses passwords over IMAP: it needs an application of
+    its own); home automation. Strava and the watches came later (32).
 12. **Everything that passes has a rhythm of its own, with one form.** Reading a service and asking the AI use the same
     `Schedule`. Five minutes at least; five new tries in a row at most, so that a wrong password does not lock an account.
 13. **A chosen AI that is unplugged is not replaced by another.** The routine fails and says so: its data may be private,
@@ -95,3 +94,10 @@ Each one with its reason. Change it here when it changes.
 31. **The film is a script, not a recording.** `tools/film/` drives the real pages with invented data, so it is made again in
     two minutes when the interface changes. One scene at a time, its browser closed after it: filmed together, they take
     more memory than a small server has.
+32. **The watches arrive through the phone.** Xiaomi has no public access to its data, and Garmin gives its own to companies
+    only; the programs that sign in with the password of the person broke in 2026. Both write to Health Connect or Apple
+    Health, as almost every watch does, and an application of the phone sends it from there: one door for all, with no
+    password. The dashboard cannot ask a phone, so it has an address that receives (`kit/inbox.py`), whose key opens
+    nothing else. Strava stays a choice, for who pays its subscription; its terms forbid the AI and the disk.
+33. **Health is shown, never judged.** What was measured, averages, and no goal, score or advice: a dashboard does not know
+    why somebody rests. The AI is told the same in every routine (`kit/question.py`).
