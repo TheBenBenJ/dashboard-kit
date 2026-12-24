@@ -83,6 +83,8 @@ def test(context: Context) -> str:
 - `download(context, ident) -> kit.files.Download` is optional, for files whose service has no page to open them: their
   `link` is `own_link(context, ident)`, and the core asks for the content only of a file `collect` has listed. Check again
   that `ident` stays inside what the person chose to show.
+- `remote(context, method, path, body) -> bytes` is optional, for a music service whose playback the page can drive. The
+  page speaks to it in the words of Spotify's Web API (`/me/player/…`): accept only the paths a remote control needs.
 - `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
   server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
   and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.

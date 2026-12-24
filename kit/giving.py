@@ -19,7 +19,7 @@ from kit.connections import Connections
 GIVEN = ("calendar", "mail", "bank", "health", "weather", "news")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
-AI = "ai"
+AI, MUSIC = "ai", "music"
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
 LOG = logging.getLogger(__name__)
@@ -54,8 +54,14 @@ class Giving:
 
     def refresh(self) -> set[str]:
         """Write what changed since the last time; the capabilities it concerns."""
-        data = {**self._collector.copied(GIVEN), AI: self._models()}
-        return {name for name in (*GIVEN, AI) if self._give(name, data.get(name))}
+        data = {**self._collector.copied(GIVEN), AI: self._models(), MUSIC: self._music()}
+        return {name for name in (*GIVEN, AI, MUSIC) if self._give(name, data.get(name))}
+
+    def _music(self) -> dict[str, Any] | None:
+        """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""
+        if not self._connections.usable(MUSIC):
+            return None
+        return {"heard": True, "player": self._connections.player() is not None}
 
     def _models(self) -> dict[str, Any] | None:
         """The AIs one can talk with, and the one the person lets read their data by itself."""

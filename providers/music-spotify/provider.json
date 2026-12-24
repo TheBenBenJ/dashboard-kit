@@ -4,7 +4,7 @@
   "capability": "music",
   "domain": "spotify.com",
   "rank": 10,
-  "summary": "Tes dernières écoutes, tes préférés, tes playlists. Demande un compte Premium.",
+  "summary": "Tes dernières écoutes, tes préférés, tes playlists et une télécommande. Demande un compte Premium.",
   "refresh_minutes": 10,
   "forbids": ["ai", "disk"],
   "credit": {
@@ -15,7 +15,7 @@
   "oauth": {
     "authorize_url": "https://accounts.spotify.com/authorize",
     "token_url": "https://accounts.spotify.com/api/token",
-    "scope": "user-read-recently-played user-read-currently-playing user-top-read playlist-read-private"
+    "scope": "user-read-recently-played user-read-currently-playing user-top-read playlist-read-private user-read-playback-state user-modify-playback-state user-library-read"
   },
   "guide": {
     "duration": "5 minutes",
@@ -49,7 +49,7 @@
         "text": "Si le compte à lire n'est pas celui qui a créé l'application, ajoute-le dans son onglet « User Management » (5 personnes au plus)."
       },
       {
-        "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture."
+        "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès à tes écoutes et à la lecture sur tes appareils."
       }
     ]
   },

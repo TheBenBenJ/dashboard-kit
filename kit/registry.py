@@ -53,6 +53,11 @@ class Provider:
         """Whether it gives the content of a file it listed (`download`), its service having no page for it."""
         return callable(getattr(self.module, "download", None))
 
+    @property
+    def plays(self) -> bool:
+        """Whether what plays can be driven from the page (`remote`, which is optional)."""
+        return callable(getattr(self.module, "remote", None))
+
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
         try:
