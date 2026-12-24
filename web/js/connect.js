@@ -1,6 +1,15 @@
 /** Plugs a service in: choose the provider, follow its guide, test, save, and authorise when its site asks for it. */
 
-import { capability, change, connectionsOf, post, provider, reload, store } from './api.js';
+import {
+  announce,
+  capability,
+  change,
+  connectionsOf,
+  post,
+  provider,
+  reload,
+  store,
+} from './api.js';
 import {
   actionButton,
   actions,
@@ -45,6 +54,7 @@ function watchAuthorisation(node, id, onDone) {
     if (state.connections.find((item) => item.id === id)?.authorised) {
       clearInterval(timer);
       onDone();
+      announce();
     }
   }, AUTHORISATION_POLL_MS);
 }
@@ -98,19 +108,28 @@ function authorisationView(connection, onDone) {
 const unsearched = (id) =>
   store.state.providers.some((item) => item.capability === id && item.detects) ? undefined : [];
 
+/** What was found on the machine since the page opened, by capability: a screen drawn again does not search again. */
+const searched = new Map();
+
 /** The panel of one capability: its services, and the way to add, change or remove one. */
 export class CapabilityPanel {
   constructor(id, onChange = () => {}) {
     this.id = id;
     this.onChange = onChange;
-    this.found = unsearched(id);
+    this.found = searched.get(id) ?? unsearched(id);
     this.node = el('div', { class: 'kit-stack' });
-    this.show(connectionsOf(id).length ? 'list' : 'choose');
+    this.show(this.rest());
+  }
+
+  /** The view a panel comes back to. */
+  rest() {
+    return connectionsOf(this.id).length ? 'list' : 'choose';
   }
 
   show(view, details = {}) {
     this.view = view;
     this.details = details;
+    this.node.toggleAttribute('data-open', view !== this.rest());
     const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
     this.node.replaceChildren(...views[view]().filter(Boolean));
   }
@@ -118,8 +137,10 @@ export class CapabilityPanel {
   /** Back to the services. What the machine has is searched again, unless what is left of it is given. */
   finished(text, found = unsearched(this.id)) {
     this.found = found;
+    if (found) searched.set(this.id, found);
+    else searched.delete(this.id);
     if (text) notify(text);
-    this.show(connectionsOf(this.id).length ? 'list' : 'choose');
+    this.show(this.rest());
     this.onChange();
   }
 
@@ -128,6 +149,7 @@ export class CapabilityPanel {
     this.found = null;
     const answer = await post('/api/detect', { capability: this.id }).catch(() => ({ found: [] }));
     this.found = answer.found;
+    searched.set(this.id, answer.found);
     if (this.view !== 'form') this.show(this.view);
   }
 
@@ -311,9 +333,7 @@ export class CapabilityPanel {
         await change('/api/prepared/delete', { id: prepared.id });
         this.finished('Retiré.');
       });
-    const back = button('Retour', () =>
-      this.show(connection || connectionsOf(this.id).length ? 'list' : 'choose'),
-    );
+    const back = button('Retour', () => this.show(this.rest()));
     const controls = [save.control, !waiting && test.control, (remove || drop)?.control, back];
     return el(
       'div',

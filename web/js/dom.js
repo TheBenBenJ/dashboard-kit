@@ -36,7 +36,7 @@ export function actionButton(label, action, { kind = 'plain', busy = 'Un instant
     control.textContent = busy;
     say('', false);
     try {
-      say((await action()) || '', false);
+      say(typeset((await action()) || ''), false);
     } catch (error) {
       say(sentence(error.message), true);
     }
@@ -46,10 +46,14 @@ export function actionButton(label, action, { kind = 'plain', busy = 'Un instant
   return { control, message };
 }
 
+/** The name of a server stays as it is written. */
+const STARTS_WITH_HOST = /^[\w-]+(\.[\w-]+)+/;
+
 /** A server's message as a sentence: capital letter and full stop. */
 export function sentence(text) {
   if (!text) return '';
-  const capital = typeset(text[0].toUpperCase() + text.slice(1));
+  const first = STARTS_WITH_HOST.test(text) ? text[0] : text[0].toUpperCase();
+  const capital = typeset(first + text.slice(1));
   return /[.!?…]$/.test(capital) ? capital : `${capital}.`;
 }
 

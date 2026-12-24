@@ -38,11 +38,18 @@ export async function reload() {
   return store.state;
 }
 
-/** Runs an action, then reads the state it changed. */
+/** Tells that something was plugged in, changed or taken away: the page then reads its data again. */
+export const changes = new EventTarget();
+export const announce = () => changes.dispatchEvent(new Event('change'));
+
+/** Runs an action, then reads the state it left, failed or not: a service that refuses is a change too. */
 export async function change(path, body) {
-  const answer = await post(path, body);
-  await reload();
-  return answer;
+  try {
+    return await post(path, body);
+  } finally {
+    await reload();
+    announce();
+  }
 }
 
 export const capability = (id) => store.state.capabilities.find((item) => item.id === id);

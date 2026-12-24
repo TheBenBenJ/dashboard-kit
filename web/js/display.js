@@ -4,7 +4,7 @@ import { change, post, store } from './api.js';
 import { arrangeList, ordered } from './arrange.js';
 import { actionButton, actions, button, card, columns, el, list, notify } from './dom.js';
 import { checkRow, field } from './form.js';
-import { refreshPage, refreshProfile } from './screens.js';
+import { refreshProfile } from './screens.js';
 import { kit } from './ui.js';
 
 /** What the home page shows for each capability, and the tasks, which no service feeds. */
@@ -116,7 +116,6 @@ export function displayScreen() {
   const save = async (values) => {
     await change('/api/preferences', values).catch((error) => notify(error.message));
     refreshProfile();
-    refreshPage();
     draw();
   };
   const draw = () =>

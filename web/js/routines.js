@@ -18,7 +18,6 @@ import {
 import { checkRow, field } from './form.js';
 import { capital, dayOf, hour, moment, today, typeset } from './format.js';
 import { describe, scheduleForm } from './schedule.js';
-import { refreshPage } from './screens.js';
 
 const STATES = { done: 'Fait', nothing: 'Rien à signaler', failed: 'Échec' };
 const SAVED = [
@@ -75,8 +74,7 @@ function passRow(item, title, redraw, edit) {
       try {
         await change('/api/run', { id: item.id });
       } finally {
-        refreshPage();
-        redraw();
+        redraw(); // the line says why it failed
       }
     },
     { busy: 'En cours…' },
@@ -104,6 +102,7 @@ class Panel {
   }
 
   show(view, detail) {
+    this.node.toggleAttribute('data-open', view !== 'list');
     this.node.replaceChildren(...this[view](detail).filter(Boolean));
     if (view !== 'list') this.node.scrollIntoView({ block: 'nearest' });
   }

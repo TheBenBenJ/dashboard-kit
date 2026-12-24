@@ -7,7 +7,7 @@
 /** What the kit gives the page: who it is for, and what a menu opens. The modules of `web/js/` fill it. */
 const KIT = {
   profile: { name: '', place: '', title: '', logos: false },
-  /** Fills a screen of the kit: `{ services: (host, block) => … }`. */
+  /** The element of a screen of the kit: `{ services: (block) => … }`. */
   screens: {},
   /** The services to name next to the data of a card. */
   creditsOf: () => [],
