@@ -50,6 +50,13 @@ def _reset_password(store: Store) -> int:
     return 0
 
 
+def _announce_found(dashboard: Dashboard) -> None:
+    """Say which AIs the machine already has: the assistant plugs them in at one touch."""
+    names = [offer["name"] for offer in dashboard.found("ai")]
+    if names:
+        _say(f"IA trouvées ici : {', '.join(names)}. L'assistant te proposera de les brancher.\n")
+
+
 def _welcome(auth: Auth, install: Install) -> None:
     address = f"http://localhost:{install.port}/"
     if auth.setup_code:
@@ -64,7 +71,10 @@ def _command(store: Store, install: Install) -> int | None:
     if RESET_PASSWORD in sys.argv[1:]:
         return _reset_password(store)
     if ADDRESS in sys.argv[1:]:
-        _welcome(Auth(store), install)
+        auth = Auth(store)
+        _welcome(auth, install)
+        if auth.setup_code:
+            _announce_found(Dashboard(store, install))
         return 0
     return None
 

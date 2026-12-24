@@ -11,6 +11,7 @@ from kit.capabilities import BY_ID, CAPABILITIES
 from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft
 from kit.contract import ProviderError
+from kit.detection import detect
 from kit.oauth import Authorisations
 from kit.registry import discover
 from kit.routines import TEMPLATES, Routines
@@ -57,7 +58,10 @@ class Dashboard:
             "localHost": self._install.local_host,
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in CAPABILITIES],
-            "providers": [provider.manifest.to_dict() for provider in self.connections.providers.values()],
+            "providers": [
+                {**provider.manifest.to_dict(), "detects": provider.detects}
+                for provider in self.connections.providers.values()
+            ],
             "connections": [self._public(connection) for connection in self.connections.all()],
             "data": self.collector.data(),
             "routines": [self.runner.public(routine) for routine in self.routines.all()],
@@ -78,6 +82,10 @@ class Dashboard:
     def test(self, draft: Draft) -> str:
         """Try a draft without saving it; returns what the service answered."""
         return str(self.connections.provider(draft.provider).call("test", self.connections.draft_context(draft)))
+
+    def found(self, capability: str) -> list[dict[str, Any]]:
+        """What the machine already has for a capability and is not plugged in yet."""
+        return [offer.to_dict() for offer in detect(self.connections, capability)]
 
     def save(self, draft: Draft) -> str:
         """Save a connection and collect it at once; returns its id."""

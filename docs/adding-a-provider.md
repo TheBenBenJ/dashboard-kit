@@ -34,6 +34,7 @@ assistant is drawn from the manifest.
   already plugged in; `capability` says which kind). `secret` and `file` values are stored apart and never sent back.
 - `options` may `fill` other fields: choosing « Gmail » writes its server. A `select` named `service` or `tool` also
   gives the connection its usual name.
+- `caution`, on an option, is what to know before choosing it: shown under the field, and it takes the one-touch button away.
 - `when` shows a field or a step for some choices only: `{ "service": ["gmail"] }`. In a step, `$install` is `native` or
   `docker`.
 - `{local}` in an address becomes the name of the machine itself, inside or outside Docker.
@@ -62,6 +63,9 @@ def test(context: Context) -> str:
 - An AI provider has `ask(context, question) -> str` instead of `collect`.
 - A notification provider has `send(context, message) -> None` instead: `message` has a `title` and a `text`, which it
   shortens to what the service accepts.
+- `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
+  server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
+  and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
 - Standard library only. Go through `kit/http.py`, `kit/mailbox.py` and `kit/ics.py`.
 

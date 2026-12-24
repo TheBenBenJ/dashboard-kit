@@ -4,7 +4,9 @@ The person signs in inside the program itself. The dashboard starts it as publis
 keeps its credentials.
 """
 
+import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -12,13 +14,20 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from kit.contract import Context, ProviderError
+from kit.contract import Context, Found, ProviderError
 from kit.shapes import Question
 
 DEFAULT_TIMEOUT_SECONDS = 120
 DETAIL_CHARS = 200
+COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 # A service starts with a short PATH: these are the usual homes of such programs.
-USUAL_FOLDERS = ("~/.local/bin", "~/bin", "~/.npm-global/bin", "~/.bun/bin", "/opt/homebrew/bin", "/usr/local/bin")
+USUAL_FOLDERS = (
+    *("~/.local/bin", "~/bin", "~/.npm-global/bin", "~/.bun/bin", "~/.opencode/bin", "~/.grok/bin"),
+    *("/opt/homebrew/bin", "/usr/local/bin"),
+)
+# OpenCode has no option that cuts its tools: it reads this rule in the folder it starts in.
+NO_TOOLS = {"permissions": [{"action": "*", "resource": "*", "effect": "deny"}]}
+SETTINGS_FILES = {"opencode": ("opencode.json", json.dumps(NO_TOOLS))}
 
 
 def _search_path() -> str:
@@ -47,9 +56,13 @@ def _environment(context: Context) -> dict[str, str]:
     return environment
 
 
-def _run(arguments: list[str], text: str, environment: dict[str, str], timeout: int) -> tuple[int, str, str]:
-    """Run the program in an empty folder, in its own process group so that nothing survives the time limit."""
+def _run(context: Context, text: str, timeout: int) -> tuple[int, str, str]:
+    """Run the program in a folder of its own, in its own process group so that nothing survives the time limit."""
+    arguments = _arguments(context)
     with tempfile.TemporaryDirectory(prefix="dashboard-ai-") as folder:
+        if context.text("tool") in SETTINGS_FILES:
+            name, content = SETTINGS_FILES[context.text("tool")]
+            Path(folder, name).write_text(content, encoding="utf-8")
         try:
             process = subprocess.Popen(
                 arguments,
@@ -57,7 +70,7 @@ def _run(arguments: list[str], text: str, environment: dict[str, str], timeout: 
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 cwd=folder,
-                env=environment,
+                env=_environment(context),
                 text=True,
                 encoding="utf-8",
                 errors="replace",
@@ -74,15 +87,21 @@ def _run(arguments: list[str], text: str, environment: dict[str, str], timeout: 
     return process.returncode, output, errors
 
 
+def _reason(text: str) -> str:
+    """The line that says why it failed: the last one about an error, else the last one that has words."""
+    lines = [line.strip() for line in COLOURS.sub("", text).splitlines() if re.search(r"\w{2}", line)]
+    errors = [line for line in lines if "error" in line.lower()]
+    return (errors or lines or [""])[-1][:DETAIL_CHARS]
+
+
 def ask(context: Context, question: Question) -> str:
     """The program's answer to one question."""
     timeout = max(context.number("timeout", DEFAULT_TIMEOUT_SECONDS), 1)
     text = f"{question.instruction}\n\n{question.data}"
-    code, output, errors = _run(_arguments(context), text, _environment(context), timeout)
+    code, output, errors = _run(context, text, timeout)
     answer = output.strip()
     if code or not answer:
-        lines = (errors.strip() or answer).splitlines()
-        raise ProviderError(f"le programme a échoué : {lines[-1][:DETAIL_CHARS] if lines else f'code {code}'}")
+        raise ProviderError(f"le programme a échoué : {_reason(errors) or _reason(answer) or f'code {code}'}")
     return answer
 
 
@@ -90,3 +109,8 @@ def test(context: Context) -> str:
     """Ask for one word."""
     ask(context, Question("Réponds seulement par le mot OK.", ""))
     return "L'outil répond."
+
+
+def available(context: Context) -> Found:
+    """The program, when this machine has it. Whether the person is signed in shows at the first question."""
+    return Found(_arguments(context)[0], "Programme installé")

@@ -50,10 +50,12 @@ jobs:
           docker compose restart
           sleep 3
           docker compose exec -T dashboard python3 start.py --address | cmp - first
-      - name: The image with an AI program
+      - name: The image with two AI programs
         run: |
-          AI_CLI=@openai/codex docker compose up -d --build --wait
+          AI_CLI="@openai/codex @opencode/cli" docker compose up -d --build --wait
           docker compose exec -T dashboard codex --version
+          docker compose exec -T dashboard opencode --version
+          docker compose exec -T dashboard python3 start.py --address | grep 'IA trouvées ici : Codex, OpenCode'
 
   # `production` is the last commit of `main` that passed everything: what an installation that updates itself follows.
   promote:

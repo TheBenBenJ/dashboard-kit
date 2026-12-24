@@ -10,7 +10,7 @@ LAYERS = (
     {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "schedule", "journal"},
     {"registry", "oauth", "merge", "question"},
     {"connections", "auth"},
-    {"collector", "routines"},
+    {"collector", "routines", "detection"},
     {"runner"},
     {"dashboard"},
     {"server"},

@@ -13,13 +13,14 @@ means adding a folder.
 ```
 
 The installer prints an address with a setup code. Open it, choose a password, and the assistant takes you through each
-service: which one, what to do on its site step by step, a test, done.
+service: which one, what to do on its site step by step, a test, done. The AI programs and local models the machine already
+has are found, and plugged in at one touch.
 
 ## What can be plugged in
 
 | Capability | Providers |
 |---|---|
-| AI | A program of the machine with its own sign-in (Claude Code, Codex, any command) · any OpenAI-compatible address (Ollama, LM Studio, llama.cpp, OpenAI, Mistral, OpenRouter…) · a Claude API key |
+| AI | A program of the machine with its own sign-in (Claude Code, Codex, OpenCode, Grok, Copilot, Vibe, Qwen Code, any command) · any OpenAI-compatible address (Ollama, LM Studio, llama.cpp, OpenAI, Mistral, OpenRouter…) · a Claude API key |
 | Agenda | iCal link (Google, Outlook…) · CalDAV (iCloud, Nextcloud, Fastmail…) · Google account |
 | Mails | Any IMAP mailbox (Gmail, iCloud, Orange, Free…) |
 | Bank | Bankin' through the mails it sends · CSV export of any bank |

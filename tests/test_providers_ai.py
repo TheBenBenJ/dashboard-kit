@@ -9,6 +9,7 @@ import urllib.request
 from unittest import mock
 
 from kit.contract import ProviderError
+from kit.registry import discover
 from kit.shapes import Question
 from tests.support import KitTest, context, provider
 
@@ -34,6 +35,18 @@ class Program(KitTest):
         command = self.command("import os\nprint(len(os.listdir('.')))\n")
         self.assertEqual(self.module.ask(context(tool="other", command=command), QUESTION), "0")
 
+    def test_opencode_finds_the_rule_that_cuts_its_tools(self) -> None:
+        command = self.command("print(open('opencode.json', encoding='utf-8').read())\n")
+        rule = json.loads(self.module.ask(context(tool="opencode", command=command), QUESTION))
+        self.assertEqual(rule["permissions"], [{"action": "*", "resource": "*", "effect": "deny"}])
+
+    def test_a_program_whose_tools_are_not_cut_carries_a_caution(self) -> None:
+        """Each of these four was run against a stand-in for its service: it announced no tool that reads or runs."""
+        preset = discover()["ai-command"].manifest.preset()
+        assert preset is not None
+        sure = {option.value for option in preset.options if not option.caution}
+        self.assertEqual(sure, {"claude", "codex", "opencode", "grok"})
+
     def test_claude_uses_the_sign_in_and_not_a_key_of_the_environment(self) -> None:
         command = self.command("import os\nprint(os.environ.get('ANTHROPIC_API_KEY', 'none'))\n")
         with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}):
@@ -44,6 +57,18 @@ class Program(KitTest):
         command = self.command("import sys\nprint('debug\\nPlease run /login', file=sys.stderr)\nsys.exit(1)\n")
         with self.assertRaisesRegex(ProviderError, "a échoué : Please run /login"):
             self.module.ask(context(tool="other", command=command), QUESTION)
+
+    def test_the_line_about_the_error_is_preferred(self) -> None:
+        cases = (
+            ("\x1b[91mError: \x1b[0mno provider\n", "Error: no provider"),
+            ('Error: {\n  "message": "API error: limit",\n  "http_status": 429\n}\n', '"message": "API error: limit",'),
+            ("Error: Not signed in.\nRun tool login\n", "Error: Not signed in."),
+        )
+        for text, reason in cases:
+            command = self.command(f"import sys\nprint({text!r}, file=sys.stderr)\nsys.exit(1)\n")
+            with self.subTest(reason=reason), self.assertRaises(ProviderError) as caught:
+                self.module.ask(context(tool="other", command=command), QUESTION)
+            self.assertEqual(str(caught.exception), f"le programme a échoué : {reason}")
 
     def test_a_program_that_never_ends_is_stopped(self) -> None:
         command, start = self.command("import time\ntime.sleep(30)\n"), time.monotonic()
@@ -91,6 +116,7 @@ class Address(KitTest):
         cases = (
             (lambda _: (404, ""), "n'existe pas"),
             (lambda _: "{}", "format OpenAI"),
+            (lambda _: "[]", "format OpenAI"),
             (lambda _: (401, ""), "clé"),
             (lambda _: json.dumps({"choices": [{"message": {"content": None}}]}), "vide"),
         )

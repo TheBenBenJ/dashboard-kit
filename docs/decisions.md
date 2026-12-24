@@ -18,8 +18,11 @@ Each one with its reason. Change it here when it changes.
    themselves and run it. So the dashboard never asks for a token: the person signs in inside the program, and gives the
    command. The same door serves Codex or any other tool. `ANTHROPIC_API_KEY` is removed from the environment of
    Claude: with it, the run would be billed to the key.
-6. **The preset commands cut tools, files and settings.** The question holds mail subjects and article titles written by
-   strangers: the program may only answer.
+6. **The preset commands cut tools and files.** The question holds mail subjects and article titles written by strangers:
+   the program may only answer. A preset is trusted once the program was run against a stand-in for its service that
+   records the tools announced, never on the name of an option: Grok's `--tools ""` cuts nothing, and Codex's read-only
+   sandbox still reads the files. Codex keeps `apply_patch`, which its sandbox refuses. A program whose tools cannot be
+   cut, or that was not run this way (Copilot, Vibe, Qwen Code), carries a `caution` and is never plugged in at one touch.
 7. **Mails and bank are not shared with the AI at the start.** A routine reads only what is ticked in it. The first
    routine reads the agenda, the weather and the news; the templates that read mails or accounts are chosen by the person.
 8. **A password from the first opening, even at home.** The page shows accounts and can choose a command to run.
@@ -38,3 +41,9 @@ Each one with its reason. Change it here when it changes.
     machine at home, which stays closed to the outside.
 15. **Notifications: ntfy first, then a web address.** ntfy needs neither an account nor a key, and its server can be the
     person's own. Discord, Slack and home automation share one provider, since each is an address that takes a message.
+16. **What the machine already has is offered, never plugged in by itself.** Using a subscription is the person's decision,
+    and a program that is installed may not be signed in: the usual test says so. The model of a local server is written
+    down when it is plugged in, because the first of its list changes with each download.
+17. **In Docker, the AI programs are installed in the container.** It does not see those of the machine, and sharing the
+    person's own sign-in folder with it would be handing over a credential. Only those that run on the Node.js of the
+    image are offered: Claude, Codex and OpenCode.

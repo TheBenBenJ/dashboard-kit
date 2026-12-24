@@ -24,6 +24,10 @@ docker compose exec dashboard python3 start.py --address
 
 La seconde commande donne l'adresse à ouvrir. Sur Linux et Mac, `./install.sh --docker` fait les deux.
 
+Un conteneur ne voit pas les programmes de la machine. Pour utiliser un abonnement Claude, ChatGPT ou OpenCode, mets
+l'outil dedans avec `./install.sh --docker --ai claude,codex,opencode` (garde ceux qu'il te faut) ; l'assistant donne
+ensuite la commande pour s'y connecter.
+
 ## La première ouverture
 
 1. Ouvre l'adresse affichée : elle contient un code qui prouve que la machine est à toi.
@@ -35,9 +39,15 @@ Les étapes de chaque service sont aussi réunies dans [providers.fr.md](provide
 
 ## Quelle IA choisir
 
+L'assistant cherche d'abord ce que la machine a déjà : Claude, Codex, OpenCode, Grok, Copilot, Vibe, Qwen Code, et les
+modèles servis par Ollama, LM Studio ou llama.cpp. « Brancher » essaie l'outil puis l'enregistre ; tu peux en brancher
+plusieurs, et choisir pour chaque routine celui qui répond. S'il n'est pas connecté, les étapes s'affichent.
+
+Pour Copilot, Vibe et Qwen Code, le Dashboard ne sait pas couper l'accès aux fichiers : lis l'avertissement avant.
+
 | Tu as | Choisis |
 |---|---|
-| Un abonnement Claude ou ChatGPT | « Programme installé sur cette machine » : tu te connectes dans Claude Code ou Codex, le Dashboard le lance |
+| Un abonnement (Claude, ChatGPT, Grok, Copilot…) | « Programme installé sur cette machine » : tu te connectes dans l'outil, le Dashboard le lance |
 | Un modèle chez toi, ou une adresse | « Adresse d'un modèle » |
 | Une clé d'API Claude | « Clé API Claude » |
 

@@ -8,6 +8,7 @@ kit/server.py   HTTP: files, JSON actions, OAuth return
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
+kit/detection.py   what the machine already has and is not plugged in
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
@@ -27,6 +28,14 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
   routine.
 - **Routine** (`kit/routines.py`): an instruction the person writes, what the AI reads for it, which AI, its schedule, and
   where the answer goes (home page, notification services).
+
+## From the machine to a connection
+
+`POST /api/detect` tries each preset (the `service` or `tool` field) of the providers that have `available`: is this
+program on the machine, does this local server answer? No program is started and only this machine is asked. The page
+shows what is found under « Déjà sur cette machine »: one touch tests it, then saves it. When the test fails, the form
+opens with the reason and the steps. The service gets the PATH of the terminal that installed it, to find the same
+programs.
 
 ## From a service to the screen
 
@@ -71,5 +80,6 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
 - A saved secret never goes back to the page: it learns only which ones are set.
 - A credential is not carried to another host by a redirect (`kit/http.py`), nor by a CalDAV answer.
 - What services send is data: the page writes it as text, and the AI is told it holds no instruction. The preset AI
-  commands start their program without tools, files or settings, in an empty folder.
+  commands start their program in a folder of its own; those of Claude, Codex, OpenCode and Grok cut its tools, the others
+  carry a caution.
 - **A plugin is code that runs with the dashboard's rights**: install only those you have read.
