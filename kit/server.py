@@ -1,0 +1,202 @@
+"""The web server: the page's files, its JSON actions, and the address the OAuth providers come back to."""
+
+from __future__ import annotations
+
+import html
+import json
+import logging
+import mimetypes
+from collections.abc import Callable
+from http import HTTPStatus
+from http.cookies import CookieError, SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from kit.auth import SESSION_SECONDS, Auth
+from kit.connections import Draft
+from kit.contract import ProviderError
+from kit.dashboard import Dashboard
+from kit.store import StoreError
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+COOKIE = "dashboard_kit_session"
+# A page of another site cannot add this header without the browser asking the server first, which it never allows.
+GUARD_HEADER = "X-Dashboard-Kit"
+MAX_BODY_BYTES = 12_000_000  # a bank export of several years
+CALLBACK = "/oauth/callback"
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+LOG = logging.getLogger(__name__)
+Payload = dict[str, Any]
+
+
+def web_files() -> dict[str, Path]:
+    """The files the server may send, by address: nothing outside `web/` can be asked."""
+    files = {f"/{path.relative_to(WEB).as_posix()}": path for path in WEB.rglob("*") if path.is_file()}
+    return {**files, "/": WEB / "index.html"}
+
+
+def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
+    """The actions of a signed-in person; each returns what the page needs besides the new state."""
+
+    def done(result: object = None, **values: Any) -> Payload:
+        return values
+
+    return {
+        "/api/test": lambda body: {"message": dashboard.test(Draft.from_payload(body))},
+        "/api/connections/save": lambda body: {"id": dashboard.save(Draft.from_payload(body))},
+        "/api/connections/delete": lambda body: done(dashboard.connections.delete(str(body.get("id")))),
+        "/api/authorise": lambda body: {"url": dashboard.authorise(str(body.get("id")))},
+        "/api/authorise/finish": lambda body: {"id": dashboard.finish_authorisation(str(body.get("address")))},
+        "/api/refresh": lambda _: done(dashboard.collector.refresh_all()),
+        "/api/preferences": lambda body: done(dashboard.save_preferences(body)),
+        "/api/summary": lambda _: done(dashboard.write_summary()),
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    """One request. The class attributes are set by `build_server`."""
+
+    dashboard: Dashboard
+    auth: Auth
+    files: dict[str, Path]
+    actions: dict[str, Callable[[Payload], Payload]]
+    server_version = "dashboard-kit"
+    sys_version = ""
+    timeout = 60
+
+    def log_message(self, format: str, *args: Any) -> None:
+        """Keep the addresses out of the journal: an OAuth answer carries a code."""
+
+    def do_GET(self) -> None:  # noqa: N802 - the name http.server calls
+        """The page's files, its state, or the end of an authorisation."""
+        path = urlsplit(self.path).path
+        if path == "/api/session":
+            self._json({"state": self._session_state()})
+        elif path == "/api/state":
+            self._guarded(self.dashboard.state)
+        elif path == CALLBACK:
+            self._finish_authorisation()
+        elif path in self.files:
+            kind = mimetypes.guess_type(self.files[path].name)[0] or "application/octet-stream"
+            self._send(HTTPStatus.OK, self.files[path].read_bytes(), f"{kind}; charset=utf-8")
+        else:
+            self._json({"error": "page introuvable"}, HTTPStatus.NOT_FOUND)
+
+    def do_POST(self) -> None:  # noqa: N802 - the name http.server calls
+        """One action of the page."""
+        body = self._body()
+        if body is None:
+            return
+        path = urlsplit(self.path).path
+        client = self.client_address[0]
+        openings = {
+            "/api/claim": lambda: self.auth.claim(str(body.get("code")), str(body.get("password")), client),
+            "/api/login": lambda: self.auth.login(str(body.get("password")), client),
+        }
+        if path in openings:
+            self._open(openings[path])
+        elif path == "/api/logout":
+            self.auth.logout(self._token())
+            self._json({}, cookie="")
+        elif path == "/api/password" and self.auth.valid(self._token()):
+            current, new = str(body.get("current")), str(body.get("password"))
+            self._open(lambda: self.auth.change_password(current, new, client))
+        elif path in self.actions:
+            self._guarded(lambda: self.actions[path](body))
+        else:
+            self._json({"error": "action inconnue"}, HTTPStatus.NOT_FOUND)
+
+    def _body(self) -> Payload | None:
+        """The JSON sent by the page; None once a refusal has been answered."""
+        size = int(self.headers.get("Content-Length") or 0)
+        if self.headers.get(GUARD_HEADER) != "1" or size > MAX_BODY_BYTES:
+            self.close_connection = True
+            self._json({"error": "demande refusée"}, HTTPStatus.FORBIDDEN)
+            return None
+        try:
+            body = json.loads(self.rfile.read(size) or b"{}")
+        except ValueError:
+            body = None
+        if not isinstance(body, dict):
+            self._json({"error": "demande illisible"}, HTTPStatus.BAD_REQUEST)
+            return None
+        return body
+
+    def _session_state(self) -> str:
+        if not self.auth.claimed():
+            return "new"
+        return "open" if self.auth.valid(self._token()) else "locked"
+
+    def _token(self) -> str:
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", "")).get(COOKIE)
+        except CookieError:
+            return ""
+        return cookie.value if cookie else ""
+
+    def _open(self, opening: Callable[[], str]) -> None:
+        """Answer with a session cookie, or with the reason of the refusal."""
+        try:
+            self._json({}, cookie=opening())
+        except ProviderError as error:
+            self._json({"error": str(error)}, HTTPStatus.FORBIDDEN)
+
+    def _guarded(self, action: Callable[[], Payload]) -> None:
+        """Run an action for a signed-in person only."""
+        if not self.auth.valid(self._token()):
+            self._json({"error": "session fermée"}, HTTPStatus.UNAUTHORIZED)
+            return
+        try:
+            self._json(action())
+        except ProviderError as error:
+            self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
+        except (StoreError, OSError):
+            LOG.exception("action failed")
+            self._json(
+                {"error": "le Dashboard n'arrive pas à lire ou écrire ses données"}, HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+
+    def _finish_authorisation(self) -> None:
+        """No session is asked: the browser may come back under another name of the machine. The state proves it."""
+        try:
+            self.dashboard.finish_authorisation(self.path)
+            title, text = "Accès accordé", "Tu peux fermer cette page et revenir au Dashboard."
+        except ProviderError as error:
+            title, text = "Accès non accordé", str(error)
+        page = (
+            '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+            f'<title>{html.escape(title)}</title><link rel="stylesheet" href="/style.css">'
+            f'<main class="gate"><h1>{html.escape(title)}</h1><p>{html.escape(text)}</p></main></html>'
+        )
+        self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+
+    def _json(self, content: Payload, status: HTTPStatus = HTTPStatus.OK, cookie: str | None = None) -> None:
+        headers = {}
+        if cookie is not None:
+            life = SESSION_SECONDS if cookie else 0
+            headers["Set-Cookie"] = f"{COOKIE}={cookie}; Path=/; Max-Age={life}; HttpOnly; SameSite=Strict"
+        body = json.dumps(content, ensure_ascii=False).encode()
+        self._send(status, body, "application/json; charset=utf-8", headers)
+
+    def _send(self, status: HTTPStatus, body: bytes, kind: str, headers: dict[str, str] | None = None) -> None:
+        self.send_response(status)
+        for name, value in {**SECURITY_HEADERS, **(headers or {})}.items():
+            self.send_header(name, value)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def build_server(dashboard: Dashboard, auth: Auth, address: tuple[str, int]) -> ThreadingHTTPServer:
+    """A server ready to run for one dashboard."""
+    parts = {"dashboard": dashboard, "auth": auth, "files": web_files(), "actions": actions(dashboard)}
+    return ThreadingHTTPServer(address, type("BoundHandler", (Handler,), parts))
