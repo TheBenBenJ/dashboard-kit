@@ -17,5 +17,6 @@ Read on demand: [architecture](docs/architecture.md), [adding a provider](docs/a
 - Interface: blue and grey, text buttons, filled pictograms, no coloured badge; look at 1440 and 390 px, light and dark
   (`tools/demo.py`, `tools/capture.py`).
 
-Before a pull request, `tools/verify.sh`. The documentation changes in the same commit as what it describes. CI repeats it on every push and
-moves the branch `production` to the last commit of `main` that passed: the version an installation can follow.
+Before a pull request, `tools/verify.sh`. The documentation changes in the same commit as what it describes. CI repeats
+the checks on every push and moves the branch `production` to the last commit of `main` that passed: the version an
+installation can follow.
