@@ -8,7 +8,7 @@ from unittest import mock
 from kit.connections import TOKEN_KEY, Draft
 from kit.dashboard import Dashboard, Install
 from kit.giving import Giving
-from kit.shapes import Article, NewsData
+from kit.shapes import Article, File, FilesData, NewsData
 from tests.support import KitTest
 
 
@@ -132,3 +132,19 @@ class Handed(KitTest):
         self.dashboard.connections.delete(ident)
         self.assertEqual(self.giving.refresh(), {"treatment"})
         self.assertFalse((self.given / "treatment.json").exists())
+
+    def test_of_the_notes_only_where_to_write_is_given(self) -> None:
+        self.dashboard.save(Draft("notes-page", name="Mes notes"))
+        self.dashboard.edit("notes", {"action": "save", "note": {"title": "Secret", "text": "rien"}})
+        self.assertEqual(self.giving.refresh(), {"notes"})
+        self.assertEqual([item["name"] for item in self.read("notes")["lists"]], ["Mes notes"])
+        self.assertNotIn("Secret", (self.given / "notes.json").read_text())
+
+    def test_the_files_are_given_drive_by_drive(self) -> None:
+        drive = FilesData(
+            "Mon nuage", [File("1", "plan.pdf", "2026-12-24T08:00:00+00:00", link="https://example.org/1")]
+        )
+        self.plug("files-folder", drive)
+        self.assertEqual(self.giving.refresh(), {"files"})
+        [source] = self.read("files")["sources"]
+        self.assertEqual((source["name"], source["files"][0]["name"]), ("Mon nuage", "plan.pdf"))

@@ -2,7 +2,8 @@
 
 - The AIs the person plugged in, whatever they are, in the chat format of the servers of models.
 - What was heard, which some services forbid to write on the disk, and the remote control of what plays.
-- A change of the list of medicines, made in its page.
+- The notes, which may hold a password and never leave the memory either.
+- A change of a list the person writes (medicines, notes), made in its page.
 
 It listens on this machine only, and its address holds a key: another account of the machine cannot ask anything.
 """
@@ -16,18 +17,20 @@ import threading
 from collections import defaultdict
 from collections.abc import Callable
 from contextlib import suppress
+from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import unquote
 
-from kit.collector import Collector
-from kit.connections import Connection, Connections
+from kit.connections import Connection
 from kit.contract import ProviderError
-from kit.giving import TREATMENT, Giving
+from kit.dashboard import Dashboard
+from kit.giving import MUSIC, NOTES, TREATMENT, Giving
 from kit.http import HttpFailure
-from kit.shapes import MusicData, Question, to_wire
+from kit.shapes import MusicData, NotesData, Question, to_wire
 
-AI, MUSIC = "ai", "music"
+AI = "ai"
 PLAYER = "/spotify"  # the program speaks to a player in the words of Spotify, the only service that has one
 BODY_LIMIT = 2_000_000  # bytes: a day of mails and figures is far below
 IN_JSON = "Réponds par un seul objet JSON, sans rien autour, conforme à ce schéma :"
@@ -92,8 +95,9 @@ class Handler(BaseHTTPRequestHandler):
 class Gateway:
     """What the program asks: each AI is a model named by its connection, the music is what the services just said."""
 
-    def __init__(self, connections: Connections, collector: Collector, giving: Giving) -> None:
-        self._connections, self._collector, self._giving = connections, collector, giving
+    def __init__(self, dashboard: Dashboard, giving: Giving) -> None:
+        self._dashboard, self._giving = dashboard, giving
+        self._connections, self._collector = dashboard.connections, dashboard.collector
         self._key = secrets.token_urlsafe(32)
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), type("BoundHandler", (Handler,), {"gateway": self}))
@@ -138,6 +142,10 @@ class Gateway:
         ]
         return {"music": self._collector.data().get(MUSIC) or to_wire(MusicData()), "credits": credits}
 
+    def notes(self) -> dict[str, Any]:
+        """Every note; what one that seems to hold a code says is left out, and asked for by a touch."""
+        return self._collector.data().get(NOTES) or to_wire(NotesData())
+
     def play(self, method: str, path: str, body: bytes) -> bytes:
         """Pass on a request of the remote control, with the access the person gave to the kit."""
         connection = self._connections.player()
@@ -148,7 +156,7 @@ class Gateway:
 
     def change(self, capability: str, body: bytes) -> dict[str, Any]:
         """Write in a list of the kit what the person changed in the page of the program, which then reads it again."""
-        self._collector.refresh_brought(self._connections.edit(capability, _read_object(body)))
+        self._dashboard.edit(capability, _read_object(body))
         self._giving.tell_change(capability)
         return {"ok": True}
 
@@ -160,12 +168,15 @@ class Gateway:
         """What is at an address, None when nothing is."""
         if wanted.startswith(f"{PLAYER}/"):
             return self.play(method, wanted.removeprefix(PLAYER), body)
+        if method == "GET" and wanted.startswith(f"/{NOTES}/"):
+            return self._dashboard.note(unquote(wanted.removeprefix(f"/{NOTES}/")))
         places: dict[tuple[str, str], Callable[[], dict[str, Any]]] = {
             ("GET", "/health"): lambda: {"status": "ok"},
             ("GET", "/v1/models"): lambda: {"data": [{"id": item.id} for item in self._connections.usable(AI)]},
             ("POST", "/v1/chat/completions"): lambda: self._talk(body),
             ("GET", "/music"): self.heard,
-            ("POST", f"/{TREATMENT}"): lambda: self.change(TREATMENT, body),
+            ("GET", f"/{NOTES}"): self.notes,
+            **{("POST", f"/{name}"): partial(self.change, name, body) for name in (TREATMENT, NOTES)},
         }
         read = places.get((method, wanted))
         return read() if read else None

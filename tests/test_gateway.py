@@ -24,7 +24,7 @@ OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 def gateway_of(dashboard: Dashboard, folder: Path) -> Gateway:
     """The gateway of a Dashboard that writes for the program in `folder`."""
     giving = Giving(dashboard.collector, dashboard.connections, folder, folder)
-    return Gateway(dashboard.connections, dashboard.collector, giving)
+    return Gateway(dashboard, giving)
 
 
 class Asked(KitTest):
@@ -159,8 +159,8 @@ class Music(KitTest):
         self.assertEqual(self.ask("/spotify/me/player")[0], 502)
 
 
-class Treatment(KitTest):
-    """The list of medicines, changed from the page of the program."""
+class Lists(KitTest):
+    """A Dashboard whose page is made by the program, with the folder where it is given the lists."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -169,6 +169,10 @@ class Treatment(KitTest):
         self.given.mkdir()
         self.gateway = gateway_of(self.dashboard, self.given)
         self.addCleanup(self.gateway._server.server_close)
+
+
+class Treatment(Lists):
+    """The list of medicines, changed from the page of the program."""
 
     def change(self, **change: Any) -> tuple[int, Any]:
         """Ask for one change."""
@@ -195,3 +199,36 @@ class Treatment(KitTest):
         self.dashboard.save(Draft("treatment-list"))
         status, told = self.change(action="save", medicine={})
         self.assertEqual((status, told["error"]["message"]), (502, "écris d'abord le nom du médicament"))
+
+
+class Notes(Lists):
+    """The notes stay in memory: the program asks for them, and passes on what is written in its page."""
+
+    def ask(self, path: str, change: dict[str, Any] | None = None) -> tuple[int, Any]:
+        """What one address answers."""
+        method, body = ("GET", b"") if change is None else ("POST", json.dumps(change).encode())
+        return self.gateway.answer(method, f"/{self.gateway.url.rpartition('/')[2]}{path}", body)
+
+    def test_a_note_is_written_ticked_and_read_without_a_trace_in_the_folder_of_the_program(self) -> None:
+        self.dashboard.save(Draft("notes-page"))
+        self.assertEqual(self.ask("/notes")[1]["notes"], [])
+        note = {"title": "Courses", "text": "- pain\n- lait"}
+        self.assertEqual(self.ask("/notes", {"action": "save", "note": note}), (200, {"ok": True}))
+        [written] = self.ask("/notes")[1]["notes"]
+        self.assertEqual([item["text"] for item in written["items"]], ["pain", "lait"])
+        self.ask("/notes", {"action": "tick", "id": written["id"], "item": 1, "done": True})
+        status, whole = self.ask(f"/notes/{written['id']}")
+        self.assertEqual((status, whole["items"][1]["done"]), (200, True))
+        self.assertNotIn("Courses", (self.given / "notes.json").read_text())
+
+    def test_a_note_that_holds_a_code_is_covered_until_it_is_asked_for(self) -> None:
+        self.dashboard.save(Draft("notes-page"))
+        self.ask("/notes", {"action": "save", "note": {"title": "Mot de passe du wifi", "text": "abc-123-DEF"}})
+        [covered] = self.ask("/notes")[1]["notes"]
+        self.assertEqual((covered["secret"], covered["text"], covered["typed"]), (True, "", None))
+        self.assertEqual(self.ask(f"/notes/{covered['id']}")[1]["text"], "abc-123-DEF")
+
+    def test_a_note_that_is_gone_says_so(self) -> None:
+        ident = self.dashboard.save(Draft("notes-page"))
+        status, told = self.ask(f"/notes/{ident}.x")
+        self.assertEqual((status, told["error"]["message"]), (502, "cette note n'existe plus"))

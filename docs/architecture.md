@@ -8,9 +8,10 @@ web/js/         the kit's own screens: first opening, assistant, services, routi
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
 kit/engine.py      runs the whole program of `engine/`, when it is there · kit/relay.py, what goes to it and back
-kit/giving.py      tells that program what the services answered, and who the person is · kit/gateway.py, their AIs
+kit/gateway.py     answers that program about the AIs, the music and the notes, and takes the changes of its page
 kit/moving.py      takes over a dashboard that ran by itself
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
+kit/giving.py      tells that program what the services answered, and who the person is
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
 kit/detection.py   what the machine already has and is not plugged in: programs, servers, accounts of other programs
@@ -107,7 +108,7 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 - `kit/giving.py` hands it what the services of the kit answered: one file per capability in `data/engine/given/`, in the
   shapes of `kit/shapes.py`. When one changes, only the collectors that read it run (`READERS`), then the page is built
   again. A capability nobody plugged in has no file, and the program does what it does by itself. What a service forbids
-  to copy on the disk is never given, nor are the notes. The first name and the time zone chosen in the kit are the
+  to copy on the disk is never given. The first name and the time zone chosen in the kit are the
   program's too.
 - `kit/gateway.py` is the server of models the program asks (`DASHBOARD_AI_URL`): each AI plugged in is a model, named by
   its connection, whatever its provider. It listens on loopback, behind a key drawn at each start. One talks with any of
@@ -115,6 +116,10 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   it is chosen.
 - What was heard is asked at the same place (`DASHBOARD_AROUND_URL`) instead of being given: some services forbid writing
   it. A music provider that has `remote` also passes on the remote control of the page, with the access the kit keeps.
+- So are the notes, which may hold a password: `notes.json` only says in which lists the page may write. One that seems
+  to hold a code comes without what it says, until it is asked for by itself.
+- What the page of the program changes in a list the person writes (medicines, notes) is sent there too. The kit keeps
+  the list; that of the medicines is given again before the answer, so that the next page already has the change.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
   itself. The kit must be stopped; what it already had is set aside, never erased.
 

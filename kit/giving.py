@@ -20,10 +20,10 @@ from kit.connections import Connections
 from kit.registry import WRITTEN
 from kit.shapes import TreatmentData, to_wire
 
-GIVEN = ("calendar", "mail", "bank", "health", "weather", "news")
+GIVEN = ("calendar", "mail", "bank", "health", "weather", "news", "files")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
-AI, MUSIC, TREATMENT = "ai", "music", "treatment"
+AI, MUSIC, TREATMENT, NOTES = "ai", "music", "treatment", "notes"
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
 LOG = logging.getLogger(__name__)
@@ -54,6 +54,7 @@ class Giving:
             AI: self._models,
             MUSIC: self._music,
             TREATMENT: self._treatment,
+            NOTES: self._notes,
         }
         self._lock = threading.Lock()  # a change made in the page is told at once, beside the passes
 
@@ -75,12 +76,19 @@ class Giving:
 
     def _treatment(self) -> dict[str, Any] | None:
         """The medicines, and the lists the page of the program may write in."""
-        plugged = self._connections.usable(TREATMENT)
-        if not plugged:
+        if not self._connections.usable(TREATMENT):
             return None
-        lists = [{"id": item.id, "name": item.name} for item in plugged if self._connections.feed(item) == WRITTEN]
         read = self._collector.copied((TREATMENT,)).get(TREATMENT) or to_wire(TreatmentData())
-        return {**read, "lists": lists}
+        return {**read, "lists": self._lists(TREATMENT)}
+
+    def _notes(self) -> dict[str, Any] | None:
+        """Where a note can be written, never what one says: it may hold a password (see `kit/gateway.py`)."""
+        return {"lists": self._lists(NOTES)} if self._connections.usable(NOTES) else None
+
+    def _lists(self, capability: str) -> list[dict[str, str]]:
+        """Those the page may write in."""
+        plugged = self._connections.usable(capability)
+        return [{"id": item.id, "name": item.name} for item in plugged if self._connections.feed(item) == WRITTEN]
 
     def _music(self) -> dict[str, Any] | None:
         """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""
