@@ -1,5 +1,7 @@
 """The mailbox, Bankin' (read in its mails) and the CSV exports of the banks."""
 
+from __future__ import annotations  # `FakeImap` has a method named `list`, as imaplib does
+
 import imaplib
 import unittest
 from email.message import EmailMessage
