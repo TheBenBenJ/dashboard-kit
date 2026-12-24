@@ -26,6 +26,7 @@ assistant is drawn from the manifest.
 }
 ```
 
+- `rank` (50 by default) orders the choices of a capability: the easiest first.
 - `id` is the folder's name. Texts are read by the person: French, short, one gesture per step, with the exact words of
   the service's page. **Read the service's own documentation; never write a path from memory.**
 - Field types: `text`, `url`, `secret`, `number`, `textarea`, `select`, `checks`, `file`, `connection` (another service

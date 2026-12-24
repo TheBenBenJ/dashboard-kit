@@ -2,6 +2,7 @@
   "id": "bank-csv",
   "name": "Fichier de ma banque",
   "capability": "bank",
+  "rank": 20,
   "summary": "Les opérations d'un export CSV, que presque toutes les banques proposent. Marche partout, à la main.",
   "guide": {
     "duration": "3 minutes",

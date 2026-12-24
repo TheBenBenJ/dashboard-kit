@@ -2,6 +2,7 @@
   "id": "ai-openai-url",
   "name": "Adresse d'un modèle",
   "capability": "ai",
+  "rank": 20,
   "summary": "Un modèle chez toi (Ollama, LM Studio, llama.cpp) ou un service en ligne compatible OpenAI.",
   "guide": {
     "duration": "5 à 15 minutes",

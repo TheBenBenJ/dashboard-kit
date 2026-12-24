@@ -2,6 +2,7 @@
   "id": "ai-anthropic",
   "name": "Clé API Claude",
   "capability": "ai",
+  "rank": 30,
   "summary": "Claude payé à l'usage, sans programme à installer.",
   "guide": {
     "duration": "5 minutes",

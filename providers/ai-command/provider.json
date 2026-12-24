@@ -2,6 +2,7 @@
   "id": "ai-command",
   "name": "Programme installé sur cette machine",
   "capability": "ai",
+  "rank": 10,
   "summary": "Ton abonnement Claude, Codex ou tout autre outil en ligne de commande déjà connecté.",
   "guide": {
     "duration": "5 minutes",

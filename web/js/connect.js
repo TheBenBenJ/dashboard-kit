@@ -147,7 +147,7 @@ export class CapabilityPanel {
             },
             el('strong', {}, typeset(item.name)),
             el('span', {}, typeset(item.summary)),
-            el('small', {}, `${item.guide.duration} · ${item.guide.cost}`),
+            el('small', {}, typeset(`${item.guide.duration} · ${item.guide.cost}`)),
           ),
         ),
       );

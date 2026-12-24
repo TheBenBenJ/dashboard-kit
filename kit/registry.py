@@ -47,7 +47,7 @@ def load_provider(folder: Path) -> Provider:
 
 
 def discover(*extra: Path) -> dict[str, Provider]:
-    """Every valid provider by id. A broken one is logged and left out: it must not stop the dashboard."""
+    """Every valid provider by id, the easiest first. A broken one is logged and left out: the others still work."""
     found: dict[str, Provider] = {}
     for root in (BUILT_IN, *extra):
         for path in sorted(root.glob("*/provider.json")):
@@ -57,4 +57,4 @@ def discover(*extra: Path) -> dict[str, Provider]:
                 LOG.error("provider %s ignored: %s", path.parent.name, error)
                 continue
             found[provider.manifest.id] = provider
-    return found
+    return dict(sorted(found.items(), key=lambda item: (item[1].manifest.rank, item[0])))

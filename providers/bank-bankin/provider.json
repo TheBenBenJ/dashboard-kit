@@ -2,6 +2,7 @@
   "id": "bank-bankin",
   "name": "Bankin'",
   "capability": "bank",
+  "rank": 10,
   "summary": "Tes soldes et tes opérations, lus dans les mails que Bankin' t'envoie. Aucun accès à ta banque.",
   "refresh_minutes": 30,
   "guide": {

@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 FIELD_TYPES = ("text", "url", "secret", "number", "textarea", "select", "checks", "file", "connection")
 PROVIDER_ID = re.compile(r"^[a-z][a-z0-9-]*$")
 DEFAULT_REFRESH_MINUTES = 30
+DEFAULT_RANK = 50
 
 
 class ProviderError(Exception):
@@ -135,6 +136,7 @@ class Manifest:
     fields: tuple[Field, ...]
     guide: Guide
     refresh_minutes: int = DEFAULT_REFRESH_MINUTES
+    rank: int = DEFAULT_RANK  # the assistant lists the easiest first: the lowest rank
     oauth: OAuth | None = None
 
     def secret_keys(self) -> set[str]:

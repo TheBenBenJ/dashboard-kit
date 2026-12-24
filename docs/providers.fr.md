@@ -5,20 +5,6 @@ Elle est écrite par `tools/provider_guide.py` : ne la modifie pas à la main.
 
 ## IA
 
-### Clé API Claude
-
-Claude payé à l'usage, sans programme à installer.
-
-Durée : 5 minutes. Coût : À l'usage, avec du crédit prépayé. Il te faut : Un compte Claude Console et un moyen de paiement.
-
-- Crée un compte dans la console, puis ajoute du crédit dans « Billing ». [Crédit de la console](https://platform.claude.com/settings/billing)
-- Dans « API keys », crée une clé et copie-la : elle ne s'affiche qu'une fois. [Clés de la console](https://platform.claude.com/settings/keys)
-- Colle la clé ci-dessous, puis appuie sur « Tester ».
-
-À savoir :
-
-- C'est un compte à part : un abonnement Claude ne paie pas l'usage d'une clé.
-
 ### Programme installé sur cette machine
 
 Ton abonnement Claude, Codex ou tout autre outil en ligne de commande déjà connecté.
@@ -120,7 +106,42 @@ Durée : 5 à 15 minutes. Coût : Gratuit chez toi, à l'usage en ligne.
 
 - Un petit modèle local peut se tromper dans son résumé.
 
+### Clé API Claude
+
+Claude payé à l'usage, sans programme à installer.
+
+Durée : 5 minutes. Coût : À l'usage, avec du crédit prépayé. Il te faut : Un compte Claude Console et un moyen de paiement.
+
+- Crée un compte dans la console, puis ajoute du crédit dans « Billing ». [Crédit de la console](https://platform.claude.com/settings/billing)
+- Dans « API keys », crée une clé et copie-la : elle ne s'affiche qu'une fois. [Clés de la console](https://platform.claude.com/settings/keys)
+- Colle la clé ci-dessous, puis appuie sur « Tester ».
+
+À savoir :
+
+- C'est un compte à part : un abonnement Claude ne paie pas l'usage d'une clé.
+
 ## Agenda
+
+### Lien d'agenda
+
+Le lien secret de Google Agenda, d'Outlook ou de tout agenda au format iCal. Lecture seule.
+
+Durée : 2 minutes. Coût : Gratuit.
+
+- **Google Agenda** : Sur un ordinateur, ouvre les paramètres de Google Agenda. [Paramètres de Google Agenda](https://calendar.google.com/calendar/u/0/r/settings)
+- **Google Agenda** : Dans « Paramètres de mes agendas », choisis l'agenda, puis « Intégrer l'agenda ».
+- **Google Agenda** : Copie « Adresse secrète au format iCal ».
+- **Outlook.com** : Sur Outlook.com, ouvre Paramètres, Calendrier, puis « Calendriers partagés ». [Calendriers partagés d'Outlook](https://outlook.live.com/calendar/0/options/calendar/SharedCalendars)
+- **Outlook.com** : Sous « Publier un calendrier », choisis l'agenda et le niveau de détail, puis « Publier ».
+- **Outlook.com** : Copie le lien ICS, pas le lien HTML.
+- **Autre** : Copie le lien iCal (.ics ou webcal) que donne ton service.
+- Colle le lien ci-dessous, puis appuie sur « Tester ».
+
+À savoir :
+
+- Lecture seule, un lien par agenda.
+- Un changement peut mettre quelques heures à arriver : c'est le service qui décide.
+- Ce lien donne accès à l'agenda : ne le partage avec personne.
 
 ### iCloud, Nextcloud ou CalDAV
 
@@ -159,27 +180,6 @@ Durée : 10 minutes. Coût : Gratuit. Il te faut : Un compte Google personnel.
 
 - Pour un seul agenda, « Lien d'agenda » suffit et prend 2 minutes.
 - Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.
-
-### Lien d'agenda
-
-Le lien secret de Google Agenda, d'Outlook ou de tout agenda au format iCal. Lecture seule.
-
-Durée : 2 minutes. Coût : Gratuit.
-
-- **Google Agenda** : Sur un ordinateur, ouvre les paramètres de Google Agenda. [Paramètres de Google Agenda](https://calendar.google.com/calendar/u/0/r/settings)
-- **Google Agenda** : Dans « Paramètres de mes agendas », choisis l'agenda, puis « Intégrer l'agenda ».
-- **Google Agenda** : Copie « Adresse secrète au format iCal ».
-- **Outlook.com** : Sur Outlook.com, ouvre Paramètres, Calendrier, puis « Calendriers partagés ». [Calendriers partagés d'Outlook](https://outlook.live.com/calendar/0/options/calendar/SharedCalendars)
-- **Outlook.com** : Sous « Publier un calendrier », choisis l'agenda et le niveau de détail, puis « Publier ».
-- **Outlook.com** : Copie le lien ICS, pas le lien HTML.
-- **Autre** : Copie le lien iCal (.ics ou webcal) que donne ton service.
-- Colle le lien ci-dessous, puis appuie sur « Tester ».
-
-À savoir :
-
-- Lecture seule, un lien par agenda.
-- Un changement peut mettre quelques heures à arriver : c'est le service qui décide.
-- Ce lien donne accès à l'agenda : ne le partage avec personne.
 
 ## Mails
 

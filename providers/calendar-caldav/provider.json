@@ -2,6 +2,7 @@
   "id": "calendar-caldav",
   "name": "iCloud, Nextcloud ou CalDAV",
   "capability": "calendar",
+  "rank": 20,
   "summary": "Tous les agendas d'un compte iCloud, Nextcloud, Fastmail ou d'un serveur CalDAV.",
   "guide": {
     "duration": "3 minutes",

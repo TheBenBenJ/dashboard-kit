@@ -2,6 +2,7 @@
   "id": "calendar-link",
   "name": "Lien d'agenda",
   "capability": "calendar",
+  "rank": 10,
   "summary": "Le lien secret de Google Agenda, d'Outlook ou de tout agenda au format iCal. Lecture seule.",
   "guide": {
     "duration": "2 minutes",
