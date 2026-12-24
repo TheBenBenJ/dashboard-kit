@@ -3,6 +3,7 @@
 import json
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
@@ -10,6 +11,7 @@ from kit.connections import TOKEN_KEY, Draft
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.gateway import IN_JSON, Gateway, read_question
+from kit.giving import Giving
 from kit.shapes import MusicData, Question, Track
 from tests.support import KitTest
 
@@ -17,6 +19,12 @@ API = "https://api.spotify.com/v1"
 SCHEMA = {"type": "object", "properties": {"kind": {"type": "string"}}}
 # The rest of the kit has no web in the tests; the gateway is asked for real, on this machine.
 OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+
+
+def gateway_of(dashboard: Dashboard, folder: Path) -> Gateway:
+    """The gateway of a Dashboard that writes for the program in `folder`."""
+    giving = Giving(dashboard.collector, dashboard.connections, folder, folder)
+    return Gateway(dashboard.connections, dashboard.collector, giving)
 
 
 class Asked(KitTest):
@@ -33,7 +41,7 @@ class Asked(KitTest):
         self.ai, self.other = (
             self.dashboard.save(Draft("ai-openai-url", name=name, settings=settings)) for name in ("Une", "Autre")
         )
-        self.gateway = Gateway(self.dashboard.connections, self.dashboard.collector)
+        self.gateway = gateway_of(self.dashboard, self.folder)
         self.gateway.start()
         self.addCleanup(self.gateway.stop)
 
@@ -97,7 +105,7 @@ class Music(KitTest):
     def setUp(self) -> None:
         super().setUp()
         self.dashboard = Dashboard(self.store, Install("native", 8787))
-        self.gateway = Gateway(self.dashboard.connections, self.dashboard.collector)
+        self.gateway = gateway_of(self.dashboard, self.folder)
         self.addCleanup(self.gateway._server.server_close)
         self.key = f"/{self.gateway.url.rpartition('/')[2]}"
 
@@ -149,3 +157,41 @@ class Music(KitTest):
         self.assertEqual(self.ask("/spotify/me/player")[0], 502)
         self.plug("music-spotify", is_authorised=False)
         self.assertEqual(self.ask("/spotify/me/player")[0], 502)
+
+
+class Treatment(KitTest):
+    """The list of medicines, changed from the page of the program."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.dashboard = Dashboard(self.store, Install("native", 8787))
+        self.given = self.folder / "given"
+        self.given.mkdir()
+        self.gateway = gateway_of(self.dashboard, self.given)
+        self.addCleanup(self.gateway._server.server_close)
+
+    def change(self, **change: Any) -> tuple[int, Any]:
+        """Ask for one change."""
+        key = self.gateway.url.rpartition("/")[2]
+        return self.gateway.answer("POST", f"/{key}/treatment", json.dumps(change).encode())
+
+    def medicines(self) -> list[dict[str, Any]]:
+        """What the program reads."""
+        return list(json.loads((self.given / "treatment.json").read_text())["medicines"])
+
+    def test_a_change_is_told_to_the_program_before_the_answer(self) -> None:
+        self.dashboard.save(Draft("treatment-list"))
+        medicine = {"name": "Produit A", "amount": "1", "period": 1, "left": "30"}
+        self.assertEqual(self.change(action="save", medicine=medicine), (200, {"ok": True}))
+        [written] = self.medicines()
+        self.assertEqual((written["name"], written["left"]), ("Produit A", 30))
+        self.change(action="count", id=written["id"], left="12")
+        self.assertEqual(self.medicines()[0]["left"], 12)
+        self.change(action="remove", id=written["id"])
+        self.assertEqual(self.medicines(), [])
+
+    def test_a_refusal_says_why(self) -> None:
+        self.assertEqual(self.change(action="save", medicine={})[0], 502)
+        self.dashboard.save(Draft("treatment-list"))
+        status, told = self.change(action="save", medicine={})
+        self.assertEqual((status, told["error"]["message"]), (502, "écris d'abord le nom du médicament"))

@@ -121,3 +121,14 @@ class Handed(KitTest):
         with self.assertLogs("kit.giving", "WARNING"):
             self.assertFalse(self.giving.introduce())
         self.assertEqual((self.config / "owner.json").read_text(), "{")
+
+    def test_an_empty_list_of_medicines_is_given_with_its_name(self) -> None:
+        """The page of the program then has a screen, where the first medicine is added."""
+        ident = self.dashboard.save(Draft("treatment-list", name="Ma liste", settings={"phone": "02"}))
+        self.assertEqual(self.giving.refresh(), {"treatment"})
+        told = self.read("treatment")
+        self.assertEqual((told["medicines"], told["phone"]), ([], "02"))
+        self.assertEqual(told["lists"], [{"id": ident, "name": "Ma liste"}])
+        self.dashboard.connections.delete(ident)
+        self.assertEqual(self.giving.refresh(), {"treatment"})
+        self.assertFalse((self.given / "treatment.json").exists())

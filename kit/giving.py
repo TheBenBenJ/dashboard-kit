@@ -10,16 +10,20 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from kit.collector import Collector
 from kit.connections import Connections
+from kit.registry import WRITTEN
+from kit.shapes import TreatmentData, to_wire
 
 GIVEN = ("calendar", "mail", "bank", "health", "weather", "news")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
-AI, MUSIC = "ai", "music"
+AI, MUSIC, TREATMENT = "ai", "music", "treatment"
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
 LOG = logging.getLogger(__name__)
@@ -46,6 +50,12 @@ class Giving:
     def __init__(self, collector: Collector, connections: Connections, folder: Path, config: Path) -> None:
         self._collector, self._connections = collector, connections
         self._folder, self._config = folder, config
+        self._made: dict[str, Callable[[], dict[str, Any] | None]] = {
+            AI: self._models,
+            MUSIC: self._music,
+            TREATMENT: self._treatment,
+        }
+        self._lock = threading.Lock()  # a change made in the page is told at once, beside the passes
 
     @property
     def zone(self) -> str:
@@ -54,8 +64,23 @@ class Giving:
 
     def refresh(self) -> set[str]:
         """Write what changed since the last time; the capabilities it concerns."""
-        data = {**self._collector.copied(GIVEN), AI: self._models(), MUSIC: self._music()}
-        return {name for name in (*GIVEN, AI, MUSIC) if self._give(name, data.get(name))}
+        data = {**self._collector.copied(GIVEN), **{name: make() for name, make in self._made.items()}}
+        with self._lock:
+            return {name for name in (*GIVEN, *self._made) if self._give(name, data.get(name))}
+
+    def tell_change(self, capability: str) -> None:
+        """Write one list again, just after the page changed it."""
+        with self._lock:
+            self._give(capability, self._made[capability]())
+
+    def _treatment(self) -> dict[str, Any] | None:
+        """The medicines, and the lists the page of the program may write in."""
+        plugged = self._connections.usable(TREATMENT)
+        if not plugged:
+            return None
+        lists = [{"id": item.id, "name": item.name} for item in plugged if self._connections.feed(item) == WRITTEN]
+        read = self._collector.copied((TREATMENT,)).get(TREATMENT) or to_wire(TreatmentData())
+        return {**read, "lists": lists}
 
     def _music(self) -> dict[str, Any] | None:
         """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""

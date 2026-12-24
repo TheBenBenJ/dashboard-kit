@@ -2,6 +2,7 @@
 
 - The AIs the person plugged in, whatever they are, in the chat format of the servers of models.
 - What was heard, which some services forbid to write on the disk, and the remote control of what plays.
+- A change of the list of medicines, made in its page.
 
 It listens on this machine only, and its address holds a key: another account of the machine cannot ask anything.
 """
@@ -22,6 +23,7 @@ from typing import Any
 from kit.collector import Collector
 from kit.connections import Connection, Connections
 from kit.contract import ProviderError
+from kit.giving import TREATMENT, Giving
 from kit.http import HttpFailure
 from kit.shapes import MusicData, Question, to_wire
 
@@ -36,6 +38,13 @@ def _only_json(text: str) -> str:
     """The object of an answer, without what some models write around it."""
     found = re.search(r"\{.*\}", text, re.DOTALL)
     return found.group() if found else text
+
+
+def _read_object(body: bytes) -> dict[str, Any]:
+    payload = json.loads(body)
+    if not isinstance(payload, dict):
+        raise ValueError("an object is expected")
+    return payload
 
 
 def read_question(payload: dict[str, Any]) -> Question:
@@ -83,8 +92,8 @@ class Handler(BaseHTTPRequestHandler):
 class Gateway:
     """What the program asks: each AI is a model named by its connection, the music is what the services just said."""
 
-    def __init__(self, connections: Connections, collector: Collector) -> None:
-        self._connections, self._collector = connections, collector
+    def __init__(self, connections: Connections, collector: Collector, giving: Giving) -> None:
+        self._connections, self._collector, self._giving = connections, collector, giving
         self._key = secrets.token_urlsafe(32)
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), type("BoundHandler", (Handler,), {"gateway": self}))
@@ -137,9 +146,14 @@ class Gateway:
         provider = self._connections.provider(connection.provider)
         return bytes(provider.call("remote", self._connections.context(connection), method, path, body))
 
+    def change(self, capability: str, body: bytes) -> dict[str, Any]:
+        """Write in a list of the kit what the person changed in the page of the program, which then reads it again."""
+        self._collector.refresh_brought(self._connections.edit(capability, _read_object(body)))
+        self._giving.tell_change(capability)
+        return {"ok": True}
+
     def _talk(self, body: bytes) -> dict[str, Any]:
-        payload = json.loads(body)
-        text = self.ask(payload if isinstance(payload, dict) else {})
+        text = self.ask(_read_object(body))
         return {"choices": [{"message": {"role": "assistant", "content": text}}]}
 
     def _content(self, method: str, wanted: str, body: bytes) -> dict[str, Any] | bytes | None:
@@ -151,6 +165,7 @@ class Gateway:
             ("GET", "/v1/models"): lambda: {"data": [{"id": item.id} for item in self._connections.usable(AI)]},
             ("POST", "/v1/chat/completions"): lambda: self._talk(body),
             ("GET", "/music"): self.heard,
+            ("POST", f"/{TREATMENT}"): lambda: self.change(TREATMENT, body),
         }
         read = places.get((method, wanted))
         return read() if read else None
