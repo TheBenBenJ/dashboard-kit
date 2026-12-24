@@ -36,6 +36,11 @@ class Install:
         """The name under which the programs of the machine itself are reached."""
         return "host.docker.internal" if self.kind == "docker" else "localhost"
 
+    @property
+    def callback(self) -> str:
+        """Where an OAuth provider comes back: the person declares it in the application they create."""
+        return f"http://127.0.0.1:{self.port}/oauth/callback"
+
 
 class Dashboard:
     """The actions of the page. Every method may raise ProviderError, whose text is shown."""
@@ -56,6 +61,7 @@ class Dashboard:
         return {
             "install": self._install.kind,
             "localHost": self._install.local_host,
+            "callback": self._install.callback,
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in CAPABILITIES],
             "providers": [
@@ -104,8 +110,8 @@ class Dashboard:
         oauth = self.connections.manifest(connection).oauth
         if oauth is None:
             raise ProviderError("ce service ne demande pas d'autorisation")
-        redirect = f"http://127.0.0.1:{self._install.port}/oauth/callback"
-        return self._authorisations.start(ident, oauth, self.connections.client(connection), redirect)
+        client = self.connections.client(connection)
+        return self._authorisations.start(ident, oauth, client, self._install.callback)
 
     def finish_authorisation(self, address: str) -> str:
         """Take the address the provider's site came back to; returns the connection's id."""

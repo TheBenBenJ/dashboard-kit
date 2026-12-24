@@ -1,6 +1,7 @@
 """Collects the data of each connection in the background and keeps the last good answer.
 
-A service that fails keeps its former data on screen; only its line in the settings says what is wrong.
+A service that fails keeps its former data on screen; only its line in the settings says what is wrong. The data of a
+service that forbids copies stays in memory: it is read again when the dashboard starts.
 """
 
 from __future__ import annotations
@@ -33,11 +34,16 @@ class Collector:
         self._store = store
         self._connections = connections
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+        self._memory: dict[str, Any] = {}  # by connection, the data that must not be written
         self._pool = ThreadPoolExecutor(WORKERS, thread_name_prefix="collect")
 
     def entry(self, ident: str) -> dict[str, Any]:
         """The last data of a connection and the state of its last collection."""
-        return self._store.read_cache(f"{ident}.json", {})
+        entry: dict[str, Any] = self._store.read_cache(f"{ident}.json", {})
+        return {**entry, "data": self._memory[ident]} if ident in self._memory else entry
+
+    def _forbids(self, connection: Connection, use: str) -> bool:
+        return use in self._connections.manifest(connection).forbids
 
     def refresh(self, connection: Connection) -> None:
         """Collect one connection now; a collection already under way is waited for, not repeated."""
@@ -59,8 +65,11 @@ class Collector:
             entry = {**recorded(before, begun, zone, DONE), **fresh}
         except ProviderError as error:
             entry = recorded(before, begun, zone, FAILED, str(error))
-        if any(item.id == connection.id for item in self._connections.all()):  # it may have been unplugged meanwhile
-            self._store.write(f"cache/{connection.id}.json", entry)
+        if all(item.id != connection.id for item in self._connections.all()):  # it was unplugged meanwhile
+            return
+        if self._forbids(connection, "disk"):
+            self._memory[connection.id] = entry.pop("data", None)
+        self._store.write(f"cache/{connection.id}.json", entry)
 
     def _collected(self) -> list[Connection]:
         """The connections that have data to collect: neither an AI, nor a service still to authorise."""
@@ -72,11 +81,13 @@ class Collector:
 
     def due(self, now: datetime) -> list[Connection]:
         """The connections to collect again, each at its own rhythm."""
-        return [
-            item
-            for item in self._collected()
-            if self._connections.schedule(item).due(*last_pass(self.entry(item.id)), now)
-        ]
+        return [item for item in self._collected() if self._connections.schedule(item).due(*self._last_pass(item), now)]
+
+    def _last_pass(self, connection: Connection) -> tuple[float, int]:
+        """When a connection was last read and its failures since; never, when its data left with the memory."""
+        begun, failures = last_pass(self.entry(connection.id))
+        is_lost = self._forbids(connection, "disk") and connection.id not in self._memory
+        return 0.0 if is_lost else begun, failures
 
     def public(self, connection: Connection) -> dict[str, Any]:
         """The passes of a connection, as the page shows them."""
@@ -92,9 +103,13 @@ class Collector:
         }
 
     def _read_by(self, reads: Iterable[str]) -> list[Connection]:
-        """The connections a routine reads: named themselves, or by their capability."""
+        """The connections a routine reads: named themselves, or by their capability; never one that refuses an AI."""
         wanted = set(reads)
-        return [item for item in self._collected() if wanted & {item.id, self._connections.manifest(item).capability}]
+        return [
+            item
+            for item in self._collected()
+            if wanted & {item.id, self._connections.manifest(item).capability} and not self._forbids(item, "ai")
+        ]
 
     def refresh_read(self, reads: Iterable[str]) -> None:
         """Read again what a routine is about to use, unless it has just been."""
@@ -108,6 +123,8 @@ class Collector:
 
     def refresh_due(self) -> None:
         """Collect what is due and wait for the end."""
+        for ident in set(self._memory) - {item.id for item in self._connections.all()}:
+            self._memory.pop(ident, None)
         list(self._pool.map(self.refresh, self.due(datetime.now(self._connections.zone()))))
 
     def data(self, reads: Iterable[str] | None = None) -> dict[str, dict[str, Any]]:

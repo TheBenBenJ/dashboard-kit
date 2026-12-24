@@ -42,7 +42,8 @@ programs.
 1. Every 20 seconds `Collector.refresh_due` runs the providers whose schedule says so, four at a time. Nothing passes by
    itself while the person has paused the passes.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
-   former data stays on screen, and the reason is written on the connection's line in the settings.
+   former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
+   forbids the `disk`, the data stays in memory and is read again at the next start.
 3. `GET /api/state` merges the connections of each capability and gives the page everything it draws.
 
 ## From a routine to its answer
@@ -50,7 +51,8 @@ programs.
 1. In the same loop, `Runner.run_due` queues the routines that are due; those of a same AI pass one after the other,
    because a local model answers one question at once, and a slow one does not delay the others.
 2. The services it reads are collected again unless they were in the last two minutes (`fresh`). `Material` turns their data
-   into the question: the instruction on one side, the data on the other.
+   into the question: the instruction on one side, the data on the other. A connection whose manifest forbids the `ai` is
+   left out here, whatever the routine asks.
 3. In the mode `new`, only what was not in the former pass is sent; what is there at the start is not new.
 4. The answer is kept in `data/cache/<routine>.json` with the last twenty passes. A quiet routine to which the AI answers
    `RIEN` keeps and sends nothing. A notification that fails is said on the routine's line, and the answer stays.
@@ -63,7 +65,7 @@ programs.
 |---|---|
 | `config.json` | preferences, connections, routines and rhythms, without any secret |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
-| `cache/` | last data of each connection, last answer of each routine, their last passes: can be deleted |
+| `cache/` | last data of each connection (unless its service forbids copies), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |
 

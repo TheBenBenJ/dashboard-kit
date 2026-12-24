@@ -1,0 +1,82 @@
+{
+  "id": "music-spotify",
+  "name": "Spotify",
+  "capability": "music",
+  "rank": 10,
+  "summary": "Tes dernières écoutes, tes titres et artistes préférés, tes playlists. Demande une application Spotify et un compte Premium.",
+  "refresh_minutes": 10,
+  "forbids": ["ai", "disk"],
+  "credit": {
+    "name": "Spotify",
+    "link": "https://open.spotify.com",
+    "logo": true
+  },
+  "oauth": {
+    "authorize_url": "https://accounts.spotify.com/authorize",
+    "token_url": "https://accounts.spotify.com/api/token",
+    "scope": "user-read-recently-played user-read-currently-playing user-top-read playlist-read-private"
+  },
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Compris dans Spotify Premium",
+    "needs": "Un compte Spotify Premium",
+    "limits": [
+      "Spotify interdit de donner ses données à une IA et d'en garder une copie : elles s'affichent, mais aucune routine ne les lit et rien n'est écrit sur le disque.",
+      "Sans Premium, ou pour que l'IA lise tes écoutes, relie Spotify à Last.fm et branche Last.fm.",
+      "Spotify redemande ton accord tous les 6 mois : la connexion repasse alors à « À autoriser »."
+    ],
+    "steps": [
+      {
+        "text": "Ouvre le tableau de bord des développeurs de Spotify avec ton compte et appuie sur « Create app ».",
+        "link": "https://developer.spotify.com/dashboard",
+        "link_label": "Créer l'application Spotify"
+      },
+      {
+        "text": "Donne un nom et une description, par exemple « Mon tableau ». Le nom ne doit pas contenir « Spotify »."
+      },
+      {
+        "text": "Dans « Redirect URIs », colle cette adresse telle quelle : Spotify refuse « localhost ».",
+        "copy": "{callback}"
+      },
+      {
+        "text": "Accepte les conditions, puis appuie sur « Save »."
+      },
+      {
+        "text": "Copie le « Client ID » de l'application dans le champ ci-dessous. Le « Client secret » ne sert pas."
+      },
+      {
+        "text": "Si le compte à lire n'est pas celui qui a créé l'application, ajoute-le dans son onglet « User Management » (5 personnes au plus)."
+      },
+      {
+        "text": "Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "client_id",
+      "label": "Client ID",
+      "placeholder": "32 lettres et chiffres"
+    },
+    {
+      "key": "period",
+      "label": "Tes préférés portent sur",
+      "type": "select",
+      "default": "short_term",
+      "options": [
+        {
+          "value": "short_term",
+          "label": "les 4 dernières semaines"
+        },
+        {
+          "value": "medium_term",
+          "label": "les 6 derniers mois"
+        },
+        {
+          "value": "long_term",
+          "label": "la dernière année"
+        }
+      ]
+    }
+  ]
+}

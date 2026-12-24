@@ -111,4 +111,9 @@ test('the order chosen comes first, what it does not name follows', () => {
 test('cards are read from left to right on a wide screen, in order on a narrow one', () => {
   assert.deepEqual(spread([1, 2, 3], true), [[1, 3], [2]]);
   assert.deepEqual(spread([1, 2, 3], false), [[1, 2, 3]]);
+  // A long card leaves the other column to the next ones.
+  assert.deepEqual(
+    spread([9, 1, 2, 3], true, (rows) => rows),
+    [[9], [1, 2, 3]],
+  );
 });

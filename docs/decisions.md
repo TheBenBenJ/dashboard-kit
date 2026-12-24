@@ -47,3 +47,13 @@ Each one with its reason. Change it here when it changes.
 17. **In Docker, the AI programs are installed in the container.** It does not see those of the machine, and sharing the
     person's own sign-in folder with it would be handing over a credential. Only those that run on the Node.js of the
     image are offered: Claude, Codex and OpenCode.
+18. **The terms of a service are applied by the core.** Spotify
+    ([terms](https://developer.spotify.com/terms), read on 24 December 2026) and Deezer
+    ([terms](https://developers.deezer.com/termsofuse), idem) forbid giving their data to an AI and keeping a copy:
+    `forbids` keeps it out of the routines and off the disk, so nobody breaks a rule by ticking a box. Last.fm,
+    ListenBrainz and a server at home have no such rule: they are the way to let the AI read what was played, and
+    Spotify and Deezer can both feed Last.fm.
+19. **Music is titles and names, without covers.** The page loads nothing from elsewhere. A server that speaks Subsonic
+    keeps its plays by album: an album then stands where the others give a track.
+20. **Left out of music**: Apple Music, TIDAL, Qobuz and YouTube Music, whose access was not checked; SoundCloud, which
+    gives no history.

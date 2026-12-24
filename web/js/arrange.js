@@ -9,11 +9,23 @@ export const ordered = (known, wanted) => [
   ...known.filter((id) => !wanted.includes(id)),
 ];
 
-/** The cards in two columns read from left to right, or in a single one. */
-export const spread = (cards, isWide) =>
-  isWide
-    ? [cards.filter((_, index) => index % 2 === 0), cards.filter((_, index) => index % 2 === 1)]
-    : [cards];
+/** About how tall a card is, before it is on the page: its lines, and its title. */
+export const linesOf = (card) => card.querySelectorAll('li, p, dl').length + 1;
+
+/** The cards in order, each on top of the shorter of two columns, or in a single one. */
+export function spread(cards, isWide, height = () => 1) {
+  if (!isWide) return [cards];
+  const sides = [
+    { cards: [], filled: 0 },
+    { cards: [], filled: 0 },
+  ];
+  for (const card of cards) {
+    const side = sides[sides[0].filled <= sides[1].filled ? 0 : 1];
+    side.cards.push(card);
+    side.filled += height(card);
+  }
+  return sides.map((side) => side.cards);
+}
 
 function moved(list, index, offset) {
   const copy = [...list];

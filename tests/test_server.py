@@ -138,7 +138,16 @@ class Strangers(ServerTest):
     def test_only_the_files_of_the_page_are_served(self) -> None:
         self.assertIn("<!doctype html>", self.request("GET", "/")[1])
         self.assertEqual(self.request("GET", "/js/app.js")[0], 200)
-        for path in ("/../start.py", "/%2e%2e/start.py", "/js/../../start.py", "/data/auth.json", "/js"):
+        self.assertIn("<svg", self.request("GET", "/logos/music-spotify/logo.svg")[1])
+        self.assertEqual(self.answered["Content-Type"], "image/svg+xml; charset=utf-8")
+        for path in (
+            "/../start.py",
+            "/%2e%2e/start.py",
+            "/js/../../start.py",
+            "/data/auth.json",
+            "/js",
+            "/logos/music-spotify/provider.py",
+        ):
             with self.subTest(path=path):
                 self.assertEqual(self.request("GET", path)[0], 404)
 

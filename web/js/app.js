@@ -4,13 +4,20 @@ import { change, get, post, reload, SignedOut, store } from './api.js';
 import { applyTheme, restoreTheme } from './display.js';
 import { actionButton, button, el, notify } from './dom.js';
 import { homeScreen, wide } from './home.js';
+import { musicScreen } from './music.js';
 import { bankScreen, calendarScreen, mailScreen, newsScreen } from './screens.js';
 import { SETTINGS, settingsScreen } from './settings.js';
 import { startWizard } from './wizard.js';
 
 const RELOAD_MS = 60_000;
 const HOME = 'accueil';
-const SCREENS = { calendar: calendarScreen, mail: mailScreen, bank: bankScreen, news: newsScreen };
+const SCREENS = {
+  calendar: calendarScreen,
+  mail: mailScreen,
+  bank: bankScreen,
+  news: newsScreen,
+  music: musicScreen,
+};
 const root = document.getElementById('app');
 
 function gate(title, fields, label, action) {
@@ -109,10 +116,17 @@ function screenOf(id) {
   return SCREENS[id]();
 }
 
+/** On a phone the menu is wider than the screen: the tab that is open must be in sight. */
+const showCurrentTab = () =>
+  root
+    .querySelector('nav.tabs [aria-current]')
+    ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
 /** The settings change the menu and the theme while they stay on screen. */
 function applyChoices() {
   applyTheme(store.state.preferences.theme);
   document.querySelector('nav.tabs')?.replaceWith(navigation(currentTab()));
+  showCurrentTab();
 }
 
 function draw() {
@@ -127,6 +141,7 @@ function draw() {
     navigation(id),
     el('main', { class: 'screen' }, ...[heading, screenOf(id)].filter(Boolean)),
   );
+  showCurrentTab();
 }
 
 function handle(error) {

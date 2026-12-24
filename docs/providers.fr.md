@@ -338,6 +338,95 @@ Durée : 1 minute. Coût : Gratuit.
 - Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne.
 - Appuie sur « Tester ».
 
+## Musique
+
+### Spotify
+
+Tes dernières écoutes, tes titres et artistes préférés, tes playlists. Demande une application Spotify et un compte Premium.
+
+Durée : 5 minutes. Coût : Compris dans Spotify Premium. Il te faut : Un compte Spotify Premium.
+
+- Ouvre le tableau de bord des développeurs de Spotify avec ton compte et appuie sur « Create app ». [Créer l'application Spotify](https://developer.spotify.com/dashboard)
+- Donne un nom et une description, par exemple « Mon tableau ». Le nom ne doit pas contenir « Spotify ».
+- Dans « Redirect URIs », colle cette adresse telle quelle : Spotify refuse « localhost ».
+
+  ```
+  http://127.0.0.1:8787/oauth/callback
+  ```
+
+- Accepte les conditions, puis appuie sur « Save ».
+- Copie le « Client ID » de l'application dans le champ ci-dessous. Le « Client secret » ne sert pas.
+- Si le compte à lire n'est pas celui qui a créé l'application, ajoute-le dans son onglet « User Management » (5 personnes au plus).
+- Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès en lecture.
+
+À savoir :
+
+- Spotify interdit de donner ses données à une IA et d'en garder une copie : elles s'affichent, mais aucune routine ne les lit et rien n'est écrit sur le disque.
+- Sans Premium, ou pour que l'IA lise tes écoutes, relie Spotify à Last.fm et branche Last.fm.
+- Spotify redemande ton accord tous les 6 mois : la connexion repasse alors à « À autoriser ».
+
+### Deezer
+
+Tes titres les plus écoutés, tes artistes préférés et tes playlists, depuis ton profil public.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Deezer au profil public.
+
+- Les conditions de Deezer réservent son accès aux développeurs inscrits, pour un usage privé et non commercial : crée ton compte développeur. Deezer peut le refuser. [S'inscrire chez Deezer](https://developers.deezer.com)
+- Dans Deezer, ouvre les paramètres du compte, puis « Préférences de partage », et vérifie que « Rendre mon profil privé » n'est pas choisi. [Préférences de partage](https://www.deezer.com/account/share)
+- Ouvre « Paramètres », puis « Gestion du compte » : ton numéro d'utilisateur est en haut de la page. Copie-le dans le champ ci-dessous.
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Deezer interdit de donner ses données à une IA et d'en garder une copie : elles s'affichent, mais aucune routine ne les lit et rien n'est écrit sur le disque.
+- Deezer ne donne pas l'historique de tes écoutes. Pour l'avoir, relie Deezer à Last.fm (page « Préférences de partage » de ton compte Deezer, dans un navigateur) et branche Last.fm.
+
+### Last.fm
+
+Tes écoutes de tous tes lecteurs réunies : Spotify, Deezer et beaucoup d'autres s'y relient. L'IA peut les lire.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Last.fm.
+
+- Crée un compte Last.fm si tu n'en as pas. [Créer un compte](https://www.last.fm/join)
+- Relie ce que tu écoutes. Spotify : dans Last.fm, « Settings », « Applications », puis « Connect » à côté de « Spotify Scrobbling ». Deezer : dans un navigateur, « Préférences de partage » de ton compte, Last.fm, puis « Lier ». [Applications reliées à Last.fm](https://www.last.fm/settings/applications)
+- Demande une clé : seul le nom de l'application est obligatoire, par exemple « Mon tableau ». [Créer la clé](https://www.last.fm/api/account/create)
+- Copie « API key » dans le champ ci-dessous. Le « Shared secret » ne sert pas.
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Last.fm n'enregistre que ce qui est écouté après avoir relié ton lecteur.
+- La clé est réservée à un usage non commercial.
+
+### ListenBrainz
+
+L'équivalent libre de Last.fm : ton nom d'utilisateur suffit, sans clé. L'IA peut le lire.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Un compte ListenBrainz.
+
+- Crée un compte ListenBrainz si tu n'en as pas, et relie ton lecteur dans ses réglages. [Ouvrir ListenBrainz](https://listenbrainz.org)
+- Copie ton nom d'utilisateur dans le champ ci-dessous : il est dans l'adresse de ton profil, après « /user/ ».
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Tes écoutes y sont publiques : tout le monde peut les lire avec ton nom.
+- ListenBrainz n'enregistre que ce que ton lecteur lui envoie.
+- Les préférés d'un compte récent apparaissent quand ListenBrainz les a calculés.
+
+### Serveur de musique (Navidrome, Subsonic)
+
+Ta musique chez toi : Navidrome, Gonic, Airsonic et les autres serveurs qui parlent Subsonic. L'IA peut la lire.
+
+Durée : 1 minute. Coût : Gratuit. Il te faut : Un serveur de musique déjà installé.
+
+- Copie l'adresse avec laquelle tu ouvres ton serveur de musique.
+- Écris le nom et le mot de passe que tu y utilises, puis appuie sur « Tester ».
+
+À savoir :
+
+- Ces serveurs retiennent les écoutes par album : la liste montre des albums, pas des titres.
+
 ## Notifications
 
 ### ntfy, sur le téléphone

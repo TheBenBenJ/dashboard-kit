@@ -11,7 +11,7 @@ from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.merge import merge
 from kit.registry import UNEXPECTED
-from kit.shapes import Article, NewsData
+from kit.shapes import Article, MusicData, NewsData, Track
 from tests.support import ZONE, KitTest
 
 NEWS = NewsData([Article("Un titre", "https://example.org/1", "Journal", "2026-12-24T08:00:00+01:00", "")])
@@ -102,6 +102,49 @@ class Collecting(KitTest):
         self.assertIn("news", self.dashboard.state()["data"])
 
 
+class Forbidden(KitTest):
+    """What the terms of a service refuse: no copy on the disk, no AI."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.dashboard = Dashboard(self.store, Install("native", 8787))
+        self.collect = self.music(self.dashboard)
+        self.ident = self.dashboard.save(Draft("music-deezer", settings={"profile": "123"}))
+
+    def music(self, dashboard: Dashboard) -> mock.Mock:
+        data = MusicData(top=[Track("Titre rare", "Une")])
+        patch = mock.patch.object(dashboard.connections.provider("music-deezer").module, "collect", return_value=data)
+        self.addCleanup(patch.stop)
+        return patch.start()
+
+    def written(self) -> str:
+        return "".join(path.read_text("utf-8") for path in self.folder.rglob("*") if path.is_file())
+
+    def test_the_data_is_shown_and_never_written(self) -> None:
+        self.assertEqual(self.dashboard.state()["data"]["music"]["top"][0]["title"], "Titre rare")
+        self.collect.side_effect = ProviderError("le service dort")
+        self.dashboard.collector.refresh_all()
+        self.assertIn("music", self.dashboard.state()["data"])
+        self.assertIn("le service dort", self.written())
+        self.assertNotIn("Titre rare", self.written())
+
+    def test_it_is_read_again_after_a_restart_and_forgotten_with_its_service(self) -> None:
+        self.assertEqual(self.dashboard.collector.due(datetime.now(ZONE)), [])
+        restarted = Dashboard(self.store, Install("native", 8787))
+        self.assertEqual(restarted.state()["data"], {})
+        self.music(restarted)
+        restarted.collector.refresh_due()
+        self.assertIn("music", restarted.state()["data"])
+        restarted.connections.delete(self.ident)
+        restarted.collector.refresh_due()
+        self.assertEqual(restarted.collector.entry(self.ident), {})
+
+    def test_an_ai_never_receives_it(self) -> None:
+        for reads in (["music"], [self.ident]):
+            with self.subTest(reads=reads):
+                self.assertEqual(self.dashboard.collector.data(reads), {})
+
+
 class Merging(unittest.TestCase):
     """Several services behind one screen."""
 
@@ -115,6 +158,13 @@ class Merging(unittest.TestCase):
     def test_the_same_article_appears_once(self) -> None:
         article = {"url": "https://example.org/1", "published": "2026"}
         self.assertEqual(len(merge("news", [{"articles": [article]}, {"articles": [article]}])["articles"]), 1)
+
+    def test_the_plays_are_sorted_together(self) -> None:
+        first = {"playing": None, "recent": [{"played": "2026-12-24T09:00"}], "top": [], "artists": [], "playlists": []}
+        second = {**first, "playing": {"title": "A"}, "recent": [{"played": "2026-12-24T10:00"}], "artists": [{}]}
+        merged = merge("music", [first, second])
+        self.assertEqual([track["played"][-5:] for track in merged["recent"]], ["10:00", "09:00"])
+        self.assertEqual((merged["playing"], len(merged["artists"])), ({"title": "A"}, 1))
 
     def test_the_balances_day_is_the_oldest(self) -> None:
         parts = [

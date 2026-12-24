@@ -1,0 +1,57 @@
+{
+  "id": "music-listenbrainz",
+  "name": "ListenBrainz",
+  "capability": "music",
+  "rank": 40,
+  "summary": "L'équivalent libre de Last.fm : ton nom d'utilisateur suffit, sans clé. L'IA peut le lire.",
+  "refresh_minutes": 5,
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte ListenBrainz",
+    "limits": [
+      "Tes écoutes y sont publiques : tout le monde peut les lire avec ton nom.",
+      "ListenBrainz n'enregistre que ce que ton lecteur lui envoie.",
+      "Les préférés d'un compte récent apparaissent quand ListenBrainz les a calculés."
+    ],
+    "steps": [
+      {
+        "text": "Crée un compte ListenBrainz si tu n'en as pas, et relie ton lecteur dans ses réglages.",
+        "link": "https://listenbrainz.org",
+        "link_label": "Ouvrir ListenBrainz"
+      },
+      {
+        "text": "Copie ton nom d'utilisateur dans le champ ci-dessous : il est dans l'adresse de ton profil, après « /user/ »."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "user",
+      "label": "Nom d'utilisateur"
+    },
+    {
+      "key": "period",
+      "label": "Tes préférés portent sur",
+      "type": "select",
+      "default": "month",
+      "options": [
+        {
+          "value": "month",
+          "label": "le dernier mois"
+        },
+        {
+          "value": "year",
+          "label": "la dernière année"
+        },
+        {
+          "value": "all_time",
+          "label": "toutes tes écoutes"
+        }
+      ]
+    }
+  ]
+}

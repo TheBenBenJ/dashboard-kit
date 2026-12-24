@@ -42,6 +42,9 @@ async function copy(text) {
   }
 }
 
+/** The address an application has to be given, known only once the dashboard is installed. */
+const toCopy = (item) => item.copy.replace('{callback}', store.state.callback);
+
 function step(item) {
   return el(
     'li',
@@ -51,8 +54,8 @@ function step(item) {
       el(
         'div',
         { class: 'command' },
-        el('code', {}, item.copy),
-        button('Copier', () => copy(item.copy)),
+        el('code', {}, toCopy(item)),
+        button('Copier', () => copy(toCopy(item))),
       ),
     item.link &&
       el(
@@ -116,12 +119,12 @@ function choices(field, context) {
   return el('div', { class: 'checks', role: 'group', 'aria-label': field.label }, boxes);
 }
 
-/** A line to tick, with a drawn box. */
+/** A line to tick, with a drawn box; without `onchange` it only says why it cannot be ticked. */
 export function checkRow(label, checked, onchange, detail = '') {
   return el(
     'label',
     { class: 'check' },
-    el('input', { type: 'checkbox', checked, onchange }),
+    el('input', { type: 'checkbox', checked, onchange, disabled: !onchange }),
     el('span', { class: 'box' }, icon(CHECK)),
     el('span', {}, label, detail && el('small', {}, detail)),
   );

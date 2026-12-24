@@ -9,7 +9,7 @@ import urllib.request
 from kit.connections import Draft
 from kit.contract import OAuth, ProviderError
 from kit.dashboard import Dashboard, Install
-from kit.oauth import Client, refreshed
+from kit.oauth import AccessLost, Client, refreshed
 from tests.support import KitTest
 
 OAUTH = OAuth("https://accounts.example.org/auth", "https://accounts.example.org/token", "read")
@@ -69,6 +69,24 @@ class GoogleAuthorisation(KitTest):
         self.assertFalse(self.dashboard.state()["connections"][0]["authorised"])
 
 
+class LostAccess(KitTest):
+    """An application without a secret, whose access ends one day: Spotify's lasts six months."""
+
+    def test_the_person_is_asked_to_authorise_again(self) -> None:
+        dashboard = Dashboard(self.store, Install("native", 9000))
+        ident = dashboard.save(Draft("music-spotify", settings={"client_id": "my-id"}))
+        state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(dashboard.authorise(ident)).query))["state"]
+        token = {"access_token": "abc", "refresh_token": "def", "expires_in": 1}
+        fake = self.web(lambda request: json.dumps(token) if "api/token" in request.full_url else (500, ""))
+        dashboard.finish_authorisation(f"/oauth/callback?state={state}&code=xyz")
+        self.assertNotIn("client_secret", form(fake.requests[0]))
+        self.assertTrue(dashboard.state()["connections"][0]["authorised"])
+        self.web(lambda _: (400, '{"error": "invalid_grant"}'))
+        with self.assertRaisesRegex(ProviderError, "autorise-le à nouveau"):
+            dashboard.run(ident)
+        self.assertFalse(dashboard.state()["connections"][0]["authorised"])
+
+
 class Renewal(KitTest):
     """The access that expires every hour."""
 
@@ -84,7 +102,7 @@ class Renewal(KitTest):
 
     def test_a_withdrawn_access_says_what_to_do(self) -> None:
         self.web(lambda _: (400, '{"error": "invalid_grant"}'))
-        with self.assertRaisesRegex(ProviderError, "autorise-le à nouveau"):
+        with self.assertRaisesRegex(AccessLost, "autorise-le à nouveau"):
             refreshed(OAUTH, CLIENT, {"refresh_token": "r"})
 
 

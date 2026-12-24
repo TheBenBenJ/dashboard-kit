@@ -42,6 +42,10 @@ class Client:
     secret: str
 
 
+class AccessLost(ProviderError):
+    """The service no longer recognises the access granted: only the person can grant it again."""
+
+
 class Authorisations:
     """The authorisations under way, each known by a single-use random state."""
 
@@ -83,7 +87,8 @@ class Authorisations:
 
 
 def _exchange(oauth: OAuth, client: Client, values: dict[str, str]) -> dict[str, Any]:
-    form = {"client_id": client.id, "client_secret": client.secret, **values}
+    # An application without a secret (PKCE alone, as at Spotify's) must not send an empty one.
+    form = {"client_id": client.id, **({"client_secret": client.secret} if client.secret else {}), **values}
     answer = send_json(
         Request(
             oauth.token_url,
@@ -108,7 +113,7 @@ def redeem(oauth: OAuth, client: Client, pending: Pending, code: str) -> dict[st
         token = _exchange(oauth, client, values)
     except HttpFailure as error:
         if error.status in REFUSED:
-            raise ProviderError("accès refusé : vérifie l'identifiant et le secret de l'application") from error
+            raise ProviderError("accès refusé : vérifie les identifiants de l'application") from error
         raise
     if not token.get("refresh_token"):
         raise ProviderError("l'autorisation est incomplète : relance-la et accepte tous les accès demandés")
@@ -124,5 +129,5 @@ def refreshed(oauth: OAuth, client: Client, token: dict[str, Any]) -> dict[str, 
         return {**token, **_exchange(oauth, client, values)}
     except HttpFailure as error:
         if error.status in REFUSED:
-            raise ProviderError("l'accès a expiré ou a été retiré : autorise-le à nouveau") from error
+            raise AccessLost("l'accès a expiré ou a été retiré : autorise-le à nouveau") from error
         raise
