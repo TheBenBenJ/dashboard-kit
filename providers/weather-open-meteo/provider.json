@@ -12,7 +12,7 @@
     {
       "key": "city",
       "label": "Ville",
-      "placeholder": "Rennes",
+      "placeholder": "Lyon",
       "help": "Plusieurs villes du même nom : ajoute le département ou le pays après une virgule."
     }
   ]

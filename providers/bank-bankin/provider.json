@@ -69,7 +69,7 @@
       "label": "Tes banques",
       "type": "textarea",
       "required": false,
-      "placeholder": "Crédit Mutuel de Bretagne\nFortuneo",
+      "placeholder": "Banque Populaire\nBoursoBank",
       "help": "Une par ligne, écrites comme dans le mail de Bankin' : elles séparent la banque du nom du compte."
     },
     { "key": "days", "label": "Jours d'opérations", "type": "number", "required": false, "default": 35 }

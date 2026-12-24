@@ -1,6 +1,7 @@
 """Bank operations from a CSV export. Every bank has its own columns: they are recognised by their titles."""
 
 import csv
+import io
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -82,9 +83,10 @@ def _amount(row: list[str], columns: Columns) -> float | None:
 
 def _rows(text: str) -> list[list[str]]:
     """The rows, with the separator that cuts the file in the most columns."""
-    lines = text.lstrip("\ufeff").splitlines()
-    separator = max(";,\t|", key=lambda mark: sum(line.count(mark) for line in lines[:HEADER_ROWS_READ]))
-    return list(csv.reader(lines, delimiter=separator))
+    text = text.lstrip("\ufeff")
+    lines = text.splitlines()[:HEADER_ROWS_READ]
+    separator = max(";,\t|", key=lambda mark: sum(line.count(mark) for line in lines))
+    return list(csv.reader(io.StringIO(text, newline=""), delimiter=separator))  # a quoted label may hold line breaks
 
 
 def read_operations(text: str, account: str) -> list[Transaction]:

@@ -14,7 +14,7 @@ import sys
 import threading
 from types import FrameType
 
-if sys.version_info < (3, 11):
+if sys.version_info < (3, 11):  # noqa: UP036 - the person may start it with an older Python
     sys.exit("Il faut Python 3.11 ou plus récent.")
 
 from kit.auth import AUTH_FILE, SESSIONS_FILE, Auth

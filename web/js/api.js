@@ -1,0 +1,50 @@
+/** Talks to the server and holds the last state it sent. */
+
+/** Everything the page draws, as `GET /api/state` gives it. */
+export const store = { state: null };
+
+/** Raised when the session is closed: the application goes back to the password. */
+export class SignedOut extends Error {}
+
+async function read(response) {
+  const body = await response.json().catch(() => ({}));
+  if (response.status === 401) throw new SignedOut('session fermée');
+  if (!response.ok) throw new Error(body.error || 'le Dashboard ne répond pas');
+  return body;
+}
+
+async function call(path, options) {
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error('le Dashboard est injoignable');
+  }
+  return read(response);
+}
+
+export const get = (path) => call(path);
+
+export const post = (path, body = {}) =>
+  call(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Dashboard-Kit': '1' },
+    body: JSON.stringify(body),
+  });
+
+/** Reads the state again. */
+export async function reload() {
+  store.state = await get('/api/state');
+  return store.state;
+}
+
+/** Runs an action, then reads the state it changed. */
+export async function change(path, body) {
+  const answer = await post(path, body);
+  await reload();
+  return answer;
+}
+
+export const capability = (id) => store.state.capabilities.find((item) => item.id === id);
+export const provider = (id) => store.state.providers.find((item) => item.id === id);
+export const connectionsOf = (id) => store.state.connections.filter((c) => c.capability === id);

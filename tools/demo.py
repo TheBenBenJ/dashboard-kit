@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Serves the dashboard with invented data, in a temporary folder: to look at the screens without any account.
+
+python3 tools/demo.py [PORT]    default 8899, password « demonstration »
+"""
+
+import sys
+import tempfile
+import threading
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from kit.auth import Auth  # noqa: E402
+from kit.connections import Draft  # noqa: E402
+from kit.dashboard import Dashboard, Install  # noqa: E402
+from kit.server import build_server  # noqa: E402
+from kit.shapes import (  # noqa: E402
+    Account,
+    Article,
+    BankData,
+    CalendarData,
+    CapabilityData,
+    DayForecast,
+    Event,
+    Mail,
+    MailData,
+    NewsData,
+    Transaction,
+    WeatherData,
+    to_wire,
+)
+from kit.store import Store  # noqa: E402
+
+DEFAULT_PORT = 8899
+PASSWORD = "demonstration"
+ZONE = ZoneInfo("Europe/Paris")
+NEVER_DUE = 10**12  # a time so far away that nothing is collected from the network
+
+
+def _calendar(now: datetime) -> CalendarData:
+    def event(days: int, hour: int, title: str, place: str = "", calendar: str = "Perso") -> Event:
+        start = (now + timedelta(days=days)).replace(hour=hour, minute=0, second=0, microsecond=0)
+        return Event(title, start.isoformat(), (start + timedelta(hours=1)).isoformat(), False, place, calendar)
+
+    day = now.date()
+    return CalendarData(
+        [
+            event(0, 10, "Point d'équipe", "Salle Iroise", "Travail"),
+            event(0, 18, "Kiné", "12 rue des Lilas"),
+            Event("Anniversaire de Louise", f"{day + timedelta(1)}", f"{day + timedelta(2)}", True, "", "Famille"),
+            event(1, 9, "Livraison du canapé"),
+            event(3, 20, "Dîner chez Paul et Inès", "Nantes", "Famille"),
+            event(8, 14, "Contrôle technique", "Garage du Port"),
+        ]
+    )
+
+
+def _weather(now: datetime) -> WeatherData:
+    codes = (2, 61, 3, 0, 45, 71, 95)
+    days = [
+        DayForecast(f"{now.date() + timedelta(index)}", code, 3 + index, 9 + index, 10 * index)
+        for index, code in enumerate(codes)
+    ]
+    return WeatherData("Nantes", 8.4, 2, days)
+
+
+def _bank(now: datetime) -> BankData:
+    operations = (
+        (0, "Boulangerie du Marché", -6.4, "Alimentation"),
+        (0, "SNCF Connect", -48.0, "Transports"),
+        (1, "Supermarché", -83.27, "Alimentation"),
+        (2, "Pharmacie centrale", -14.9, "Santé"),
+        (3, "Salaire", 2450.0, "Revenus"),
+        (4, "Loyer", -820.0, "Logement"),
+    )
+    accounts = [
+        Account("Banque A", "Compte courant", 1843.12),
+        Account("Banque A", "Livret A", 6200.0, "savings"),
+        Account("Banque B", "Prêt auto", -7450.0, "debt"),
+    ]
+    transactions = [
+        Transaction(str(index), f"{now.date() - timedelta(days)}", label, amount, "Compte courant", category)
+        for index, (days, label, amount, category) in enumerate(operations)
+    ]
+    return BankData(accounts, transactions, f"{now.date()}")
+
+
+def _mail(now: datetime) -> MailData:
+    senders = (("Mairie de Nantes", "Votre rendez-vous est confirmé"), ("Inès", "Pour samedi soir"))
+    mails = [Mail(*sender, (now - timedelta(hours=5 * index)).isoformat()) for index, sender in enumerate(senders)]
+    return MailData(len(mails), mails)
+
+
+def _news(now: datetime) -> NewsData:
+    titles = ("La ligne de tramway ouvre lundi", "Un hiver doux sur la côte", "Le musée prolonge son exposition")
+    text = "Un article inventé pour la démonstration, avec assez de texte pour montrer deux ou trois lignes."
+    return NewsData(
+        [
+            Article(
+                title, f"https://example.org/{index}", "Le Journal", (now - timedelta(hours=index)).isoformat(), text
+            )
+            for index, title in enumerate(titles)
+        ]
+    )
+
+
+def fill(dashboard: Dashboard, store: Store) -> None:
+    """Plug invented services in, with their data already collected."""
+    now = datetime.now(ZONE)
+    mailbox = {"user": "demo@example.org", "password": "demo"}
+    services: tuple[tuple[str, str, dict[str, Any], CapabilityData | None], ...] = (
+        ("ai-openai-url", "Modèle local", {}, None),
+        ("calendar-link", "Perso", {"link": "https://example.org/demo.ics"}, _calendar(now)),
+        ("mail-imap", "Gmail", mailbox, _mail(now)),
+        ("bank-bankin", "Bankin'", mailbox, _bank(now)),
+        ("weather-open-meteo", "Nantes", {"city": "Nantes"}, _weather(now)),
+        ("news-rss", "Journaux", {}, _news(now)),
+    )
+    for provider, name, settings, data in services:
+        connection = dashboard.connections.save(Draft(provider, name=name, settings=settings))
+        if data:
+            entry = {"tried": NEVER_DUE, "error": "", "collected": now.isoformat(), "data": to_wire(data)}
+            store.write(f"cache/{connection.id}.json", entry)
+    text = "Point d'équipe à 10 h, puis kiné à 18 h. Demain, c'est l'anniversaire de Louise. Prends un parapluie."
+    store.write("cache/summary.json", {"text": text, "written": now.isoformat()})
+    dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key})
+
+
+def main() -> int:
+    """Serve until interrupted."""
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_PORT
+    with tempfile.TemporaryDirectory(prefix="dashboard-demo-") as folder:
+        store = Store(Path(folder))
+        auth, dashboard = Auth(store), Dashboard(store, Install("native", port))
+        auth.claim(auth.setup_code, PASSWORD, "demo")
+        fill(dashboard, store)
+        server = build_server(dashboard, auth, ("127.0.0.1", port))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        sys.stdout.write(f"http://localhost:{port}/ password: {PASSWORD}\n")
+        sys.stdout.flush()
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
