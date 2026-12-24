@@ -189,12 +189,14 @@ class Handler(BaseHTTPRequestHandler):
             self._refuse("session fermée", HTTPStatus.UNAUTHORIZED)
             return
         try:
-            self._json(action())
+            answer = action()
         except ProviderError as error:
             self._refuse(str(error), HTTPStatus.BAD_REQUEST)
         except (StoreError, OSError):
             LOG.exception("action failed")
             self._refuse("le Dashboard n'arrive pas à lire ou écrire ses données", HTTPStatus.INTERNAL_SERVER_ERROR)
+        else:
+            self._json(answer)
 
     def _finish_authorisation(self) -> None:
         """No session is asked: the browser may come back under another name of the machine. The state proves it."""
@@ -238,8 +240,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:  # the person left the page: there is nobody to answer, and nothing to report
+            self.close_connection = True
 
 
 def build_server(
