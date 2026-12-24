@@ -166,7 +166,9 @@ class Handler(BaseHTTPRequestHandler):
         size = int(length) if length.isdecimal() else MAX_BODY_BYTES + 1
         if not is_allowed or size > MAX_BODY_BYTES:
             self.close_connection = True
-            self._refuse("demande refusée", HTTPStatus.FORBIDDEN)
+            too_large = is_allowed and length.isdecimal()  # a phone then sends its measures in smaller parts
+            status = HTTPStatus.REQUEST_ENTITY_TOO_LARGE if too_large else HTTPStatus.FORBIDDEN
+            self._refuse("envoi trop lourd" if too_large else "demande refusée", status)
             return None
         try:
             body = json.loads(self.rfile.read(size) or b"{}")

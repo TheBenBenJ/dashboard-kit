@@ -101,7 +101,7 @@ class Dashboard:
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in CAPABILITIES],
             "providers": [
-                {**provider.manifest.to_dict(), "detects": provider.detects}
+                {**provider.manifest.to_dict(), "detects": provider.detects, "receives": provider.receives}
                 for provider in self.connections.providers.values()
             ],
             "connections": [self._public(connection) for connection in self.connections.all()],

@@ -8,7 +8,7 @@ import socket
 import struct
 import threading
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from unittest import mock
 
@@ -176,6 +176,8 @@ class Strangers(ServerTest):
         self.assertEqual(self.request("POST", "/api/unknown", {})[0], 404)
         size = {**GUARD, "Content-Length": "abc"}
         self.assertEqual(self.request("POST", "/api/preferences", {}, size)[0], 403)
+        with mock.patch("kit.server.MAX_BODY_BYTES", 5):
+            self.assertEqual(self.request("POST", "/api/preferences", {"name": "Alice"})[0], 413)
 
     def test_the_text_of_an_authorisation_failure_is_escaped(self) -> None:
         handler = self.server.RequestHandlerClass
@@ -262,6 +264,26 @@ class FromAPhone(ServerTest):
         self.assertTrue((self.folder / "received" / f"{ident}.json").exists())
         self.request("POST", "/api/connections/delete", {"id": ident})
         self.assertFalse((self.folder / "received" / f"{ident}.json").exists())
+
+    def test_the_line_of_the_service_tells_the_last_sending(self) -> None:
+        """It is never read by the clock: it would say « up to date » while the phone sends nothing."""
+        ident = self.plug()
+        dashboard = self.server.RequestHandlerClass.dashboard
+
+        def told() -> str:
+            self.request("POST", "/api/refresh", {})
+            found: str = self.request("GET", "/api/state")[1]["connections"][0]["collected"]
+            return found
+
+        self.assertEqual(told(), "")
+        self.send(f"{self.inbox}health-phone", {"test": True, "steps": []})
+        self.assertEqual(told(), "")
+        self.send(f"{self.inbox}health-phone")
+        self.assertEqual(told(), dashboard.connections.received_at(ident))
+        later = datetime.now(ZONE) + timedelta(days=2)
+        self.assertEqual(dashboard.collector.due(later), [])
+        (self.folder / "cache" / f"{ident}.json").unlink()  # what was sent is still there: it is read again
+        self.assertEqual([item.id for item in dashboard.collector.due(later)], [ident])
 
     def test_without_the_key_nothing_is_read(self) -> None:
         self.plug()

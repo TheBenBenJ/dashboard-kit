@@ -172,7 +172,7 @@ class ElsewhereToo(BrowserTest):
         self.dashboard.save(Draft("news-hackernews"))
         self.page.reload()
         self.press("Continuer")
-        for _ in range(9):
+        for _ in range(len(self.dashboard.state()["capabilities"]) + 1):
             if self.page.get_by_role("heading", name="À quelle fréquence les relire ?").is_visible():
                 break
             self.page.locator(".kit-end").get_by_role("button").last.click()

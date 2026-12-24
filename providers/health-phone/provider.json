@@ -3,14 +3,14 @@
   "name": "Montre et téléphone",
   "capability": "health",
   "rank": 10,
-  "summary": "Xiaomi, Garmin, Apple Watch, Samsung… : pas, sommeil, cœur, poids et séances, envoyés par ton téléphone depuis Santé (iPhone) ou Health Connect (Android).",
+  "summary": "Xiaomi, Garmin, Apple, Samsung… : pas, sommeil, cœur, poids et séances, envoyés par ton téléphone.",
   "refresh_minutes": 60,
   "guide": {
     "duration": "10 minutes",
     "cost": "Gratuit sur Android, app payante sur iPhone",
     "needs": "Ton téléphone, avec l'app de ta montre",
     "limits": [
-      "Ton téléphone doit pouvoir joindre ce Dashboard : ouvre-le aux appareils de la maison (`./install.sh --lan --name nas.local`), ou mets Tailscale sur les deux.",
+      "Ton téléphone doit pouvoir ouvrir ce Dashboard : installe-le avec `./install.sh --lan --name nas.local`, ou mets Tailscale sur les deux.",
       "L'adresse ci-dessous contient ta clé : ne la donne à personne.",
       "Rien ne sort de chez toi : le téléphone envoie directement ici. Les deux derniers mois sont gardés.",
       "Garmin garde pour lui la Body Battery et le stress : ils n'arrivent ni dans Santé, ni dans Health Connect."
@@ -65,11 +65,11 @@
         }
       },
       {
-        "text": "Appuie sur « Enregistrer » ci-dessous : l'adresse accepte les envois à partir de là. Garde-la pour l'app d'envoi.",
+        "text": "Appuie sur « Enregistrer » ci-dessous : l'adresse accepte les envois à partir de là. Ouvre ensuite ce Dashboard sur ton téléphone, reviens ici et copie-la.",
         "copy": "{inbox}health-phone"
       },
       {
-        "text": "Installe « Health Connect to Webhook », accorde les permissions et ajoute l'adresse copiée comme webhook.",
+        "text": "Installe « Health Connect to Webhook ». Dans « Données à synchroniser », active Pas, Distance, Calories actives, Fréquence cardiaque au repos, Variabilité de fréquence cardiaque, Poids, Sommeil et Séances d'exercice, et autorise l'accès, en arrière-plan aussi.",
         "link": "https://play.google.com/store/apps/details?id=com.hcwebhook.app",
         "link_label": "Voir l'app sur Google Play",
         "when": {
@@ -77,27 +77,39 @@
         }
       },
       {
-        "text": "Coche les données : steps, distance, active calories, resting heart rate, heart rate variability, weight, sleep et exercise. Choisis un envoi par intervalle, puis « Save configuration » et « Sync Now ».",
+        "text": "Dans « Webhooks », appuie sur « Ajouter un webhook » et colle l'adresse. « Tester le Webhook » vérifie que ton téléphone joint le Dashboard.",
         "when": {
           "phone": ["android"]
         }
       },
       {
-        "text": "Installe « Health Auto Export » et ouvre « Automated », puis « New Automation ». Choisis « REST API » et colle l'adresse copiée. L'app fait payer ces envois : environ 7 $ par an ou 25 $ à vie, avec 7 jours d'essai.",
-        "link": "https://help.healthyapps.dev/en/health-auto-export/automations/rest-api/",
+        "text": "Dans « Quand synchroniser », choisis « Intervalle », par exemple 60 minutes. Puis, dans « Synchronisation manuelle », prends « 30 derniers jours » et appuie sur « Synchroniser maintenant ».",
+        "when": {
+          "phone": ["android"]
+        }
+      },
+      {
+        "text": "Installe « Health Auto Export ». Ouvre « Exporter », « Automatisé », puis « Nouvelle automatisation ». Choisis « API REST », le format « JSON », et colle l'adresse. L'app fait payer ces envois : environ 7 $ par an ou 25 $ à vie, avec 7 jours d'essai.",
+        "link": "https://help.healthyapps.dev/fr/health-auto-export/automations/rest-api/",
         "link_label": "Aide de l'app",
         "when": {
           "phone": ["iphone"]
         }
       },
       {
-        "text": "Dans « Data Type », prends « Health Metrics » : Step Count, Walking + Running Distance, Active Energy, Resting Heart Rate, Heart Rate Variability, Weight et Sleep Analysis. Format « JSON », « Summarize Data » activé, « Time Grouping » par jour, puis « Run Now ».",
+        "text": "Dans « Type de données », prends « Indicateurs de santé » : pas, distance (marche et course), énergie active, fréquence cardiaque au repos, variabilité de la fréquence cardiaque, poids et sommeil. Active « Résumer les données », groupées par jour, puis enregistre.",
         "when": {
           "phone": ["iphone"]
         }
       },
       {
-        "text": "Pour tes séances, crée une deuxième automatisation, avec la même adresse et « Workouts » dans « Data Type ».",
+        "text": "Appuie sur « Exécuter maintenant ». Pour les semaines passées, ouvre « Téléversement manuel » et choisis les dates.",
+        "when": {
+          "phone": ["iphone"]
+        }
+      },
+      {
+        "text": "Pour tes séances, crée une deuxième automatisation avec la même adresse et « Entraînements » dans « Type de données », en « Version 2 ». Laisse les itinéraires désactivés : ils ne servent pas ici.",
         "when": {
           "phone": ["iphone"]
         }

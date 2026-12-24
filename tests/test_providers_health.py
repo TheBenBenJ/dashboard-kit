@@ -117,7 +117,7 @@ class Phone(KitTest):
 
     def test_the_measures_of_an_android_phone(self) -> None:
         moment = {"time": "2026-12-23T23:30:00Z"}  # already the 24th in Paris
-        stages = [{"stage": "deep", "duration_seconds": 20000}, {"stage": "STAGE_TYPE_AWAKE", "duration_seconds": 1200}]
+        stages = [{"stage": "5", "duration_seconds": 20000}, {"stage": "1", "duration_seconds": 1200}]  # deep, awake
         night = {"session_end_time": "2026-12-24T06:00:00Z", "duration_seconds": 28800, "stages": stages}
         self.send(
             {
@@ -138,6 +138,58 @@ class Phone(KitTest):
         self.assertEqual((found.name, found.start, found.km), ("Course", "2026-12-24T08:00:00+01:00", 3))
         self.send({"deleted": [{"id": "9"}]})
         self.assertEqual(self.data().workouts, [])
+
+    def test_a_session_has_the_name_of_its_title_or_of_its_kind(self) -> None:
+        def session(ident: str, kind: str, **known: Any) -> dict[str, Any]:
+            return record(
+                ident, WATCH, type=kind, start_time=f"2026-12-2{ident}T07:00:00Z", duration_seconds=900, **known
+            )
+
+        self.send({"exercise": [session("1", "83"), session("2", "79", title="Au parc"), session("3", "80")]})
+        names = [(item.name, item.kind) for item in self.data().workouts]
+        self.assertEqual(names, [("Séance", "other"), ("Au parc", "walk"), ("Yoga", "other")])
+
+    def test_a_night_or_a_session_written_again_counts_once(self) -> None:
+        """An application may write the same night with another id; a phone also counts the walk of the watch."""
+        night = {"session_end_time": "2026-12-24T06:00:00Z", "duration_seconds": 28800, "stages": []}
+        nap = {"session_end_time": "2026-12-24T08:00:00Z", "duration_seconds": 1800}
+        self.send({"sleep": [record("1", WATCH, **night), record("2", WATCH, **night), record("3", WATCH, **nap)]})
+        walk = {"type": "79", "start_time": "2026-12-24T07:00:00Z", "duration_seconds": 1800}
+        told = {**walk, "start_time": "2026-12-24T07:02:00Z", "duration_seconds": 1500}
+        self.send({"exercise": [record("4", WATCH, **walk), record("5", PHONE, **told)]})
+        self.assertEqual((self.day().sleep_minutes, len(self.data().workouts)), (510, 1))
+
+    def test_a_part_of_a_day_already_counted_is_not_added(self) -> None:
+        """A day read whole, then the same one cut by the start of a longer range: neither has an id."""
+        whole = {"count": 5000, "start_time": "2026-12-22T23:00:00Z", "end_time": "2026-12-23T23:00:00Z"}
+        cut = {**whole, "count": 1200, "start_time": "2026-12-23T15:51:04.123456789Z"}
+        for sent in ([whole], [cut]):
+            self.send({"steps": sent})
+        self.assertEqual(self.day("2026-12-23").steps, 5000)
+        hours = [
+            {"count": 100, "start_time": f"2026-12-24T0{hour}:00:00Z", "end_time": f"2026-12-24T0{hour + 1}:00:00Z"}
+            for hour in range(3)
+        ]
+        self.send({"steps": hours})
+        self.assertEqual(self.day().steps, 300)
+
+    def test_the_trial_of_the_application_leaves_no_invented_measure(self) -> None:
+        self.send({"test": True, "steps": [record("1", PHONE, count=8000, start_time="2026-12-24T07:00:00Z")]})
+        self.assertEqual(self.data().days, [])
+        self.assertIn("joint bien", self.module.test(replace(context(), received=self.kept)))
+
+    def test_an_iphone_without_the_24_hour_time(self) -> None:
+        for written in ("2026-12-24 11:30:00\u202fPM +0100", "2026-12-24 11:30:00 p.m. +0100"):
+            with self.subTest(written=written):
+                self.iphone(metric("step_count", "count", {**on(24, 700), "date": written}))
+                self.assertEqual(self.day().steps, 700)
+
+    def test_the_former_shapes_of_the_iphone_application(self) -> None:
+        segment = {"qty": 6, "value": "Asleep", "source": "Montre"}
+        dates = {"startDate": "2026-12-24 00:00:00 +0100", "endDate": "2026-12-24 06:00:00 +0100"}
+        session = {"name": "Walking", "start": "2026-12-24 08:00:00 +0100", "end": "2026-12-24 08:20:00 +0100"}
+        self.iphone(metric("sleep_analysis", "hr", {**segment, **dates}), workouts=[session])
+        self.assertEqual((self.day().sleep_minutes, self.data().workouts[0].minutes), (360, 20))
 
     def test_two_months_are_kept(self) -> None:
         self.iphone(metric("step_count", "count", {**on(1, 100), "date": "2026-09-01 00:00:00 +0200"}, on(24, 5)))

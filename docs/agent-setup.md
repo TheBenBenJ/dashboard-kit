@@ -104,6 +104,7 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
 
 ## 6. Hand over
 
-Run `state` again: every connection must say `ok`, or have its reason explained. Then one short message: what is plugged,
+Run `state` again: every connection must say `ok`, or have its reason explained (a phone waits for its first sending
+until they did the last steps on it). Then one short message: what is plugged,
 what they have to complete and where, what was not possible and why, and that everything can be changed in « Réglages ».
 Delete the temporary files you made.

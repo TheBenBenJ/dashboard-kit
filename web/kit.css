@@ -151,6 +151,7 @@ html.kit-gate .rk-cote {
 }
 
 .kit-failed,
+.kit-warning,
 :root body.rk .rk-li-tx small.kit-failed {
   color: var(--rk-rouge);
 }

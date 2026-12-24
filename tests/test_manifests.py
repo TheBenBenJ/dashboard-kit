@@ -12,6 +12,7 @@ from kit.registry import BUILT_IN, discover
 from tests.support import KitTest
 
 INSTALLS = ("native", "docker")
+SUMMARY_LENGTH = 115  # characters
 
 
 def situations(manifest: Manifest) -> Iterator[dict[str, str]]:
@@ -30,6 +31,12 @@ class BuiltInManifests(unittest.TestCase):
     def test_every_folder_is_a_valid_provider(self) -> None:
         folders = {path.parent.name for path in BUILT_IN.glob("*/provider.json")}
         self.assertEqual(set(self.providers), folders)
+
+    def test_what_it_brings_is_read_whole_on_a_phone(self) -> None:
+        """The line of a service holds three lines on a phone: the rest would be cut."""
+        for ident, manifest in self.providers.items():
+            with self.subTest(provider=ident):
+                self.assertLessEqual(len(manifest.summary), SUMMARY_LENGTH)
 
     def test_every_capability_has_a_provider(self) -> None:
         self.assertEqual({item.capability for item in self.providers.values()}, set(BY_ID))

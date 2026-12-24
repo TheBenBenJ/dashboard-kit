@@ -29,7 +29,7 @@
         "link": "https://support.bankin.com/hc/fr/articles/20570553980945",
         "link_label": "Aide de Bankin' : alertes de transaction"
       },
-      { "text": "Choisis ci-dessous la boîte mail qui reçoit ces messages." },
+      { "text": "Dans « Boîte mail », prends celle qui reçoit ces messages." },
       {
         "text": "Pour Gmail, crée un mot de passe d'application (la validation en deux étapes doit être active).",
         "link": "https://myaccount.google.com/apppasswords",

@@ -30,7 +30,7 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
   OAuth endpoints; `provider.py` has `test` and `collect` (`ask` for an AI, `send` for a notification service).
 - **Connection**: a provider the person plugged in, with their settings. Two calendars are two connections.
 - **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
-  chosen days, between two hours, with its new tries after a failure. Every connection that has data has one, and every
+  chosen days, between two hours, with its new tries after a failure. Every connection that is read has one, and every
   routine.
 - **Routine** (`kit/routines.py`): an instruction the person writes, what the AI reads for it, which AI, its schedule, and
   where the answer goes (home page, notification services).
@@ -57,7 +57,7 @@ and shown under « À compléter » until the person has filled its form. The se
    itself while the person has paused the passes.
    A provider with `receive` is not read: a phone sends it its measures, at `POST /in/<key>/<provider>`. The key, drawn
    once (`data/secrets/inbox.json`), stands for the session; what the provider keeps goes to
-   `data/received/<connection>.json`, and `collect` makes the shape from it.
+   `data/received/<connection>.json` with its moment, and `collect` makes the shape from it.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
    forbids the `disk`, the data stays in memory and is read again at the next start.

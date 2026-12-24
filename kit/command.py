@@ -74,13 +74,15 @@ class Commands:
         }
 
     def _connection(self, connection: Connection) -> JsonObject:
-        error = self._dashboard.collector.entry(connection.id).get("error", "")
-        is_open = self._connections.authorised(connection)
+        passes = self._dashboard.collector.public(connection)
+        waits = "" if self._connections.authorised(connection) else "« Autoriser » in the page"
+        if self._connections.receives(connection) and not passes["collected"]:
+            waits = "its first sending, set on the phone with the last steps of its guide"
         return {
             "id": connection.id,
             "name": connection.name,
             "provider": connection.provider,
-            "state": error or ("ok" if is_open else "waits for « Autoriser » in the page"),
+            "state": passes["error"] or (f"waits for {waits}" if waits else "ok"),
         }
 
     def providers(self, options: argparse.Namespace) -> JsonObject:

@@ -4,7 +4,7 @@
   "capability": "health",
   "domain": "intervals.icu",
   "rank": 30,
-  "summary": "Séances, sommeil et cœur au repos des montres reliées à Intervals.icu : Polar, Suunto, Coros, Amazfit, Wahoo, Huawei, Garmin.",
+  "summary": "Séances, sommeil et cœur au repos : Polar, Suunto, Coros, Amazfit, Wahoo, Huawei…",
   "refresh_minutes": 60,
   "guide": {
     "duration": "5 minutes",

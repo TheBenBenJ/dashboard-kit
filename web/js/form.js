@@ -49,12 +49,24 @@ async function copy(node) {
   notify('Copié.');
 }
 
+/** Whether an address only means the machine it is opened on. */
+const isLocal = (address) => ['localhost', '127.0.0.1'].includes(new URL(address).hostname);
+
 /** The address a phone sends to: this page's, unless it only means this machine. */
 function inboxAddress() {
-  const { hostname, origin } = window.location;
-  const base = hostname === 'localhost' ? store.state.address : `${origin}/`;
-  return base + store.state.inbox;
+  const { origin } = window.location;
+  return (isLocal(origin) ? store.state.address : `${origin}/`) + store.state.inbox;
 }
+
+const OUT_OF_REACH =
+  'Cette adresse n’ouvre que sur cette machine : ton téléphone ne la joindra pas. Relance ' +
+  '« ./install.sh --lan --name » suivi du nom ou de l’adresse IP de cette machine.';
+
+/** What to change before a phone can send here; nothing once the dashboard is open to other devices. */
+const reachable = (item) =>
+  item.copy?.includes('{inbox}') &&
+  isLocal(inboxAddress()) &&
+  el('p', { class: 'kit-warning' }, typeset(OUT_OF_REACH));
 
 /** The address another program has to be given, known only once the dashboard is installed. */
 const toCopy = ({ copy: text }) =>
@@ -86,6 +98,7 @@ const step = (item) =>
     {},
     el('p', {}, typeset(item.text)),
     item.copy && copied(toCopy(item)),
+    reachable(item),
     item.link && linked(item),
   );
 
@@ -250,14 +263,35 @@ function control(field, context, id) {
 const cautionOf = (item, values) =>
   item.options.find((option) => option.value === values[item.key])?.caution;
 
-/** The visible fields. `context` holds the values, the connection being edited and `redraw`. */
+/** The fields the steps depend on: « which watch? » comes before what to do with it. */
+function leading(provider) {
+  const deciding = new Set(provider.guide.steps.flatMap((item) => Object.keys(item.when || {})));
+  return (item) => deciding.has(item.key);
+}
+
+/** The choices to make before reading the steps, if any. */
+export function choicesView(provider, context) {
+  const found = provider.fields.filter(leading(provider));
+  return found.length > 0 && drawn(provider, context, found);
+}
+
+/** The other fields. `context` holds the values, the connection being edited and `redraw`. */
 export function fieldsView(provider, context) {
+  const isLeading = leading(provider);
+  return drawn(
+    provider,
+    context,
+    provider.fields.filter((item) => !isLeading(item)),
+  );
+}
+
+function drawn(provider, context, fields) {
   const keepsFile = (item) =>
     item.type === 'file' && context.connection?.secretsSet.includes(item.key);
   return el(
     'div',
     { class: 'kit-fields' },
-    provider.fields
+    fields
       .filter((item) => isVisible(item.when, context.values))
       .map((item) => {
         const id = `field-${provider.id}-${item.key}`;

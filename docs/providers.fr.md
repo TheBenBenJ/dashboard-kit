@@ -277,7 +277,7 @@ Durée : 1 minute. Coût : Gratuit.
 
 ### Boîte mail
 
-Les mails non lus de Gmail, iCloud, Yahoo, Orange, Free, SFR, La Poste… ou de toute boîte IMAP. Rien n'est marqué comme lu.
+Les mails non lus de Gmail, iCloud, Yahoo, Orange… ou de toute boîte IMAP. Rien n'est marqué comme lu.
 
 Durée : 3 minutes. Coût : Gratuit.
 
@@ -308,7 +308,7 @@ Durée : 5 minutes. Coût : Gratuit, avec un compte Bankin'. Il te faut : Tes ba
 - Dans l'application Bankin', ouvre Mon Profil, Notifications, puis « Notifications quotidiennes ». [Aide de Bankin' : notifications quotidiennes](https://support.bankin.com/hc/fr/articles/20570860948241)
 - Choisis les comptes à inclure et coche le canal « Email » : ce mail donne les soldes chaque matin.
 - Reviens à Mon Profil, « Notifications & Alertes », « Alertes de transaction », et active « Email » : ces mails donnent les opérations. [Aide de Bankin' : alertes de transaction](https://support.bankin.com/hc/fr/articles/20570553980945)
-- Choisis ci-dessous la boîte mail qui reçoit ces messages.
+- Dans « Boîte mail », prends celle qui reçoit ces messages.
 - **Gmail** : Pour Gmail, crée un mot de passe d'application (la validation en deux étapes doit être active). [Mots de passe d'application Google](https://myaccount.google.com/apppasswords)
 - Attends le premier mail, demain matin au plus tard, puis appuie sur « Tester ».
 
@@ -434,7 +434,7 @@ Durée : 1 minute. Coût : Gratuit.
 
 ### Spotify
 
-Tes dernières écoutes, tes titres et artistes préférés, tes playlists. Demande une application Spotify et un compte Premium.
+Tes dernières écoutes, tes préférés, tes playlists. Demande un compte Premium.
 
 Durée : 5 minutes. Coût : Compris dans Spotify Premium. Il te faut : Un compte Spotify Premium.
 
@@ -523,7 +523,7 @@ Durée : 1 minute. Coût : Gratuit. Il te faut : Un serveur de musique déjà in
 
 ### Montre et téléphone
 
-Xiaomi, Garmin, Apple Watch, Samsung… : pas, sommeil, cœur, poids et séances, envoyés par ton téléphone depuis Santé (iPhone) ou Health Connect (Android).
+Xiaomi, Garmin, Apple, Samsung… : pas, sommeil, cœur, poids et séances, envoyés par ton téléphone.
 
 Durée : 10 minutes. Coût : Gratuit sur Android, app payante sur iPhone. Il te faut : Ton téléphone, avec l'app de ta montre.
 
@@ -533,22 +533,24 @@ Durée : 10 minutes. Coût : Gratuit sur Android, app payante sur iPhone. Il te 
 - **Garmin, iPhone** : Dans Garmin Connect : « Plus », « Paramètres », « Connect Apps », « Apple Health », puis « Connect with Apple Health ». Choisis les données et autorise. [Aide de Garmin](https://support.garmin.com/en-US/?faq=lK5FPB9iPF5PXFkIpFlFPA)
 - **Apple Watch** : Rien à régler sur l'Apple Watch : elle écrit déjà dans Santé.
 - **Une autre montre** : Dans l'app de ta montre, autorise le partage avec Health Connect (Android) ou Santé (iPhone).
-- Appuie sur « Enregistrer » ci-dessous : l'adresse accepte les envois à partir de là. Garde-la pour l'app d'envoi.
+- Appuie sur « Enregistrer » ci-dessous : l'adresse accepte les envois à partir de là. Ouvre ensuite ce Dashboard sur ton téléphone, reviens ici et copie-la.
 
   ```
   http://nas.local:8787/in/ta-clé/health-phone
   ```
 
-- **Android** : Installe « Health Connect to Webhook », accorde les permissions et ajoute l'adresse copiée comme webhook. [Voir l'app sur Google Play](https://play.google.com/store/apps/details?id=com.hcwebhook.app)
-- **Android** : Coche les données : steps, distance, active calories, resting heart rate, heart rate variability, weight, sleep et exercise. Choisis un envoi par intervalle, puis « Save configuration » et « Sync Now ».
-- **iPhone** : Installe « Health Auto Export » et ouvre « Automated », puis « New Automation ». Choisis « REST API » et colle l'adresse copiée. L'app fait payer ces envois : environ 7 $ par an ou 25 $ à vie, avec 7 jours d'essai. [Aide de l'app](https://help.healthyapps.dev/en/health-auto-export/automations/rest-api/)
-- **iPhone** : Dans « Data Type », prends « Health Metrics » : Step Count, Walking + Running Distance, Active Energy, Resting Heart Rate, Heart Rate Variability, Weight et Sleep Analysis. Format « JSON », « Summarize Data » activé, « Time Grouping » par jour, puis « Run Now ».
-- **iPhone** : Pour tes séances, crée une deuxième automatisation, avec la même adresse et « Workouts » dans « Data Type ».
+- **Android** : Installe « Health Connect to Webhook ». Dans « Données à synchroniser », active Pas, Distance, Calories actives, Fréquence cardiaque au repos, Variabilité de fréquence cardiaque, Poids, Sommeil et Séances d'exercice, et autorise l'accès, en arrière-plan aussi. [Voir l'app sur Google Play](https://play.google.com/store/apps/details?id=com.hcwebhook.app)
+- **Android** : Dans « Webhooks », appuie sur « Ajouter un webhook » et colle l'adresse. « Tester le Webhook » vérifie que ton téléphone joint le Dashboard.
+- **Android** : Dans « Quand synchroniser », choisis « Intervalle », par exemple 60 minutes. Puis, dans « Synchronisation manuelle », prends « 30 derniers jours » et appuie sur « Synchroniser maintenant ».
+- **iPhone** : Installe « Health Auto Export ». Ouvre « Exporter », « Automatisé », puis « Nouvelle automatisation ». Choisis « API REST », le format « JSON », et colle l'adresse. L'app fait payer ces envois : environ 7 $ par an ou 25 $ à vie, avec 7 jours d'essai. [Aide de l'app](https://help.healthyapps.dev/fr/health-auto-export/automations/rest-api/)
+- **iPhone** : Dans « Type de données », prends « Indicateurs de santé » : pas, distance (marche et course), énergie active, fréquence cardiaque au repos, variabilité de la fréquence cardiaque, poids et sommeil. Active « Résumer les données », groupées par jour, puis enregistre.
+- **iPhone** : Appuie sur « Exécuter maintenant ». Pour les semaines passées, ouvre « Téléversement manuel » et choisis les dates.
+- **iPhone** : Pour tes séances, crée une deuxième automatisation avec la même adresse et « Entraînements » dans « Type de données », en « Version 2 ». Laisse les itinéraires désactivés : ils ne servent pas ici.
 - Reviens ici après le premier envoi : « Tester » dit combien de jours et de séances ton téléphone a envoyés.
 
 À savoir :
 
-- Ton téléphone doit pouvoir joindre ce Dashboard : ouvre-le aux appareils de la maison (`./install.sh --lan --name nas.local`), ou mets Tailscale sur les deux.
+- Ton téléphone doit pouvoir ouvrir ce Dashboard : installe-le avec `./install.sh --lan --name nas.local`, ou mets Tailscale sur les deux.
 - L'adresse ci-dessous contient ta clé : ne la donne à personne.
 - Rien ne sort de chez toi : le téléphone envoie directement ici. Les deux derniers mois sont gardés.
 - Garmin garde pour lui la Body Battery et le stress : ils n'arrivent ni dans Santé, ni dans Health Connect.
@@ -577,7 +579,7 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement Strava. Il te faut : Un co
 
 ### Intervals.icu
 
-Séances, sommeil et cœur au repos des montres reliées à Intervals.icu : Polar, Suunto, Coros, Amazfit, Wahoo, Huawei, Garmin.
+Séances, sommeil et cœur au repos : Polar, Suunto, Coros, Amazfit, Wahoo, Huawei…
 
 Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Intervals.icu relié à ta montre.
 

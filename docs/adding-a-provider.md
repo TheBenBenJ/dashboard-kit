@@ -29,14 +29,15 @@ assistant is drawn from the manifest.
 - `refresh_minutes` is the rhythm at the start; the person can change it.
 - `rank` (50 by default) orders the choices of a capability: the easiest first.
 - `id` is the folder's name. Texts are read by the person: French, short, one gesture per step, with the exact words of
-  the service's page. **Read the service's own documentation; never write a path from memory.**
+  the service's page. **Read the service's own documentation; never write a path from memory.** `summary` fits in 115
+  characters: a phone cuts what is longer.
 - Field types: `text`, `url`, `secret`, `number`, `textarea`, `select`, `checks`, `file`, `connection` (another service
   already plugged in; `capability` says which kind). `secret` and `file` values are stored apart and never sent back.
 - `options` may `fill` other fields: choosing « Gmail » writes its server. A `select` named `service` or `tool` also
   gives the connection its usual name.
 - `caution`, on an option, is what to know before choosing it: shown under the field, and it takes the one-touch button away.
 - `when` shows a field or a step for some choices only: `{ "service": ["gmail"] }`. In a step, `$install` is `native` or
-  `docker`.
+  `docker`. A choice the steps depend on is asked before them, the other fields after.
 - `{inbox}` in the text to copy of a step becomes the address other programs send to: add the id of the provider to it.
 - `{local}` in an address becomes the name of the machine itself, inside or outside Docker.
 - `oauth` (`authorize_url`, `token_url`, `scope`, `params`) adds the « Autoriser » button; the form needs `client_id`, and
@@ -72,7 +73,9 @@ def test(context: Context) -> str:
   shortens to what the service accepts.
 - `receive(context, kept, sent) -> dict` is optional, for what comes by itself (a phone, a sensor) at `{inbox}<id>`: it
   returns what to keep of `kept` and of the JSON `sent`, without what is too old. `collect` then finds it in
-  `context.received`. The same thing often comes twice: give each measure a key.
+  `context.received`. Such a service has no rhythm: its line tells the last sending that brought something. Read the code
+  or the documentation of what sends: the same thing often comes twice, under another key or as a total and its parts, and
+  its « test » button may send invented values.
 - `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
   server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
   and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.

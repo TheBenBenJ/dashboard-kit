@@ -23,7 +23,7 @@ import {
   row,
   sentence,
 } from './dom.js';
-import { field, fieldsView, guideView, startingValues } from './form.js';
+import { choicesView, field, fieldsView, guideView, startingValues } from './form.js';
 import { when } from './format.js';
 import { pictureOf } from './looks.js';
 import { everyMinutes, rhythmSelect } from './schedule.js';
@@ -35,6 +35,10 @@ function statusOf(connection) {
   if (!connection.authorised) return 'À autoriser';
   if (connection.muted) return 'Coupé';
   if (connection.error) return '';
+  if (provider(connection.provider).receives)
+    return connection.collected
+      ? `Dernier envoi, ${when(connection.collected)}`
+      : 'Attend le premier envoi. Touche pour revoir les étapes.';
   return connection.collected ? `À jour, ${when(connection.collected)}` : 'Branché';
 }
 
@@ -304,8 +308,13 @@ export class CapabilityPanel {
     const body = el('div', { class: 'kit-stack' });
     const reason = failure && el('p', { class: 'note kit-failed', role: 'status' }, failure);
     const draw = (focused) => {
-      const parts = [!focused && reason, guideView(chosen, values), fieldsView(chosen, context)];
-      body.replaceChildren(...parts.filter(Boolean)); // another choice: the reason no longer applies
+      const parts = [
+        !focused && reason, // another choice: the reason no longer applies
+        choicesView(chosen, context),
+        guideView(chosen, values),
+        fieldsView(chosen, context),
+      ];
+      body.replaceChildren(...parts.filter(Boolean));
       if (focused) document.getElementById(focused)?.focus();
     };
     draw();
@@ -315,6 +324,7 @@ export class CapabilityPanel {
       capability(this.id).multiple &&
         field('connection-name', 'Nom de cette connexion', name, { isOptional: true }),
       capability(this.id).data &&
+        !chosen.receives &&
         field('connection-rhythm', 'Fréquence de synchronisation', rhythm),
       this.formActions(chosen, connection, draft),
     ];
