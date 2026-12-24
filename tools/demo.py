@@ -4,6 +4,7 @@
 python3 tools/demo.py [PORT]    default 8899, password « demonstration »
 """
 
+import signal
 import sys
 import tempfile
 import threading
@@ -238,7 +239,7 @@ def _write_routines(dashboard: Dashboard, store: Store, now: datetime, phone: st
 def _write_choices(store: Store, today: date) -> None:
     """Some budgets and some tasks, as a person would have set them."""
     book = ChoiceBook(store)
-    for name, amount in (("Alimentation", 420), ("Transports", 120), ("Sorties", 90), ("Loisirs", 60)):
+    for name, amount in (("Alimentation", 450), ("Transports", 320), ("Sorties", 150), ("Loisirs", 130)):
         book.set_budget({"nom": name, "mois": amount})
     for label, due in (("Réserver le train", today + timedelta(1)), ("Rappeler le garage", None)):
         book.task({"action": "ajouter", "libelle": label, "echeance": due and f"{due}"})
@@ -275,6 +276,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
 def main() -> int:
     """Serve until interrupted."""
     port = int(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_PORT
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # stopped by `kill`, its folder goes too
     with tempfile.TemporaryDirectory(prefix="dashboard-demo-") as folder:
         store = Store(Path(folder))
         auth, dashboard = Auth(store), Dashboard(store, Install("native", port))
