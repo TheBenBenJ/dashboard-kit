@@ -201,6 +201,18 @@ class Found:
 
 
 @dataclass(frozen=True, slots=True)
+class Lead:
+    """What a provider's `search` finds in the files of the machine: some settings, and `source`, where they come from.
+
+    It is a lead, not a fact: the account may be old. What is missing is asked to the person.
+    """
+
+    settings: dict[str, Any]
+    source: str
+    name: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Context:
     """What a provider receives: its settings, the moment, the person's time zone and the doors it may need."""
 

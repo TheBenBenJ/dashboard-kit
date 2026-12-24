@@ -1,3 +1,8 @@
+# Two jobs
+
+**The person wants to install, fill or change their own dashboard**: follow [docs/agent-setup.md](docs/agent-setup.md)
+from its first line, and leave the code alone. **They want to change the program**: the rules below.
+
 # Rules of this repository
 
 Read on demand: [architecture](docs/architecture.md), [adding a provider](docs/adding-a-provider.md),

@@ -10,10 +10,13 @@ PORT=
 HOST=
 MODE=native
 AI=
+WITH=
 
 usage() {
   cat <<'TEXT'
 ./install.sh              installe le Dashboard et le démarre avec ta session
+./install.sh --with claude  l'installe, puis te laisse avec Claude, qui cherche de quoi le remplir
+                          (ou codex, opencode, grok)
 ./install.sh --docker     le fait tourner dans Docker
 ./install.sh --uninstall  arrête le service (tes réglages restent dans le dossier data)
 
@@ -77,6 +80,12 @@ read_options() {
       --ai)
         AI=${2:-}
         packages "$AI" >/dev/null || fail "Après --ai, écris une ou plusieurs IA parmi claude, codex et opencode."
+        shift
+        ;;
+      --with)
+        WITH=${2:-}
+        [[ $WITH =~ ^(claude|codex|opencode|grok)$ ]] || fail "Après --with, écris claude, codex, opencode ou grok."
+        command -v "$WITH" >/dev/null || fail "« $WITH » n'est pas installé sur cette machine."
         shift
         ;;
       -h | --help) usage; exit 0 ;;
@@ -272,6 +281,20 @@ uninstall() {
   say "Service retiré. Tes réglages et tes mots de passe restent dans $HERE/data : efface ce dossier pour tout enlever."
 }
 
+# The agent finds its instructions in the folder (AGENTS.md): it is started there, in front of the person.
+start_agent() {
+  local request="Aide-moi à remplir mon Dashboard : il vient d'être installé ici. Suis docs/agent-setup.md."
+  local option=
+  if [ "$WITH" = opencode ]; then option=--prompt; fi
+  cd "$HERE"
+  if [ ! -t 0 ]; then
+    say "Pour continuer avec $WITH, dans un terminal :"
+    say "  cd \"$HERE\" && $WITH ${option:+$option }\"$request\""
+    return
+  fi
+  exec "$WITH" ${option:+"$option"} "$request"
+}
+
 read_options "$@"
 read_settings
 case "$MODE" in
@@ -279,3 +302,4 @@ case "$MODE" in
   docker) install_docker ;;
   uninstall) uninstall ;;
 esac
+if [ -n "$WITH" ] && [ "$MODE" != uninstall ]; then start_agent; fi

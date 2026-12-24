@@ -23,7 +23,7 @@ ENV HOME=/data/home \
     DISABLE_AUTOUPDATER=1
 
 WORKDIR /app
-COPY start.py ./
+COPY start.py configure.py ./
 COPY kit ./kit
 COPY providers ./providers
 COPY web ./web

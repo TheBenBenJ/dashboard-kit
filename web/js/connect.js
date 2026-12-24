@@ -142,6 +142,31 @@ export class CapabilityPanel {
     );
   }
 
+  /** What an agent began for the person: the form opens with what is known, and says what is missing. */
+  preparedView() {
+    const waiting = store.state.prepared.filter((item) => item.capability === this.id);
+    if (!waiting.length) return null;
+    const rows = waiting.map((item) => {
+      const lacks = item.missing.length ? `Il manque\u00a0: ${item.missing.join(', ')}.` : '';
+      const texts = [lacks, item.note]
+        .filter(Boolean)
+        .map((text) => el('small', {}, typeset(text)));
+      const open = () =>
+        this.show('form', {
+          provider: provider(item.provider),
+          settings: item.settings,
+          prepared: item,
+        });
+      return el(
+        'li',
+        { class: 'row' },
+        el('div', {}, el('strong', {}, item.name), texts),
+        button('Compléter', open),
+      );
+    });
+    return el('section', {}, el('h3', {}, 'À compléter'), el('ul', { class: 'rows' }, rows));
+  }
+
   formOf(found, failure = '') {
     return { provider: provider(found.provider), settings: found.settings, failure };
   }
@@ -187,6 +212,7 @@ export class CapabilityPanel {
     );
     const add = capability(this.id).multiple ? 'Ajouter un autre' : 'Changer';
     return [
+      this.preparedView(),
       el('ul', { class: 'rows' }, rows),
       el(
         'div',
@@ -226,16 +252,17 @@ export class CapabilityPanel {
         { class: 'actions' },
         button('Retour', () => this.show('list')),
       );
-    const others = found && el('h3', {}, 'Brancher autre chose');
-    return [found, others, el('ul', { class: 'choices' }, rows), back];
+    const prepared = this.preparedView();
+    const others = (prepared || found) && el('h3', {}, 'Brancher autre chose');
+    return [prepared, found, others, el('ul', { class: 'choices' }, rows), back];
   }
 
   form() {
-    const { provider: chosen, connection, settings, failure } = this.details;
+    const { provider: chosen, connection, settings, failure, prepared } = this.details;
     const values = { ...startingValues(chosen, connection), ...settings };
     const name = el('input', {
       id: 'connection-name',
-      value: connection?.name || '',
+      value: connection?.name || prepared?.name || '',
       placeholder: chosen.name,
       autocomplete: 'off',
     });
@@ -243,6 +270,7 @@ export class CapabilityPanel {
     const draft = () => ({
       provider: chosen.id,
       id: connection?.id || '',
+      prepared: prepared?.id || '',
       name: name.value,
       settings: context.values,
     });
@@ -295,17 +323,24 @@ export class CapabilityPanel {
         await change('/api/connections/delete', { id: connection.id });
         this.finished('Débranché.');
       });
+    const { prepared } = this.details;
+    const drop =
+      prepared &&
+      actionButton('Retirer', async () => {
+        await change('/api/prepared/delete', { id: prepared.id });
+        this.finished('Retiré.');
+      });
     const back = button('Retour', () =>
       this.show(connection || connectionsOf(this.id).length ? 'list' : 'choose'),
     );
-    const controls = [save.control, !waiting && test.control, remove?.control, back];
+    const controls = [save.control, !waiting && test.control, (remove || drop)?.control, back];
     return el(
       'div',
       { class: 'stack' },
       el('div', { class: 'actions' }, controls),
       test.message,
       save.message,
-      remove?.message,
+      (remove || drop)?.message,
       waiting && connection && authorisationView(connection, () => this.finished('Accès accordé.')),
     );
   }

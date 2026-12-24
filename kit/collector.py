@@ -61,6 +61,8 @@ class Collector:
         try:
             provider = self._connections.provider(connection.provider)
             data = provider.call("collect", self._connections.context(connection))
+            if not isinstance(data, BY_ID[provider.manifest.capability].shape or ()):
+                raise ProviderError("ce service ne rend pas les données attendues : son code est à corriger")
             fresh = {"data": to_wire(data), "collected": datetime.now(zone).isoformat()}
             entry = {**recorded(before, begun, zone, DONE), **fresh}
         except ProviderError as error:

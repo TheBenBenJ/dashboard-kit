@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import logging
+import os
+import re
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from kit.capabilities import BY_ID, CAPABILITIES
 from kit.collector import LOOP_SECONDS, Collector
-from kit.connections import NAME_CHARS, Connection, Connections, Draft
+from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import ProviderError
 from kit.detection import detect
 from kit.oauth import Authorisations
@@ -21,6 +24,8 @@ from kit.store import Store
 
 THEMES = ("", "light", "dark")
 MIN_ROWS, MAX_ROWS = 1, 20
+DEFAULT_PORT = 8787
+INSTALLER_SETTINGS = Path(__file__).resolve().parent.parent / ".env"
 LOG = logging.getLogger(__name__)
 
 
@@ -31,6 +36,17 @@ class Install:
     kind: str
     port: int
 
+    @classmethod
+    def from_environment(cls) -> Install:
+        """The settings of the process, else those the installer kept: another command finds the same port."""
+        port = os.environ.get("KIT_PUBLIC_PORT") or os.environ.get("KIT_PORT") or _installed_port() or DEFAULT_PORT
+        return cls("docker" if os.environ.get("KIT_INSTALL") == "docker" else "native", int(port))
+
+    @property
+    def address(self) -> str:
+        """The page, for a browser of this machine."""
+        return f"http://localhost:{self.port}/"
+
     @property
     def local_host(self) -> str:
         """The name under which the programs of the machine itself are reached."""
@@ -40,6 +56,14 @@ class Install:
     def callback(self) -> str:
         """Where an OAuth provider comes back: the person declares it in the application they create."""
         return f"http://127.0.0.1:{self.port}/oauth/callback"
+
+
+def _installed_port() -> str:
+    try:
+        found = re.findall(r"^KIT_PORT=(\d+)$", INSTALLER_SETTINGS.read_text(encoding="utf-8"), re.MULTILINE)
+    except OSError:
+        return ""
+    return found[-1] if found else ""
 
 
 class Dashboard:
@@ -69,6 +93,7 @@ class Dashboard:
                 for provider in self.connections.providers.values()
             ],
             "connections": [self._public(connection) for connection in self.connections.all()],
+            "prepared": self.prepared(),
             "data": self.collector.data(),
             "routines": [self.runner.public(routine) for routine in self.routines.all()],
             "templates": [template.to_dict() for template in TEMPLATES],
@@ -93,9 +118,21 @@ class Dashboard:
         """What the machine already has for a capability and is not plugged in yet."""
         return [offer.to_dict() for offer in detect(self.connections, capability)]
 
-    def save(self, draft: Draft) -> str:
-        """Save a connection and collect it at once; returns its id."""
+    def prepared(self) -> list[dict[str, Any]]:
+        """The services the person has to complete, with what they still have to give."""
+        found = []
+        for item in self.connections.prepared():
+            manifest = self.connections.provider(item.provider).manifest
+            values = self.connections.values(Draft(item.provider, settings=item.settings))
+            facts = {"capability": manifest.capability, "missing": missing(manifest, values)}
+            found.append({**item.to_dict(), **facts})
+        return found
+
+    def save(self, draft: Draft, prepared: str = "") -> str:
+        """Save a connection, which may complete one that was `prepared`, and collect it at once; returns its id."""
         connection = self.connections.save(draft)
+        if prepared:
+            self.connections.forget_prepared(prepared)
         self._refresh_if_possible(connection)
         return connection.id
 

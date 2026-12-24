@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": ["Bash(python3 configure.py state)", "Bash(python3 configure.py providers:*)"],
+    "deny": [
+      "Read(./data/*.json)",
+      "Read(./data/secrets/**)",
+      "Read(./data/cache/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.password-store/**)",
+      "Read(~/.local/share/keyrings/**)",
+      "Read(~/.mozilla/**)",
+      "Read(~/.thunderbird/**)",
+      "Read(~/.config/google-chrome/**)",
+      "Read(~/.config/chromium/**)",
+      "Read(~/.config/BraveSoftware/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.codex/auth.json)",
+      "Read(~/Library/Keychains/**)",
+      "Read(~/Library/Mail/**)",
+      "Read(~/Library/Messages/**)",
+      "Read(~/Library/Thunderbird/**)",
+      "Read(~/Library/Application Support/Firefox/**)",
+      "Read(~/Library/Application Support/Google/Chrome/**)"
+    ]
+  }
+}

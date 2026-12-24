@@ -1,8 +1,10 @@
 """The unread mails of an IMAP inbox: headers only, and nothing is marked as read."""
 
 from datetime import timedelta
+from pathlib import Path
 
-from kit.contract import Context
+from kit.contract import Context, Lead
+from kit.desktop import mail_accounts
 from kit.mailbox import header, imap_day, open_mailbox, received, sender_name
 from kit.shapes import Mail, MailData
 
@@ -23,6 +25,11 @@ def collect(context: Context) -> MailData:
             subject = header(message, "Subject") or "Sans objet"
             mails.append(Mail(sender_name(message), subject, moment.isoformat() if moment else ""))
     return MailData(len(unread), sorted(mails, key=lambda mail: mail.received, reverse=True))
+
+
+def search(home: Path) -> list[Lead]:
+    """The mailboxes the mail programs of the machine read."""
+    return [Lead({"host": item.host, "user": item.user}, item.source, item.user) for item in mail_accounts(home)]
 
 
 def test(context: Context) -> str:

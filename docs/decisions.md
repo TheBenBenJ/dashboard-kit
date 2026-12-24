@@ -57,3 +57,13 @@ Each one with its reason. Change it here when it changes.
     keeps its plays by album: an album then stands where the others give a track.
 20. **Left out of music**: Apple Music, TIDAL, Qobuz and YouTube Music, whose access was not checked; SoundCloud, which
     gives no history.
+21. **An agent installs through `configure.py`, not through the files.** It sends what it reads to its model: so the
+    command never shows a secret nor a content, takes no secret in clear, and names what is hidden without its value. The
+    rules of `.claude/settings.json` that forbid reading `data/` and the usual password stores are a second barrier, not
+    the first: another agent does not read them.
+22. **The search is code, the agent completes it.** The settings files of Thunderbird, GNOME and Newsboat were checked in
+    the source of these programs; a private calendar link goes from the file to the dashboard without the agent seeing it,
+    and a small local model finds the same thing as a big one. The agent adds what code cannot know: the questions, the
+    choice between services, the routines.
+23. **What only the person can give is prepared, not asked in the conversation.** A password typed to an agent is in its
+    history and at its provider's. « À compléter » opens the form with all the rest filled in, next to its steps.

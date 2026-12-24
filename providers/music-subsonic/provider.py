@@ -6,10 +6,11 @@ The server keeps the plays by album, so an album stands where the other services
 import hashlib
 import secrets
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
-from kit.contract import Context, ProviderError
-from kit.http import Request, send_json, with_query
+from kit.contract import Context, Lead, ProviderError
+from kit.http import HttpFailure, Request, send_json, with_query
 from kit.shapes import MusicData, Playlist, Track
 
 PROTOCOL, CLIENT = "1.16.1", "dashboard-kit"
@@ -19,6 +20,7 @@ ERRORS = {
     FORBIDDEN: "ce compte n'a pas le droit de lire ces données",
 }
 RECENT, FAVOURITES = 20, 10
+USUAL_ADDRESS, SEARCH_SECONDS = "http://localhost:4533", 1  # Navidrome's
 
 
 def _get(context: Context, method: str, **query: object) -> dict[str, Any]:
@@ -80,6 +82,17 @@ def collect(context: Context) -> MusicData:
         top=_albums(context, "frequent", FAVOURITES),
         playlists=_playlists(context),
     )
+
+
+def search(_home: Path) -> list[Lead]:
+    """A server that answers on this machine, at the usual address."""
+    asked = with_query(f"{USUAL_ADDRESS}/rest/ping", v=PROTOCOL, c=CLIENT, f="json")
+    try:
+        answer = send_json(Request(asked, timeout=SEARCH_SECONDS))
+    except HttpFailure:
+        return []
+    is_there = isinstance(answer, dict) and "subsonic-response" in answer
+    return [Lead({"url": USUAL_ADDRESS}, "serveur de cette machine")] if is_there else []
 
 
 def test(context: Context) -> str:

@@ -7,15 +7,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
     {"shapes", "contract"},
-    {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "schedule", "journal"},
+    {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal"},
     {"registry", "oauth", "merge", "question"},
     {"connections", "auth"},
     {"collector", "routines", "detection"},
     {"runner"},
     {"dashboard"},
-    {"server"},
+    {"server", "command"},
 )
-OPEN_TO_PROVIDERS = {"contract", "shapes", "http", "ics", "mailbox"}
+OPEN_TO_PROVIDERS = {"contract", "shapes", "http", "ics", "mailbox", "desktop"}
 
 
 def imported(path: Path) -> set[str]:

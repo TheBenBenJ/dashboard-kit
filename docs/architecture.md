@@ -4,15 +4,15 @@ One process, no package to install: `start.py` serves the page and makes the pas
 
 ```
 web/            the page (ES modules, no build step)
-kit/server.py   HTTP: files, JSON actions, OAuth return
+kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
-kit/detection.py   what the machine already has and is not plugged in
+kit/detection.py   what the machine already has and is not plugged in: programs, servers, accounts of other programs
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
-providers/<id>/    one folder per service · kit/http.py, kit/ics.py, kit/mailbox.py, their shared doors
+providers/<id>/    one folder per service · kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, their shared doors
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
@@ -36,6 +36,14 @@ program on the machine, does this local server answer? No program is started and
 shows what is found under « Déjà sur cette machine »: one touch tests it, then saves it. When the test fails, the form
 opens with the reason and the steps. The service gets the PATH of the terminal that installed it, to find the same
 programs.
+
+## With an agent
+
+`configure.py` lets an agent install the dashboard with the person ([agent-setup.md](agent-setup.md)). `search` calls
+`search` of the providers that have it: they read the settings files of other programs through `kit/desktop.py`, and give
+leads. A lead that lacks nothing is tested then plugged; else it is **prepared**: kept in `config.json` without any secret,
+and shown under « À compléter » until the person has filled its form. The server and `configure.py` change the same files:
+`Store.guard` lets one of them at a time read, change and write.
 
 ## From a service to the screen
 
@@ -63,7 +71,7 @@ programs.
 
 | File | Content |
 |---|---|
-| `config.json` | preferences, connections, routines and rhythms, without any secret |
+| `config.json` | preferences, connections, services to complete, routines and rhythms, without any secret |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
 | `cache/` | last data of each connection (unless its service forbids copies), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |

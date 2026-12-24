@@ -44,6 +44,11 @@ class Collecting(KitTest):
                 self.assertEqual(self.shown()["error"], text)
                 self.assertEqual(len(self.dashboard.state()["data"]["news"]["articles"]), 1)
 
+    def test_a_plugin_that_returns_anything_else_is_named(self) -> None:
+        self.collect.return_value = {"articles": []}
+        self.dashboard.collector.refresh_all()
+        self.assertIn("son code est à corriger", self.shown()["error"])
+
     def test_a_service_is_read_again_after_its_delay_only(self) -> None:
         self.assertEqual(self.due_in(1), [])
         self.assertEqual(self.due_in(21), [self.ident])

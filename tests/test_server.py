@@ -121,7 +121,13 @@ class Strangers(ServerTest):
     def test_every_action_needs_a_session(self) -> None:
         actions = ["/api/test", "/api/connections/save", "/api/connections/delete", "/api/authorise", "/api/refresh"]
         actions += ["/api/authorise/finish", "/api/preferences", "/api/run", "/api/schedule"]
-        actions += ["/api/detect", "/api/routines/try", "/api/routines/save", "/api/routines/delete"]
+        actions += [
+            "/api/detect",
+            "/api/prepared/delete",
+            "/api/routines/try",
+            "/api/routines/save",
+            "/api/routines/delete",
+        ]
         self.assertEqual(set(actions), set(self.server.RequestHandlerClass.actions))
         for path in actions:
             with self.subTest(path=path):
