@@ -14,6 +14,7 @@ const HOME_CARDS = {
   news: 'Photos de l’actu',
   bank: 'Budget et comptes',
   health: 'Santé',
+  treatment: 'Traitement',
   music: 'Musique',
   tasks: 'Tâches',
 };

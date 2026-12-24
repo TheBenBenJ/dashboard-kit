@@ -19,6 +19,7 @@ from kit.connections import Connection, Connections
 from kit.contract import ProviderError
 from kit.journal import DONE, FAILED, last_pass, recorded
 from kit.merge import merge
+from kit.registry import READ, SENT
 from kit.shapes import to_wire
 from kit.store import Store
 
@@ -56,6 +57,11 @@ class Collector:
         finally:
             lock.release()
 
+    def refresh_brought(self, connection: Connection) -> None:
+        """Collect what was just sent or written: a collection already under way may have missed it."""
+        with self._locks[connection.id]:
+            self._collect(connection)
+
     def _collect(self, connection: Connection) -> None:
         before, begun, zone = self.entry(connection.id), time.time(), self._connections.zone()
         try:
@@ -84,13 +90,13 @@ class Collector:
             and self._connections.authorised(item)
         ]
 
-    def _is_sent(self, connection: Connection) -> bool:
+    def _is_brought(self, connection: Connection) -> bool:
         """Whether its data comes by itself; without its cache, what was sent before is read again."""
-        return self._connections.receives(connection) and "data" in self.entry(connection.id)
+        return self._connections.feed(connection) != READ and "data" in self.entry(connection.id)
 
     def _read(self) -> list[Connection]:
         """Those to go and read: a phone sends its measures when it wants to."""
-        return [item for item in self._collected() if not self._is_sent(item)]
+        return [item for item in self._collected() if not self._is_brought(item)]
 
     def due(self, now: datetime) -> list[Connection]:
         """The connections to collect again, each at its own rhythm."""
@@ -99,7 +105,7 @@ class Collector:
     def _fresh_since(self, connection: Connection) -> str:
         """The moment of the data on screen; for what is sent, that of the last sending that brought some."""
         entry = self.entry(connection.id)
-        if not self._connections.receives(connection):
+        if self._connections.feed(connection) != SENT:
             return str(entry.get("collected", ""))
         has_some = any((entry.get("data") or {}).values())
         return self._connections.received_at(connection.id) if has_some else ""
@@ -120,7 +126,7 @@ class Collector:
             "error": entry.get("error", ""),
             "collected": self._fresh_since(connection),
             "runs": entry.get("runs", []),
-            "next": coming.isoformat() if coming and not self._is_sent(connection) else "",
+            "next": coming.isoformat() if coming and not self._is_brought(connection) else "",
             "running": self._locks[connection.id].locked(),
         }
 
@@ -136,7 +142,7 @@ class Collector:
     def refresh_read(self, reads: Iterable[str]) -> None:
         """Read again what a routine is about to use, unless it has just been."""
         limit = time.time() - FRESH_SECONDS
-        asked = [item for item in self._read_by(reads) if not self._is_sent(item)]
+        asked = [item for item in self._read_by(reads) if not self._is_brought(item)]
         old = [item for item in asked if last_pass(self.entry(item.id))[0] < limit]
         list(self._pool.map(self.refresh, old))
 

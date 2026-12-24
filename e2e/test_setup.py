@@ -112,6 +112,7 @@ PLUGS = {
         ),
         Plug("health-intervals", "Intervals.icu", "1 jour mesuré", {"Clé API": PASSWORD}),
     ),
+    "treatment": (Plug("treatment-list", "Liste de médicaments", "Ta liste est prête", saved="Écrit dans l’écran"),),
     "notify": (
         Plug("notify-ntfy", "ntfy, sur le téléphone", "regarde ton téléphone", {"Nom du sujet": "alice-dashboard"}),
         Plug("notify-telegram", "Telegram", "Message envoyé", {"Clé du bot": PASSWORD}),
@@ -274,6 +275,9 @@ class EveryService(BrowserTest):
 
     def test_health(self) -> None:
         self.check("health")
+
+    def test_treatment(self) -> None:
+        self.check("treatment")
 
     def test_notify(self) -> None:
         self.check("notify")

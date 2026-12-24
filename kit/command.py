@@ -21,6 +21,7 @@ from kit.contract import Field, Manifest, ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.detection import search_machine
 from kit.http import Request, send
+from kit.registry import SENT
 from kit.store import Store, StoreError, default_folder
 
 FROM_FILE = "@"
@@ -76,7 +77,7 @@ class Commands:
     def _connection(self, connection: Connection) -> JsonObject:
         passes = self._dashboard.collector.public(connection)
         waits = "" if self._connections.authorised(connection) else "« Autoriser » in the page"
-        if self._connections.receives(connection) and not passes["collected"]:
+        if self._connections.feed(connection) == SENT and not passes["collected"]:
             waits = "its first sending, set on the phone with the last steps of its guide"
         return {
             "id": connection.id,

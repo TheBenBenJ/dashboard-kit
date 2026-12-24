@@ -216,7 +216,40 @@ class HealthData:
     workouts: list[Workout] = field(default_factory=list)
 
 
-CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData | MusicData | HealthData
+USUAL_UNIT = "comprimé"
+
+
+@dataclass(frozen=True, slots=True)
+class Medicine:
+    """One medicine: `amount` units every `period` days (None: as needed), and what was left when it was counted."""
+
+    id: str
+    name: str
+    usage: str = ""  # in the words of the person: « 1 le matin »
+    unit: str = USUAL_UNIT
+    amount: float | None = None
+    period: int = 1
+    left: float | None = None
+    left_day: str = ""
+    box: int | None = None  # units in a new box
+    prescriber: str = ""
+    until: str = ""  # last day of the prescription
+    stops: str = ""  # last day of the treatment, when it has one
+    who: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class TreatmentData:
+    """The medicines, the pharmacy, and how many days before the end of a box or of a prescription to say so."""
+
+    medicines: list[Medicine] = field(default_factory=list)
+    pharmacy: str = ""
+    phone: str = ""
+    refill_days: int = 10
+    renewal_days: int = 21
+
+
+CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData | MusicData | HealthData | TreatmentData
 
 
 @dataclass(frozen=True, slots=True)

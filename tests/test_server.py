@@ -134,7 +134,7 @@ class Strangers(ServerTest):
             "/api/routines/delete",
             "/api/connections/mute",
         ]
-        actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope"]
+        actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope", "/treatments"]
         actions += ["/expense-visibility", "/expense-deferral", "/expense-category"]
         self.assertEqual(set(actions), set(self.server.RequestHandlerClass.actions))
         for path in actions:
@@ -291,6 +291,14 @@ class FromAPhone(ServerTest):
             with self.subTest(path=path):
                 self.assertEqual(self.send(path)[0], 403)
         self.assertEqual(list((self.folder / "received").glob("*")), [])
+
+    def test_a_medicine_written_in_the_page(self) -> None:
+        self.request("POST", "/api/connections/save", {"provider": "treatment-list", "settings": {}})
+        status, body = self.request("POST", "/treatments", {"action": "save", "medicine": {"name": "Vitamine C"}})
+        self.assertEqual((status, body), (200, {"ok": True}))
+        status, body = self.request("POST", "/treatments", {"action": "save", "medicine": {"name": ""}})
+        self.assertEqual(status, 400)
+        self.assertIn("nom", body["error"])
 
     def test_only_a_plugged_service_that_receives_takes_it(self) -> None:
         self.request("POST", "/api/connections/save", {"provider": "notify-ntfy", "settings": {"topic": "x"}})

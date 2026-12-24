@@ -1,16 +1,16 @@
 body.rk
-  :where(.rk-li.ouvrable, .rk-f-kv.ouvrable, .jour-agenda .sem-jour .pt.ouvrable, .rk-kpis.plat .rk-kpi.ouvrable) {
+  :where(.rk-li.ouvrable, .rk-f-kv.ouvrable, .jour-agenda .sem-jour .pt.ouvrable, .rk-kpis.plat .rk-kpi.ouvrable, .rk-pc-palier ul.sem > li.ouvrable) {
   --li-x: 8px;
   --li-fond: var(--rk-cadre);
   position: relative;
 }
 body.rk
-  :where(.rk-li.ouvrable, .rk-f-kv.ouvrable, .jour-agenda .sem-jour .pt.ouvrable, .rk-kpis.plat .rk-kpi.ouvrable):where(:hover, :focus-visible, :active) {
+  :where(.rk-li.ouvrable, .rk-f-kv.ouvrable, .jour-agenda .sem-jour .pt.ouvrable, .rk-kpis.plat .rk-kpi.ouvrable, .rk-pc-palier ul.sem > li.ouvrable):where(:hover, :focus-visible, :active) {
   isolation: isolate;
   z-index: 1;
 }
 body.rk
-  :where(.rk-li.ouvrable, .rk-f-kv.ouvrable, .jour-agenda .sem-jour .pt.ouvrable, .rk-kpis.plat .rk-kpi.ouvrable):where(:hover, :focus-visible, :active)::after {
+  :where(.rk-li.ouvrable, .rk-f-kv.ouvrable, .jour-agenda .sem-jour .pt.ouvrable, .rk-kpis.plat .rk-kpi.ouvrable, .rk-pc-palier ul.sem > li.ouvrable):where(:hover, :focus-visible, :active)::after {
   content: '';
   position: absolute;
   inset: var(--li-h, 0px) calc(var(--li-x) - var(--li-out, 16px)) calc(0px - var(--li-b, 0px))
@@ -20,7 +20,8 @@ body.rk
   background: var(--li-fond);
   pointer-events: none;
 }
-body.rk .jour-agenda .sem-jour .pt.ouvrable {
+body.rk .jour-agenda .sem-jour .pt.ouvrable,
+body.rk .rk-pc-palier ul.sem > li.ouvrable {
   --li-x: 16px;
 }
 body.rk .rk-f-kv.ouvrable {

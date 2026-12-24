@@ -21,7 +21,8 @@
   .rk-cadre
   > .rk-contenu:not(.bk-ana-in)
   > :is([class=''], :not([class]), .so-news)
-  > .rk-liste {
+  > .rk-liste,
+:root body.rk .rk-cadre > .rk-panneau > .tr-stock .rk-liste {
   margin-inline: -8px;
 }
 :root body.rk .rk-cadre > .rk-more {

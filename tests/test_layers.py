@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
-    {"shapes", "contract", "wording", "sport"},
+    {"shapes", "contract", "wording", "sport", "treatment"},
     {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal"},
     {"feeds", "forecast", "ofx"},
     {"registry", "oauth", "merge", "question"},
@@ -18,7 +18,7 @@ LAYERS = (
     {"server", "command"},
 )
 DOORS = {"http", "ics", "mailbox", "desktop", "feeds", "forecast", "ofx"}
-OPEN_TO_PROVIDERS = {"contract", "shapes", "wording", "sport", *DOORS}
+OPEN_TO_PROVIDERS = {"contract", "shapes", "wording", "sport", "treatment", *DOORS}
 
 
 def imported(path: Path) -> set[str]:

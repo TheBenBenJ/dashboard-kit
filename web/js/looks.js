@@ -10,6 +10,7 @@ const LOOKS = {
   weather: { halo: 'meteo', mark: 'meteo' },
   news: { halo: 'artistes', mark: 'actu' },
   health: { halo: 'sante', mark: 'sante' },
+  treatment: { halo: 'traitement', mark: 'rk-pilule' },
   music: { halo: 'musique', mark: 'musique' },
   notify: { halo: 'taches', mark: 'notifications' },
 };

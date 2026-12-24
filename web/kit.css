@@ -424,3 +424,24 @@ html.kit-gate .rk-cote {
     left: auto;
   }
 }
+
+/* The medicines: two columns on a wide screen, where a name would be far from its figure. */
+.rk-pc-trt > .kit-actions {
+  margin-top: 14px;
+}
+
+@media (min-width: 861px) {
+  :root body.rk .rk-pc-trt .tr-stock .rk-liste {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 36px;
+  }
+}
+
+/* In a sheet, a paragraph is a text to read: the help under a field keeps the size it has in a screen. */
+:root body.rk .rk-fiche-corps .rk-ch-a {
+  margin: 5px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--rk-t3);
+}

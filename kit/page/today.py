@@ -139,11 +139,11 @@ def week_tasks(choices: Choices, today: date) -> Wire:
     return {"semaine": week, "semaine_iso": week, "libelle": label, "items": lines}
 
 
-def tiles(prepared: Iterable[Data], mails: Iterable[Wire]) -> list[Wire]:
-    """The reminders: the services to complete, then the latest mails."""
+def tiles(prepared: Iterable[Data], treatment: Iterable[Tile], mails: Iterable[Wire]) -> list[Wire]:
+    """The reminders: the services to complete, the pharmacy, then the latest mails."""
     waiting = [
         Tile(f"Brancher {item['name']}", ", ".join(item["missing"]), "Réglages", "services", priority="haute")
         for item in prepared
     ]
     letters = [Tile(item["titre"], item["meta"], "Mail", "a-traiter", mail=item["id"]) for item in mails]
-    return [tile.to_dict() for tile in [*waiting, *letters][:TILES_SHOWN]]
+    return [tile.to_dict() for tile in [*waiting, *treatment, *letters][:TILES_SHOWN]]

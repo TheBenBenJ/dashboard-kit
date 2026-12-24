@@ -58,6 +58,7 @@ and shown under « À compléter » until the person has filled its form. The se
    A provider with `receive` is not read: a phone sends it its measures, at `POST /in/<key>/<provider>`. The key, drawn
    once (`data/secrets/inbox.json`), stands for the session; what the provider keeps goes to
    `data/received/<connection>.json` with its moment, and `collect` makes the shape from it.
+   A provider with `edit` is not read either: what the person writes in a screen (`/treatments`) is kept in the same place.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
    forbids the `disk`, the data stays in memory and is read again at the next start.
@@ -73,7 +74,7 @@ and shown under « À compléter » until the person has filled its form. The se
 `web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
 dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
 here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, `health`, and `bridge`, which gives the modules of `web/js/` the
+service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, and `bridge`, which gives the modules of `web/js/` the
 components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
 declaring it.
 
@@ -100,7 +101,7 @@ declaring it.
 | `config.json` | preferences, connections, services to complete, routines and rhythms, without any secret |
 | `page.json` | tasks, what is set aside, budgets, spendings moved, hidden or sorted |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
-| `received/` | what a phone sent, by connection: two months of measures |
+| `received/` | what a phone sent (two months of measures) or what the person wrote (their medicines), by connection |
 | `cache/` | last data of each connection (unless its service forbids copies), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |

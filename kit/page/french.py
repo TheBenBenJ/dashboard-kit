@@ -45,14 +45,19 @@ def capital(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def _rank(day: date) -> str:
+    """« 1er », « 2 »: only the first of a month is an ordinal."""
+    return "1er" if day.day == 1 else f"{day.day}"
+
+
 def long_day(day: date) -> str:
     """« jeudi 24 décembre »."""
-    return f"{DAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]}"
+    return f"{DAYS[day.weekday()]} {_rank(day)} {MONTHS[day.month - 1]}"
 
 
 def short_day(day: date) -> str:
     """« 24 déc. »."""
-    return f"{day.day} {SHORT_MONTHS[day.month - 1]}"
+    return f"{_rank(day)} {SHORT_MONTHS[day.month - 1]}"
 
 
 def clock(moment: datetime) -> str:

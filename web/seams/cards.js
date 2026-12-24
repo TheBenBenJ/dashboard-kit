@@ -33,6 +33,10 @@ function rkCardFrame(node, { block = {}, title, description } = {}) {
   const chart = node.querySelector?.(':scope > svg');
   if (legend && chart) node.insertBefore(legend, chart);
   frame.appendChild(rkBuildCardPanel([node]));
+  if (block.type === 'traitements') {
+    pharmacyHeader(frame, block);
+    rkPaintHalo(frame, 'traitement');
+  }
   return frame;
 }
 

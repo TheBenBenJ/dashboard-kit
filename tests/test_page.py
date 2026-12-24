@@ -241,7 +241,7 @@ class Inbox(unittest.TestCase):
         cases = {
             "2026-12-24T08:05:00+01:00": ("haute", "Alice · 8 h 05"),
             "2026-12-20T08:00:00+01:00": ("moyenne", "Alice · 20 déc."),
-            "2026-12-01T08:00:00+01:00": ("basse", "Alice · 1 déc."),
+            "2026-12-01T08:00:00+01:00": ("basse", "Alice · 1er déc."),
             "": ("basse", "Alice"),
         }
         for received, expected in cases.items():

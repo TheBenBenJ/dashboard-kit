@@ -142,7 +142,7 @@ class Changing(CommandTest):
         ident = self.answered("plug", "health-phone")["id"]
         health = next(item for item in self.answered("state")["capabilities"] if item["id"] == "health")
         self.assertIn("first sending", health["connections"][0]["state"])
-        self.assertIn("de lui-même", self.refused("rhythm", ident, '{"minutes": 90}'))
+        self.assertIn("d'elles-mêmes", self.refused("rhythm", ident, '{"minutes": 90}'))
 
     def test_what_may_not_be_written_is_read_by_the_server(self) -> None:
         self.collecting("music-deezer", MusicData(top=[Track("Titre rare", "Une")]))

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent.parent / "web"
+SEAMS = ("tables", "cards", "menus", "music", "health", "treatment", "bridge")  # the first comes before the page
 HTML, SCRIPT, STYLE = ("text/html", "text/javascript", "text/css")
 VERSION_CHARS = 12
 VERSION_MARK = "{{VERSION}}"
@@ -53,7 +54,7 @@ def _exported(kind: str) -> list[Path]:
 
 def page_script() -> str:
     """The scripts of the page and the seams of the kit, in the scope they share."""
-    seams = [WEB / "seams" / f"{name}.js" for name in ("tables", "cards", "menus", "music", "health", "bridge")]
+    seams = [WEB / "seams" / f"{name}.js" for name in SEAMS]
     return f"{OPENING}{_text([seams[0], *_exported('js'), *seams[1:]])}\n{CLOSING}"
 
 

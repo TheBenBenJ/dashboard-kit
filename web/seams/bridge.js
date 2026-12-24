@@ -1,6 +1,10 @@
 /* What the modules of `web/js/` see of the page: its components, its start and the hooks of the kit. */
 
-for (const [name, picture] of Object.entries({ services: 'prise', affichage: 'rk-oeil' })) {
+for (const [name, picture] of Object.entries({
+  services: 'prise',
+  affichage: 'rk-oeil',
+  traitement: 'rk-pilule',
+})) {
   ICONS[name] = ICONS[picture];
   FILLED_ICONS[name] = FILLED_ICONS[picture];
 }

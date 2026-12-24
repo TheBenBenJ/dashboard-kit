@@ -39,7 +39,7 @@ function rkBuildKebab(capability, title) {
       }, RK_REFRESH_COOLDOWN_MS);
     },
   });
-  rkBuildMenuGroup(menu, [sources, rhythm, relaunch]);
+  rkBuildMenuGroup(menu, KIT.isWritten(capability) ? [sources] : [sources, rhythm, relaunch]);
   rkBuildMenuGroup(menu, KIT.creditsOf(capability).map(kitCreditRow(menu)));
   rkAttachMenu(wrapper, kebab, menu);
   return wrapper;
