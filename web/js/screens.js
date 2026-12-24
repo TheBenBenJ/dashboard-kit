@@ -5,6 +5,7 @@ import { CapabilityPanel } from './connect.js';
 import { displayScreen } from './display.js';
 import { el, notify } from './dom.js';
 import { lookOf, sheetPicture } from './looks.js';
+import { editNote, openNote } from './notes.js';
 import { routinesScreen } from './routines.js';
 import { servicesScreen } from './services.js';
 import { SyncPanel } from './sync.js';
@@ -139,8 +140,10 @@ export function plugScreens() {
   Object.assign(kit(), {
     creditsOf,
     editMedicine,
+    editNote,
     isWritten,
     openMedicine,
+    openNote,
     openRhythm,
     openSources,
     signOut,

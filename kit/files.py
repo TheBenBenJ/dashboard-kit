@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import heapq
+import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import islice
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 from urllib.parse import quote
 
-from kit.contract import Context
+from kit.contract import Context, ProviderError
 from kit.shapes import File, FilesData
 from kit.wording import counted
 
@@ -66,6 +67,17 @@ def files_data(context: Context, found: Iterable[File], *, newest_first: bool = 
     else:
         kept = heapq.nlargest(FILES_KEPT + 1, wanted, key=lambda file: file.modified)
     return FilesData(context.name, kept[:FILES_KEPT], len(kept) <= FILES_KEPT)
+
+
+def closed_folder() -> ProviderError:
+    """Why a folder or a file of this machine cannot be read, and what to do."""
+    if sys.platform != "darwin":
+        return ProviderError("ton Dashboard n'a pas le droit de lire ce dossier")
+    program = Path(sys.executable).resolve()
+    return ProviderError(
+        "macOS protège ce dossier. Ouvre « Réglages Système », « Confidentialité et sécurité », "
+        f"« Accès complet au disque », ajoute {program}, puis réessaie"
+    )
 
 
 def described(data: FilesData) -> str:

@@ -140,6 +140,29 @@ PLUGS = {
         ),
         Plug("files-dropbox", "Dropbox", "1 fichier dans 1 dossier", {"App key": "app"}, oauth=True),
     ),
+    "notes": (
+        Plug("notes-page", "Notes écrites ici", "Tout est prêt", saved="Écrit dans l’écran"),
+        Plug(
+            "notes-machine",
+            "Application ou dossier de la machine",
+            "1 note.",
+            {"Chemin": "~/.notes"},
+            {"Où sont-elles": "Dossier de la machine"},
+        ),
+        Plug(
+            "notes-nextcloud",
+            "Nextcloud Notes",
+            "1 note.",
+            {"Adresse de ton Nextcloud": "https://cloud.example", "Identifiant": "alice", **APP_PASSWORD},
+        ),
+        Plug(
+            "notes-joplin",
+            "Joplin",
+            "1 note.",
+            {"Jeton d'autorisation": PASSWORD, "Adresse": "http://joplin.example:41184"},
+        ),
+        Plug("notes-notion", "Notion", "1 note.", {"Jeton": PASSWORD}),
+    ),
     "notify": (
         Plug("notify-ntfy", "ntfy, sur le téléphone", "regarde ton téléphone", {"Nom du sujet": "alice-dashboard"}),
         Plug("notify-telegram", "Telegram", "Message envoyé", {"Clé du bot": PASSWORD}),
@@ -176,6 +199,7 @@ class Assistant(BrowserTest):
             "Où écoutes-tu",
             "tes mesures et tes séances",
             "Où sont tes fichiers ?",
+            "Où sont tes notes ?",
             "Quel temps",
         ):
             self.see(question)
@@ -269,6 +293,8 @@ class EveryService(BrowserTest):
         install_program(self.programs, "claude")
         (self.home_folder / "Papiers").mkdir()
         (self.home_folder / "Papiers" / "Bail.pdf").write_bytes(b"%PDF-1.4")
+        (self.home_folder / ".notes").mkdir()
+        (self.home_folder / ".notes" / "Menu.md").write_text("Soupe", encoding="utf-8")
         self.install()
 
     def check(self, capability: str) -> None:
@@ -311,6 +337,9 @@ class EveryService(BrowserTest):
 
     def test_files(self) -> None:
         self.check("files")
+
+    def test_notes(self) -> None:
+        self.check("notes")
 
     def test_notify(self) -> None:
         self.check("notify")

@@ -33,6 +33,7 @@ window.DashboardPage = {
   ui: {
     createIcon,
     el,
+    noteRenderContent,
     rkBuildCardPanel,
     rkButton,
     rkCard,

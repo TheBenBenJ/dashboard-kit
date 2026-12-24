@@ -102,7 +102,7 @@ class Detection(KitTest):
     def test_the_other_capabilities_have_nothing_to_search(self) -> None:
         self.assertEqual((self.dashboard.found("mail"), self.dashboard.found("unknown")), ([], []))
         detecting = {item["capability"] for item in self.dashboard.state()["providers"] if item["detects"]}
-        self.assertEqual(detecting, {"ai", "files"})
+        self.assertEqual(detecting, {"ai", "files", "notes"})
 
 
 if __name__ == "__main__":

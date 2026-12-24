@@ -12,8 +12,10 @@ from kit.page.brief import Page, brief
 from kit.page.choices import ChoiceBook
 from kit.page.merchants import merchant_key
 from kit.page.music import Credit
+from kit.page.notes import wall, wire
 
 VERSION_CHARS = 16
+NOTES = "notes"
 Payload = dict[str, Any]
 
 
@@ -58,6 +60,14 @@ class PageService:
         routines.sort(key=lambda item: ranks.get(item.id, len(ranks)))
         return [{"name": item.name, "text": self._dashboard.runner.entry(item.id).get("text", "")} for item in routines]
 
+    def notes(self) -> Payload:
+        """The notes of every service, apart from the rest of the page: they weigh more than all of it."""
+        return wall(self._dashboard.collector.data().get(NOTES), self._now())
+
+    def note(self, ident: str) -> Payload:
+        """One whole note, whatever it holds."""
+        return wire(self._dashboard.note(ident), self._now())
+
     def status(self) -> Payload:
         """What tells the page that its data, or the page itself, changed."""
         data = self.data()
@@ -69,7 +79,7 @@ class PageService:
 
     def reads(self) -> dict[str, Callable[[], Payload]]:
         """What the page asks, by address."""
-        return {"/brief-data.json": self.data, "/status": self.status, "/ticks": self._book.marks}
+        return {"/brief-data.json": self.data, "/status": self.status, "/ticks": self._book.marks, "/notes": self.notes}
 
     def writes(self) -> dict[str, Callable[[Payload], Payload]]:
         """What the page sends, by address."""
@@ -82,6 +92,7 @@ class PageService:
             "/expense-deferral": self._book.move_expense,
             "/expense-category": lambda body: self._book.sort_expense(body, self._merchant(str(body.get("id")))),
             "/treatments": lambda body: self._edit("treatment", body),
+            "/notes": lambda body: self._edit(NOTES, body),
             "/refresh": lambda _: self._refresh(),
         }
 

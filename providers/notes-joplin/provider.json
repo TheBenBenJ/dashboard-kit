@@ -1,0 +1,39 @@
+{
+  "id": "notes-joplin",
+  "name": "Joplin",
+  "capability": "notes",
+  "rank": 40,
+  "refresh_minutes": 30,
+  "summary": "Les notes et les tâches de Joplin, ouvert sur la machine de ce Dashboard.",
+  "guide": {
+    "duration": "2 minutes",
+    "cost": "Gratuit",
+    "needs": "Joplin pour ordinateur, ouvert sur la machine où tourne ce Dashboard",
+    "limits": [
+      "Joplin ne répond que lorsqu'il est ouvert, et seulement à sa propre machine. Fermé, tes dernières notes restent affichées jusqu'au prochain démarrage du Dashboard.",
+      "Les 300 notes modifiées le plus récemment sont montrées, sans la corbeille."
+    ],
+    "steps": [
+      { "text": "Dans Joplin, ouvre les options, puis « Web Clipper », et active le service." },
+      { "text": "Sur la même page, ouvre les options avancées et copie le jeton d'autorisation." },
+      { "text": "Colle-le ci-dessous et appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    { "key": "token", "label": "Jeton d'autorisation", "type": "secret" },
+    {
+      "key": "url",
+      "label": "Adresse",
+      "type": "url",
+      "default": "http://{local}:41184",
+      "help": "Joplin l'affiche sur la page « Web Clipper »."
+    },
+    {
+      "key": "excluded",
+      "label": "Carnets à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne."
+    }
+  ]
+}

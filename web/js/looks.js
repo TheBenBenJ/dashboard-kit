@@ -11,6 +11,7 @@ const LOOKS = {
   news: { halo: 'artistes', mark: 'actu' },
   health: { halo: 'sante', mark: 'sante' },
   treatment: { halo: 'traitement', mark: 'rk-pilule' },
+  notes: { halo: 'notes', mark: 'notes' },
   files: { halo: 'fichiers', mark: 'papiers' },
   music: { halo: 'musique', mark: 'musique' },
   notify: { halo: 'taches', mark: 'notifications' },

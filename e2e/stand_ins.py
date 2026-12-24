@@ -134,8 +134,36 @@ def _dropbox(call: Call) -> Answer:
     return _json({"entries": [{**entry, "client_modified": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}], "has_more": False})
 
 
+def _nextcloud_notes(call: Call) -> Answer:
+    note = {"id": 7, "title": "Menu", "content": "Soupe", "category": "Cuisine", "favorite": False}
+    return _json([{**note, "modified": int(_now().timestamp())}])
+
+
+def _joplin(call: Call) -> Answer:
+    if call[1].get("token") != PASSWORD:
+        return 403, "{}"
+    if call[0] == "/folders":
+        return _json({"items": [{"id": "f", "title": "Maison"}], "has_more": False})
+    moment = {"updated_time": int(_now().timestamp() * 1000), "created_time": 0}
+    note = {"id": "1", "parent_id": "f", "title": "Menu", "body": "Soupe", "is_todo": 0, "encryption_applied": 0}
+    return _json({"items": [{**note, **moment, "todo_completed": 0}], "has_more": False})
+
+
+def _notion(call: Call) -> Answer:
+    if call[2].get_header("Authorization") != f"Bearer {PASSWORD}":
+        return _refused()
+    if call[0].endswith("/markdown"):
+        return _json({"markdown": "Soupe"})
+    moment = f"{_now():%Y-%m-%dT%H:%M:%S.000Z}"
+    name = {"Nom": {"type": "title", "title": [{"plain_text": "Menu"}]}}
+    page = {"id": "1", "url": "https://app.notion.com/p/1", "last_edited_time": moment, "created_time": moment}
+    return _json({"results": [{**page, "properties": name}]})
+
+
 def _nextcloud(call: Call) -> Answer:
-    """The same folder and the same file, whether they are listed or looked for."""
+    """Its notes, or the same folder and the same file, whether they are listed or looked for."""
+    if "/apps/notes/" in call[0]:
+        return _nextcloud_notes(call)
     top = "/remote.php/dav/files/alice"
     moment = f"<d:getlastmodified>{_now():%a, %d %b %Y %H:%M:%S GMT}</d:getlastmodified><oc:fileid>7</oc:fileid>"
     folder = "<d:resourcetype><d:collection/></d:resourcetype>"
@@ -329,6 +357,8 @@ SERVICES: dict[str, Callable[[Call], Answer]] = {
     "www.googleapis.com": _google,
     "api.dropboxapi.com": _dropbox,
     "cloud.example": _nextcloud,
+    "joplin.example": _joplin,
+    "api.notion.com": _notion,
     "oauth2.googleapis.com": _token,
     "accounts.spotify.com": _token,
     "date.nager.at": _holidays,

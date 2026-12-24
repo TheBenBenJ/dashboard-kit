@@ -201,6 +201,39 @@ class Written(KitTest):
         self.assertFalse((self.folder / "received" / f"{ident}.json").exists())
 
 
+class Notes(KitTest):
+    """What a note may say, and where."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.dashboard = Dashboard(self.store, Install("native", 8787))
+        texts = self.folder / "texts"
+        texts.mkdir()
+        (texts / "Menu.md").write_text("Soupe rare", encoding="utf-8")
+        (texts / "Code du portail.md").write_text("- [ ] 4821", encoding="utf-8")
+        settings = {"service": "folder", "path": str(texts)}
+        self.ident = self.dashboard.save(Draft("notes-machine", settings=settings))
+
+    def listed(self) -> dict[str, dict[str, Any]]:
+        """The notes sent with the others, by title."""
+        return {note["title"]: note for note in self.dashboard.collector.data()["notes"]["notes"]}
+
+    def test_a_code_is_given_by_a_touch_only(self) -> None:
+        listed = self.listed()
+        self.assertEqual((listed["Menu"]["text"], listed["Menu"]["secret"]), ("Soupe rare", False))
+        code = listed["Code du portail"]
+        self.assertEqual((code["text"], code["items"], code["secret"]), ("", [], True))
+        self.assertEqual(self.dashboard.note(code["id"])["items"], [{"text": "4821", "done": False}])
+        with self.assertRaisesRegex(ProviderError, "n'existe plus"):
+            self.dashboard.note(f"{self.ident}.absent.md")
+
+    def test_no_copy_is_left_on_the_disk(self) -> None:
+        cache = (self.folder / "cache" / f"{self.ident}.json").read_text("utf-8")
+        self.assertNotIn("Soupe rare", cache)
+        restarted = Dashboard(self.store, Install("native", 8787))
+        self.assertEqual([item.id for item in restarted.collector.due(datetime.now(ZONE))], [self.ident])
+
+
 class Merging(unittest.TestCase):
     """Several services behind one screen."""
 

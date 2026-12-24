@@ -15,6 +15,7 @@ const HOME_CARDS = {
   bank: 'Budget et comptes',
   health: 'Santé',
   treatment: 'Traitement',
+  notes: 'Notes',
   files: 'Fichiers',
   music: 'Musique',
   tasks: 'Tâches',

@@ -14,6 +14,7 @@ from kit.treatment import last_dose, left_on
 
 EVENTS_SENT, MAILS_SENT, ARTICLES_SENT, OPERATIONS_SENT, TRACKS_SENT = 60, 25, 30, 40, 40
 FILES_SENT = 40
+NOTES_SENT, NOTE_CHARS_SENT = 20, 600
 HEALTH_DAYS_SENT = 14
 KEY_CHARS = 12
 NOTHING_WORD = "RIEN"
@@ -128,6 +129,17 @@ def _files(data: Data, _now: datetime, _days: int) -> Part:
     )
 
 
+def _notes(data: Data, _now: datetime, _days: int) -> Part:
+    """The last notes, cut when they are long; never one that holds a code, nor one put away."""
+    notes = [note for note in data["notes"] if not note["secret"] and not note["archived"]]
+    lines = []
+    for note in notes[:NOTES_SENT]:
+        left = [item["text"] for item in note["items"] if not item["done"]]
+        facts = {"titre": note["title"], "texte": note["text"][:NOTE_CHARS_SENT], "à faire": left}
+        lines.append({key: value for key, value in facts.items() if value})
+    return Part(lines)
+
+
 _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "calendar": ("agenda", _calendar),
     "weather": ("météo", _weather),
@@ -138,6 +150,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "health": ("santé", _health),
     "treatment": ("traitement", _treatment),
     "files": ("fichiers", _files),
+    "notes": ("notes", _notes),
 }
 
 

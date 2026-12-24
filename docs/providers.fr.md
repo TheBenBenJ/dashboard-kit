@@ -700,6 +700,101 @@ Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Dropbox.
 - Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Dropbox.
 - Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
 
+## Notes
+
+### Notes écrites ici
+
+Écris tes notes et tes listes à cocher dans le Dashboard, sur l'ordinateur ou le téléphone.
+
+Durée : 1 minute. Coût : Gratuit. Il te faut : Rien.
+
+- Appuie sur « Tester », puis sur « Enregistrer ». Tu écris ensuite tes notes dans l'écran « Notes ».
+
+À savoir :
+
+- Tes notes restent sur cette machine. Une IA ne les lit que si tu les ajoutes toi-même à une routine.
+- Débrancher ce service efface les notes écrites ici.
+
+### Application ou dossier de la machine
+
+Notes d'Apple sur un Mac, Obsidian, un export de Google Keep, ou un dossier de textes.
+
+Durée : 2 minutes. Coût : Gratuit. Il te faut : Les notes doivent être sur la machine où tourne ce Dashboard.
+
+- **Notes d'Apple, installation directe** : Appuie sur « Tester ». Ton Mac demande si ce Dashboard peut contrôler « Notes » : accepte. Le premier essai peut prendre une minute.
+- **Notes d'Apple, installation avec Docker** : Ce Dashboard tourne dans Docker : il ne peut pas ouvrir l'application Notes. Installe-le directement sur ton Mac, puis reviens ici et appuie sur « Tester ».
+- **Obsidian, installation directe** : Appuie sur « Tester » : le dernier coffre ouvert dans Obsidian est trouvé tout seul. Pour un autre coffre, choisis « Dossier de la machine » et écris son chemin.
+- **Google Keep** : Ouvre Google Takeout, appuie sur « Tout désélectionner », coche « Keep », puis « Étape suivante » et « Créer une exportation ». [Ouvrir Google Takeout](https://takeout.google.com/)
+- **Google Keep** : Google t'envoie un mail avec l'archive. Télécharge-la sur la machine de ce Dashboard, sans la décompresser, et écris son chemin ci-dessous.
+- **Dossier de la machine** : Écris le chemin du dossier. Les fichiers .md et .txt sont lus, sous-dossiers compris. Sur un Mac : clic droit sur le dossier dans le Finder en tenant la touche Option, puis « Copier … en tant que nom de chemin ».
+- **Obsidian ou Google Keep ou Dossier de la machine, installation avec Docker** : Ce Dashboard tourne dans Docker : il ne voit que le dossier que tu lui donnes. Ajoute cette ligne au fichier .env, avec le tien, puis choisis « Dossier de la machine ».
+
+  ```
+  KIT_FILES=/chemin/du/dossier
+  ```
+
+- **Obsidian ou Google Keep ou Dossier de la machine, installation avec Docker** : Relance le Dashboard avec cette commande. Son chemin commence alors par /files.
+
+  ```
+  docker compose up -d
+  ```
+
+- **Google Keep ou Dossier de la machine, installation directe** : Appuie sur « Tester ». Si le Mac demande l'accès à ce dossier, accepte. S'il refuse sans rien demander, le message dit quoi ajouter dans « Accès complet au disque ».
+- **Obsidian ou Google Keep ou Dossier de la machine, installation avec Docker** : Appuie sur « Tester » pour compter les notes trouvées.
+
+À savoir :
+
+- Tes notes sont lues sur place : rien n'est copié ni modifié.
+- Notes d'Apple : Apple n'ouvre les notes d'iCloud qu'à ses propres applications. Il faut donc que ce Dashboard tourne sur ton Mac. Une note verrouillée n'est jamais lue.
+- Google Keep : Google n'ouvre Keep qu'aux entreprises. Reste son export, qui ne se met pas à jour tout seul.
+- Les 300 notes modifiées le plus récemment sont montrées.
+
+### Nextcloud Notes
+
+Les notes de l'application Notes de ton Nextcloud, favoris en tête.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Un Nextcloud avec l'application Notes.
+
+- Dans Nextcloud, vérifie que l'application « Notes » est installée : son icône est dans le menu du haut.
+- Dans tes paramètres personnels, ouvre « Sécurité », donne un nom à un nouveau mot de passe d'application et crée-le. Copie l'identifiant et le mot de passe affichés.
+- Remplis les champs ci-dessous et appuie sur « Tester ».
+
+À savoir :
+
+- Les notes sont lues, jamais modifiées.
+- Les 300 notes modifiées le plus récemment sont montrées.
+
+### Joplin
+
+Les notes et les tâches de Joplin, ouvert sur la machine de ce Dashboard.
+
+Durée : 2 minutes. Coût : Gratuit. Il te faut : Joplin pour ordinateur, ouvert sur la machine où tourne ce Dashboard.
+
+- Dans Joplin, ouvre les options, puis « Web Clipper », et active le service.
+- Sur la même page, ouvre les options avancées et copie le jeton d'autorisation.
+- Colle-le ci-dessous et appuie sur « Tester ».
+
+À savoir :
+
+- Joplin ne répond que lorsqu'il est ouvert, et seulement à sa propre machine. Fermé, tes dernières notes restent affichées jusqu'au prochain démarrage du Dashboard.
+- Les 300 notes modifiées le plus récemment sont montrées, sans la corbeille.
+
+### Notion
+
+Tes dernières pages Notion, avec leur texte et leurs cases à cocher.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Un espace Notion dont tu es propriétaire.
+
+- Ouvre la page des jetons personnels de Notion et appuie sur « New token ». [Ouvrir les jetons Notion](https://www.notion.so/developers/tokens)
+- Donne-lui un nom, choisis ton espace si Notion le demande, coche la capacité « Notion API » seulement, et « 1 year » comme expiration.
+- Appuie sur « Create token », copie le jeton : il ne s'affiche qu'une fois. Colle-le ci-dessous et appuie sur « Tester ».
+
+À savoir :
+
+- Le jeton donne à ce Dashboard les mêmes droits que toi dans Notion. Il ne fait que lire.
+- Le jeton expire au bout d'un an au plus : il faudra en créer un autre.
+- Les 50 pages modifiées le plus récemment sont montrées : Notion limite le nombre de demandes.
+
 ## Notifications
 
 ### ntfy, sur le téléphone

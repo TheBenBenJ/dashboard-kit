@@ -1,0 +1,43 @@
+{
+  "id": "notes-nextcloud",
+  "name": "Nextcloud Notes",
+  "capability": "notes",
+  "rank": 30,
+  "refresh_minutes": 30,
+  "summary": "Les notes de l'application Notes de ton Nextcloud, favoris en tête.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un Nextcloud avec l'application Notes",
+    "limits": [
+      "Les notes sont lues, jamais modifiées.",
+      "Les 300 notes modifiées le plus récemment sont montrées."
+    ],
+    "steps": [
+      {
+        "text": "Dans Nextcloud, vérifie que l'application « Notes » est installée : son icône est dans le menu du haut."
+      },
+      {
+        "text": "Dans tes paramètres personnels, ouvre « Sécurité », donne un nom à un nouveau mot de passe d'application et crée-le. Copie l'identifiant et le mot de passe affichés."
+      },
+      { "text": "Remplis les champs ci-dessous et appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    {
+      "key": "url",
+      "label": "Adresse de ton Nextcloud",
+      "type": "url",
+      "placeholder": "https://cloud.exemple.fr"
+    },
+    { "key": "user", "label": "Identifiant" },
+    { "key": "password", "label": "Mot de passe d'application", "type": "secret" },
+    {
+      "key": "excluded",
+      "label": "Catégories à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Une par ligne."
+    }
+  ]
+}

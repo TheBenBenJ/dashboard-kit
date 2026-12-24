@@ -550,7 +550,8 @@ nav.themes {
   border-bottom: 1px solid var(--trait);
 }
 .puce,
-.forme span {
+.forme span,
+.archive {
   background: transparent !important;
   box-shadow: inset 0 0 0 1px var(--trait);
   color: var(--texte-2);

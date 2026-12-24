@@ -1,0 +1,22 @@
+{
+  "id": "notes-page",
+  "name": "Notes écrites ici",
+  "capability": "notes",
+  "rank": 10,
+  "summary": "Écris tes notes et tes listes à cocher dans le Dashboard, sur l'ordinateur ou le téléphone.",
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "needs": "Rien",
+    "limits": [
+      "Tes notes restent sur cette machine. Une IA ne les lit que si tu les ajoutes toi-même à une routine.",
+      "Débrancher ce service efface les notes écrites ici."
+    ],
+    "steps": [
+      {
+        "text": "Appuie sur « Tester », puis sur « Enregistrer ». Tu écris ensuite tes notes dans l'écran « Notes »."
+      }
+    ]
+  },
+  "fields": []
+}

@@ -18,6 +18,9 @@ const KIT = {
   /** The sheet of a medicine, and the form that adds or changes one. */
   openMedicine: () => {},
   editMedicine: () => {},
+  /** The sheet of a note written in the page, and the form that adds or changes one. */
+  openNote: () => {},
+  editNote: () => {},
   /** Opens how often what feeds a card is read: `openRhythm('news')`. */
   openRhythm: () => {},
   /** Closes the session. */
@@ -39,13 +42,22 @@ const SYNC_ENABLED = true;
 const RK_ADMIN = [];
 const RK_MOVED_TABS = {};
 const RK_NO_LINK_TABS = [];
-const SCREENS_AHEAD = ['a-traiter', 'actu', 'budget', 'sante', 'traitement', 'fichiers', 'musique'];
+const SCREENS_AHEAD = [
+  'a-traiter',
+  'actu',
+  'budget',
+  'sante',
+  'traitement',
+  'notes',
+  'fichiers',
+  'musique',
+];
 
 const RK_NAV_GROUPS = [
   { title: 'Aujourd’hui', ids: ['accueil', 'a-traiter', 'actu'] },
   { title: 'Argent', ids: ['budget'] },
   { title: 'Santé', ids: ['sante', 'traitement'] },
-  { title: 'Outils', ids: ['fichiers', 'musique'] },
+  { title: 'Outils', ids: ['notes', 'fichiers', 'musique'] },
   { title: 'Réglages', ids: ['services', 'routines', 'affichage'] },
 ];
 /** One per group, in the same order. */
@@ -57,7 +69,10 @@ const RK_TAB_BAR_ITEMS = [
   { label: 'Réglages', icon: 'vt-cle' },
 ];
 const HOME_GROUPS = [
-  { title: 'En un coup d’œil', ids: ['budget', 'sante', 'traitement', 'fichiers', 'musique'] },
+  {
+    title: 'En un coup d’œil',
+    ids: ['budget', 'sante', 'traitement', 'notes', 'fichiers', 'musique'],
+  },
 ];
 
 /** The capability whose services feed each screen, for the menu of its cards. */
@@ -67,6 +82,7 @@ const KIT_CAPABILITIES = {
   budget: 'bank',
   sante: 'health',
   traitement: 'treatment',
+  notes: 'notes',
   fichiers: 'files',
   musique: 'music',
 };
@@ -107,6 +123,7 @@ const RK_HALOS = {
   musique: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-violet)' },
   sante: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-orange)' },
   traitement: { main: 'var(--rk-vert)', second: 'var(--rk-c-cyan)' },
+  notes: { main: 'var(--rk-c-orange)', second: 'var(--rk-vert)' },
   fichiers: { main: 'var(--rk-c-cyan)', second: 'var(--rk-c-indigo)' },
   playlists: { main: 'var(--rk-c-indigo)', second: 'var(--rk-c-violet)' },
   artistes: { main: 'var(--rk-c-orange)', second: 'var(--rk-c-rose)' },
@@ -135,6 +152,7 @@ const RK_FALLBACK_ICONS = {
   actu: ['actu', 'rk-info', 'rk-alerte', 'rk-bouclier'],
   sante: ['sante', 'activite', 'rk-horloge'],
   traitement: ['rk-pilule', 'rk-ordo', 'rk-croix'],
+  notes: ['notes', 'rk-info', 'fichier'],
   fichiers: ['papiers', 'fichier', 'image'],
   musique: ['musique', 'rk-etoile', 'rk-horloge', 'casque'],
 };

@@ -205,6 +205,14 @@ class Dashboard:
         found: Download = provider.call("download", self.connections.context(connection), file)
         return found
 
+    def note(self, ident: str) -> dict[str, Any]:
+        """A whole note, asked for by a touch: the list leaves out what one that holds a code says."""
+        entry = self.collector.entry(self.connections.get(ident.partition(".")[0]).id)
+        found = [note for note in (entry.get("data") or {}).get("notes", []) if note["id"] == ident]
+        if not found:
+            raise ProviderError("cette note n'existe plus")
+        return dict(found[0])
+
     def save_preferences(self, payload: dict[str, Any]) -> None:
         """Save the choices of the settings screen; an unknown or damaged one is left out."""
         changes: dict[str, Any] = {}

@@ -1,6 +1,6 @@
 # dashboard-kit
 
-A personal dashboard that runs on your own machine: agenda, tasks, mails, budget, health, medicines, weather, news and
+A personal dashboard that runs on your own machine: agenda, tasks, mails, budget, health, medicines, notes, weather, news and
 music on one screen, and routines written by the AI of your choice. Every part of the page lets you pick its
 **providers**: nothing is tied to one brand, and adding a service means adding a folder.
 
@@ -44,6 +44,7 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 | Health | Any watch that writes to Health Connect (Android) or Apple Health (iPhone): Xiaomi, Garmin, Apple, Samsung…, sent by the phone itself · Strava · Intervals.icu |
 | Treatment | A list written in the page: what is left of each box, when to go to the pharmacy, which prescription to renew |
 | Files | iCloud Drive (on a Mac), or any folder of the machine, OneDrive included · Google Drive · Nextcloud, kDrive or any WebDAV server · Dropbox |
+| Notes | Written in the page, with boxes to tick · Apple's Notes (on a Mac), Obsidian, an export of Google Keep, or any folder of texts · Joplin · Notion · Nextcloud Notes |
 | Notifications | ntfy (iPhone, Android) · Telegram · Discord, Slack, Home Assistant or any address that takes a JSON message |
 
 ## What can be customized
@@ -63,8 +64,10 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 - The page never receives a saved secret, and asks for a password even at home.
 - Photos and covers come from the sites that publish them. Brand logos are asked to Google by the name of the site: one
   switch turns them off.
-- Each routine gives the AI only what you tick; mails, bank accounts, health, medicines and files are not ticked at the
-  start. Of the files, it gets the names, never the content.
+- Each routine gives the AI only what you tick; mails, bank accounts, health, medicines, files and notes are not ticked
+  at the start. Of the files, it gets the names, never the content.
+- A note that seems to hold a code (password, door, bank card) stays hidden until you touch it, and never goes to an AI.
+  What is read from Notes, Obsidian, Joplin, Notion or Nextcloud is not copied to the disk.
 - Google Drive and Dropbox give the names of the files, their dates and their folders: the access asked for cannot open one.
 - A phone sends its measures straight to the dashboard, to an address that holds a key of its own.
 - What the terms of a service forbid is applied, not only written: the data of Spotify, Deezer and Strava goes to no AI

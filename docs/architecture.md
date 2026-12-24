@@ -19,6 +19,7 @@ providers/<id>/    one folder per service
                    their shared doors: kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, and above them
                    kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
                    kit/sport.py (kinds of sessions), kit/files.py (the newest files, how one is opened),
+                   kit/notes.py (Markdown as the page shows it, the newest notes, which ones hold a code),
                    kit/google.py (its interfaces, and why one refuses)
 ```
 
@@ -59,15 +60,19 @@ and shown under « À compléter » until the person has filled its form. The se
    A provider with `receive` is not read: a phone sends it its measures, at `POST /in/<key>/<provider>`. The key, drawn
    once (`data/secrets/inbox.json`), stands for the session; what the provider keeps goes to
    `data/received/<connection>.json` with its moment, and `collect` makes the shape from it.
-   A provider with `edit` is not read either: what the person writes in a screen (`/treatments`) is kept in the same place.
+   A provider with `edit` is not read either: what the person writes in a screen (`/treatments`, `/notes`) is kept in the
+   same place.
    A provider with `download` also gives the content of a file, at `GET /files/<connection>/<id>`: only a file its last
    reading listed, and only a picture, a PDF or a text is shown by the browser; anything else is saved.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
-   forbids the `disk`, the data stays in memory and is read again at the next start.
+   forbids the `disk`, and for a capability that is not `copied` (the notes), the data stays in memory and is read again
+   at the next start.
 3. `GET /brief-data.json` merges the connections of each capability, except those the person muted, and gives the page
    everything it draws (`kit/page/brief.py`). `GET /status` says when something changed: the open page then reads it again.
    `GET /api/state` gives the kit's own screens the connections, the routines and the preferences.
+   The wall asks for its notes apart, at `GET /notes`: they weigh more than the rest. `kit/merge.py` empties those that seem
+   to hold a code, and `GET /notes/<id>` gives a whole one, when the person touches it.
 4. What the person does in the page goes back by `POST`: a task (`/tasks`, `/tick`), what is set aside (`/ticks`), a
    spending moved, hidden or sorted (`/expense-*`), a budget (`/budget-envelope`). `kit/page/choices.py` keeps it apart
    from the data of the services, which stays as they gave it.
@@ -77,8 +82,8 @@ and shown under « À compléter » until the person has filled its form. The se
 `web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
 dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
 here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `files`, and `bridge`, which gives the modules of
-`web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
+service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `files`, `notes`, and `bridge`, which gives the
+modules of `web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
 declaring it.
 
 `kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change.
@@ -105,7 +110,7 @@ declaring it.
 | `page.json` | tasks, what is set aside, budgets, spendings moved, hidden or sorted |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
 | `received/` | what a phone sent (two months of measures) or what the person wrote (their medicines), by connection |
-| `cache/` | last data of each connection (unless its service forbids copies), last answer of each routine, their last passes: can be deleted |
+| `cache/` | last data of each connection (unless its service forbids copies, and never the notes), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |
 

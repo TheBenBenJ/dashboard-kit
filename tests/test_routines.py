@@ -72,6 +72,16 @@ class WhatTheAiReceives(unittest.TestCase):
         self.assertEqual([(item["nom"], item["où"]) for item in found], [("Devis.pdf", "NAS"), ("Bail.pdf", "Drive")])
         self.assertNotIn("drive.example", asked.data)
 
+    def test_a_note_that_holds_a_code_never_goes(self) -> None:
+        note = {"title": "Menu", "text": "x" * 5000, "modified": "2026-12-24T08:00:00+00:00", "folder": "Maison"}
+        note |= {"items": [{"text": "Sel", "done": True}, {"text": "Poivre", "done": False}]}
+        note |= {"secret": False, "archived": False, "source": "Mes notes"}
+        others = [{**note, "title": "Banque", "secret": True}, {**note, "title": "Ancienne", "archived": True}]
+        asked = Material.of({"notes": {"notes": [note, *others]}}, NOW, 2).question("Résume.", NOW, quiet=False)
+        (sent,) = json.loads(asked.data)["notes"]["liste"]
+        self.assertEqual((sent["titre"], sent["à faire"]), ("Menu", ["Poivre"]))
+        self.assertLess(len(sent["texte"]), 1000)
+
     def test_only_what_is_new_is_sent_with_its_context(self) -> None:
         before = Material.of(DATA, NOW, 2)
         data = {**DATA, "mail": {"unread": 2, "mails": [LETTER, *DATA["mail"]["mails"]]}}

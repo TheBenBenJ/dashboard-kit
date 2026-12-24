@@ -1,7 +1,7 @@
 """Collects the data of each connection in the background and keeps the last good answer.
 
 A service that fails keeps its former data on screen; only its line in the settings says what is wrong. The data of a
-service that forbids copies stays in memory: it is read again when the dashboard starts.
+service that forbids copies, and the notes, stay in memory: they are read again when the dashboard starts.
 """
 
 from __future__ import annotations
@@ -46,6 +46,10 @@ class Collector:
     def _forbids(self, connection: Connection, use: str) -> bool:
         return use in self._connections.manifest(connection).forbids
 
+    def _is_copied(self, connection: Connection) -> bool:
+        """Whether its data may be written on the disk."""
+        return BY_ID[self._connections.manifest(connection).capability].copied and not self._forbids(connection, "disk")
+
     def refresh(self, connection: Connection) -> None:
         """Collect one connection now; a collection already under way is waited for, not repeated."""
         lock = self._locks[connection.id]
@@ -75,7 +79,7 @@ class Collector:
             entry = recorded(before, begun, zone, FAILED, str(error))
         if all(item.id != connection.id for item in self._connections.all()):  # it was unplugged meanwhile
             return
-        if self._forbids(connection, "disk"):
+        if not self._is_copied(connection):
             self._memory[connection.id] = entry.pop("data", None)
         self._store.write(f"cache/{connection.id}.json", entry)
 
@@ -113,7 +117,7 @@ class Collector:
     def _last_pass(self, connection: Connection) -> tuple[float, int]:
         """When a connection was last read and its failures since; never, when its data left with the memory."""
         begun, failures = last_pass(self.entry(connection.id))
-        is_lost = self._forbids(connection, "disk") and connection.id not in self._memory
+        is_lost = not self._is_copied(connection) and connection.id not in self._memory
         return 0.0 if is_lost else begun, failures
 
     def public(self, connection: Connection) -> dict[str, Any]:

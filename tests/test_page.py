@@ -44,6 +44,7 @@ from kit.shapes import (
     MailData,
     MusicData,
     NewsData,
+    Note,
     Track,
     Transaction,
     WeatherData,
@@ -98,11 +99,13 @@ class Home(unittest.TestCase):
         "bank": BANK,
         "health": HealthData([HealthDay("2026-12-24", sleep_minutes=425)]),
     }
+    notes: dict[str, Any] = {"notes": [to_wire(Note("1", "Menu", "2026-12-24T07:00:00+00:00"))], "writable": True}
     files = to_wire(FilesData("Drive", [File("1", "Bail.pdf", "2026-12-24T07:00:00+00:00", "Papiers")]))
 
     def page(self, tabs: list[str], **changes: Any) -> dict[str, Any]:
         """The day as the page receives it."""
         data = {**{key: to_wire(value) for key, value in self.data.items()}, "files": {"sources": [self.files]}}
+        data["notes"] = self.notes
         known: dict[str, Any] = {"data": data, "choices": Choices(), "capabilities": frozenset(data)}
         found: dict[str, Any] = brief(Page(now=NOW, **{**known, **changes}), tabs)["briefs"][0]
         return found
@@ -128,7 +131,7 @@ class Home(unittest.TestCase):
 
     def test_each_part_of_the_home_page_can_be_taken_off(self) -> None:
         def parts(hidden: set[str]) -> set[str]:
-            day = self.page(["news", "bank", "music", "health", "files"], hidden=frozenset(hidden))
+            day = self.page(["news", "bank", "music", "health", "files", "notes"], hidden=frozenset(hidden))
             summed_up = {
                 theme["id"] for theme in day["themes"] if any(block.get("masque_rubrique") for block in theme["blocs"])
             }
@@ -142,13 +145,14 @@ class Home(unittest.TestCase):
                     "music": "musique" in summed_up,
                     "health": "sante" in summed_up,
                     "files": "fichiers" in summed_up,
+                    "notes": "notes" in summed_up,
                     "tasks": not day["taches_semaine"]["masquees"],
                 }.items()
                 if shown
             }
 
         everything = parts(set())
-        self.assertEqual(everything, {"weather", "mail", "news", "bank", "music", "health", "files", "tasks"})
+        self.assertEqual(everything, {"weather", "mail", "news", "bank", "music", "health", "files", "notes", "tasks"})
         for name in everything:
             with self.subTest(hidden=name):
                 self.assertEqual(parts({name}), everything - {name})

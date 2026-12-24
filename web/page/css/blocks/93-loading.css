@@ -10,3 +10,15 @@ body.rk .rk-attend {
 :root body.rk .rk-attend > * {
   visibility: hidden;
 }
+:root body.rk .rk-ghost-mot {
+  position: absolute;
+  inset: 24px 12px auto;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--v-float);
+  color: var(--rk-t2);
+  font-size: var(--fs-md);
+  text-align: center;
+}

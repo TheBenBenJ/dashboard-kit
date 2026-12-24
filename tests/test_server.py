@@ -117,6 +117,33 @@ class Files(ServerTest):
         self.assertEqual(json.loads(gzip.decompress(packed))["providers"], plain["providers"])
 
 
+class Notes(ServerTest):
+    """The notes, their gestures, and one asked for by a touch."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.claim()
+        self.request("POST", "/api/connections/save", {"provider": "notes-page", "settings": {}})
+        self.request("POST", "/notes", {"action": "save", "note": {"title": "Portail", "text": "digicode 4821"}})
+
+    def test_a_note_is_written_listed_and_opened(self) -> None:
+        (note,) = self.request("GET", "/notes")[1]["notes"]
+        self.assertEqual((note["titre"], note["texte"], note["sensible"]), ("Portail", "", True))
+        self.assertNotIn("saisie", note)
+        status, whole = self.request("GET", f"/notes/{quote(note['id'])}")
+        self.assertEqual((status, whole["texte"], whole["saisie"]), (200, "digicode 4821", "digicode 4821"))
+        self.assertEqual(self.request("GET", "/notes/unknown.1")[0], 400)
+
+    def test_a_stranger_reads_nothing(self) -> None:
+        (note,) = self.request("GET", "/notes")[1]["notes"]
+        self.cookie = ""
+        for path in ("/notes", f"/notes/{note['id']}"):
+            with self.subTest(path=path):
+                status, answer = self.request("GET", path)
+                self.assertEqual(status, 401)
+                self.assertNotIn("Portail", json.dumps(answer))
+
+
 class Opening(ServerTest):
     """The first opening and the next ones."""
 
@@ -188,7 +215,7 @@ class Strangers(ServerTest):
             "/api/routines/delete",
             "/api/connections/mute",
         ]
-        actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope", "/treatments"]
+        actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope", "/treatments", "/notes"]
         actions += ["/expense-visibility", "/expense-deferral", "/expense-category"]
         self.assertEqual(set(actions), set(self.server.RequestHandlerClass.actions))
         for path in actions:
