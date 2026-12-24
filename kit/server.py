@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import html
+import http.client
 import json
 import logging
 import mimetypes
@@ -20,10 +21,12 @@ from kit.auth import SESSION_SECONDS, Auth
 from kit.connections import Draft
 from kit.contract import LOGOS, ProviderError
 from kit.dashboard import Dashboard
+from kit.engine import Engine
 from kit.files import FILES_PATH, Download, shown_as
 from kit.inbox import PREFIX
 from kit.page.assembly import HTML, Asset, assets, version_of
 from kit.page.service import PageService
+from kit.relay import answered, asked, comes_from_here
 from kit.store import StoreError
 from kit.wording import sentence
 
@@ -34,12 +37,23 @@ GUARD_HEADER = "X-Dashboard-Kit"
 MAX_BODY_BYTES = 12_000_000  # a bank export of several years
 CALLBACK = "/oauth/callback"
 NOTE_PATH = "/notes/"  # one whole note, asked for by a touch
+SETTINGS = "/reglages"  # the kit's own screens, when the program of the page (kit/engine.py) has the first place
+# What only the kit answers, wherever its screens are.
+OWN_PATHS = ("/api/", CALLBACK, PREFIX, FILES_PATH, "/logos/")
+WAITING = '<meta http-equiv="refresh" content="3">'
 SECURITY_HEADERS = {
     # The pictures of the news and the logos come from other sites; nothing else does.
     "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
+}
+# The page of the program has its scripts and its styles in itself, and its pictures come from many sites.
+ENGINE_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; "
+    "connect-src 'self' data: blob: https://api.coingecko.com; frame-src http: https:; "
+    "worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
 PACKED_FROM = 2_000  # bytes: a shorter answer is not worth packing
 PACKING = 5  # of 9: a list of files takes ten times less room, in a few milliseconds
@@ -107,6 +121,7 @@ class Handler(BaseHTTPRequestHandler):
     reads: dict[str, Callable[[], Payload]]
     note: Callable[[str], Payload]
     actions: dict[str, Callable[[Payload], Payload]]
+    engine: Engine | None
     server_version = "dashboard-kit"
     sys_version = ""
     timeout = 60
@@ -117,6 +132,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - the name http.server calls
         """The page's files, its state, or the end of an authorisation."""
         path = urlsplit(self.path).path
+        if self._is_for_engine(path):
+            self._relay_page(path)
+            return
+        path = _within(path)
         if path == "/api/session":
             self._json({"state": self._session_state()})
         elif path == "/api/state":
@@ -141,6 +160,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802 - the name http.server calls
         """One action of the page, or what a phone sends."""
         path = urlsplit(self.path).path
+        if self._is_for_engine(path):
+            self._relay_change()
+            return
+        path = _within(path)
         if path.startswith(PREFIX):
             self._receive(path)
             return
@@ -164,6 +187,48 @@ class Handler(BaseHTTPRequestHandler):
             self._guarded(lambda: self.actions[path](body))
         else:
             self._refuse("action inconnue", HTTPStatus.NOT_FOUND)
+
+    def _is_for_engine(self, path: str) -> bool:
+        """Whether the program of the page answers: everything but the screens, the files and the doors of the kit."""
+        if self.engine is None or path == SETTINGS or path.startswith((f"{SETTINGS}/", *OWN_PATHS)):
+            return False
+        return path in ("/", "/index.html") or (path not in self.assets and path not in self.files)
+
+    def _relay_page(self, path: str) -> None:
+        """A page or a file of the program: a stranger is led to the password, then back."""
+        is_page = path in ("/", "/index.html")
+        if not self.auth.valid(self._token()):
+            if is_page:
+                self._send(HTTPStatus.FOUND, b"", HTML, {"Location": f"{SETTINGS}/"})
+            else:
+                self._refuse("session fermée", HTTPStatus.UNAUTHORIZED)
+        elif is_page and self.engine and not self.engine.has_page:
+            self._say("Ton Dashboard se prépare", "La première page arrive dans quelques secondes.", head=WAITING)
+        else:
+            self._relay()
+
+    def _relay_change(self) -> None:
+        """Something the person does in the page: only that page may ask it, with their session."""
+        size = int(length) if (length := self.headers.get("Content-Length") or "0").isdecimal() else MAX_BODY_BYTES + 1
+        if not self.auth.valid(self._token()) or not comes_from_here(self.headers) or size > MAX_BODY_BYTES:
+            self.close_connection = True
+            is_out = not self.auth.valid(self._token())
+            self._refuse("demande refusée", HTTPStatus.UNAUTHORIZED if is_out else HTTPStatus.FORBIDDEN)
+            return
+        self._relay(self.rfile.read(size))
+
+    def _relay(self, body: bytes | None = None) -> None:
+        """Ask the program, and send its answer as it comes."""
+        assert self.engine is not None  # what `_is_for_engine` looked at
+        try:
+            with asked(self.engine, self.command, self.path, self.headers, body) as response:
+                facts = answered(response)
+                self._head(HTTPStatus(response.status), facts.pop("Content-Type", HTML), {**ENGINE_HEADERS, **facts})
+                self.end_headers()
+                shutil.copyfileobj(response, self.wfile)
+        except (OSError, http.client.HTTPException):  # it starts again, or the person left the page
+            self.close_connection = True
+            LOG.debug("the program of the page did not answer", exc_info=True)
 
     def _receive(self, path: str) -> None:
         """No session is asked: the key in the address proves that the person gave it to their phone."""
@@ -266,12 +331,12 @@ class Handler(BaseHTTPRequestHandler):
         except ConnectionError:  # the person closed the page
             self.close_connection = True
 
-    def _say(self, title: str, text: str, status: HTTPStatus = HTTPStatus.OK) -> None:
+    def _say(self, title: str, text: str, status: HTTPStatus = HTTPStatus.OK, head: str = "") -> None:
         """A page that only says something."""
         page = (
             '<!doctype html><html lang="fr" class="kit-gate"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width"><meta name="theme-color" content="#eef2fb">'
-            f'<title>{html.escape(title)}</title><script src="/boot.js"></script>'
+            f'{head}<title>{html.escape(title)}</title><script src="/boot.js"></script>'
             '<link rel="stylesheet" href="/page.css">'
             f'<main class="kit-gate-card"><h1>{html.escape(title)}</h1>'
             f"<p>{html.escape(sentence(text))}</p></main></html>"
@@ -319,12 +384,21 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
 
+def _within(path: str) -> str:
+    """The address of a screen or a file of the kit, wherever its screens are."""
+    return path.removeprefix(SETTINGS) or "/" if path == SETTINGS or path.startswith(f"{SETTINGS}/") else path
+
+
 def build_server(
-    dashboard: Dashboard, auth: Auth, address: tuple[str, int], pictures: dict[str, Asset] | None = None
+    dashboard: Dashboard,
+    auth: Auth,
+    address: tuple[str, int],
+    pictures: dict[str, Asset] | None = None,
+    engine: Engine | None = None,
 ) -> ThreadingHTTPServer:
     """A server ready to run for one dashboard; the demonstration brings pictures of its own."""
     made = assets()
-    page = PageService(dashboard, version_of(made))
+    page = PageService(dashboard, version_of(made), only_settings=engine is not None)
     parts = {
         "dashboard": dashboard,
         "auth": auth,
@@ -333,5 +407,6 @@ def build_server(
         "reads": page.reads(),
         "note": page.note,
         "actions": {**actions(dashboard), **page.writes()},
+        "engine": engine,
     }
     return ThreadingHTTPServer(address, type("BoundHandler", (Handler,), parts))

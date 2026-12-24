@@ -34,7 +34,7 @@ function passwordField(label, autocomplete) {
 /** First opening: the code of the terminal proves that the person owns the machine. */
 function showClaim() {
   const given = new URLSearchParams(window.location.hash.slice(1)).get('code') || '';
-  window.history.replaceState(null, '', '/');
+  window.history.replaceState(null, '', window.location.pathname);
   const code = el('input', { id: 'code', value: given, autocomplete: 'off', spellcheck: 'false' });
   const codeField = el(
     'div',
@@ -45,7 +45,7 @@ function showClaim() {
   const password = passwordField('Choisis un mot de passe (8 caractères au moins)', 'new-password');
   gate('Installe ton Dashboard', [codeField, password.node], 'Commencer', async () => {
     await post('/api/claim', { code: code.value, password: password.input.value });
-    await open();
+    await open(true);
   });
   if (given) password.input.focus();
 }
@@ -54,7 +54,7 @@ function showLogin() {
   const password = passwordField('Mot de passe', 'current-password');
   gate('Dashboard', [password.node], 'Ouvrir', async () => {
     await post('/api/login', { password: password.input.value });
-    await open();
+    await open(true);
   });
 }
 
@@ -66,11 +66,17 @@ async function showPage() {
   startPage(data);
 }
 
-async function open() {
+/** Another program shows the day: these screens are then only the settings of the Dashboard. */
+const goToDay = () => window.location.replace('/');
+
+/** `isEntering`: the person has just given their password, or was led here from the day to give it. */
+async function open(isEntering) {
   await reload();
-  if (store.state.preferences.ready) return showPage();
+  const hasDay = window.KIT_BASE !== '';
+  if (store.state.preferences.ready) return hasDay && isEntering ? goToDay() : showPage();
   setGate(true);
-  return startWizard(root, () => showPage().catch((error) => notify(error.message)));
+  const end = () => (hasDay ? goToDay() : showPage().catch((error) => notify(error.message)));
+  return startWizard(root, end);
 }
 
 async function boot() {
@@ -78,7 +84,7 @@ async function boot() {
     const { state } = await get('/api/session');
     if (state === 'new') showClaim();
     else if (state === 'locked') showLogin();
-    else await open();
+    else await open(false);
   } catch (error) {
     if (error instanceof SignedOut) showLogin();
     else showFailure(error);

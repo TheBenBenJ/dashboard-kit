@@ -1,0 +1,235 @@
+"""The program of the page, run by the kit: kept apart from the machine, reached only by the person."""
+
+import http.client
+import json
+import os
+import socket
+import stat
+import threading
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+from kit.auth import Auth
+from kit.contract import ProviderError
+from kit.dashboard import Dashboard, Install
+from kit.engine import GATE_HEADER, Engine, is_installed
+from kit.moving import Former, move_in
+from kit.server import SETTINGS, build_server
+from tests.support import KitTest
+
+PASSWORD = "a long password"
+WAIT_SECONDS = 10
+# A program as small as can be: it answers what it was asked, and its first page is a file.
+SERVER = """
+import http.server, json, os
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        sent = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode()
+        told = {"path": self.path, "headers": dict(self.headers), "body": sent}
+        body = json.dumps(told).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Inside", "1")
+        self.end_headers()
+        self.wfile.write(body)
+    do_POST = do_GET
+    def log_message(self, *_): pass
+http.server.HTTPServer((os.environ["DASHBOARD_HOST"], int(os.environ["DASHBOARD_PORT"])), Handler).serve_forever()
+"""
+BUILD = """
+import os, pathlib
+page = pathlib.Path(os.environ["DASHBOARD_DATA"]) / "output" / "brief.html"
+page.parent.mkdir(exist_ok=True)
+page.write_text("page")
+"""
+
+
+class EngineTest(KitTest):
+    """A small program in place of `engine/`."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.program = self.folder / "program"
+        example = self.program / "config" / "example"
+        example.mkdir(parents=True)
+        (example / "routine-config.json").write_text('{"neutral": true}')
+        for name, text in {"server.py": SERVER, "build_site.py": BUILD, "write_brief.py": "", "refresh.py": ""}.items():
+            (self.program / name).write_text(text)
+        self.engine = Engine(self.folder / "engine", f"{SETTINGS}/", self.program)
+
+    def start(self) -> None:
+        """Run the program as `start.py` does, until its page is there and it answers."""
+        stop = threading.Event()
+        running = threading.Thread(target=self.engine.run, args=(stop, lambda: True), daemon=True)
+        running.start()
+        self.addCleanup(running.join)
+        self.addCleanup(stop.set)
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end:
+            try:
+                socket.create_connection(("127.0.0.1", self.engine.port), timeout=1).close()
+            except OSError:
+                time.sleep(0.02)
+                continue
+            if self.engine.has_page:
+                return
+        self.fail("the program did not start")
+
+
+class Environment(EngineTest):
+    """What the program knows of the machine, and what may be chosen."""
+
+    def test_nothing_of_the_machine_reaches_it(self) -> None:
+        with mock.patch.dict(os.environ, {"TICKETS_ROOT": "/var/lib/tickets", "DASHBOARD_RECAP": "/elsewhere"}):
+            told = self.engine.environment()
+        self.assertNotIn("DASHBOARD_RECAP", told)
+        for name in ("HOME", "TICKETS_ROOT", "HOME_SERVER_SERVICES", "DASHBOARD_DATA", "DASHBOARD_CONFIG"):
+            self.assertTrue(told[name].startswith(str(self.folder)), name)
+
+    def test_the_settings_choose_places_never_the_door(self) -> None:
+        self.engine.prepare()
+        chosen = {"TICKETS_ROOT": "/srv/tickets", "DASHBOARD_HOST": "0.0.0.0", "DASHBOARD_GATE_KEY": "", "PATH": "/x"}
+        (self.engine.config / "environment.json").write_text(json.dumps(chosen))
+        told = self.engine.environment()
+        self.assertEqual(told["TICKETS_ROOT"], "/srv/tickets")
+        self.assertEqual((told["DASHBOARD_HOST"], told["DASHBOARD_GATE_KEY"]), ("127.0.0.1", self.engine.key))
+        self.assertNotEqual(told["PATH"], "/x")
+
+    def test_damaged_choices_are_said_and_left_out(self) -> None:
+        self.engine.prepare()
+        (self.engine.config / "environment.json").write_text("{")
+        with self.assertLogs("kit.engine", "WARNING"):
+            self.assertIn("TICKETS_ROOT", self.engine.environment())
+
+    def test_the_settings_of_the_person_are_never_replaced(self) -> None:
+        self.engine.prepare()
+        settings = self.engine.config / "routine-config.json"
+        self.assertEqual(json.loads(settings.read_text()), {"neutral": True})
+        settings.write_text('{"mine": true}')
+        self.engine.prepare()
+        self.assertEqual(json.loads(settings.read_text()), {"mine": True})
+        self.assertEqual(stat.S_IMODE(self.engine.data.stat().st_mode), 0o700)
+
+    def test_without_the_program_the_kit_shows_its_own_page(self) -> None:
+        self.assertTrue(is_installed(self.program))
+        self.assertFalse(is_installed(self.folder / "nothing"))
+
+
+class Relay(EngineTest):
+    """The program behind the password."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.auth = Auth(self.store)
+        dashboard = Dashboard(self.store, Install("native", 8787))
+        self.server = build_server(dashboard, self.auth, ("127.0.0.1", 0), engine=self.engine)
+        thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        for ending in (thread.join, self.server.server_close, self.server.shutdown):
+            self.addCleanup(ending)
+
+    def ask(self, method: str, path: str, body: str = "", **headers: str) -> tuple[int, http.client.HTTPMessage, str]:
+        """One request; the names of the headers are written with underscores."""
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=WAIT_SECONDS)
+        self.addCleanup(connection.close)
+        connection.request(method, path, body, {name.replace("_", "-"): value for name, value in headers.items()})
+        answer = connection.getresponse()
+        return answer.status, answer.headers, answer.read().decode()
+
+    def session(self) -> str:
+        """The cookie of a person who chose their password."""
+        assert self.auth.setup_code
+        return f"dashboard_kit_session={self.auth.claim(self.auth.setup_code, PASSWORD, '127.0.0.1')}"
+
+    def test_a_stranger_meets_the_password_and_nothing_else(self) -> None:
+        self.start()
+        status, headers, _ = self.ask("GET", "/")
+        self.assertEqual((status, headers["Location"]), (302, f"{SETTINGS}/"))
+        self.assertEqual(self.ask("GET", "/brief-data.json")[0], 401)
+        self.assertEqual(self.ask("POST", "/tick", "{}", X_Dashboard="1")[0], 401)
+        status, _, page = self.ask("GET", f"{SETTINGS}/")
+        self.assertEqual(status, 200)
+        self.assertIn("/boot.js", page)
+
+    def test_the_person_reaches_the_program_without_giving_it_their_session(self) -> None:
+        self.start()
+        cookie = self.session()
+        _, headers, text = self.ask("GET", "/music/list?id=3", Cookie=cookie, Accept="*/*")
+        told: dict[str, Any] = json.loads(text)
+        self.assertEqual(told["path"], "/music/list?id=3")
+        self.assertEqual(told["headers"][GATE_HEADER], self.engine.key)
+        self.assertNotIn("Cookie", told["headers"])
+        self.assertNotIn("X-Inside", headers)
+        self.assertIn("frame-ancestors 'none'", headers["Content-Security-Policy"])
+
+    def test_only_the_page_itself_changes_something(self) -> None:
+        self.start()
+        cookie, here = self.session(), f"http://127.0.0.1:{self.server.server_address[1]}"
+        status, _, text = self.ask("POST", "/tick", '{"a": 1}', Cookie=cookie, Origin=here, X_Dashboard="1")
+        self.assertEqual(status, 200)
+        told = json.loads(text)
+        self.assertEqual((told["body"], told["headers"]["X-Dashboard"]), ('{"a": 1}', "1"))
+        self.assertNotIn("Origin", told["headers"])
+        self.assertEqual(self.ask("POST", "/tick", "{}", Cookie=cookie, Origin="https://elsewhere.example")[0], 403)
+
+    def test_the_screens_of_the_kit_keep_their_addresses(self) -> None:
+        cookie = self.session()
+        status, _, text = self.ask("GET", f"{SETTINGS}/brief-data.json", Cookie=cookie)
+        self.assertEqual(status, 200)
+        self.assertEqual([theme["id"] for theme in json.loads(text)["briefs"][0]["themes"]][0], "services")
+        self.assertEqual(self.ask("GET", "/api/session", Cookie=cookie)[2], '{"state": "open"}')
+
+    def test_the_first_page_is_awaited(self) -> None:
+        status, _, text = self.ask("GET", "/", Cookie=self.session())
+        self.assertEqual(status, 200)
+        self.assertIn('http-equiv="refresh"', text)
+
+
+class Moving(EngineTest):
+    """A dashboard that ran by itself comes in with what is its owner's."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.former = self.folder / "former"
+        for name, text in {
+            "data/stores/agenda.json": "{}",
+            "data/stores/.half.json.x.tmp": "",
+            "data/output/brief.html": "old page",
+            "config/routine-config.json": '{"mine": true}',
+            "config/example/routine-config.json": "{}",
+            "assets/me.jpg": "photo",
+            "account/.config/dashboard/secrets/bank.json": "secret",
+            "account/other.txt": "not ours",
+        }.items():
+            path = self.former / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+    def bring(self) -> dict[str, int]:
+        """Move it in, as `configure.py bring` does."""
+        former = Former.of(self.former, home=self.former / "account")
+        return move_in(former, self.folder / "engine", datetime(2026, 12, 24, 22, 0))
+
+    def test_what_is_the_owners_comes_and_the_rest_stays(self) -> None:
+        self.assertEqual(self.bring(), {"data": 1, "config": 2, "home": 1})
+        engine = self.folder / "engine"
+        found = sorted(str(path.relative_to(engine)) for path in engine.rglob("*.*") if path.is_file())
+        kept = [name for name in found if name.startswith(("data", "home")) or "assets" in name]
+        places = ["config/assets/me.jpg", "data/stores/agenda.json", "home/.config/dashboard/secrets/bank.json"]
+        self.assertEqual(kept, places)
+        self.assertEqual(json.loads((engine / "config" / "routine-config.json").read_text()), {"mine": True})
+        self.assertEqual(stat.S_IMODE((engine / places[2]).stat().st_mode), 0o600)
+
+    def test_what_the_kit_had_is_set_aside(self) -> None:
+        self.engine.prepare()
+        (self.engine.data / "mine.json").write_text("{}")
+        self.bring()
+        self.assertTrue((self.folder / "engine.20261224-220000" / "data" / "mine.json").is_file())
+
+    def test_another_folder_is_refused(self) -> None:
+        with self.assertRaises(ProviderError):
+            Former.of(Path(self.folder))

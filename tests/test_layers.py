@@ -7,9 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
     {"shapes", "contract", "wording", "sport", "treatment"},
-    {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal"},
+    {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal", "engine"},
     {"feeds", "forecast", "ofx", "files", "google", "notes"},
-    {"registry", "oauth", "merge", "question"},
+    {"registry", "oauth", "merge", "question", "relay", "moving"},
     {"connections", "auth", "inbox"},
     {"collector", "routines", "detection"},
     {"runner"},

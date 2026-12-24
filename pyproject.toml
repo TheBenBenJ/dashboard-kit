@@ -10,6 +10,7 @@ dependencies = []
 [tool.ruff]
 target-version = "py311"
 line-length = 120
+extend-exclude = ["engine"]  # exported as it is, checked where it is written
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "C901", "PLR0912", "PLR0913", "PLR0915", "BLE001", "T201"]

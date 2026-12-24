@@ -16,7 +16,7 @@ async function read(response) {
 async function call(path, options) {
   let response;
   try {
-    response = await fetch(path, options);
+    response = await fetch(window.KIT_BASE + path, options);
   } catch {
     throw new Error('le Dashboard est injoignable');
   }

@@ -1,0 +1,172 @@
+"""The program the page comes from, run by the kit with the data and the settings of one person.
+
+`engine/` is a whole dashboard, exported as it is and never edited here. It runs in processes of its own: a server
+that answers the kit alone, and a pass that reads the public sources and builds the page again. Everything it writes,
+its home folder included, stays in the data folder of the kit; what makes it somebody's is there, never in the program.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import logging
+import os
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+PROGRAM = Path(__file__).resolve().parent.parent / "engine"
+GATE_HEADER = "X-Dashboard-Gate"
+PASS_SECONDS = 600  # between two passes, as on the dashboard the program comes from
+BUILD_SECONDS, STOP_SECONDS = 180, 5
+LOOK_SECONDS = 2.0  # between two looks at the server and at what is due
+PRIVATE_DIR = 0o700
+FIRST_PAGE = ("write_brief.py", "build_site.py")  # enough to show a page: a whole pass takes minutes the first time
+ENVIRONMENT = "environment.json"
+OWN_VARIABLES = ("DASHBOARD_", "TICKET", "HOME_SERVER_", "NOTIFICATIONS_", "AI_PROVIDER_")
+LOG = logging.getLogger(__name__)
+
+
+def is_installed(program: Path = PROGRAM) -> bool:
+    """Whether the kit has the program: without it, the kit shows its own page."""
+    return (program / "server.py").is_file()
+
+
+def _free_port() -> int:
+    """A port nobody listens to on this machine."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return int(probe.getsockname()[1])
+
+
+class Engine:
+    """The program of one data folder. `settings` is the address of the kit's own screens, which its menu leads to."""
+
+    def __init__(self, folder: Path, settings: str, program: Path = PROGRAM) -> None:
+        self.data, self.config = folder / "data", folder / "config"
+        self._home, self._machine = folder / "home", folder / "machine"
+        self._settings, self._program = settings, program
+        self._server: subprocess.Popen[bytes] | None = None
+        self._pass: subprocess.Popen[bytes] | None = None
+        self.key = secrets.token_urlsafe(32)
+        self.port = 0
+        self.timezone = ""
+
+    @property
+    def has_page(self) -> bool:
+        """Whether a first page was built."""
+        return (self.data / "output" / "brief.html").is_file()
+
+    @property
+    def is_answering(self) -> bool:
+        """Whether the server of the program runs."""
+        return self._server is not None and self._server.poll() is None
+
+    def environment(self) -> dict[str, str]:
+        """What the program is told: its folders, its address, and nothing of the machine it runs on."""
+        kept = {name: value for name, value in os.environ.items() if not name.startswith(OWN_VARIABLES)}
+        machine = self._machine
+        return {
+            **kept,
+            **({"TZ": self.timezone} if self.timezone else {}),
+            "DASHBOARD_CAR_BRIDGE": str(machine / "car"),
+            "DASHBOARD_MAC_RELAY": str(machine / "relay"),
+            "DASHBOARD_UPDATES_STATUS": str(machine / "updates.json"),
+            "TICKETS_ROOT": str(machine / "tickets"),
+            "TICKET_CLI": str(machine / "ticket"),
+            "HOME_SERVER_SERVICES": str(machine / "services.json"),
+            "HOME_SERVER_NOTIFICATIONS": str(machine / "notifications.json"),
+            "NOTIFICATIONS_DIR": str(machine / "notifications"),
+            "AI_PROVIDER_ENV": str(machine / "ai-provider.env"),
+            **self._chosen(),
+            "HOME": str(self._home),
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "DASHBOARD_DATA": str(self.data),
+            "DASHBOARD_CONFIG": str(self.config),
+            "DASHBOARD_HOST": "127.0.0.1",
+            "DASHBOARD_PORT": str(self.port),
+            "DASHBOARD_GATE_KEY": self.key,
+            "DASHBOARD_SETTINGS_URL": self._settings,
+        }
+
+    def _chosen(self) -> dict[str, str]:
+        """The other folders this installation gives the program (`environment.json` of its settings).
+
+        What the kit decides comes after, and stays: the address and the key of the program are not to be chosen.
+        """
+        try:
+            wanted = json.loads((self.config / ENVIRONMENT).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError) as error:
+            LOG.warning("%s is unreadable: %s", self.config / ENVIRONMENT, error)
+            return {}
+        return {name: str(value) for name, value in wanted.items() if name.startswith(OWN_VARIABLES)}
+
+    def prepare(self) -> None:
+        """Make the folders, and give the settings that are not there yet: those of the person are never replaced."""
+        for folder in (self.data, self.config, self._home, self._machine):
+            folder.mkdir(mode=PRIVATE_DIR, parents=True, exist_ok=True)
+        for example in (self._program / "config" / "example").glob("*.json"):
+            if not (self.config / example.name).exists():
+                shutil.copyfile(example, self.config / example.name)
+
+    def _open(self, script: str, *options: str) -> subprocess.Popen[bytes]:
+        """Start one of the scripts of the program; what it says goes to its own journal."""
+        with (self._machine / "journal.log").open("ab") as journal:
+            return subprocess.Popen(
+                [sys.executable, script, *options],
+                cwd=self._program,
+                env=self.environment(),
+                stdin=subprocess.DEVNULL,
+                stdout=journal,
+                stderr=journal,
+                start_new_session=True,  # so that what a pass started stops with it
+            )
+
+    def _run(self, script: str, stop: threading.Event, limit: float = BUILD_SECONDS) -> None:
+        """Run a script to its end, unless it lasts too long or the kit stops."""
+        self._pass = self._open(script)
+        end = time.monotonic() + limit
+        while self._pass.poll() is None and time.monotonic() < end and not stop.wait(0.1):
+            pass
+        if self._pass.poll() is None:
+            _end(self._pass)
+        elif self._pass.returncode:
+            LOG.warning("%s ended with %s: see %s", script, self._pass.returncode, self._machine / "journal.log")
+
+    def run(self, stop: threading.Event, is_paused: Callable[[], bool]) -> None:
+        """Keep the server up and make the passes until `stop` is set."""
+        self.prepare()
+        due = 0.0
+        while not stop.is_set():
+            if not self.is_answering:
+                self.port = _free_port()
+                self._server = self._open("server.py")
+            if not self.has_page:
+                for script in FIRST_PAGE:
+                    self._run(script, stop)
+            elif time.monotonic() >= due and not is_paused():
+                due = time.monotonic() + PASS_SECONDS
+                self._run("refresh.py", stop, PASS_SECONDS)
+            stop.wait(LOOK_SECONDS)
+        for process in (self._pass, self._server):
+            if process and process.poll() is None:
+                _end(process)
+
+
+def _end(process: subprocess.Popen[bytes]) -> None:
+    """Ask a process and those it started to stop, then stop them."""
+    for order in (signal.SIGTERM, signal.SIGKILL):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(process.pid, order)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.wait(STOP_SECONDS)
+            return

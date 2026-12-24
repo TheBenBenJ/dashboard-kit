@@ -28,6 +28,24 @@ SLOW_FIRST_REDRAW = (
   };
 """
 )
+FRAME = "() => new Promise((seen) => requestAnimationFrame(() => setTimeout(seen)))"
+# A device too busy to say at once what left the screen and what came back: it tells both together.
+LATE_MS = 400
+LATE_SIGHT = (
+    f"const LATE_MS = {LATE_MS};"
+    + """
+  const Real = window.IntersectionObserver;
+  window.IntersectionObserver = class extends Real {
+    constructor(tell, options) {
+      let told = [];
+      super((entries) => {
+        if (!told.length) setTimeout(() => tell(told.splice(0)), LATE_MS);
+        told.push(...entries);
+      }, options);
+    }
+  };
+"""
+)
 REDRAWN_MS = 500  # the page has drawn again what a change left
 CALENDAR = Draft("calendar-link", settings={"link": "https://calendar.example/a"})
 NEWS = Draft("news-hackernews")
@@ -86,8 +104,19 @@ class Following(BrowserTest):
         self.see("A small tool")
 
     def test_a_service_changed_elsewhere_is_seen_when_the_screen_comes_back(self) -> None:
+        self._change_elsewhere()
+
+    def test_it_is_seen_too_on_a_busy_device(self) -> None:
+        self.page.add_init_script(LATE_SIGHT)
+        self.home()
+        self._change_elsewhere()
+
+    def _change_elsewhere(self) -> None:
+        """Plug a service in from another device while its screen is away."""
         self.screen("services")
+        self.page.wait_for_timeout(LATE_MS)
         self.screen("accueil")
+        self.page.evaluate(FRAME)  # nobody leaves a screen and comes back before the next image
         self.dashboard.save(NEWS)
         self.screen("services")
         self.see("À jour", self.card("Actu"))

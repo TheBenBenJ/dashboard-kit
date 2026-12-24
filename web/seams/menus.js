@@ -170,6 +170,22 @@ function kitNameGroups({ themes }) {
   });
 }
 
+const KIT_DAY = 'Revenir au Dashboard';
+const KIT_DAY_ORDER = 5; // between the view switch and the first group of the menu
+
+/** The way back to the day, which another program shows: in the menu, and in the header of a phone. */
+function kitAddWayBack() {
+  const back = el('button', 'onglet kit-retour');
+  back.type = 'button';
+  back.style.order = KIT_DAY_ORDER;
+  back.append(createIcon('tk-retour'), el('span', 'lib', KIT_DAY));
+  back.onclick = () => location.assign('/');
+  document.getElementById('onglets').append(back);
+  const button = rkButton(KIT_DAY, { onClick: () => location.assign('/') });
+  button.classList.add('kit-retour-tel');
+  document.querySelector('#rk-barre .rk-filtres').prepend(button);
+}
+
 /** Dresses the page once its cards are there: menus, header, bar of the phone. */
 function rkPostRender(brief) {
   document.body.classList.add('rk');
@@ -177,7 +193,8 @@ function rkPostRender(brief) {
   rkBuildSidebar(brief);
   rkBuildHeader(brief);
   rkDecoratePage(brief);
-  kitHomeMenus(brief);
+  if (brief.seuls_reglages) kitAddWayBack();
+  else kitHomeMenus(brief);
   kitHomeReadings(brief);
   document.getElementById('rk-lecture')?.remove();
   kitNameGroups(brief);

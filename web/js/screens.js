@@ -127,7 +127,8 @@ function kept(screen) {
       .then(follow)
       .catch((error) => notify(error.message));
   changes.addEventListener('change', () => setTimeout(follow)); // once the panel that made it is done
-  new IntersectionObserver(([entry]) => entry.isIntersecting && refresh()).observe(host);
+  // A slow device tells that the screen left and came back in one go: the last word counts.
+  new IntersectionObserver((told) => told.at(-1).isIntersecting && refresh()).observe(host);
   return () => {
     if (drawn) refresh();
     else draw();

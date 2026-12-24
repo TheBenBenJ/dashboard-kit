@@ -29,7 +29,8 @@ const KIT = {
 
 /** Every request says that it comes from this page; a closed session opens the password again. */
 const fetch = async (address, { headers, ...options } = {}) => {
-  const answer = await window.fetch(address, {
+  const place = address.startsWith('/') ? window.KIT_BASE + address : address;
+  const answer = await window.fetch(place, {
     ...options,
     headers: { ...headers, 'X-Dashboard-Kit': '1' },
   });
