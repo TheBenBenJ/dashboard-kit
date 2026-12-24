@@ -1,0 +1,379 @@
+"""What stands for the outside world: every service a provider knows, a mail server and an AI program.
+
+The data is invented and moves with the day, so that the page always has something of today to show.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import stat
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage, Message
+from pathlib import Path
+from typing import Any
+
+PIXEL = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkaPhfDwAEhQGAkO0y2wAAAABJRU5ErkJggg=="
+)
+PASSWORD = "sesame"  # what every service of these tests accepts
+SUMMARY = "Deux rendez-vous aujourd'hui, et du soleil l'après-midi."
+Answer = tuple[int, str]
+Call = tuple[str, dict[str, str], urllib.request.Request]
+
+
+def _now() -> datetime:
+    return datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+
+
+def _json(content: Any) -> Answer:
+    return 200, json.dumps(content)
+
+
+def _refused() -> Answer:
+    return 401, "{}"
+
+
+def _town(_call: Call) -> Answer:
+    return _json({"results": [{"name": "Lyon", "admin1": "Rhône", "latitude": 45.76, "longitude": 4.84}]})
+
+
+def _open_meteo(_call: Call) -> Answer:
+    days = [f"{(_now() + timedelta(days=index)).date()}" for index in range(5)]
+    hours = [f"{_now() + timedelta(hours=index):%Y-%m-%dT%H:%M}" for index in range(24)]
+    daily = {
+        "time": days,
+        "weather_code": [1, 3, 61, 2, 0],
+        "temperature_2m_min": [2, 3, 5, 4, 1],
+        "temperature_2m_max": [9, 8, 10, 11, 7],
+        "sunrise": [f"{day}T08:20" for day in days],
+        "sunset": [f"{day}T17:00" for day in days],
+        "precipitation_sum": [0, 0, 4.2, 0, 0],
+        "precipitation_probability_max": [0, 10, 80, 5, 0],
+    }
+    hourly = {"time": hours, "weather_code": [1] * 24, "temperature_2m": [6] * 24}
+    return _json({"current": {"temperature_2m": 7.4, "weather_code": 1}, "daily": daily, "hourly": hourly})
+
+
+def _met_norway(call: Call) -> Answer:
+    if "/sunrise/" in call[0]:
+        return _json({"properties": {"sunrise": {"time": f"{_now().date()}T08:20+01:00"}, "sunset": None}})
+    period = {"summary": {"symbol_code": "fair_day"}, "details": {"precipitation_amount": 0}}
+    steps = [
+        {
+            "time": f"{_now() + timedelta(hours=index):%Y-%m-%dT%H:%M:%SZ}",
+            "data": {"instant": {"details": {"air_temperature": 6}}, "next_1_hours": period},
+        }
+        for index in range(48)
+    ]
+    return _json({"properties": {"timeseries": steps}})
+
+
+def _openweather(call: Call) -> Answer:
+    if call[1].get("appid") != PASSWORD:
+        return _refused()
+    now = {"dt": int(_now().timestamp()), "main": {"temp": 5.4}, "weather": [{"id": 800}]}
+    if call[0].endswith("/weather"):
+        return _json(now)
+    later = {**now, "dt": now["dt"] + 10_800, "pop": 0.1}
+    return _json({"list": [later], "city": {"sunrise": now["dt"]}})
+
+
+def _ics() -> str:
+    start = _now() + timedelta(hours=2)
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "BEGIN:VEVENT",
+        "UID:1",
+        f"DTSTART:{start:%Y%m%dT%H%M%SZ}",
+        f"DTEND:{start + timedelta(hours=1):%Y%m%dT%H%M%SZ}",
+        "SUMMARY:Déjeuner avec Bob",
+        "LOCATION:Au marché",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return "\r\n".join(lines)
+
+
+def _google_calendar(call: Call) -> Answer:
+    if call[2].get_header("Authorization") != "Bearer granted":
+        return _refused()
+    if "calendarList" in call[0]:
+        return _json({"items": [{"id": "me", "summary": "Perso", "selected": True}]})
+    start = _now() + timedelta(hours=3)
+    moments = {"start": {"dateTime": start.isoformat()}, "end": {"dateTime": (start + timedelta(hours=1)).isoformat()}}
+    return _json({"items": [{"summary": "Appel de Carole", **moments}]})
+
+
+def _caldav(call: Call) -> Answer:
+    path, _, request = call
+    expected = "Basic " + base64.b64encode(f"alice:{PASSWORD}".encode()).decode()
+    if request.get_header("Authorization") != expected:
+        return _refused()
+    space = 'xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"'
+    body = (request.data or b"").decode() if isinstance(request.data, bytes) else ""
+
+    def answered(href: str, content: str) -> Answer:
+        found = f"<propstat><prop>{content}</prop><status>HTTP/1.1 200 OK</status></propstat>"
+        return 207, f"<multistatus {space}><response><href>{href}</href>{found}</response></multistatus>"
+
+    if request.get_method() == "REPORT":
+        return answered(path, f"<c:calendar-data>{_ics()}</c:calendar-data>")
+    if "current-user-principal" in body:
+        return answered(path, "<current-user-principal><href>/me/</href></current-user-principal>")
+    if "calendar-home-set" in body:
+        return answered(path, "<c:calendar-home-set><href>/me/calendars/</href></c:calendar-home-set>")
+    kind = "<resourcetype><collection/><c:calendar/></resourcetype>"
+    parts = '<c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>'
+    return answered("/me/calendars/home/", f"<displayname>Maison</displayname>{kind}{parts}")
+
+
+def _holidays(call: Call) -> Answer:
+    year = call[0].split("/")[-2]
+    return _json([{"date": f"{year}-12-25", "name": "Christmas Day", "localName": "Noël", "global": True}])
+
+
+def _school(_call: Call) -> Answer:
+    start, end = _now() + timedelta(days=5), _now() + timedelta(days=20)
+    break_ = {"description": "Vacances d'hiver", "population": "-"}
+    return _json({"results": [{**break_, "start_date": start.isoformat(), "end_date": end.isoformat()}]})
+
+
+def _rss(call: Call) -> Answer:
+    moment = (_now() - timedelta(hours=1)).strftime("%a, %d %b %Y %H:%M:%S GMT")
+    items = "".join(
+        f"<item><title>Une nouvelle numéro {index}</title><link>https://journal.example/{call[0].strip('/')}/{index}"
+        f"</link><pubDate>{moment}</pubDate><description>Quelques mots.</description>"
+        f'<enclosure url="https://journal.example/{index}.png" type="image/png"/></item>'
+        for index in range(4)
+    )
+    return 200, f'<rss version="2.0"><channel><title>Le Journal</title>{items}</channel></rss>'
+
+
+def _hacker_news(_call: Call) -> Answer:
+    story = {"objectID": "1", "title": "A small tool", "url": "https://tool.example/", "points": 120, "num_comments": 8}
+    return _json({"hits": [{**story, "created_at": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}]})
+
+
+def _mastodon(call: Call) -> Answer:
+    if "/trends/links" in call[0]:
+        return _json([{"title": "Un article partagé", "url": "https://journal.example/partage", "provider_name": "J"}])
+    post = {"content": "<p>Un message court.</p>", "created_at": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}
+    return _json([{**post, "url": "https://social.example/@a/1", "account": {"display_name": "Alice"}}])
+
+
+def _freshrss(call: Call) -> Answer:
+    if call[0].endswith("ClientLogin"):
+        sent = urllib.parse.parse_qs((call[2].data or b"").decode() if isinstance(call[2].data, bytes) else "")
+        return (200, "SID=x\nAuth=alice/1\n") if sent.get("Passwd") == [PASSWORD] else _refused()
+    link = [{"href": "https://journal.example/lecteur"}]
+    article = {"title": "Lu dans le lecteur", "published": int(_now().timestamp()), "canonical": link}
+    return _json({"items": [{**article, "origin": {"title": "Un blog"}, "summary": {"content": "Texte"}}]})
+
+
+def _spotify(call: Call) -> Answer:
+    if call[2].get_header("Authorization") != "Bearer granted":
+        return _refused()
+    track = {
+        "name": "Une chanson",
+        "artists": [{"name": "Un groupe"}],
+        "album": {"name": "Un disque", "images": []},
+        "external_urls": {"spotify": "https://open.spotify.com/track/1"},
+    }
+    play = {"track": track, "played_at": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}
+    answers: dict[str, Any] = {
+        "currently-playing": {"is_playing": True, "item": track},
+        "recently-played": {"items": [play]},
+        "top/tracks": {"items": [track]},
+        "top/artists": {"items": [{"name": "Un groupe", "external_urls": {}}]},
+        "me/playlists": {"items": [{"name": "Du matin", "items": {"total": 12}, "external_urls": {}, "images": []}]},
+    }
+    return _json(next(answer for end, answer in answers.items() if call[0].endswith(end)))
+
+
+def _deezer(call: Call) -> Answer:
+    track = {"id": 9, "title": "Une chanson", "artist": {"name": "Un groupe"}, "album": {"title": "Un disque"}}
+    answers: dict[str, Any] = {
+        "tracks": {"data": [track]},
+        "artists": {"data": [{"name": "Un groupe", "link": "https://www.deezer.com/artist/1"}]},
+        "playlists": {"data": [{"title": "Du soir", "nb_tracks": 7, "link": "https://www.deezer.com/playlist/1"}]},
+    }
+    return _json(answers.get(call[0].rsplit("/", 1)[-1], {"id": 123}))
+
+
+def _lastfm(call: Call) -> Answer:
+    if call[1].get("api_key") != PASSWORD:
+        return 403, json.dumps({"error": 10, "message": "Invalid API key"})
+    link = {"name": "Une chanson", "url": "https://www.last.fm/1"}
+    play = {**link, "artist": {"#text": "Un groupe"}, "album": {"#text": "Un disque"}}
+    answers: dict[str, Any] = {
+        "user.getrecenttracks": {"recenttracks": {"track": [{**play, "date": {"uts": str(int(_now().timestamp()))}}]}},
+        "user.gettoptracks": {"toptracks": {"track": [{**link, "artist": {"name": "Un groupe"}}]}},
+        "user.gettopartists": {"topartists": {"artist": [{**link, "name": "Un groupe"}]}},
+    }
+    return _json(answers[call[1]["method"].lower()])
+
+
+def _listenbrainz(call: Call) -> Answer:
+    facts = {"track_name": "Une chanson", "artist_name": "Un groupe", "release_name": "Un disque"}
+    listen = {"listened_at": int(_now().timestamp()), "track_metadata": facts}
+    answers: dict[str, Any] = {
+        "listens": {"payload": {"listens": [listen]}},
+        "playing-now": {"payload": {"listens": []}},
+        "playlists": {"playlists": []},
+        "artists": {"payload": {"artists": [{"artist_name": "Un groupe"}]}},
+    }
+    end = call[0].rsplit("/", 1)[-1]
+    return _json(answers[end]) if end in answers else (200, "")
+
+
+def _subsonic(call: Call) -> Answer:
+    album = {"name": "Un disque", "artist": "Un groupe", "playCount": 3, "played": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}
+    answers: dict[str, Any] = {
+        "getAlbumList2": {"albumList2": {"album": [album]}},
+        "getNowPlaying": {"nowPlaying": {"entry": []}},
+        "getPlaylists": {"playlists": {"playlist": [{"name": "Du dimanche", "songCount": 5}]}},
+    }
+    return _json({"subsonic-response": {"status": "ok", **answers.get(call[0].rsplit("/", 1)[-1], {})}})
+
+
+def _open_model(call: Call) -> Answer:
+    if call[0].endswith("/models"):
+        return _json({"data": [{"id": "un-modele"}]})
+    return _json({"choices": [{"message": {"content": SUMMARY}}]})
+
+
+def _anthropic(call: Call) -> Answer:
+    if call[2].get_header("X-api-key") != PASSWORD:
+        return 401, json.dumps({"error": {"type": "authentication_error", "message": "invalid x-api-key"}})
+    if "/models" in call[0]:
+        return _json({"data": [{"id": "claude-opus-5-6"}], "id": "claude-opus-5-6"})
+    return _json({"content": [{"type": "text", "text": SUMMARY}], "stop_reason": "end_turn"})
+
+
+def _telegram(call: Call) -> Answer:
+    if f"/bot{PASSWORD}/" not in call[0]:
+        return _refused()
+    message = {"message": {"chat": {"id": 42, "type": "private", "first_name": "Alice"}}}
+    return _json({"ok": True, "result": [message] if call[0].endswith("getUpdates") else {"message_id": 1}})
+
+
+def _token(_call: Call) -> Answer:
+    return _json({"access_token": "granted", "refresh_token": "again", "expires_in": 3600, "token_type": "Bearer"})
+
+
+SERVICES: dict[str, Callable[[Call], Answer]] = {
+    "geocoding-api.open-meteo.com": _town,
+    "api.open-meteo.com": _open_meteo,
+    "api.met.no": _met_norway,
+    "api.openweathermap.org": _openweather,
+    "calendar.example": lambda _: (200, _ics()),
+    "caldav.icloud.com": _caldav,
+    "www.googleapis.com": _google_calendar,
+    "oauth2.googleapis.com": _token,
+    "accounts.spotify.com": _token,
+    "date.nager.at": _holidays,
+    "data.education.gouv.fr": _school,
+    "news.google.com": _rss,
+    "hn.algolia.com": _hacker_news,
+    "mastodon.social": _mastodon,
+    "reader.example": _freshrss,
+    "api.spotify.com": _spotify,
+    "api.deezer.com": _deezer,
+    "ws.audioscrobbler.com": _lastfm,
+    "api.listenbrainz.org": _listenbrainz,
+    "music.example": _subsonic,
+    "models.example": _open_model,
+    "api.anthropic.com": _anthropic,
+    "ntfy.sh": lambda _: (200, "{}"),
+    "api.telegram.org": _telegram,
+    "hook.example": lambda _: (200, ""),
+}
+
+
+class Internet:
+    """Takes the place of `kit.http._OPENER`; `down` holds the hosts that no longer answer."""
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+        self.down: set[str] = set()
+
+    def open(self, request: urllib.request.Request, timeout: float) -> io.BytesIO:
+        """What `kit.http` calls. An unknown host is a newspaper; the machine itself has no service."""
+        address = urllib.parse.urlsplit(request.full_url)
+        host = address.hostname or ""
+        self.asked.append(host)
+        if host in self.down or host in ("localhost", "127.0.0.1"):
+            raise urllib.error.URLError("refused")
+        query = dict(urllib.parse.parse_qsl(address.query))
+        status, body = SERVICES.get(host, _rss)((address.path, query, request))
+        content = io.BytesIO(body.encode())
+        if status >= 400:
+            raise urllib.error.HTTPError(request.full_url, status, "refused", Message(), content)
+        return content
+
+
+def _mail(subject: str, sender: str, cells: tuple[str, ...] = ()) -> bytes:
+    message = EmailMessage()
+    message["Subject"], message["From"], message["Message-ID"] = subject, sender, f"<{len(subject)}@example>"
+    message["Date"] = datetime.now(UTC)
+    message.set_content("Bonjour Alice")
+    rows = "".join(f"<tr><td>{cell}</td></tr>" for cell in cells)
+    message.add_alternative(f"<html><table>{rows}</table></html>", subtype="html")
+    return message.as_bytes()
+
+
+BALANCES = ("Balance quotidienne", "Banque Populaire", "Compte Cheques 1&nbsp;243,57&nbsp;&euro;")
+MAILS = (_mail("Rendez-vous confirmé", "Bob <bob@example.org>"),)
+BANKIN_MAILS = (_mail("Balance quotidienne", "Bankin' <support@bankin.example>", BALANCES),)
+
+
+class MailServer:
+    """Takes the place of `imaplib.IMAP4_SSL`: one mailbox, whose bank writes every day."""
+
+    def __init__(self, host: str, port: int, timeout: float) -> None:
+        self._mails: list[bytes] = []
+
+    def login(self, user: str, password: str) -> None:
+        """Accept the password of these tests only."""
+        if password != PASSWORD:
+            import imaplib
+
+            raise imaplib.IMAP4.error("no")
+
+    def list(self) -> tuple[str, list[bytes]]:
+        """One folder."""
+        return "OK", [b'(\\HasNoChildren) "/" "INBOX"']
+
+    def select(self, _folder: str, readonly: bool) -> tuple[str, list[bytes]]:
+        """Open it."""
+        return "OK" if readonly else "NO", [b"1"]
+
+    def search(self, _charset: None, criterion: str) -> tuple[str, list[bytes]]:
+        """The mails of the bank when they are asked for, else the others."""
+        start = len(self._mails)
+        self._mails += BANKIN_MAILS if "bankin" in criterion.lower() else MAILS
+        return "OK", [b" ".join(str(index + 1).encode() for index in range(start, len(self._mails)))]
+
+    def fetch(self, number: str, _part: str) -> tuple[str, list[Any]]:
+        """One mail."""
+        return "OK", [(b"1 (BODY", self._mails[int(number) - 1]), b")"]
+
+    def logout(self) -> None:
+        """Close."""
+
+    def shutdown(self) -> None:
+        """Close at once."""
+
+
+def install_program(folder: Path, name: str, answer: str = SUMMARY) -> None:
+    """A program that answers as an AI would, in a folder to put in the PATH."""
+    program = folder / name
+    program.write_text(f'#!/bin/sh\n/bin/cat > /dev/null\necho "{answer}"\n', encoding="utf-8")
+    program.chmod(program.stat().st_mode | stat.S_IXUSR)

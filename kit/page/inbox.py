@@ -8,8 +8,9 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from kit.page.blocks import Mark, Wire
-from kit.page.french import capital, clock, counted, long_day, short_day
+from kit.page.french import capital, clock, long_day, short_day
 from kit.page.today import forecasts
+from kit.wording import counted
 
 KEY_CHARS = 16
 RECENT_DAYS = 7

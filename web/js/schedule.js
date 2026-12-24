@@ -62,6 +62,81 @@ export function describe(schedule) {
   return capital([start, days, windowText(schedule)].filter(Boolean).join(', '));
 }
 
+/** What a choice made at one touch starts from: every day, at any hour. */
+const EVERY_DAY = { active: true, days: [1, 2, 3, 4, 5, 6, 7], start: '', end: '' };
+export const everyMinutes = (minutes) => ({ ...EVERY_DAY, mode: 'every', minutes });
+const ON_DEMAND = 'off';
+const COMPOSED = 'composed';
+const ADVISED = 'advised';
+const FIXED_HOURS = [['07:30'], ['07:30', '18:30']];
+/** What is short to say at the end of a line; the line itself then gives the hours. */
+const SHORT = {
+  [ON_DEMAND]: 'À la demande',
+  '07:30': 'Une fois par jour',
+  '07:30,18:30': 'Matin et soir',
+};
+const INTERVALS = [5, 15, 30, HOUR, 3 * HOUR, 6 * HOUR];
+
+/** The usual rhythms, by a name that two equal rhythms share; the one the service advises is among them. */
+function usualRhythms(advised) {
+  const intervals = [...new Set([...INTERVALS, advised].filter(Boolean))].sort((a, b) => a - b);
+  return new Map([
+    ...intervals.map((minutes) => [`${minutes}`, everyMinutes(minutes)]),
+    ...FIXED_HOURS.map((hours) => [hours.join(), { ...EVERY_DAY, mode: 'at', hours }]),
+    [ON_DEMAND, { active: false }],
+  ]);
+}
+
+/** The name of a rhythm among the usual ones, `COMPOSED` when it is one of a kind. */
+function nameOf(schedule, usual) {
+  if (!schedule.active) return ON_DEMAND;
+  const isPlain = schedule.days.length === DAYS.length && !schedule.start && !schedule.end;
+  const name = schedule.mode === 'at' ? schedule.hours.join() : `${schedule.minutes}`;
+  return isPlain && usual.has(name) ? name : COMPOSED;
+}
+
+/** The sentence of a rhythm that its choice alone does not say. */
+export const detailOf = (schedule, advised) =>
+  schedule.active &&
+  (schedule.mode === 'at' || nameOf(schedule, usualRhythms(advised)) === COMPOSED)
+    ? describe(schedule)
+    : '';
+
+/**
+ * The rhythm at one touch. `onPick` receives what to change in the schedule; `onCompose` opens the whole form, and
+ * without it a composed rhythm can only be kept. Without a `schedule`, the choice is made for several services: nothing
+ * is chosen yet, and `onPick` receives null for the rhythm each one advises.
+ */
+export function rhythmSelect({ id, label, schedule, advised, onPick, onCompose }) {
+  const usual = usualRhythms(advised);
+  const current = schedule ? nameOf(schedule, usual) : '';
+  const isOffered = onCompose || current === COMPOSED;
+  const others = [...usual.keys()].filter((name) => name !== `${advised}`);
+  const choice = (name) => el('option', { value: name }, SHORT[name] ?? describe(usual.get(name)));
+  const select = el(
+    'select',
+    {
+      id,
+      'aria-label': label,
+      onclick: (event) => event.stopPropagation(), // the line around it opens the whole form
+      onchange: () => {
+        const { value } = select;
+        if (value === COMPOSED) onCompose?.();
+        else if (value) onPick(value === ADVISED ? null : usual.get(value));
+      },
+    },
+    !schedule && [
+      el('option', { value: '' }, 'Choisir…'),
+      el('option', { value: ADVISED }, 'Conseillée pour chacun'),
+    ],
+    advised && el('optgroup', { label: 'Conseillé pour ce service' }, choice(`${advised}`)),
+    el('optgroup', { label: advised ? 'Autres' : 'Pour tous' }, others.map(choice)),
+    isOffered && el('option', { value: COMPOSED }, 'Personnalisée…'),
+  );
+  select.value = current;
+  return select;
+}
+
 function modeField({ schedule, id, redraw }, modes) {
   const onchange = (event) => redraw({ mode: event.target.value }, id('mode'));
   const select = el(

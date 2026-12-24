@@ -9,6 +9,7 @@ from typing import Any
 from kit.contract import Context, ProviderError
 from kit.http import Request, send_json, web_link, with_query
 from kit.shapes import Artist, MusicData, Playlist, Track
+from kit.wording import counted
 
 API = "https://api.deezer.com/user"
 SITE = "https://www.deezer.com"
@@ -74,4 +75,5 @@ def test(context: Context) -> str:
     """Check that the profile exists, and count what it shows."""
     _get(context)
     data = collect(context)
-    return f"Profil trouvé : {len(data.playlists)} playlists et {len(data.artists)} artistes favoris visibles."
+    playlists = counted(len(data.playlists), "playlist visible", "playlists visibles")
+    return f"Profil trouvé : {playlists}, {counted(len(data.artists), 'artiste favori', 'artistes favoris')}."

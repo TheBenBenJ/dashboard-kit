@@ -9,6 +9,7 @@ from typing import Any
 from kit.contract import Context, ProviderError
 from kit.http import HttpFailure, Request, send_json, web_link, with_query
 from kit.shapes import Artist, MusicData, Playlist, Track
+from kit.wording import counted
 
 API = "https://api.spotify.com/v1"
 SOURCE = "Spotify"
@@ -97,4 +98,5 @@ def collect(context: Context) -> MusicData:
 
 def test(context: Context) -> str:
     """Count what is readable, without naming it."""
-    return f"Spotify répond : {len(_recent(context))} écoutes récentes et {len(_playlists(context))} playlists."
+    plays = counted(len(_recent(context)), "écoute récente", "écoutes récentes")
+    return f"Spotify répond : {plays}, {counted(len(_playlists(context)), 'playlist', 'playlists')}."

@@ -86,3 +86,9 @@ Each one with its reason. Change it here when it changes.
 28. **Left out after a look**: Outlook.com mails, because declaring an application now needs a Microsoft organisation;
     Firefly III, whose documentation could not be read by a program, though its bank exports can be imported; a direct
     connection to banks, which needs a contract or a paid service.
+29. **One advised rhythm by service, and one place to change it.** A provider says how often its service deserves to be
+    read (`refresh_minutes`); nothing is asked while plugging in, but everything can be chosen: in the form, on the line
+    of the service, for all at once. Back to « Conseillée » forgets the choice rather than copying the number, so that a
+    better advice in a later version is followed.
+30. **The browser tests are apart from the offline ones.** Playwright weighs hundreds of megabytes, while the dashboard needs
+    nothing but Python: `tests/` stays runnable anywhere, `e2e/` runs in the CI and where Playwright is installed.

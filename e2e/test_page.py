@@ -1,0 +1,206 @@
+"""The page once installed: what it shows at once, what it never loses, and the choices of the settings."""
+
+import re
+import unittest
+
+from e2e.stand_ins import PASSWORD, SUMMARY, install_program
+from e2e.support import PHONE, SECRET, BrowserTest, expect
+from kit.connections import Draft
+
+AWAY = """() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+}"""
+CALENDAR = Draft("calendar-link", settings={"link": "https://calendar.example/a"})
+NEWS = Draft("news-hackernews")
+BANK = Draft(
+    "bank-bankin", settings={"service": "other", "host": "imap.example", "user": "a@example.org", "password": PASSWORD}
+)
+
+
+class Following(BrowserTest):
+    """The page follows what changes, and leaves alone what somebody is doing."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.install()
+
+    def test_what_is_plugged_in_from_the_home_page_is_shown_at_once(self) -> None:
+        self.see("Aucun agenda branché")
+        self.press("Brancher un agenda")
+        self.open_line("Lien d'agenda", self.page.locator(".rk-fiche"))
+        self.field("Lien de l'agenda").fill("https://calendar.example/a")
+        self.press("Enregistrer")
+        expect(self.page.get_by_text("Aucun agenda branché")).to_have_count(0)
+        self.see("Déjeuner avec Bob")
+
+    def test_what_is_typed_survives_new_data_and_an_absence(self) -> None:
+        """A person fills a form, leaves for the site of the service, and meanwhile the data of the page changes."""
+        self.screen("services")
+        card = self.card("Agenda")
+        self.open_line("Compte Google", card)
+        self.field("Client ID", card).fill("typed-before-leaving")
+        card.get_by_role("heading", name="Compte Google").click()  # the last touch is not in a field
+        self.dashboard.save(NEWS)
+        with self.page.expect_response("**/status"):
+            self.page.evaluate("() => window.rkProbe()")
+        with self.page.expect_response("**/brief-data.json"):
+            self.page.wait_for_timeout(100)
+            self.page.evaluate(AWAY)
+        self.page.wait_for_timeout(300)
+        expect(self.field("Client ID", card)).to_have_value("typed-before-leaving")
+        self.screen("actu")
+        self.see("A small tool")
+
+    def test_a_service_changed_elsewhere_is_seen_when_the_screen_comes_back(self) -> None:
+        self.screen("services")
+        self.screen("accueil")
+        self.dashboard.save(NEWS)
+        self.screen("services")
+        self.see("À jour", self.card("Actu"))
+
+
+class Display(BrowserTest):
+    """The choices of the screen « Affichage »."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.install()
+
+    def test_a_part_of_the_home_page_is_hidden_then_shown(self) -> None:
+        tasks = self.page.get_by_placeholder("Nouvelle tâche")
+        expect(tasks).to_be_visible()
+        self.screen("affichage")
+        self.page.get_by_role("switch", name="Tâches").click()
+        self.screen("accueil")
+        expect(tasks).to_have_count(0)
+        self.screen("affichage")
+        self.page.get_by_role("switch", name="Tâches").click()
+        self.screen("accueil")
+        expect(tasks).to_be_visible()
+
+    def test_the_first_name_is_that_of_the_page(self) -> None:
+        self.screen("affichage")
+        self.field("Prénom").fill("Bob")
+        self.field("Prénom").blur()
+        self.see("de Bob")
+        self.page.reload()
+        self.see("de Bob")
+
+    def test_the_password_changes_and_the_session_closes(self) -> None:
+        self.screen("affichage")
+        self.field("Mot de passe actuel").fill(SECRET)
+        self.field("Nouveau mot de passe").fill("un autre mot de passe")
+        self.press("Changer le mot de passe")
+        self.see("Mot de passe changé.")
+        self.press("Se déconnecter")
+        expect(self.page.get_by_role("button", name="Ouvrir")).to_be_visible()
+        self.page.get_by_label("Mot de passe").fill("un autre mot de passe")
+        self.page.keyboard.press("Enter")
+        expect(self.page.locator("html.rk-pret")).to_be_visible()
+
+    def test_without_logos_nothing_is_asked_outside(self) -> None:
+        self.screen("affichage")
+        self.page.get_by_role("switch", name="Logos des marques").click()
+        self.page.get_by_role("switch", name="Logos des marques", checked=False).wait_for()
+        outside: list[str] = []
+        self.page.on("request", lambda request: "localhost" in request.url or outside.append(request.url))
+        self.home()
+        self.screen("services")
+        self.see("Hacker News")
+        self.assertEqual(outside, [])
+
+
+class Tasks(BrowserTest):
+    """The only part of the page that needs no service."""
+
+    def test_a_task_is_written_ticked_and_kept(self) -> None:
+        self.install()
+        self.page.get_by_placeholder("Nouvelle tâche").fill("Acheter du pain")
+        self.page.keyboard.press("Enter")
+        self.see("Acheter du pain")
+        self.page.reload()
+        self.see("Acheter du pain")
+
+
+class Routines(BrowserTest):
+    """What the AI writes, from its first trial to the home page."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.install()
+
+    def test_a_routine_is_tried_saved_run_and_deleted(self) -> None:
+        install_program(self.programs, "claude")
+        self.dashboard.save(Draft("ai-command"))
+        self.dashboard.save(CALENDAR)
+        self.home()
+        self.screen("routines")
+        card = self.card("Routines de l'IA")
+        self.press("Ajouter une routine")
+        self.open_line("Une routine à toi", card)
+        self.field("Nom", card).fill("Ma journée")
+        self.field("Consigne", card).fill("Dis-moi ce qui compte aujourd'hui.")
+        card.get_by_role("switch", name="Agenda").click()
+        self.press("Essayer")
+        expect(card.get_by_role("status").get_by_text(SUMMARY)).to_be_visible()
+        self.press("Enregistrer")
+        self.see("Ma journée", card)
+        card.locator("li").filter(has_text="Ma journée").get_by_role("button", name="Lancer").click()
+        expect(card.locator("li").filter(has_text="Ma journée").get_by_text("Dernier")).to_be_visible()
+        self.screen("accueil")
+        expect(self.page.get_by_text("et du soleil l'après-midi").first).to_be_visible()
+        self.screen("routines")
+        self.open_line("Ma journée", card)
+        self.press("Supprimer")
+        expect(card.get_by_text("Ma journée")).to_have_count(0)
+
+    def test_without_an_ai_it_waits_for_one(self) -> None:
+        self.screen("routines")
+        card = self.card("Routines de l'IA")
+        self.see("Attend une IA.", card)
+        expect(card.get_by_role("button", name="Lancer")).to_have_count(0)
+
+
+class EveryScreen(BrowserTest):
+    """Every screen opens with its data, without an error, and never wider than the window."""
+
+    def screens(self) -> list[str]:
+        """The screens the page has at this moment."""
+        self.dashboard.save(CALENDAR)
+        self.dashboard.save(NEWS)
+        self.dashboard.save(BANK)
+        self.dashboard.save(Draft("weather-open-meteo", settings={"city": "Lyon"}))
+        self.dashboard.save(Draft("music-deezer", settings={"profile": "123"}))
+        self.home()
+        return ["accueil", "a-traiter", "actu", "budget", "musique", "services", "routines", "affichage"]
+
+    def check(self) -> None:
+        self.install()
+        width = self.size["width"]
+        for name in self.screens():
+            with self.subTest(screen=name):
+                self.screen(name)
+                expect(self.page.locator(".scene .diapo.active > :visible").first).to_be_visible()
+                self.assertLessEqual(self.page.evaluate("() => document.documentElement.scrollWidth"), width)
+                expect(self.page.get_by_text(re.compile("Bloc illisible"))).to_have_count(0)
+
+
+class Wide(EveryScreen):
+    """On a computer."""
+
+    def test_every_screen(self) -> None:
+        self.check()
+
+
+class Small(EveryScreen):
+    """On a phone."""
+
+    size = PHONE
+
+    def test_every_screen(self) -> None:
+        self.check()
+
+
+if __name__ == "__main__":
+    unittest.main()

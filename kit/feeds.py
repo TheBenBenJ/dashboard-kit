@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from kit.contract import ProviderError
 from kit.http import Request, host_of, send
 from kit.shapes import Article, NewsData
+from kit.wording import counted
 
 ARTICLES_PER_FEED = 15
 SUMMARY_CHARS = 220
@@ -161,7 +162,7 @@ def gather(feeds: list[Feed], zone: ZoneInfo) -> NewsData:
 def told(data: NewsData) -> str:
     """What a test answers: the number of articles, and the feeds that do not answer."""
     silent = f" Sans réponse : {', '.join(data.failed)}." if data.failed else ""
-    return f"{len(data.articles)} articles.{silent}"
+    return f"{counted(len(data.articles), 'article', 'articles')}.{silent}"
 
 
 def words(lines: str) -> Iterator[str]:

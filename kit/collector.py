@@ -100,6 +100,7 @@ class Collector:
         coming = schedule.next(*last_pass(entry), datetime.now(self._connections.zone()))
         return {
             "schedule": schedule.to_dict(),
+            "advised": self._connections.advised(connection).minutes,
             "error": entry.get("error", ""),
             "collected": entry.get("collected", ""),
             "runs": entry.get("runs", []),

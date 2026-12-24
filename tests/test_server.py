@@ -1,7 +1,11 @@
 """The web server as a browser meets it: the setup code, the password, and what a stranger is refused."""
 
+import contextlib
 import http.client
+import io
 import json
+import socket
+import struct
 import threading
 import unittest
 from datetime import datetime
@@ -180,6 +184,31 @@ class Strangers(ServerTest):
         self.assertIn("&lt;b&gt;non", page)
 
 
+class LeftPage(ServerTest):
+    """A browser that closes the connection while the answer is made."""
+
+    def test_nobody_to_answer_is_not_an_error(self) -> None:
+        self.claim()
+        gone, answered = threading.Event(), threading.Event()
+
+        def state() -> dict[str, Any]:
+            gone.wait(5)
+            answered.set()
+            return {}
+
+        said = io.StringIO()
+        with mock.patch.object(Dashboard, "state", lambda _: state()), contextlib.redirect_stderr(said):
+            client = socket.create_connection(self.server.server_address)
+            client.sendall(f"GET /api/state HTTP/1.1\r\nHost: x\r\nCookie: {self.cookie}\r\n\r\n".encode())
+            client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))  # closes with a reset
+            client.close()
+            gone.set()
+            self.assertTrue(answered.wait(5))
+            for thread in [item for item in threading.enumerate() if "process_request" in item.name]:
+                thread.join(5)
+        self.assertEqual(said.getvalue(), "")
+
+
 class Actions(ServerTest):
     """A signed-in person."""
 
@@ -187,7 +216,7 @@ class Actions(ServerTest):
         self.claim()
         export = "Date;Libellé;Montant\n24/12/2026;Boulangerie;-3,20\n"
         draft = {"provider": "bank-csv", "settings": {"file": export, "balance": "100"}}
-        self.assertIn("1 opérations", self.request("POST", "/api/test", draft)[1]["message"])
+        self.assertIn("1\u00a0opération", self.request("POST", "/api/test", draft)[1]["message"])
         ident = self.request("POST", "/api/connections/save", draft)[1]["id"]
         state = self.request("GET", "/api/state")[1]
         self.assertEqual(state["data"]["bank"]["accounts"][0]["balance"], 100)

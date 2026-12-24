@@ -7,12 +7,13 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from kit.contract import Context, Lead, ProviderError
 from kit.ofx import Statement, is_ofx, read_statements
 from kit.shapes import Account, BankData, Transaction
+from kit.wording import counted
 
 DATE_FORMATS = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y")
 DEFAULT_ACCOUNT = "Compte courant"
@@ -195,7 +196,5 @@ def test(context: Context) -> str:
     operations = collect(context).transactions
     if not operations:
         raise ProviderError("le fichier est lu, mais il ne contient aucune opération")
-    first, last = operations[-1].day, operations[0].day
-    return (
-        f"{len(operations)} opérations, du {first[8:]}/{first[5:7]}/{first[:4]} au {last[8:]}/{last[5:7]}/{last[:4]}."
-    )
+    first, last = (date.fromisoformat(operations[index].day) for index in (-1, 0))
+    return f"{counted(len(operations), 'opération', 'opérations')}, du {first:%d/%m/%Y} au {last:%d/%m/%Y}."

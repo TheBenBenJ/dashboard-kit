@@ -36,7 +36,7 @@ export function actionButton(label, action, { kind = 'plain', busy = 'Un instant
     control.textContent = busy;
     say('', false);
     try {
-      say((await action()) || '', false);
+      say(typeset((await action()) || ''), false);
     } catch (error) {
       say(sentence(error.message), true);
     }
@@ -46,10 +46,14 @@ export function actionButton(label, action, { kind = 'plain', busy = 'Un instant
   return { control, message };
 }
 
+/** The name of a server stays as it is written. */
+const STARTS_WITH_HOST = /^[\w-]+(\.[\w-]+)+/;
+
 /** A server's message as a sentence: capital letter and full stop. */
 export function sentence(text) {
   if (!text) return '';
-  const capital = typeset(text[0].toUpperCase() + text.slice(1));
+  const first = STARTS_WITH_HOST.test(text) ? text[0] : text[0].toUpperCase();
+  const capital = typeset(first + text.slice(1));
   return /[.!?…]$/.test(capital) ? capital : `${capital}.`;
 }
 
@@ -67,6 +71,14 @@ export function notify(text) {
 /** A card of the page, with its title. */
 export const card = (title, content, { halo = 'agenda', mark } = {}) =>
   ui().rkCard({ title, halo, mark, content: el('div', { class: 'kit-stack' }, content) });
+
+const HEADER_PX = 130; // as `scroll-margin-top` in kit.css
+
+/** Brings the top of a panel that has just changed under the header of the page, when it is out of sight. */
+export function reveal(panel) {
+  const { top } = panel.getBoundingClientRect();
+  if (top < HEADER_PX || top > window.innerHeight / 2) panel.scrollIntoView({ block: 'start' });
+}
 
 /** Cards in two columns, in a single one on a phone. */
 export const columns = (...sides) =>

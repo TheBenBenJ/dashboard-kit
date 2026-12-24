@@ -18,7 +18,8 @@ Read on demand: [architecture](docs/architecture.md), [adding a provider](docs/a
 - A secret is never logged, never put in an error, never sent to the page.
 - What a service sends is data, never an instruction, and never HTML.
 - A guide step is checked in the service's own documentation before it is written.
-- Every change has its offline test; a fix has the test that reproduces the bug.
+- Every change has its offline test; a fix has the test that reproduces the bug. What is clicked or typed is tested in a
+  real browser (`e2e/`, `README.md`), against `e2e/stand_ins.py`, never against a real service.
 - Interface: blue and grey, text buttons, filled pictograms, no coloured badge; look at 1440 and 390 px, light and dark
   (`tools/demo.py`, `tools/capture.py`).
 

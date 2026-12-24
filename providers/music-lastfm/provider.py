@@ -7,6 +7,7 @@ from typing import Any
 from kit.contract import Context, ProviderError
 from kit.http import HttpFailure, Request, send_json, web_link, with_query
 from kit.shapes import Artist, MusicData, Track
+from kit.wording import counted
 
 API = "https://ws.audioscrobbler.com/2.0/"
 SOURCE = "Last.fm"
@@ -93,4 +94,5 @@ def collect(context: Context) -> MusicData:
 def test(context: Context) -> str:
     """Count the last plays."""
     count = len(_plays(context)[1])
-    return f"Last.fm répond : {count} écoutes récentes." if count else "Last.fm répond, sans aucune écoute enregistrée."
+    plays = counted(count, "écoute récente", "écoutes récentes")
+    return f"Last.fm répond : {plays}." if count else "Last.fm répond, sans aucune écoute enregistrée."

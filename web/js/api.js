@@ -32,17 +32,33 @@ export const post = (path, body = {}) =>
     body: JSON.stringify(body),
   });
 
-/** Reads the state again. */
+let asked = 0;
+let shown = 0;
+
+/** Reads the state again. Two readings may cross each other: an older answer never replaces a newer one. */
 export async function reload() {
-  store.state = await get('/api/state');
+  asked += 1;
+  const turn = asked;
+  const state = await get('/api/state');
+  if (turn > shown) {
+    shown = turn;
+    store.state = state;
+  }
   return store.state;
 }
 
-/** Runs an action, then reads the state it changed. */
+/** Tells that something was plugged in, changed or taken away: the page then reads its data again. */
+export const changes = new EventTarget();
+export const announce = () => changes.dispatchEvent(new Event('change'));
+
+/** Runs an action, then reads the state it left, failed or not: a service that refuses is a change too. */
 export async function change(path, body) {
-  const answer = await post(path, body);
-  await reload();
-  return answer;
+  try {
+    return await post(path, body);
+  } finally {
+    await reload();
+    announce();
+  }
 }
 
 export const capability = (id) => store.state.capabilities.find((item) => item.id === id);

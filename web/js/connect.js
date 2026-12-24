@@ -1,6 +1,15 @@
 /** Plugs a service in: choose the provider, follow its guide, test, save, and authorise when its site asks for it. */
 
-import { capability, change, connectionsOf, post, provider, reload, store } from './api.js';
+import {
+  announce,
+  capability,
+  change,
+  connectionsOf,
+  post,
+  provider,
+  reload,
+  store,
+} from './api.js';
 import {
   actionButton,
   actions,
@@ -10,13 +19,15 @@ import {
   heading,
   list,
   notify,
+  reveal,
   row,
   sentence,
 } from './dom.js';
 import { field, fieldsView, guideView, startingValues } from './form.js';
 import { when } from './format.js';
-import { lookOf } from './looks.js';
-import { kit, ui } from './ui.js';
+import { pictureOf } from './looks.js';
+import { everyMinutes, rhythmSelect } from './schedule.js';
+import { ui } from './ui.js';
 
 const AUTHORISATION_POLL_MS = 3000;
 
@@ -25,13 +36,6 @@ function statusOf(connection) {
   if (connection.muted) return 'Coupé';
   if (connection.error) return '';
   return connection.collected ? `À jour, ${when(connection.collected)}` : 'Branché';
-}
-
-/** The logo of a service, else the pictogram of what it gives. */
-function pictureOf(item) {
-  const isShown = kit().profile.logos && item.domain;
-  if (isShown) return { picture: ui().rkImg(item.domain), logo: true };
-  return { picture: lookOf(item.capability).mark };
 }
 
 /** Waits for the access granted in the other window; stops when the panel leaves the screen. */
@@ -45,6 +49,7 @@ function watchAuthorisation(node, id, onDone) {
     if (state.connections.find((item) => item.id === id)?.authorised) {
       clearInterval(timer);
       onDone();
+      announce();
     }
   }, AUTHORISATION_POLL_MS);
 }
@@ -98,28 +103,41 @@ function authorisationView(connection, onDone) {
 const unsearched = (id) =>
   store.state.providers.some((item) => item.capability === id && item.detects) ? undefined : [];
 
+/** What was found on the machine since the page opened, by capability: a screen drawn again does not search again. */
+const searched = new Map();
+
 /** The panel of one capability: its services, and the way to add, change or remove one. */
 export class CapabilityPanel {
   constructor(id, onChange = () => {}) {
     this.id = id;
     this.onChange = onChange;
-    this.found = unsearched(id);
+    this.found = searched.get(id) ?? unsearched(id);
     this.node = el('div', { class: 'kit-stack' });
-    this.show(connectionsOf(id).length ? 'list' : 'choose');
+    this.show(this.rest());
+  }
+
+  /** The view a panel comes back to. */
+  rest() {
+    return connectionsOf(this.id).length ? 'list' : 'choose';
   }
 
   show(view, details = {}) {
+    const before = this.view;
     this.view = view;
     this.details = details;
+    this.node.toggleAttribute('data-open', view !== this.rest());
     const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
     this.node.replaceChildren(...views[view]().filter(Boolean));
+    if (before !== undefined) reveal(this.node);
   }
 
   /** Back to the services. What the machine has is searched again, unless what is left of it is given. */
   finished(text, found = unsearched(this.id)) {
     this.found = found;
+    if (found) searched.set(this.id, found);
+    else searched.delete(this.id);
     if (text) notify(text);
-    this.show(connectionsOf(this.id).length ? 'list' : 'choose');
+    this.show(this.rest());
     this.onChange();
   }
 
@@ -128,6 +146,7 @@ export class CapabilityPanel {
     this.found = null;
     const answer = await post('/api/detect', { capability: this.id }).catch(() => ({ found: [] }));
     this.found = answer.found;
+    searched.set(this.id, answer.found);
     if (this.view !== 'form') this.show(this.view);
   }
 
@@ -264,7 +283,18 @@ export class CapabilityPanel {
       autocomplete: 'off',
     });
     const context = { values, connection, redraw: (id) => draw(id) };
+    let schedule = null; // unless another rhythm is chosen, the one it has
+    const rhythm = rhythmSelect({
+      id: 'connection-rhythm',
+      label: 'Fréquence de synchronisation',
+      schedule: connection?.schedule ?? everyMinutes(chosen.refresh_minutes),
+      advised: connection?.advised ?? chosen.refresh_minutes,
+      onPick: (values) => {
+        schedule = { ...connection?.schedule, ...values };
+      },
+    });
     const draft = () => ({
+      schedule,
       provider: chosen.id,
       id: connection?.id || '',
       prepared: prepared?.id || '',
@@ -284,6 +314,8 @@ export class CapabilityPanel {
       body,
       capability(this.id).multiple &&
         field('connection-name', 'Nom de cette connexion', name, { isOptional: true }),
+      capability(this.id).data &&
+        field('connection-rhythm', 'Fréquence de synchronisation', rhythm),
       this.formActions(chosen, connection, draft),
     ];
   }
@@ -311,9 +343,7 @@ export class CapabilityPanel {
         await change('/api/prepared/delete', { id: prepared.id });
         this.finished('Retiré.');
       });
-    const back = button('Retour', () =>
-      this.show(connection || connectionsOf(this.id).length ? 'list' : 'choose'),
-    );
+    const back = button('Retour', () => this.show(this.rest()));
     const controls = [save.control, !waiting && test.control, (remove || drop)?.control, back];
     return el(
       'div',

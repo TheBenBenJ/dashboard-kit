@@ -6,11 +6,7 @@ for (const [name, picture] of Object.entries({ services: 'prise', affichage: 'rk
 }
 
 /** A whole screen drawn by a module of the kit. */
-BLOCK_RENDERERS.ecran = (block) => {
-  const host = el('div', 'kit-ecran');
-  KIT.screens[block.nom]?.(host, block);
-  return host;
-};
+BLOCK_RENDERERS.ecran = (block) => KIT.screens[block.nom](block);
 
 /** Draws the page from the data of `/brief-data.json`, then follows what changes. */
 function kitStart(data) {

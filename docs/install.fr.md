@@ -99,7 +99,9 @@ Tout est dans Réglages, sauf le thème clair ou sombre : il est dans le menu de
 - **Routines** : ce que l'IA écrit pour toi. Pars d'un modèle ou d'une page blanche, écris la consigne avec tes mots,
   coche ce qu'elle lit, choisis l'IA et le moment : à heures fixes, à intervalle régulier, ou quand il y a du nouveau.
   « Essayer » montre la réponse sans rien enregistrer.
-- **Lecture des services**, sur la même page : à quel rythme chaque service est lu, quels jours et entre quelles heures.
+- **Synchronisation**, sur la même page : à quelle fréquence chaque service est lu. Choisis-la sur sa ligne, donne la même
+  à tous, ou garde « Conseillée pour chacun ». « Personnalisée… » ouvre le reste : heures fixes, jours, plage horaire.
+  « Tout synchroniser » relit tout de suite, et « Passages automatiques » met tout en pause.
 - **Notifications** : branche ntfy, Telegram, Discord, Slack ou une adresse dans Services, puis coche-la dans la routine.
 - **Affichage** : les écrans du menu, ce que montre l'accueil, l'ordre de tes routines, et les logos des marques. Ils sont
   demandés à Google, qui voit alors le nom des sites : un interrupteur les coupe.

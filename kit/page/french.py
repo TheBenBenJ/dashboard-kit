@@ -68,11 +68,6 @@ def euros(amount: float, *, cents: bool = True, sign: bool = False) -> str:
     return f"{before}{text}{SPACE}€"
 
 
-def counted(count: int, one: str, many: str) -> str:
-    """« 1 mail », « 3 mails »."""
-    return f"{count}{SPACE}{many if count > 1 else one}"
-
-
 def sky(code: int) -> str:
     """What the sky is like for a WMO weather code."""
     return next((label for first, label in reversed(SKIES) if code >= first), SKIES[0][1])

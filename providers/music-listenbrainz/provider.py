@@ -7,6 +7,7 @@ from typing import Any
 from kit.contract import Context, ProviderError
 from kit.http import HttpFailure, Request, send_json, with_query
 from kit.shapes import Artist, MusicData, Playlist, Track
+from kit.wording import counted
 
 API = "https://api.listenbrainz.org/1"
 SITE = "https://listenbrainz.org"
@@ -92,8 +93,5 @@ def collect(context: Context) -> MusicData:
 def test(context: Context) -> str:
     """Count the last plays."""
     count = len(_recent(context))
-    return (
-        f"ListenBrainz répond : {count} écoutes récentes."
-        if count
-        else "ListenBrainz répond, sans aucune écoute enregistrée."
-    )
+    plays = counted(count, "écoute récente", "écoutes récentes")
+    return f"ListenBrainz répond : {plays}." if count else "ListenBrainz répond, sans aucune écoute enregistrée."

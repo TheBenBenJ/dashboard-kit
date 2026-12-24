@@ -68,7 +68,7 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/test": lambda body: {"message": dashboard.test(Draft.from_payload(body))},
         "/api/detect": lambda body: {"found": dashboard.found(str(body.get("capability")))},
         "/api/connections/save": lambda body: {
-            "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""))
+            "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""), body.get("schedule"))
         },
         "/api/prepared/delete": lambda body: done(dashboard.connections.forget_prepared(str(body.get("id")))),
         "/api/connections/mute": lambda body: done(
@@ -80,7 +80,9 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/refresh": lambda _: done(dashboard.collector.refresh_all()),
         "/api/preferences": lambda body: done(dashboard.save_preferences(body)),
         "/api/run": lambda body: done(dashboard.run(str(body.get("id")))),
-        "/api/schedule": lambda body: done(dashboard.plan(str(body.get("id")), body.get("schedule"))),
+        "/api/schedule": lambda body: done(
+            dashboard.plan([str(ident) for ident in body.get("ids") or []], body.get("schedule"))
+        ),
         "/api/routines/try": lambda body: {"text": dashboard.try_routine(body)},
         "/api/routines/save": lambda body: {"id": dashboard.save_routine(body)},
         "/api/routines/delete": lambda body: done(dashboard.delete_routine(str(body.get("id")))),
@@ -189,12 +191,14 @@ class Handler(BaseHTTPRequestHandler):
             self._refuse("session fermée", HTTPStatus.UNAUTHORIZED)
             return
         try:
-            self._json(action())
+            answer = action()
         except ProviderError as error:
             self._refuse(str(error), HTTPStatus.BAD_REQUEST)
         except (StoreError, OSError):
             LOG.exception("action failed")
             self._refuse("le Dashboard n'arrive pas à lire ou écrire ses données", HTTPStatus.INTERNAL_SERVER_ERROR)
+        else:
+            self._json(answer)
 
     def _finish_authorisation(self) -> None:
         """No session is asked: the browser may come back under another name of the machine. The state proves it."""
@@ -238,8 +242,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:  # the person left the page: there is nobody to answer, and nothing to report
+            self.close_connection = True
 
 
 def build_server(

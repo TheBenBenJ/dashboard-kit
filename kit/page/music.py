@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from kit.page.blocks import Point, Reading, Wire
-from kit.page.french import counted
+from kit.wording import counted
 
 HOME_ROWS = 3
 HEARD_HOURS = 24

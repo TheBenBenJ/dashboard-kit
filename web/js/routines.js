@@ -8,7 +8,6 @@ import {
   card,
   columns,
   el,
-  folded,
   heading,
   list,
   notify,
@@ -16,11 +15,10 @@ import {
   sentence,
 } from './dom.js';
 import { checkRow, field } from './form.js';
-import { capital, dayOf, hour, moment, today, typeset } from './format.js';
+import { history, Panel, passes } from './passes.js';
 import { describe, scheduleForm } from './schedule.js';
-import { refreshPage } from './screens.js';
+import { SyncPanel } from './sync.js';
 
-const STATES = { done: 'Fait', nothing: 'Rien à signaler', failed: 'Échec' };
 const SAVED = [
   'id',
   'name',
@@ -37,46 +35,15 @@ const SAVED = [
 
 const preferences = () => store.state.preferences;
 
-const near = (text) => (dayOf(text) === today() ? hour(text) : moment(text));
-
-/** When an item last passed and when it will again. */
-export function passes(item) {
-  if (item.running) return 'En cours…';
-  const [last] = item.runs;
-  const isNow = item.next && Date.parse(item.next) <= Date.now();
-  const coming = isNow ? 'dans un instant' : item.next && near(item.next);
-  return [
-    last && `Dernier\u00a0: ${near(last.at)}.`,
-    coming && !preferences().paused && `Prochain\u00a0: ${coming}.`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-function history(runs) {
-  if (!runs.length) return null;
-  const rows = runs.map((run) => {
-    const isFailed = run.state === 'failed';
-    return row({
-      title: capital(moment(run.at)),
-      texts: [isFailed ? '' : STATES[run.state]],
-      failure: isFailed ? typeset([STATES.failed, run.detail].filter(Boolean).join(' : ')) : '',
-      trailing: el('small', {}, `${Math.max(1, Math.round(run.seconds))}\u00a0s`),
-    });
-  });
-  return folded('Derniers passages', list(rows));
-}
-
-/** One line of a list: what it is, its rhythm, its passes; a touch opens it, « Lancer » makes a pass now. */
-function passRow(item, title, redraw, edit) {
+/** The button of a routine: a pass now. The line then says how it went. */
+function runButton(item, redraw) {
   const run = actionButton(
     'Lancer',
     async () => {
       try {
         await change('/api/run', { id: item.id });
       } finally {
-        refreshPage();
-        redraw();
+        redraw(); // the line says why it failed
       }
     },
     { busy: 'En cours…' },
@@ -86,70 +53,7 @@ function passRow(item, title, redraw, edit) {
     event.stopPropagation(); // the line itself opens the form
     onclick(event);
   };
-  return row({
-    picture: 'rk-horloge',
-    title,
-    texts: [describe(item.schedule), passes(item)],
-    failure: item.error && sentence(item.error),
-    trailing: run.control,
-    onOpen: edit,
-  });
-}
-
-/** A panel that shows either its list or one form. */
-class Panel {
-  constructor() {
-    this.node = el('div', { class: 'kit-stack' });
-    this.show('list');
-  }
-
-  show(view, detail) {
-    this.node.replaceChildren(...this[view](detail).filter(Boolean));
-    if (view !== 'list') this.node.scrollIntoView({ block: 'nearest' });
-  }
-
-  back(text) {
-    if (text) notify(text);
-    this.show('list');
-  }
-}
-
-/** The rhythm at which each connected service is read. */
-export class ServicesPanel extends Panel {
-  list() {
-    const read = store.state.capabilities.filter((item) => item.data);
-    const rows = read.flatMap(({ id, label }) =>
-      connectionsOf(id).map((item) =>
-        passRow(
-          item,
-          `${label}, ${item.name}`,
-          () => this.show('list'),
-          () => this.show('form', item),
-        ),
-      ),
-    );
-    return [rows.length ? list(rows) : el('p', { class: 'note' }, 'Aucun service branché.')];
-  }
-
-  form(item) {
-    const schedule = structuredClone(item.schedule);
-    const save = actionButton(
-      'Enregistrer',
-      async () => {
-        await change('/api/schedule', { id: item.id, schedule });
-        this.back('Enregistré.');
-      },
-      { kind: 'main' },
-    );
-    const back = button('Retour', () => this.back());
-    return [
-      heading(item.name),
-      scheduleForm(schedule),
-      actions(save.control, back),
-      save.message,
-      history(item.runs),
-    ];
-  }
+  return run.control;
 }
 
 /** Lines with a switch under one name. */
@@ -293,16 +197,23 @@ function textFields(draft) {
 
 /** The routines the AI writes. */
 export class RoutinesPanel extends Panel {
+  constructor() {
+    super();
+    this.show('list');
+  }
+
   list() {
-    const rows = store.state.routines.map((item) =>
-      passRow(
-        item,
-        item.name,
-        () => this.show('list'),
-        () => this.show('form', item),
-      ),
-    );
     const isAlone = !connectionsOf('ai').length;
+    const rows = store.state.routines.map((item) =>
+      row({
+        picture: 'rk-horloge',
+        title: item.name,
+        texts: [describe(item.schedule), isAlone ? 'Attend une IA.' : passes(item)],
+        failure: item.error && sentence(item.error),
+        trailing: !isAlone && runButton(item, () => this.show('list')),
+        onOpen: () => this.show('form', item),
+      }),
+    );
     return [
       isAlone && el('p', { class: 'note' }, 'Branche une IA dans Services pour les lancer.'),
       rows.length > 0 && list(rows),
@@ -384,7 +295,7 @@ export class RoutinesPanel extends Panel {
   }
 }
 
-/** The screen of the routines: whether they pass, those the AI writes, and the reading of the services. */
+/** The screen of the routines: the reading of the services first, then what the AI writes. */
 export function routinesScreen() {
   const node = el('div', { class: 'kit-stack' });
   const save = async (isOn) => {
@@ -395,16 +306,15 @@ export function routinesScreen() {
     const { paused } = preferences();
     const detail = paused ? 'En pause : rien ne passe tant que tu ne lances rien.' : '';
     const active = list([checkRow('Passages automatiques', !paused, save, detail)]);
-    const written = card('Écrites par l’IA', new RoutinesPanel().node, {
-      halo: 'lecture',
-      mark: 'sparkles',
-    });
-    const read = card('Lecture des services', new ServicesPanel().node, {
+    const read = card('Synchronisation', [active, new SyncPanel().node], {
       halo: 'meteo',
       mark: 'refresh',
     });
-    const rhythm = card('Rythme', active, { halo: 'rappels', mark: 'rk-horloge' });
-    node.replaceChildren(columns([rhythm, written], [read]));
+    const written = card('Routines de l’IA', new RoutinesPanel().node, {
+      halo: 'lecture',
+      mark: 'sparkles',
+    });
+    node.replaceChildren(columns([read], [written]));
   };
   draw();
   return node;
