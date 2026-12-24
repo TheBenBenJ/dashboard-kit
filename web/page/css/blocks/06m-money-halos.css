@@ -1,0 +1,12 @@
+:root
+  body.rk
+  .diapo:is([data-rub='budget'], [data-rub='finances'], [data-rub='freelance'])
+  .rk-halo {
+  --halo-force: 28%;
+}
+:root[data-theme='dark']
+  body.rk
+  .diapo:is([data-rub='budget'], [data-rub='finances'], [data-rub='freelance'])
+  .rk-halo.rk-halo.rk-halo.rk-halo {
+  --halo-force: 34%;
+}

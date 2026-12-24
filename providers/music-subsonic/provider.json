@@ -2,6 +2,7 @@
   "id": "music-subsonic",
   "name": "Serveur de musique (Navidrome, Subsonic)",
   "capability": "music",
+  "domain": "navidrome.org",
   "rank": 50,
   "summary": "Ta musique chez toi : Navidrome, Gonic, Airsonic et les autres serveurs qui parlent Subsonic. L'IA peut la lire.",
   "refresh_minutes": 5,

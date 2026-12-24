@@ -80,16 +80,29 @@ Pour Copilot, Vibe et Qwen Code, le Dashboard ne sait pas couper l'accès aux fi
 
 Spotify et Deezer interdisent de donner leurs données à une IA : elles s'affichent, mais aucune routine ne les lit.
 
+## Quelles sources pour le reste
+
+| Partie | Choix |
+|---|---|
+| Agenda | un lien secret (le plus rapide), un compte iCloud, Nextcloud ou Google, les jours fériés et vacances scolaires |
+| Budget | les mails de Bankin', ou le fichier que ta banque exporte (OFX de préférence, sinon CSV) |
+| Météo | Open-Meteo, avec le modèle de Météo-France et sans compte ; MET Norway ; OpenWeather, avec une clé |
+| Actu | des journaux à cocher, Google Actualités par sujet, ton lecteur FreshRSS ou Miniflux, Mastodon, Hacker News |
+
+Plusieurs sources d'une même partie s'additionnent, sauf la météo. Le menu « … » d'un encart dit ce qui le remplit, en
+ajoute une, ou en coupe une sans perdre ses réglages.
+
 ## Le régler à ta façon
 
-Tout est dans l'onglet Réglages.
+Tout est dans Réglages, sauf le thème clair ou sombre : il est dans le menu de ton prénom, en haut à droite.
 
 - **Routines** : ce que l'IA écrit pour toi. Pars d'un modèle ou d'une page blanche, écris la consigne avec tes mots,
   coche ce qu'elle lit, choisis l'IA et le moment : à heures fixes, à intervalle régulier, ou quand il y a du nouveau.
   « Essayer » montre la réponse sans rien enregistrer.
 - **Lecture des services**, sur la même page : à quel rythme chaque service est lu, quels jours et entre quelles heures.
-- **Notifications** : branche ntfy, Discord, Slack ou une adresse dans Services, puis coche-la dans la routine.
-- **Affichage** : le thème, les onglets, les encarts de l'accueil et leur ordre.
+- **Notifications** : branche ntfy, Telegram, Discord, Slack ou une adresse dans Services, puis coche-la dans la routine.
+- **Affichage** : les écrans du menu, ce que montre l'accueil, l'ordre de tes routines, et les logos des marques. Ils sont
+  demandés à Google, qui voit alors le nom des sites : un interrupteur les coupe.
 
 Un passage en échec garde l'ancien résultat à l'écran ; la raison est écrite sous la routine ou le service.
 

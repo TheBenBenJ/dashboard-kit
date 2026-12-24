@@ -1,8 +1,9 @@
 /** The rhythm of a routine: the sentence that says it, and the form that changes it. */
 
-import { button, el } from './dom.js';
-import { checkRow } from './form.js';
+import { actions, button, el, folded, list } from './dom.js';
+import { checkRow, field } from './form.js';
 import { capital, clock } from './format.js';
+import { ui } from './ui.js';
 
 const HOUR = 60; // in minutes, as everything here
 const DAY = 24 * HOUR;
@@ -25,7 +26,7 @@ const UNITS = [
   [1, 'minutes'],
 ];
 
-const list = (items) => new Intl.ListFormat('fr', { type: 'conjunction' }).format(items);
+const enumerated = (items) => new Intl.ListFormat('fr', { type: 'conjunction' }).format(items);
 
 function interval(minutes) {
   if (minutes === HOUR) return 'toutes les heures';
@@ -36,7 +37,7 @@ function interval(minutes) {
 }
 
 const daysText = (days) =>
-  NAMED_DAYS[days.join(',')] ?? list(days.map((day) => `le ${DAYS[day - 1]}`));
+  NAMED_DAYS[days.join(',')] ?? enumerated(days.map((day) => `le ${DAYS[day - 1]}`));
 
 function windowText({ start, end }) {
   if (start && end) return `de ${clock(start)} à ${clock(end)}`;
@@ -51,16 +52,15 @@ export function describe(schedule) {
   const days = daysText(schedule.days);
   if (schedule.mode === 'at') {
     if (!schedule.hours.some(Boolean)) return 'Choisis une heure';
-    return capital(`${days || 'chaque jour'} à ${list(schedule.hours.filter(Boolean).map(clock))}`);
+    return capital(
+      `${days || 'chaque jour'} à ${enumerated(schedule.hours.filter(Boolean).map(clock))}`,
+    );
   }
   if (!(schedule.minutes > 0)) return 'Choisis une durée';
   const rhythm = interval(schedule.minutes);
   const start = schedule.mode === 'new' ? `quand il y a du nouveau, au plus ${rhythm}` : rhythm;
   return capital([start, days, windowText(schedule)].filter(Boolean).join(', '));
 }
-
-const field = (id, label, ...content) =>
-  el('div', { class: 'field' }, el('label', { for: id }, label), content);
 
 function modeField({ schedule, id, redraw }, modes) {
   const onchange = (event) => redraw({ mode: event.target.value }, id('mode'));
@@ -78,7 +78,7 @@ function hoursField({ schedule, id, set, redraw }) {
   const rows = schedule.hours.map((value, index) =>
     el(
       'div',
-      { class: 'inline' },
+      { class: 'kit-inline' },
       el('input', {
         id: id(`hour-${index}`),
         type: 'time',
@@ -95,8 +95,12 @@ function hoursField({ schedule, id, set, redraw }) {
   return field(
     id('hour-0'),
     length > 1 ? 'Heures' : 'Heure',
-    rows,
-    length < MAX_HOURS && el('div', { class: 'actions' }, button('Ajouter une heure', add)),
+    el(
+      'div',
+      { class: 'kit-stack' },
+      rows,
+      length < MAX_HOURS && actions(button('Ajouter une heure', add)),
+    ),
   );
 }
 
@@ -123,36 +127,33 @@ function intervalField({ schedule, id, set }) {
   units.value = String(unit);
   const apply = () => set({ minutes: Math.round(Number(count.value) * unit) });
   const label = schedule.mode === 'new' ? 'Au plus un passage toutes les' : 'Toutes les';
-  return field(id('count'), label, el('div', { class: 'inline' }, count, units));
+  return field(id('count'), label, el('div', { class: 'kit-inline' }, count, units));
 }
 
+/** The days as the segments of the page, several of them on at once. */
 function daysField({ schedule, set }) {
-  const toggles = DAYS.map((name, index) => {
-    const day = index + 1;
-    const toggle = el(
-      'button',
-      {
-        type: 'button',
-        class: 'day-toggle',
-        'aria-label': name,
-        'aria-pressed': String(schedule.days.includes(day)),
-        onclick: () => {
-          const others = schedule.days.filter((item) => item !== day);
-          const isOn = others.length === schedule.days.length;
-          set({ days: isOn ? [...others, day].sort() : others });
-          toggle.setAttribute('aria-pressed', String(isOn));
-        },
-      },
-      name[0].toUpperCase(),
-    );
-    return toggle;
-  });
-  return el(
-    'div',
-    { class: 'field', role: 'group', 'aria-label': 'Jours' },
-    el('b', {}, 'Jours'),
-    el('div', { class: 'days' }, toggles),
+  const segments = ui().rkMiniSegments(
+    DAYS.map((name, index) => ({ value: index + 1, label: name[0].toUpperCase() })),
+    null,
+    () => {},
+    { label: 'Jours', className: 'kit-days' },
   );
+  const buttons = [...segments.children];
+  const show = () =>
+    buttons.forEach((toggle, index) => {
+      toggle.setAttribute('aria-pressed', String(schedule.days.includes(index + 1)));
+    });
+  buttons.forEach((toggle, index) => {
+    const day = index + 1;
+    toggle.setAttribute('aria-label', DAYS[index]);
+    toggle.onclick = () => {
+      const others = schedule.days.filter((item) => item !== day);
+      set({ days: others.length === schedule.days.length ? [...others, day].sort() : others });
+      show();
+    };
+  });
+  show();
+  return field(null, 'Jours', segments);
 }
 
 function windowField({ schedule, id, set }) {
@@ -164,18 +165,14 @@ function windowField({ schedule, id, set }) {
       'aria-label': label,
       onchange: (event) => set({ [key]: event.target.value }),
     });
-  return el(
+  const hours = el(
     'div',
-    { class: 'field' },
-    el('label', { for: id('start') }, 'Entre', el('small', {}, 'facultatif')),
-    el(
-      'div',
-      { class: 'inline' },
-      input('start', 'Pas avant'),
-      el('span', {}, 'et'),
-      input('end', 'Pas après'),
-    ),
+    { class: 'kit-inline' },
+    input('start', 'Pas avant'),
+    el('span', {}, 'et'),
+    input('end', 'Pas après'),
   );
+  return field(id('start'), 'Entre', hours, { isOptional: true });
 }
 
 function advanced({ schedule, id, set }) {
@@ -186,20 +183,17 @@ function advanced({ schedule, id, set }) {
     value: schedule.retry,
     oninput: (event) => set({ retry: Math.round(Number(event.target.value)) }),
   });
-  return el(
-    'details',
-    {},
-    el('summary', {}, 'En cas de problème'),
-    field(
-      id('retry'),
-      'Nouvel essai après un échec, en minutes',
-      retry,
-      el('p', { class: 'help' }, 'Cinq essais au plus. 0\u00a0: attendre le passage suivant.'),
-    ),
-    schedule.mode === 'at' &&
-      checkRow('Rattraper un passage manqué, machine éteinte', schedule.catch_up, (event) =>
-        set({ catch_up: event.target.checked }),
-      ),
+  const caught = checkRow(
+    'Rattraper un passage manqué, machine éteinte',
+    schedule.catch_up,
+    (isOn) => set({ catch_up: isOn }),
+  );
+  return folded(
+    'En cas de problème',
+    field(id('retry'), 'Nouvel essai après un échec, en minutes', retry, {
+      help: 'Cinq essais au plus. 0 : attendre le passage suivant.',
+    }),
+    schedule.mode === 'at' && list([caught]),
   );
 }
 
@@ -209,8 +203,8 @@ let formsDrawn = 0;
 export function scheduleForm(schedule, modes = ['at', 'every']) {
   formsDrawn += 1; // two forms may be open on the same page: their fields need names of their own
   const prefix = `schedule-${formsDrawn}`;
-  const node = el('div', { class: 'fields' });
-  const said = el('p', { class: 'said', role: 'status' });
+  const node = el('div', { class: 'kit-fields' });
+  const said = el('p', { class: 'note', role: 'status' });
   const form = { schedule, id: (name) => `${prefix}-${name}` };
   form.set = (values) => {
     Object.assign(schedule, values);
@@ -218,8 +212,8 @@ export function scheduleForm(schedule, modes = ['at', 'every']) {
   };
   form.redraw = (values = {}, focused = '') => {
     form.set(values);
-    const active = checkRow('Passage automatique', schedule.active, (event) =>
-      form.redraw({ active: event.target.checked }),
+    const active = checkRow('Passage automatique', schedule.active, (isOn) =>
+      form.redraw({ active: isOn }),
     );
     const isFixed = schedule.mode === 'at';
     const details = schedule.active && [
@@ -228,7 +222,7 @@ export function scheduleForm(schedule, modes = ['at', 'every']) {
       daysField(form),
       !isFixed && windowField(form),
     ];
-    const shown = [active, ...(details || []), said, schedule.active && advanced(form)];
+    const shown = [list([active]), ...(details || []), said, schedule.active && advanced(form)];
     node.replaceChildren(...shown.filter(Boolean));
     if (focused) document.getElementById(focused)?.focus();
   };

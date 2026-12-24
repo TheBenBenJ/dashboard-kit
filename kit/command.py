@@ -156,7 +156,7 @@ class Commands:
         return {"id": self._dashboard.save_routine(_json(options.json))}
 
     def preferences(self, options: argparse.Namespace) -> JsonObject:
-        """Change the name, the time zone, the tabs, the theme, the home page."""
+        """Change the name, the time zone, the tabs, the logos, the home page."""
         self._dashboard.save_preferences(_json(options.json))
         return {"preferences": self._dashboard.state()["preferences"]}
 

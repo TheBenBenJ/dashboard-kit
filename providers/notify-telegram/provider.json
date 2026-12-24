@@ -1,0 +1,44 @@
+{
+  "id": "notify-telegram",
+  "name": "Telegram",
+  "capability": "notify",
+  "domain": "telegram.org",
+  "rank": 15,
+  "summary": "Un message de ton propre bot dans l'application Telegram.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte Telegram",
+    "limits": ["La clé du bot permet d'écrire à sa place : garde-la pour toi."],
+    "steps": [
+      {
+        "text": "Ouvre une conversation avec BotFather dans Telegram et envoie /newbot.",
+        "link": "https://t.me/BotFather",
+        "link_label": "Ouvrir BotFather"
+      },
+      {
+        "text": "Donne un nom au bot, puis un identifiant qui finit par « bot ». BotFather répond avec une clé : copie-la ci-dessous."
+      },
+      {
+        "text": "Ouvre la conversation avec ton bot et envoie-lui n'importe quel message."
+      },
+      {
+        "text": "Appuie sur « Tester » : le bot t'écrit, et le numéro de la conversation s'affiche ici. Recopie-le dans son champ avant d'enregistrer."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "token",
+      "label": "Clé du bot",
+      "type": "secret",
+      "placeholder": "123456789:AA…"
+    },
+    {
+      "key": "chat",
+      "label": "Numéro de la conversation",
+      "required": false,
+      "help": "Donné par « Tester ». Vide, le Dashboard écrit à la dernière personne qui a parlé au bot."
+    }
+  ]
+}

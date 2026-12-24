@@ -44,3 +44,4 @@ CAPABILITIES = (
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 BY_ID = {capability.id: capability for capability in CAPABILITIES}
+TASKS_CARD = "tasks"  # the only card of the home page that no service feeds

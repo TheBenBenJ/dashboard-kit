@@ -8,7 +8,7 @@ import sys
 import tempfile
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -20,6 +20,8 @@ from kit.auth import Auth  # noqa: E402
 from kit.connections import Draft  # noqa: E402
 from kit.dashboard import Dashboard, Install  # noqa: E402
 from kit.journal import DONE, FAILED, recorded  # noqa: E402
+from kit.page.assembly import Asset  # noqa: E402
+from kit.page.choices import ChoiceBook  # noqa: E402
 from kit.routines import DAY  # noqa: E402
 from kit.server import build_server  # noqa: E402
 from kit.shapes import (  # noqa: E402
@@ -31,6 +33,7 @@ from kit.shapes import (  # noqa: E402
     CapabilityData,
     DayForecast,
     Event,
+    HourForecast,
     Mail,
     MailData,
     MusicData,
@@ -46,6 +49,7 @@ from kit.store import Store  # noqa: E402
 DEFAULT_PORT = 8899
 PASSWORD = "demonstration"
 ZONE = ZoneInfo("Europe/Paris")
+PICTURES = 3  # drawn for the articles
 
 
 def _calendar(now: datetime) -> CalendarData:
@@ -57,7 +61,7 @@ def _calendar(now: datetime) -> CalendarData:
     return CalendarData(
         [
             event(0, 10, "Point d'équipe", "Salle Iroise", "Travail"),
-            event(0, 18, "Kiné", "12 rue des Lilas"),
+            event(0, 18, "Coiffeur", "12 rue des Lilas"),
             Event("Anniversaire de Louise", f"{day + timedelta(1)}", f"{day + timedelta(2)}", True, "", "Famille"),
             event(1, 9, "Livraison du canapé"),
             event(3, 20, "Dîner chez Paul et Inès", "Nantes", "Famille"),
@@ -68,49 +72,119 @@ def _calendar(now: datetime) -> CalendarData:
 
 def _weather(now: datetime) -> WeatherData:
     codes = (2, 61, 3, 0, 45, 71, 95)
+    today = now.date()
     days = [
-        DayForecast(f"{now.date() + timedelta(index)}", code, 3 + index, 9 + index, 10 * index)
+        DayForecast(
+            day=f"{today + timedelta(index)}",
+            code=code,
+            low=3 + index % 4,
+            high=9 + index % 5,
+            rain_chance=12 * index,
+            rain_mm=0.4 * index,
+            sunrise=f"{today + timedelta(index)}T08:41",
+            sunset=f"{today + timedelta(index)}T17:24",
+        )
         for index, code in enumerate(codes)
     ]
-    return WeatherData("Nantes", 8.4, 2, days)
+    hours = [
+        HourForecast(f"{today}T{hour:02d}:00", 9 - abs(15 - hour) * 0.6, 2 if hour < 14 else 61, max(0, 6 * hour - 60))
+        for hour in range(24)
+    ]
+    return WeatherData("Nantes", 8.4, 2, days, hours)
+
+
+# The spending of a month, by day: what comes back every month, then the everyday shops.
+MONTHLY = (
+    (2, "PRLV SEPA LOYER RESIDENCE DU PORT", -820.0, "Logement"),
+    (3, "PRLV SEPA ELECTRICITE", -64.2, "Logement"),
+    (5, "PRLV SEPA BOX INTERNET", -29.99, "Abonnements"),
+    (28, "VIR SALAIRE", 2450.0, "Revenus"),
+)
+SHOPS = (
+    ("CB SUPERMARCHE DU PORT", -62.4, "Alimentation"),
+    ("CB BOULANGERIE DU MARCHE", -6.4, "Alimentation"),
+    ("CB SNCF CONNECT", -48.0, "Transports"),
+    ("CB PHARMACIE CENTRALE", -14.9, "Santé"),
+    ("CB CINEMA LE GRAND LARGE", -17.8, "Loisirs"),
+    ("CB CREPERIE DES REMPARTS", -31.5, "Sorties"),
+    ("CB LIBRAIRIE DES HALLES", -22.9, ""),
+)
+SPENDING_DAYS = 110
+
+
+def _operations(today: date) -> list[Transaction]:
+    found = []
+    for back in range(SPENDING_DAYS):
+        day = today - timedelta(back)
+        bought = [SHOPS[(back * 3) % len(SHOPS)]] * (back % 5 != 4) + [SHOPS[(back * 5 + 1) % len(SHOPS)]] * (
+            back % 3 == 0
+        )
+        planned = [line[1:] for line in MONTHLY if line[0] == day.day]
+        for index, (label, amount, category) in enumerate([*planned, *bought]):
+            weight = 1 + (back * 7 % 11) / 20 if label.startswith("CB") else 1
+            name = "Compte courant"
+            found.append(Transaction(f"{day}-{index}", f"{day}", label, round(amount * weight, 2), name, category))
+    return found
 
 
 def _bank(now: datetime) -> BankData:
-    operations = (
-        (0, "Boulangerie du Marché", -6.4, "Alimentation"),
-        (0, "SNCF Connect", -48.0, "Transports"),
-        (1, "Supermarché", -83.27, "Alimentation"),
-        (2, "Pharmacie centrale", -14.9, "Santé"),
-        (3, "Salaire", 2450.0, "Revenus"),
-        (4, "Loyer", -820.0, "Logement"),
-    )
     accounts = [
         Account("Banque A", "Compte courant", 1843.12),
         Account("Banque A", "Livret A", 6200.0, "savings"),
         Account("Banque B", "Prêt auto", -7450.0, "debt"),
     ]
-    transactions = [
-        Transaction(str(index), f"{now.date() - timedelta(days)}", label, amount, "Compte courant", category)
-        for index, (days, label, amount, category) in enumerate(operations)
-    ]
-    return BankData(accounts, transactions, f"{now.date()}")
+    return BankData(accounts, _operations(now.date()), f"{now.date()}")
 
 
 def _mail(now: datetime) -> MailData:
-    senders = (("Mairie de Nantes", "Votre rendez-vous est confirmé"), ("Inès", "Pour samedi soir"))
-    mails = [Mail(*sender, (now - timedelta(hours=5 * index)).isoformat()) for index, sender in enumerate(senders)]
+    senders = (
+        (0, "Mairie de Nantes", "Votre rendez-vous est confirmé"),
+        (3, "Inès", "Pour samedi soir"),
+        (30, "Garage du Port", "Votre devis"),
+        (70, "Médiathèque", "Un livre réservé vous attend"),
+        (240, "Syndic Lilas", "Convocation à l'assemblée générale"),
+    )
+    mails = [Mail(name, subject, (now - timedelta(hours=hours)).isoformat()) for hours, name, subject in senders]
     return MailData(len(mails), mails)
 
 
+def _picture(index: int) -> Asset:
+    """A sky and its hills: a drawing, so that the demonstration asks nothing from the network."""
+    top, bottom = (("#2f55d4", "#38bdf8"), ("#f97316", "#fbbf24"), ("#0d9488", "#86efac"))[index % PICTURES]
+    drawing = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/>
+</linearGradient></defs><rect width="640" height="360" fill="url(#g)"/>
+<path d="M0 260q160-90 320-20t320-40v160H0z" fill="#fff" opacity=".25"/></svg>"""
+    return Asset.of(drawing, "image/svg+xml", lasting=False)
+
+
 def _news(now: datetime) -> NewsData:
-    titles = ("La ligne de tramway ouvre lundi", "Un hiver doux sur la côte", "Le musée prolonge son exposition")
+    titles = (
+        ("La ligne de tramway ouvre lundi", ""),
+        ("Un hiver doux sur la côte", ""),
+        ("Le musée prolonge son exposition", ""),
+        ("Les écoles testent la semaine de quatre jours", ""),
+        ("Le pont fermé pour travaux jusqu'au printemps", ""),
+        ("Le festival annonce ses premières têtes d'affiche", ""),
+        ("Le club local se qualifie pour les quarts", "Sport"),
+        ("Une course de voile part dimanche", "Sport"),
+        ("Le vélodrome rouvre ses portes", "Sport"),
+        ("Un robot apprend à plier le linge", "Sciences"),
+        ("Une comète visible ce week-end", "Sciences"),
+    )
     text = "Un article inventé pour la démonstration, avec assez de texte pour montrer deux ou trois lignes."
     return NewsData(
         [
             Article(
-                title, f"https://example.org/{index}", "Le Journal", (now - timedelta(hours=index)).isoformat(), text
+                title=title,
+                url=f"https://example.org/{index}",
+                source="Le Journal",
+                published=(now - timedelta(hours=index)).isoformat(),
+                summary=text,
+                image=f"/demo-{index % PICTURES}.svg" if index % 4 != 3 else "",
+                section=section,
             )
-            for index, title in enumerate(titles)
+            for index, (title, section) in enumerate(titles)
         ]
     )
 
@@ -146,7 +220,7 @@ def _passes(now: datetime, *states: str) -> dict[str, Any]:
 
 def _write_routines(dashboard: Dashboard, store: Store, now: datetime, phone: str) -> None:
     """The summary of the day, and a second routine that reads the mails."""
-    text = "Point d'équipe à 10 h, puis kiné à 18 h. Demain, c'est l'anniversaire de Louise. Prends un parapluie."
+    text = "Point d'équipe à 10 h, puis coiffeur à 18 h. Demain, c'est l'anniversaire de Louise. Prends un parapluie."
     dashboard.save_routine({**DAY.to_dict(), "notify": [phone]})
     mail = {
         "name": "Mails à traiter",
@@ -159,6 +233,16 @@ def _write_routines(dashboard: Dashboard, store: Store, now: datetime, phone: st
     for ident, written in texts.items():
         entry = {**_passes(now, DONE, FAILED, DONE), "text": written, "written": now.isoformat()}
         store.write(f"cache/{ident}.json", entry)
+
+
+def _write_choices(store: Store, today: date) -> None:
+    """Some budgets and some tasks, as a person would have set them."""
+    book = ChoiceBook(store)
+    for name, amount in (("Alimentation", 420), ("Transports", 120), ("Sorties", 90), ("Loisirs", 60)):
+        book.set_budget({"nom": name, "mois": amount})
+    for label, due in (("Réserver le train", today + timedelta(1)), ("Rappeler le garage", None)):
+        book.task({"action": "ajouter", "libelle": label, "echeance": due and f"{due}"})
+    book.task({"action": "ajouter", "libelle": "Sortir les poubelles", "chaque_semaine": True})
 
 
 def fill(dashboard: Dashboard, store: Store) -> None:
@@ -184,7 +268,8 @@ def fill(dashboard: Dashboard, store: Store) -> None:
             entry = {**_passes(now, DONE), "collected": now.isoformat(), "data": to_wire(data)}
             store.write(f"cache/{connection.id}.json", entry)
     _write_routines(dashboard, store, now, plugged["notify-ntfy"])
-    dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key})
+    dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key, "logos": False})
+    _write_choices(store, now.date())
 
 
 def main() -> int:
@@ -195,7 +280,8 @@ def main() -> int:
         auth, dashboard = Auth(store), Dashboard(store, Install("native", port))
         auth.claim(auth.setup_code, PASSWORD, "demo")
         fill(dashboard, store)
-        server = build_server(dashboard, auth, ("127.0.0.1", port))
+        pictures = {f"/demo-{index}.svg": _picture(index) for index in range(PICTURES)}
+        server = build_server(dashboard, auth, ("127.0.0.1", port), pictures)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         sys.stdout.write(f"http://localhost:{port}/ password: {PASSWORD}\n")
         sys.stdout.flush()

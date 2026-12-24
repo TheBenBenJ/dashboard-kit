@@ -2,11 +2,21 @@
   "id": "weather-open-meteo",
   "name": "Open-Meteo",
   "capability": "weather",
-  "summary": "La météo d'une ville, sans compte ni clé.",
+  "domain": "open-meteo.com",
+  "rank": 10,
+  "summary": "La météo d'une ville, avec le modèle de Météo-France ou d'un autre service météo. Sans compte ni clé.",
+  "credit": {
+    "name": "Open-Meteo",
+    "link": "https://open-meteo.com/"
+  },
   "guide": {
     "duration": "1 minute",
     "cost": "Gratuit pour un usage personnel",
-    "steps": [{ "text": "Écris ta ville, puis appuie sur « Tester »." }]
+    "steps": [
+      {
+        "text": "Écris ta ville, puis appuie sur « Tester »."
+      }
+    ]
   },
   "fields": [
     {
@@ -14,6 +24,43 @@
       "label": "Ville",
       "placeholder": "Lyon",
       "help": "Plusieurs villes du même nom : ajoute le département ou le pays après une virgule."
+    },
+    {
+      "key": "model",
+      "label": "Prévisions de",
+      "type": "select",
+      "default": "best_match",
+      "options": [
+        {
+          "value": "best_match",
+          "label": "Le meilleur modèle pour ta ville"
+        },
+        {
+          "value": "meteofrance_seamless",
+          "label": "Météo-France",
+          "caution": "Quatre jours de prévisions, sans le risque de pluie."
+        },
+        {
+          "value": "icon_seamless",
+          "label": "Service météo allemand (DWD)"
+        },
+        {
+          "value": "ecmwf_ifs025",
+          "label": "Centre européen (ECMWF)"
+        },
+        {
+          "value": "ukmo_seamless",
+          "label": "Service météo britannique (Met Office)"
+        },
+        {
+          "value": "gfs_seamless",
+          "label": "Service météo américain (NOAA)"
+        },
+        {
+          "value": "gem_seamless",
+          "label": "Service météo canadien"
+        }
+      ]
     }
   ]
 }

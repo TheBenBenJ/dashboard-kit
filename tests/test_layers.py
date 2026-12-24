@@ -8,14 +8,16 @@ ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
     {"shapes", "contract"},
     {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal"},
+    {"feeds", "forecast", "ofx"},
     {"registry", "oauth", "merge", "question"},
     {"connections", "auth"},
     {"collector", "routines", "detection"},
     {"runner"},
     {"dashboard"},
+    {"page"},
     {"server", "command"},
 )
-OPEN_TO_PROVIDERS = {"contract", "shapes", "http", "ics", "mailbox", "desktop"}
+OPEN_TO_PROVIDERS = {"contract", "shapes", "http", "ics", "mailbox", "desktop", "feeds", "forecast", "ofx"}
 
 
 def imported(path: Path) -> set[str]:
@@ -31,6 +33,7 @@ class Layers(unittest.TestCase):
     def test_the_core_imports_downwards(self) -> None:
         rank = {name: index for index, layer in enumerate(LAYERS) for name in layer}
         modules = {path.stem: imported(path) for path in (ROOT / "kit").glob("*.py") if path.stem != "__init__"}
+        modules["page"] = set().union(*map(imported, (ROOT / "kit" / "page").glob("*.py")))
         self.assertEqual(set(modules), set(rank))
         for name, found in modules.items():
             with self.subTest(module=name):

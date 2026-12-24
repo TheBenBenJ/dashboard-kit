@@ -2,10 +2,12 @@
 
 import { capability, change, connectionsOf, store } from './api.js';
 import { CapabilityPanel } from './connect.js';
-import { actionButton, button, el } from './dom.js';
-import { checkRow } from './form.js';
+import { actionButton, button, el, list, row } from './dom.js';
+import { checkRow, field } from './form.js';
 import { typeset } from './format.js';
+import { lookOf } from './looks.js';
 import { RoutinesPanel } from './routines.js';
+import { ui } from './ui.js';
 
 const ALWAYS_OFFERED = ['weather', 'ai', 'notify']; // they are no tab: they complete the others
 
@@ -30,26 +32,31 @@ export function startWizard(root, onDone) {
     window.scrollTo(0, 0);
   };
 
-  function frame(title, content, actions) {
+  function frame(title, content, controls) {
     const count = pages().length;
     const done = `${Math.round(((position + 1) / count) * 100)}%`;
     return el(
       'main',
-      { class: 'wizard' },
-      el('div', { class: 'progress', 'aria-hidden': 'true' }, el('i', { style: `width:${done}` })),
-      el('small', {}, `Étape ${position + 1} sur ${count}`),
-      el('h1', {}, typeset(title)),
-      content,
+      { class: 'kit-wizard' },
       el(
         'div',
-        { class: 'actions end' },
+        { class: 'kit-progress', 'aria-hidden': 'true' },
+        el('i', { style: `width:${done}` }),
+      ),
+      el('p', { class: 'note' }, `Étape ${position + 1} sur ${count}`),
+      el('h1', {}, typeset(title)),
+      ui().rkCard({ halo: 'agenda', content }),
+      el(
+        'div',
+        { class: 'kit-actions kit-end' },
         position > 0 && button('Précédent', () => go(-1)),
-        actions,
+        controls,
       ),
     );
   }
 
   function welcome() {
+    let { logos } = store.state.preferences;
     const name = el('input', {
       id: 'name',
       value: store.state.preferences.name,
@@ -58,21 +65,29 @@ export function startWizard(root, onDone) {
     const next = actionButton(
       'Continuer',
       async () => {
-        await change('/api/preferences', { name: name.value, timezone: browserZone() });
+        await change('/api/preferences', { name: name.value, timezone: browserZone(), logos });
         go(1);
       },
       { kind: 'main' },
     );
-    const field = el('div', { class: 'field' }, el('label', { for: 'name' }, 'Ton prénom'), name);
-    return frame('Bienvenue', el('div', { class: 'stack' }, field, next.message), next.control);
+    const shown = checkRow(
+      'Logos des marques',
+      logos,
+      (isOn) => {
+        logos = isOn;
+      },
+      'Demandés à Google, qui voit alors les noms des sites : banques, magasins, expéditeurs.',
+    );
+    const content = [field('name', 'Ton prénom', name), list([shown]), next.message];
+    return frame('Bienvenue', el('div', { class: 'kit-stack' }, content), next.control);
   }
 
   function tabsPage() {
     const rows = store.state.capabilities
       .filter((item) => item.tab)
       .map((item) =>
-        checkRow(item.label, chosen.has(item.id), (event) => {
-          if (event.target.checked) chosen.add(item.id);
+        checkRow(item.label, chosen.has(item.id), (isOn) => {
+          if (isOn) chosen.add(item.id);
           else chosen.delete(item.id);
         }),
       );
@@ -85,25 +100,19 @@ export function startWizard(root, onDone) {
       },
       { kind: 'main' },
     );
-    const content = el(
-      'div',
-      { class: 'stack' },
-      el('div', { class: 'checks' }, rows),
-      next.message,
-    );
+    const content = el('div', { class: 'kit-stack' }, list(rows), next.message);
     return frame('Que veux-tu voir ?', content, next.control);
   }
 
   function servicePage(item) {
-    const actions = el('span', { class: 'actions' });
-    const drawActions = () => {
-      const ready = connectionsOf(item.id).length > 0;
-      actions.replaceChildren(
-        button(ready ? 'Continuer' : 'Plus tard', () => go(1), { kind: ready ? 'main' : 'plain' }),
-      );
+    const place = el('span');
+    const drawNext = () => {
+      const isReady = connectionsOf(item.id).length > 0;
+      const label = isReady ? 'Continuer' : 'Plus tard';
+      place.replaceChildren(button(label, () => go(1), { kind: isReady ? 'main' : 'plain' }));
     };
-    drawActions();
-    return frame(item.question, new CapabilityPanel(item.id, drawActions).node, actions);
+    drawNext();
+    return frame(item.question, new CapabilityPanel(item.id, drawNext).node, place);
   }
 
   function routinesPage() {
@@ -113,16 +122,11 @@ export function startWizard(root, onDone) {
 
   function readyPage() {
     const rows = store.state.connections.map((connection) =>
-      el(
-        'li',
-        { class: 'row' },
-        el(
-          'div',
-          {},
-          el('strong', {}, connection.name),
-          el('small', {}, capability(connection.capability).label),
-        ),
-      ),
+      row({
+        picture: lookOf(connection.capability).mark,
+        title: connection.name,
+        texts: [capability(connection.capability).label],
+      }),
     );
     const finish = actionButton(
       'Ouvrir mon Dashboard',
@@ -132,12 +136,11 @@ export function startWizard(root, onDone) {
       },
       { kind: 'main' },
     );
+    const empty = el('p', { class: 'note' }, 'Aucun service branché pour l’instant.');
     const content = el(
       'div',
-      { class: 'stack' },
-      rows.length
-        ? el('ul', { class: 'rows' }, rows)
-        : el('p', {}, 'Aucun service branché pour l’instant.'),
+      { class: 'kit-stack' },
+      rows.length ? list(rows) : empty,
       finish.message,
     );
     return frame('C’est prêt', content, finish.control);

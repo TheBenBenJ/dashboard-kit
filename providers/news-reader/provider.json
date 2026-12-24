@@ -1,0 +1,98 @@
+{
+  "id": "news-reader",
+  "name": "FreshRSS ou Miniflux",
+  "capability": "news",
+  "domain": "freshrss.org",
+  "rank": 40,
+  "summary": "Les articles du lecteur de flux que tu héberges déjà, avec tes catégories.",
+  "refresh_minutes": 15,
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un lecteur de flux que cette machine peut joindre",
+    "steps": [
+      {
+        "text": "Dans FreshRSS, ouvre les réglages d'administration, « Authentification », et active l'accès par l'API.",
+        "link": "https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html",
+        "link_label": "Aide de FreshRSS",
+        "when": {
+          "service": ["freshrss"]
+        }
+      },
+      {
+        "text": "Dans ton profil FreshRSS, choisis un mot de passe d'API. L'adresse de l'API est affichée sous ce champ : elle finit par /api/greader.php.",
+        "when": {
+          "service": ["freshrss"]
+        }
+      },
+      {
+        "text": "Dans Miniflux, ouvre « Settings », « API Keys », puis « Create a new API key ». Copie la clé : elle ne s'affiche qu'une fois.",
+        "link": "https://miniflux.app/docs/api.html",
+        "link_label": "Aide de Miniflux",
+        "when": {
+          "service": ["miniflux"]
+        }
+      },
+      {
+        "text": "Pour un autre lecteur qui parle l'API de Google Reader, cherche son adresse dans son aide.",
+        "when": {
+          "service": ["other"]
+        }
+      },
+      {
+        "text": "Remplis les champs, puis appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Lecteur",
+      "type": "select",
+      "default": "freshrss",
+      "options": [
+        {
+          "value": "freshrss",
+          "label": "FreshRSS"
+        },
+        {
+          "value": "miniflux",
+          "label": "Miniflux"
+        },
+        {
+          "value": "other",
+          "label": "Autre (API Google Reader)"
+        }
+      ]
+    },
+    {
+      "key": "url",
+      "label": "Adresse",
+      "type": "url",
+      "placeholder": "https://rss.exemple.fr/api/greader.php"
+    },
+    {
+      "key": "user",
+      "label": "Identifiant",
+      "when": {
+        "service": ["freshrss", "other"]
+      }
+    },
+    {
+      "key": "password",
+      "label": "Mot de passe de l'API",
+      "type": "secret",
+      "when": {
+        "service": ["freshrss", "other"]
+      }
+    },
+    {
+      "key": "token",
+      "label": "Clé d'API",
+      "type": "secret",
+      "when": {
+        "service": ["miniflux"]
+      }
+    }
+  ]
+}

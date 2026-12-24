@@ -66,5 +66,35 @@ class Webhook(KitTest):
         self.assertNotIn("secret", str(caught.exception))
 
 
+class Telegram(KitTest):
+    """A bot that writes to one conversation."""
+
+    telegram = provider("notify-telegram")
+
+    def test_the_last_conversation_receives_the_trial(self) -> None:
+        updates = [{"message": {"chat": {"id": 7}}}, {"message": {"chat": {"id": -42}}}, {"other": 1}]
+        web = self.web(lambda _: json.dumps({"ok": True, "result": updates}))
+        self.assertIn("Écris -42 dans", self.telegram.test(context(token="1:abc")))
+        self.assertEqual(json.loads(web.requests[-1].data)["chat_id"], "-42")
+
+    def test_a_chosen_conversation_is_not_searched(self) -> None:
+        web = self.web(lambda _: '{"ok": true, "result": {}}')
+        self.telegram.send(context(token="1:abc", chat="9"), Message("T", "x" * 5000))
+        self.assertEqual([request.selector for request in web.requests], ["/bot1:abc/sendMessage"])
+        body = json.loads(web.requests[0].data)
+        self.assertEqual((body["chat_id"], len(body["text"]), "parse_mode" in body), ("9", 4096, False))
+
+    def test_a_refusal_says_what_to_do_and_hides_the_key(self) -> None:
+        cases = ((401, "clé du bot"), (404, "clé du bot"), (400, "écris d'abord"), (500, ""))
+        for status, text in cases:
+            self.web(lambda _, status=status: (status, "{}"))
+            with self.subTest(status=status), self.assertRaisesRegex(ProviderError, text) as caught:
+                self.telegram.send(context(token="1:abc", chat="9"), MESSAGE)
+            self.assertNotIn("abc", str(caught.exception))
+        self.web(lambda _: '{"ok": true, "result": []}')
+        with self.assertRaisesRegex(ProviderError, "écris d'abord un message"):
+            self.telegram.send(context(token="1:abc"), MESSAGE)
+
+
 if __name__ == "__main__":
     unittest.main()

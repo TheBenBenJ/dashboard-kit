@@ -36,18 +36,28 @@ def _get(context: Context, path: str = "", **query: object) -> dict[str, Any]:
 
 
 def _track(item: dict[str, Any]) -> Track:
+    album = item.get("album") or {}
     return Track(
         title=item["title"],
         artist=item["artist"]["name"],
-        album=(item.get("album") or {}).get("title", ""),
+        album=album.get("title", ""),
         link=f"{SITE}/track/{item['id']}",  # the charts give no address
         source=SOURCE,
+        image=web_link(album.get("cover_medium")),
     )
+
+
+def _portrait(item: dict[str, Any]) -> str:
+    """The picture of an artist or of a playlist."""
+    return web_link(item.get("picture_medium"))
 
 
 def _playlists(context: Context) -> list[Playlist]:
     items = _get(context, "/playlists", limit=PLAYLISTS).get("data", [])
-    return [Playlist(item["title"], item.get("nb_tracks"), web_link(item.get("link")), SOURCE) for item in items]
+    return [
+        Playlist(item["title"], item.get("nb_tracks"), web_link(item.get("link")), SOURCE, _portrait(item))
+        for item in items
+    ]
 
 
 def collect(context: Context) -> MusicData:
@@ -55,7 +65,7 @@ def collect(context: Context) -> MusicData:
     artists = _get(context, "/artists", limit=FAVOURITES).get("data", [])
     return MusicData(
         top=[_track(item) for item in _get(context, "/charts/tracks", limit=FAVOURITES).get("data", [])],
-        artists=[Artist(item["name"], web_link(item.get("link")), SOURCE) for item in artists],
+        artists=[Artist(item["name"], web_link(item.get("link")), SOURCE, _portrait(item)) for item in artists],
         playlists=_playlists(context),
     )
 

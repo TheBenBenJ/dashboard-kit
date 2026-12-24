@@ -18,6 +18,8 @@ from kit.auth import SESSION_SECONDS, Auth
 from kit.connections import Draft
 from kit.contract import LOGOS, ProviderError
 from kit.dashboard import Dashboard
+from kit.page.assembly import HTML, Asset, assets, version_of
+from kit.page.service import PageService
 from kit.store import StoreError
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -27,12 +29,14 @@ GUARD_HEADER = "X-Dashboard-Kit"
 MAX_BODY_BYTES = 12_000_000  # a bank export of several years
 CALLBACK = "/oauth/callback"
 SECURITY_HEADERS = {
-    "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    # The pictures of the news and the logos come from other sites; nothing else does.
+    "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
     "frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
-    "Cache-Control": "no-store",
 }
+NOT_KEPT, KEPT = "no-store", "public, max-age=31536000, immutable"
+KINDS = {".woff2": "font/woff2"}  # the types the older Pythons do not know
 LOG = logging.getLogger(__name__)
 Payload = dict[str, Any]
 
@@ -67,6 +71,9 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
             "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""))
         },
         "/api/prepared/delete": lambda body: done(dashboard.connections.forget_prepared(str(body.get("id")))),
+        "/api/connections/mute": lambda body: done(
+            dashboard.mute(str(body.get("id")), muted=body.get("muted") is True)
+        ),
         "/api/connections/delete": lambda body: done(dashboard.connections.delete(str(body.get("id")))),
         "/api/authorise": lambda body: {"url": dashboard.authorise(str(body.get("id")))},
         "/api/authorise/finish": lambda body: {"id": dashboard.finish_authorisation(str(body.get("address")))},
@@ -86,6 +93,8 @@ class Handler(BaseHTTPRequestHandler):
     dashboard: Dashboard
     auth: Auth
     files: dict[str, Path]
+    assets: dict[str, Asset]
+    reads: dict[str, Callable[[], Payload]]
     actions: dict[str, Callable[[Payload], Payload]]
     server_version = "dashboard-kit"
     sys_version = ""
@@ -101,13 +110,18 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"state": self._session_state()})
         elif path == "/api/state":
             self._guarded(self.dashboard.state)
+        elif path in self.reads:
+            self._guarded(self.reads[path])
         elif path == CALLBACK:
             self._finish_authorisation()
+        elif path in self.assets:
+            self._asset(self.assets[path])
         elif path in self.files:
-            kind = mimetypes.guess_type(self.files[path].name)[0] or "application/octet-stream"
-            self._send(HTTPStatus.OK, self.files[path].read_bytes(), f"{kind}; charset=utf-8")
+            file = self.files[path]
+            kind = KINDS.get(file.suffix) or mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+            self._send(HTTPStatus.OK, file.read_bytes(), f"{kind}; charset=utf-8")
         else:
-            self._json({"error": "page introuvable"}, HTTPStatus.NOT_FOUND)
+            self._refuse("page introuvable", HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:  # noqa: N802 - the name http.server calls
         """One action of the page."""
@@ -131,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path in self.actions:
             self._guarded(lambda: self.actions[path](body))
         else:
-            self._json({"error": "action inconnue"}, HTTPStatus.NOT_FOUND)
+            self._refuse("action inconnue", HTTPStatus.NOT_FOUND)
 
     def _body(self) -> Payload | None:
         """The JSON sent by the page; None once a refusal has been answered."""
@@ -139,14 +153,14 @@ class Handler(BaseHTTPRequestHandler):
         size = int(length) if length.isdecimal() else MAX_BODY_BYTES + 1
         if self.headers.get(GUARD_HEADER) != "1" or size > MAX_BODY_BYTES:
             self.close_connection = True
-            self._json({"error": "demande refusée"}, HTTPStatus.FORBIDDEN)
+            self._refuse("demande refusée", HTTPStatus.FORBIDDEN)
             return None
         try:
             body = json.loads(self.rfile.read(size) or b"{}")
         except ValueError:
             body = None
         if not isinstance(body, dict):
-            self._json({"error": "demande illisible"}, HTTPStatus.BAD_REQUEST)
+            self._refuse("demande illisible", HTTPStatus.BAD_REQUEST)
             return None
         return body
 
@@ -167,22 +181,20 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._json({}, cookie=opening())
         except ProviderError as error:
-            self._json({"error": str(error)}, HTTPStatus.FORBIDDEN)
+            self._refuse(str(error), HTTPStatus.FORBIDDEN)
 
     def _guarded(self, action: Callable[[], Payload]) -> None:
         """Run an action for a signed-in person only."""
         if not self.auth.valid(self._token()):
-            self._json({"error": "session fermée"}, HTTPStatus.UNAUTHORIZED)
+            self._refuse("session fermée", HTTPStatus.UNAUTHORIZED)
             return
         try:
             self._json(action())
         except ProviderError as error:
-            self._json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
+            self._refuse(str(error), HTTPStatus.BAD_REQUEST)
         except (StoreError, OSError):
             LOG.exception("action failed")
-            self._json(
-                {"error": "le Dashboard n'arrive pas à lire ou écrire ses données"}, HTTPStatus.INTERNAL_SERVER_ERROR
-            )
+            self._refuse("le Dashboard n'arrive pas à lire ou écrire ses données", HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def _finish_authorisation(self) -> None:
         """No session is asked: the browser may come back under another name of the machine. The state proves it."""
@@ -192,11 +204,25 @@ class Handler(BaseHTTPRequestHandler):
         except ProviderError as error:
             title, text = "Accès non accordé", str(error)
         page = (
-            '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            f'<title>{html.escape(title)}</title><link rel="stylesheet" href="/style.css">'
-            f'<main class="gate"><h1>{html.escape(title)}</h1><p>{html.escape(text)}</p></main></html>'
+            '<!doctype html><html lang="fr" class="kit-gate"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width"><meta name="theme-color" content="#eef2fb">'
+            f'<title>{html.escape(title)}</title><script src="/boot.js"></script>'
+            '<link rel="stylesheet" href="/page.css">'
+            f'<main class="kit-gate-card"><h1>{html.escape(title)}</h1><p>{html.escape(text)}</p></main></html>'
         )
-        self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+        self._send(HTTPStatus.OK, page.encode(), f"{HTML}; charset=utf-8")
+
+    def _refuse(self, reason: str, status: HTTPStatus) -> None:
+        """Say why nothing was done: the exported page reads `erreur`, the screens of the kit `error`."""
+        self._json({"error": reason, "erreur": reason}, status)
+
+    def _asset(self, asset: Asset) -> None:
+        headers = {"Cache-Control": KEPT if asset.lasting and urlsplit(self.path).query else NOT_KEPT}
+        is_packed = "gzip" in self.headers.get("Accept-Encoding", "")
+        if is_packed:
+            headers["Content-Encoding"] = "gzip"
+        body = asset.packed if is_packed else asset.body
+        self._send(HTTPStatus.OK, body, f"{asset.kind}; charset=utf-8", headers)
 
     def _json(self, content: Payload, status: HTTPStatus = HTTPStatus.OK, cookie: str | None = None) -> None:
         headers = {}
@@ -208,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, status: HTTPStatus, body: bytes, kind: str, headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
-        for name, value in {**SECURITY_HEADERS, **(headers or {})}.items():
+        for name, value in {**SECURITY_HEADERS, "Cache-Control": NOT_KEPT, **(headers or {})}.items():
             self.send_header(name, value)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
@@ -216,8 +242,18 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def build_server(dashboard: Dashboard, auth: Auth, address: tuple[str, int]) -> ThreadingHTTPServer:
-    """A server ready to run for one dashboard."""
-    files = {**web_files(), **logo_files(dashboard)}
-    parts = {"dashboard": dashboard, "auth": auth, "files": files, "actions": actions(dashboard)}
+def build_server(
+    dashboard: Dashboard, auth: Auth, address: tuple[str, int], pictures: dict[str, Asset] | None = None
+) -> ThreadingHTTPServer:
+    """A server ready to run for one dashboard; the demonstration brings pictures of its own."""
+    made = assets()
+    page = PageService(dashboard, version_of(made))
+    parts = {
+        "dashboard": dashboard,
+        "auth": auth,
+        "files": {**web_files(), **logo_files(dashboard)},
+        "assets": {**made, **(pictures or {})},
+        "reads": page.reads(),
+        "actions": {**actions(dashboard), **page.writes()},
+    }
     return ThreadingHTTPServer(address, type("BoundHandler", (Handler,), parts))

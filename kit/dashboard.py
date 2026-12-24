@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from kit.capabilities import BY_ID, CAPABILITIES
+from kit.capabilities import BY_ID, CAPABILITIES, TASKS_CARD
 from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import ProviderError
@@ -22,8 +22,6 @@ from kit.runner import Runner
 from kit.schedule import Schedule
 from kit.store import Store
 
-THEMES = ("", "light", "dark")
-MIN_ROWS, MAX_ROWS = 1, 20
 DEFAULT_PORT = 8787
 INSTALLER_SETTINGS = Path(__file__).resolve().parent.parent / ".env"
 LOG = logging.getLogger(__name__)
@@ -70,7 +68,7 @@ class Dashboard:
     """The actions of the page. Every method may raise ProviderError, whose text is shown."""
 
     def __init__(self, store: Store, install: Install) -> None:
-        self._store = store
+        self.store = store
         self._install = install
         self.connections = Connections(store, discover(store.folder / "plugins"), install.local_host)
         self.collector = Collector(store, self.connections)
@@ -81,7 +79,7 @@ class Dashboard:
     def state(self) -> dict[str, Any]:
         """Everything the page draws. No secret leaves: only the names of those that are set."""
         config = self.connections.config()
-        kept = ("name", "timezone", "ready", "tabs", "paused", "theme", "home_order", "home_hidden", "home_rows")
+        kept = ("name", "timezone", "ready", "tabs", "paused", "logos", "home_order", "home_hidden")
         return {
             "install": self._install.kind,
             "localHost": self._install.local_host,
@@ -108,6 +106,7 @@ class Dashboard:
             "capability": manifest.capability,
             "secretsSet": sorted(key for key in manifest.secret_keys() if hidden.get(key)),
             "authorised": self.connections.authorised(connection),
+            "muted": connection.id in self.connections.config()["muted"],
         }
 
     def test(self, draft: Draft) -> str:
@@ -141,6 +140,12 @@ class Dashboard:
         if BY_ID[manifest.capability].shape and self.connections.authorised(connection):
             self.collector.refresh(connection)
 
+    def mute(self, ident: str, *, muted: bool) -> None:
+        """Leave what a connected service gives out of the screens and of the routines, or show it again."""
+        self.connections.get(ident)
+        others = [item for item in self.connections.config()["muted"] if item != ident]
+        self.connections.change_config(muted=[*others, ident] if muted else others)
+
     def authorise(self, ident: str) -> str:
         """The address of the provider's site where the access is granted."""
         connection = self.connections.get(ident)
@@ -160,6 +165,7 @@ class Dashboard:
         """Save the choices of the settings screen; an unknown or damaged one is left out."""
         changes: dict[str, Any] = {}
         cards = {item.id for item in CAPABILITIES if item.shape} | {routine.id for routine in self.routines.all()}
+        cards.add(TASKS_CARD)
         for key, allowed in (
             ("tabs", {item.id for item in CAPABILITIES if item.tab}),
             ("home_order", cards),
@@ -170,14 +176,9 @@ class Dashboard:
         for key in ("name", "timezone"):
             if isinstance(payload.get(key), str):
                 changes[key] = payload[key].strip()[:NAME_CHARS]
-        for key in ("ready", "paused"):
+        for key in ("ready", "paused", "logos"):
             if isinstance(payload.get(key), bool):
                 changes[key] = payload[key]
-        if payload.get("theme") in THEMES:
-            changes["theme"] = payload["theme"]
-        rows = payload.get("home_rows")
-        if isinstance(rows, int) and MIN_ROWS <= rows <= MAX_ROWS:
-            changes["home_rows"] = int(rows)
         self.connections.change_config(**changes)
 
     def plan(self, ident: str, schedule: Any) -> None:

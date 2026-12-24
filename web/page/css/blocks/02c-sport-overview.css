@@ -1,0 +1,16 @@
+:root body.rk .so-overview[hidden] {
+  display: none;
+}
+:root body.rk .so-news [hidden] {
+  display: none !important;
+}
+:root body.rk .magazine.hero.so-news {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 861px) {
+:root body.rk .pc-row:not(.pair) > .rk-cadre .so-news > .hero-liste {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+}

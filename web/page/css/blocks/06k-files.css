@@ -1,0 +1,11 @@
+body.rk .fi-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+body.rk .fi-barre .rk-search {
+  flex: 1 1 300px;
+  width: auto;
+}

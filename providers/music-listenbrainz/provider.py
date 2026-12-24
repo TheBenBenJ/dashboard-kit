@@ -11,6 +11,8 @@ from kit.shapes import Artist, MusicData, Playlist, Track
 API = "https://api.listenbrainz.org/1"
 SITE = "https://listenbrainz.org"
 SOURCE = "ListenBrainz"
+COVERS = "https://coverartarchive.org/release"
+COVER_PIXELS = 250  # the smallest the archive makes
 RECENT, FAVOURITES, PLAYLISTS = 30, 10, 25
 
 
@@ -30,19 +32,34 @@ def _get(context: Context, path: str, **query: object) -> dict[str, Any]:
     return answer
 
 
-def _track(listen: dict[str, Any], played: str) -> Track:
-    facts = listen["track_metadata"]
-    return Track(facts["track_name"], facts["artist_name"], facts.get("release_name") or "", played, source=SOURCE)
+def _cover(found: dict[str, Any]) -> str:
+    """The cover in the open archive ListenBrainz relies on, when it knows the record."""
+    release, ident = found.get("caa_release_mbid"), found.get("caa_id")
+    return f"{COVERS}/{release}/{ident}-{COVER_PIXELS}.jpg" if release and ident else ""
+
+
+def _track(facts: dict[str, Any], played: str = "") -> Track:
+    return Track(
+        title=facts["track_name"],
+        artist=facts["artist_name"],
+        album=facts.get("release_name") or "",
+        played=played,
+        source=SOURCE,
+        image=_cover(facts.get("mbid_mapping") or facts),
+    )
 
 
 def _recent(context: Context) -> list[Track]:
     listens = _get(context, "user/{user}/listens", count=RECENT)["payload"]["listens"]
-    return [_track(item, datetime.fromtimestamp(item["listened_at"], context.timezone).isoformat()) for item in listens]
+    return [
+        _track(item["track_metadata"], datetime.fromtimestamp(item["listened_at"], context.timezone).isoformat())
+        for item in listens
+    ]
 
 
 def _playing(context: Context) -> Track | None:
     listens = _get(context, "user/{user}/playing-now")["payload"]["listens"]
-    return _track(listens[0], context.now.isoformat()) if listens else None
+    return _track(listens[0]["track_metadata"], context.now.isoformat()) if listens else None
 
 
 def _playlists(context: Context) -> list[Playlist]:
@@ -66,10 +83,7 @@ def collect(context: Context) -> MusicData:
     return MusicData(
         playing=_playing(context),
         recent=_recent(context),
-        top=[
-            Track(item["track_name"], item["artist_name"], item.get("release_name") or "", source=SOURCE)
-            for item in _favourites(context, "recordings")
-        ],
+        top=[_track(item) for item in _favourites(context, "recordings")],
         artists=[Artist(item["artist_name"], source=SOURCE) for item in _favourites(context, "artists")],
         playlists=_playlists(context),
     )

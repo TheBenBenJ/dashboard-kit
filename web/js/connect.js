@@ -1,16 +1,37 @@
 /** Plugs a service in: choose the provider, follow its guide, test, save, and authorise when its site asks for it. */
 
 import { capability, change, connectionsOf, post, provider, reload, store } from './api.js';
-import { actionButton, button, el, notify, sentence } from './dom.js';
-import { fieldsView, guideView, startingValues } from './form.js';
-import { typeset, when } from './format.js';
+import {
+  actionButton,
+  actions,
+  button,
+  el,
+  folded,
+  heading,
+  list,
+  notify,
+  row,
+  sentence,
+} from './dom.js';
+import { field, fieldsView, guideView, startingValues } from './form.js';
+import { when } from './format.js';
+import { lookOf } from './looks.js';
+import { kit, ui } from './ui.js';
 
 const AUTHORISATION_POLL_MS = 3000;
 
 function statusOf(connection) {
   if (!connection.authorised) return 'À autoriser';
-  if (connection.error) return sentence(connection.error);
+  if (connection.muted) return 'Coupé';
+  if (connection.error) return '';
   return connection.collected ? `À jour, ${when(connection.collected)}` : 'Branché';
+}
+
+/** The logo of a service, else the pictogram of what it gives. */
+function pictureOf(item) {
+  const isShown = kit().profile.logos && item.domain;
+  if (isShown) return { picture: ui().rkImg(item.domain), logo: true };
+  return { picture: lookOf(item.capability).mark };
 }
 
 /** Waits for the access granted in the other window; stops when the panel leaves the screen. */
@@ -35,7 +56,7 @@ function authorisationView(connection, onDone) {
     placeholder: 'http://127.0.0.1…',
     autocomplete: 'off',
   });
-  const node = el('section', { class: 'authorise' });
+  const node = el('section', { class: 'kit-stack' });
   const open = actionButton(
     'Autoriser',
     async () => {
@@ -59,25 +80,15 @@ function authorisationView(connection, onDone) {
     await change('/api/authorise/finish', { address: address.value });
     onDone();
   });
+  const label = 'Copie son adresse dans la barre du navigateur et colle-la ici';
   node.append(
-    el('div', { class: 'actions' }, open.control),
+    actions(open.control),
     open.message,
-    el(
-      'details',
-      {},
-      el('summary', {}, 'La page finale ne s’ouvre pas ?'),
-      el(
-        'div',
-        { class: 'field' },
-        el(
-          'label',
-          { for: 'oauth-address' },
-          'Copie son adresse dans la barre du navigateur et colle-la ici',
-        ),
-        address,
-        el('div', { class: 'actions' }, paste.control),
-        paste.message,
-      ),
+    folded(
+      'La page finale ne s’ouvre pas ?',
+      field('oauth-address', label, address),
+      actions(paste.control),
+      paste.message,
     ),
   );
   return node;
@@ -93,7 +104,7 @@ export class CapabilityPanel {
     this.id = id;
     this.onChange = onChange;
     this.found = unsearched(id);
-    this.node = el('div', { class: 'panel' });
+    this.node = el('div', { class: 'kit-stack' });
     this.show(connectionsOf(id).length ? 'list' : 'choose');
   }
 
@@ -130,16 +141,14 @@ export class CapabilityPanel {
         ? { control: button('Régler', () => this.show('form', this.formOf(found))) }
         : actionButton('Brancher', () => this.plug(found), { busy: 'Essai en cours…' });
       messages.push(plug.message);
-      const texts = el('div', {}, el('strong', {}, found.name), el('small', {}, found.detail));
-      return el('li', { class: 'row' }, texts, plug.control);
+      return row({
+        ...pictureOf(provider(found.provider)),
+        title: found.name,
+        texts: [found.detail],
+        trailing: plug.control,
+      });
     });
-    return el(
-      'section',
-      {},
-      el('h3', {}, 'Déjà sur cette machine'),
-      el('ul', { class: 'rows' }, rows),
-      messages,
-    );
+    return el('section', {}, heading('Déjà sur cette machine'), list(rows), messages);
   }
 
   /** What an agent began for the person: the form opens with what is known, and says what is missing. */
@@ -147,24 +156,21 @@ export class CapabilityPanel {
     const waiting = store.state.prepared.filter((item) => item.capability === this.id);
     if (!waiting.length) return null;
     const rows = waiting.map((item) => {
-      const lacks = item.missing.length ? `Il manque\u00a0: ${item.missing.join(', ')}.` : '';
-      const texts = [lacks, item.note]
-        .filter(Boolean)
-        .map((text) => el('small', {}, typeset(text)));
+      const lacks = item.missing.length ? `Il manque : ${item.missing.join(', ')}.` : '';
       const open = () =>
         this.show('form', {
           provider: provider(item.provider),
           settings: item.settings,
           prepared: item,
         });
-      return el(
-        'li',
-        { class: 'row' },
-        el('div', {}, el('strong', {}, item.name), texts),
-        button('Compléter', open),
-      );
+      return row({
+        ...pictureOf(provider(item.provider)),
+        title: item.name,
+        texts: [lacks, item.note],
+        trailing: button('Compléter', open),
+      });
     });
-    return el('section', {}, el('h3', {}, 'À compléter'), el('ul', { class: 'rows' }, rows));
+    return el('section', {}, heading('À compléter'), list(rows));
   }
 
   formOf(found, failure = '') {
@@ -194,67 +200,58 @@ export class CapabilityPanel {
     } else this.finished(text, left);
   }
 
+  /** One service plugged in: a touch opens its settings, its switch leaves it out of the screens. */
+  serviceRow(connection) {
+    const chosen = provider(connection.provider);
+    const toggle = ui().rkMiniSwitch({ on: !connection.muted, label: connection.name });
+    toggle.onclick = async (event) => {
+      event.stopPropagation(); // the line itself opens the settings
+      const isMuted = !connection.muted;
+      toggle.setOn(!isMuted);
+      await change('/api/connections/mute', { id: connection.id, muted: isMuted }).catch((error) =>
+        notify(error.message),
+      );
+      this.finished('');
+    };
+    return row({
+      ...pictureOf(chosen),
+      title: connection.name,
+      texts: [connection.name === chosen.name ? '' : chosen.name, statusOf(connection)],
+      failure: connection.error && !connection.muted ? sentence(connection.error) : '',
+      trailing: capability(this.id).data ? toggle : null,
+      onOpen: () => this.show('form', { provider: chosen, connection }),
+    });
+  }
+
   list() {
-    const rows = connectionsOf(this.id).map((connection) =>
-      el(
-        'li',
-        { class: 'row' },
-        el(
-          'div',
-          {},
-          el('strong', {}, connection.name),
-          el('small', { class: connection.error ? 'failed' : '' }, statusOf(connection)),
-        ),
-        button(connection.authorised ? 'Modifier' : 'Autoriser', () =>
-          this.show('form', { provider: provider(connection.provider), connection }),
-        ),
-      ),
-    );
-    const add = capability(this.id).multiple ? 'Ajouter un autre' : 'Changer';
+    const rows = connectionsOf(this.id).map((connection) => this.serviceRow(connection));
+    const add = capability(this.id).multiple ? 'Ajouter une source' : 'Changer de source';
     return [
       this.preparedView(),
-      el('ul', { class: 'rows' }, rows),
-      el(
-        'div',
-        { class: 'actions' },
-        button(add, () => this.show('choose')),
-      ),
+      list(rows),
+      actions(button(add, () => this.show('choose'))),
       this.foundView(),
     ];
   }
 
   choose() {
     const found = this.foundView();
-    if (!this.found) return [el('p', { class: 'message' }, 'Recherche sur cette machine…')];
+    if (!this.found) return [el('p', { class: 'note' }, 'Recherche sur cette machine…')];
     const rows = store.state.providers
       .filter((item) => item.capability === this.id)
       .map((item) =>
-        el(
-          'li',
-          {},
-          el(
-            'button',
-            {
-              type: 'button',
-              class: 'choice',
-              onclick: () => this.show('form', { provider: item }),
-            },
-            el('strong', {}, typeset(item.name)),
-            el('span', {}, typeset(item.summary)),
-            el('small', {}, typeset(`${item.guide.duration} · ${item.guide.cost}`)),
-          ),
-        ),
+        row({
+          ...pictureOf(item),
+          title: item.name,
+          texts: [item.summary, `${item.guide.duration} · ${item.guide.cost}`],
+          onOpen: () => this.show('form', { provider: item }),
+        }),
       );
     const back =
-      connectionsOf(this.id).length > 0 &&
-      el(
-        'div',
-        { class: 'actions' },
-        button('Retour', () => this.show('list')),
-      );
+      connectionsOf(this.id).length > 0 && actions(button('Retour', () => this.show('list')));
     const prepared = this.preparedView();
-    const others = (prepared || found) && el('h3', {}, 'Brancher autre chose');
-    return [prepared, found, others, el('ul', { class: 'choices' }, rows), back];
+    const others = (prepared || found) && heading('Brancher autre chose');
+    return [prepared, found, others, list(rows), back];
   }
 
   form() {
@@ -274,8 +271,8 @@ export class CapabilityPanel {
       name: name.value,
       settings: context.values,
     });
-    const body = el('div', { class: 'stack' });
-    const reason = failure && el('p', { class: 'message failed', role: 'status' }, failure);
+    const body = el('div', { class: 'kit-stack' });
+    const reason = failure && el('p', { class: 'note kit-failed', role: 'status' }, failure);
     const draw = (focused) => {
       const parts = [!focused && reason, guideView(chosen, values), fieldsView(chosen, context)];
       body.replaceChildren(...parts.filter(Boolean)); // another choice: the reason no longer applies
@@ -283,28 +280,12 @@ export class CapabilityPanel {
     };
     draw();
     return [
-      el('h3', {}, typeset(chosen.name)),
+      heading(chosen.name),
       body,
-      this.nameField(name),
+      capability(this.id).multiple &&
+        field('connection-name', 'Nom de cette connexion', name, { isOptional: true }),
       this.formActions(chosen, connection, draft),
     ];
-  }
-
-  nameField(input) {
-    return (
-      capability(this.id).multiple &&
-      el(
-        'div',
-        { class: 'field' },
-        el(
-          'label',
-          { for: 'connection-name' },
-          'Nom de cette connexion',
-          el('small', {}, 'facultatif'),
-        ),
-        input,
-      )
-    );
   }
 
   formActions(chosen, connection, draft) {
@@ -336,8 +317,8 @@ export class CapabilityPanel {
     const controls = [save.control, !waiting && test.control, (remove || drop)?.control, back];
     return el(
       'div',
-      { class: 'stack' },
-      el('div', { class: 'actions' }, controls),
+      { class: 'kit-stack' },
+      actions(controls),
       test.message,
       save.message,
       (remove || drop)?.message,

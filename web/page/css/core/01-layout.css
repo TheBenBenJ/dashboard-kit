@@ -1,0 +1,132 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-feature-settings:
+    'tnum' 1,
+    'ss01' 1;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 16px 80px;
+}
+header.tete {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  background: var(--fond);
+  padding: 14px 0 10px;
+}
+.meteo {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--texte-2);
+}
+nav.themes {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 12px auto 4px;
+  padding: 5px;
+  scrollbar-width: none;
+  border: 1px solid var(--trait);
+  border-radius: var(--r-pill);
+  width: fit-content;
+  max-width: 100%;
+}
+nav.themes::-webkit-scrollbar {
+  display: none;
+}
+.onglet {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  border-radius: var(--r-pill);
+  padding: 8px 16px;
+  white-space: nowrap;
+  color: var(--texte-2);
+  font-weight: 500;
+}
+.onglet[aria-selected='true'] {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+.onglet .compte {
+  margin-left: 6px;
+  font-size: var(--fs-sm);
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.tuiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.scene {
+  position: relative;
+  margin-top: 8px;
+}
+.diapo {
+  display: none;
+}
+.diapo.active {
+  display: block;
+  animation: glisse 0.14s ease-out;
+}
+.diapo.active.recule {
+  animation-name: glisse-inverse;
+}
+@keyframes glisse {
+  from {
+    opacity: 0.4;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes glisse-inverse {
+  from {
+    opacity: 0.4;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+.diapo.active {
+    animation: none;
+  }
+}
+.bloc {
+  margin-top: 18px;
+}
+.bloc > h3 {
+  font-size: var(--fs-base);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--texte-3);
+  margin: 0 0 8px;
+  font-weight: 600;
+}

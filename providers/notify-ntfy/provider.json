@@ -2,6 +2,7 @@
   "id": "notify-ntfy",
   "name": "ntfy, sur le téléphone",
   "capability": "notify",
+  "domain": "ntfy.sh",
   "rank": 10,
   "summary": "Une vraie notification sur iPhone ou Android, sans créer de compte.",
   "guide": {

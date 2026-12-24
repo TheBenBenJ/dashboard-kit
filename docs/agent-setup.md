@@ -41,11 +41,11 @@ are enough, never the content:
 |---|---|---|
 | `ai` | covered by `search`; a model server on another machine | its address |
 | `calendar`, `mail` | covered for Thunderbird and GNOME; elsewhere (Apple's applications, a phone), which accounts they hold | which accounts |
-| `bank` | covered for CSV exports in the downloads | which bank, whether they use Bankin' |
-| `weather` | nothing: do not guess the town | the town |
-| `news` | covered for Thunderbird and Newsboat | which papers; then find the address of their feed and `test` it |
+| `bank` | covered for OFX and CSV exports in the downloads | which bank, whether they use Bankin' |
+| `weather` | nothing: do not guess the town | the town; `weather-open-meteo` unless they want another service |
+| `news` | covered for Thunderbird and Newsboat; a FreshRSS or Miniflux at home | which papers and subjects: `news-rss` knows many by name, `news-google` follows a subject. For another one, find the address of its feed and `test` it |
 | `music` | whether Spotify, Deezer or a music server is installed | which one they listen to |
-| `notify` | whether ntfy or Home Assistant is there | where they want to be told |
+| `notify` | whether ntfy, Telegram or Home Assistant is there | where they want to be told |
 
 `flatpak list --app`, `ls /Applications`, `systemctl --user list-units --type=service` and
 `docker ps --format '{{.Names}} {{.Image}}'` give the names of what is installed or running. Ask everything in one message.
@@ -90,7 +90,9 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
   capabilities or connection ids; `notify` takes the ids of notification services; `quiet` keeps it silent when there is
   nothing to say. One that reads `mail` or `bank` sends them to the AI chosen: say it before adding it.
 - `mode` is `at` (`hours`), `every` (`minutes`, 5 at least) or, for a routine, `new` (when something came).
-- `theme` (`light`, `dark`), `home_order`, `home_hidden` and `home_rows` set the page.
+- `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `music`, `tasks`, or the id of a routine),
+  `home_order` sorts the answers of the routines, `logos` shows brand logos: they are asked to Google by the name of the
+  site, so ask before turning them on.
 - `{"ready": true}` ends the installation: the assistant of the page is skipped and the routines start. Last, and only
   once the person agrees.
 

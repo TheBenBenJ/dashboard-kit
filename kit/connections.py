@@ -25,7 +25,6 @@ CONFIG_FILE = "config.json"
 TOKEN_KEY = "$token"
 DEFAULT_ZONE = "Europe/Paris"
 NAME_CHARS, NOTE_CHARS = 60, 200
-DEFAULT_ROWS = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,10 +85,10 @@ def default_config() -> dict[str, Any]:
         "ready": False,
         "tabs": [capability.id for capability in CAPABILITIES if capability.tab],
         "paused": False,  # whether nothing passes by itself
-        "theme": "",  # light or dark; empty: the one of the device
+        "logos": True,  # whether the logos of the companies are asked to Google, by the name of their site
         "home_order": [],  # cards of the home page, capabilities and routines; the others come after
         "home_hidden": [],
-        "home_rows": DEFAULT_ROWS,
+        "muted": [],  # connections turned off: neither read nor shown
         "routines": None,  # until the first change, the ones a new dashboard starts with
         "schedules": {},  # the rhythm chosen for a connection, by id
         "connections": [],

@@ -1,0 +1,56 @@
+{
+  "id": "news-mastodon",
+  "name": "Mastodon",
+  "capability": "news",
+  "domain": "joinmastodon.org",
+  "rank": 50,
+  "summary": "Les articles les plus partagés sur un serveur Mastodon, et les messages des hashtags que tu suis. Sans compte.",
+  "refresh_minutes": 30,
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "limits": ["Certains serveurs ne montrent rien sans compte : essaies-en un autre."],
+    "steps": [
+      {
+        "text": "Garde le serveur proposé, ou écris celui que tu connais."
+      },
+      {
+        "text": "Écris les hashtags à suivre, un par ligne, si tu en veux."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "server",
+      "label": "Serveur",
+      "default": "mastodon.social",
+      "placeholder": "piaille.fr"
+    },
+    {
+      "key": "links",
+      "label": "Articles les plus partagés",
+      "type": "select",
+      "default": "yes",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Oui"
+        },
+        {
+          "value": "no",
+          "label": "Non, seulement mes hashtags"
+        }
+      ]
+    },
+    {
+      "key": "tags",
+      "label": "Hashtags",
+      "type": "textarea",
+      "required": false,
+      "placeholder": "astronomie"
+    }
+  ]
+}

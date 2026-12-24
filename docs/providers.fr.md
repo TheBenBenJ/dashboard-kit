@@ -260,11 +260,24 @@ Durée : 10 minutes. Coût : Gratuit. Il te faut : Un compte Google personnel.
 - Pour un seul agenda, « Lien d'agenda » suffit et prend 2 minutes.
 - Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.
 
+### Jours fériés et vacances scolaires
+
+Les jours fériés de ton pays, et les vacances scolaires de ta zone en France. Sans compte.
+
+Durée : 1 minute. Coût : Gratuit.
+
+- Choisis ton pays et, en France, ta zone scolaire.
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Les jours fériés propres à une région ne sont pas donnés.
+
 ## Mails
 
 ### Boîte mail
 
-Les mails non lus de Gmail, iCloud, Orange, Free ou de toute boîte IMAP. Rien n'est marqué comme lu.
+Les mails non lus de Gmail, iCloud, Yahoo, Orange, Free, SFR, La Poste… ou de toute boîte IMAP. Rien n'est marqué comme lu.
 
 Durée : 3 minutes. Coût : Gratuit.
 
@@ -272,7 +285,10 @@ Durée : 3 minutes. Coût : Gratuit.
 - **Gmail** : Crée un mot de passe d'application nommé Dashboard et copie ses 16 lettres. [Mots de passe d'application Google](https://myaccount.google.com/apppasswords)
 - **iCloud** : Connecte-toi à ton compte Apple. L'identification à deux facteurs doit être active. [Compte Apple](https://account.apple.com)
 - **iCloud** : Dans « Connexion et sécurité », « Mots de passe pour applications », génère un mot de passe nommé Dashboard et copie-le.
-- **Orange ou Free** : Utilise l'adresse et le mot de passe de ta boîte mail.
+- **Yahoo** : Ouvre la page de sécurité de ton compte Yahoo. Sous « Connexions externes », crée un mot de passe d'application nommé Dashboard et copie-le. [Aide de Yahoo](https://fr.aide.yahoo.com/kb/SLN15241.html)
+- **Orange** : Sur le site de ta messagerie Orange, ouvre les paramètres, « Tous les paramètres », puis « Sécurité », et autorise l'accès POP/IMAP. Si Orange te donne un mot de passe pour les logiciels, c'est lui qu'il faut écrire ici.
+- **Infomaniak** : Dans Infomaniak Mail, ouvre le menu à côté de ton adresse, puis ses réglages, et ajoute un appareil nommé Dashboard. Copie son mot de passe : il ne s'affiche qu'une fois. [Aide d'Infomaniak](https://www.infomaniak.com/fr/support/faq/711/gerer-les-appareils-mots-de-passe-depuis-mail-infomaniak)
+- **Free ou SFR ou La Poste ou Bouygues Telecom ou OVHcloud** : Utilise l'adresse et le mot de passe de ta boîte mail.
 - **Autre** : Cherche le serveur IMAP dans l'aide de ton service. Si ton compte a une double authentification, crée un mot de passe d'application.
 - Remplis les champs, puis appuie sur « Tester ».
 
@@ -304,12 +320,12 @@ Durée : 5 minutes. Coût : Gratuit, avec un compte Bankin'. Il te faut : Tes ba
 
 ### Fichier de ma banque
 
-Les opérations d'un export CSV, que presque toutes les banques proposent. Marche partout, à la main.
+Les opérations d'un export OFX ou CSV, que presque toutes les banques proposent. Marche partout, à la main.
 
 Durée : 3 minutes. Coût : Gratuit.
 
 - Sur le site de ta banque, ouvre le compte puis cherche « Télécharger » ou « Exporter les opérations ».
-- Choisis le format CSV et la période voulue.
+- Choisis le format OFX s'il existe (parfois nommé Money), sinon CSV, et la période voulue.
 - Choisis le fichier ci-dessous, puis appuie sur « Tester ».
 
 À savoir :
@@ -320,23 +336,99 @@ Durée : 3 minutes. Coût : Gratuit.
 
 ### Open-Meteo
 
-La météo d'une ville, sans compte ni clé.
+La météo d'une ville, avec le modèle de Météo-France ou d'un autre service météo. Sans compte ni clé.
 
 Durée : 1 minute. Coût : Gratuit pour un usage personnel.
 
 - Écris ta ville, puis appuie sur « Tester ».
 
+### MET Norway (yr.no)
+
+La météo d'une ville sur neuf jours, par le service météo norvégien. Sans compte ni clé.
+
+Durée : 1 minute. Coût : Gratuit.
+
+- Écris ta ville, puis appuie sur « Tester ».
+
+À savoir :
+
+- Donne la quantité de pluie, pas le risque de pluie.
+
+### OpenWeather
+
+La météo d'une ville sur cinq jours, avec la clé gratuite d'un compte OpenWeather.
+
+Durée : 5 minutes, puis jusqu'à 2 heures d'attente. Coût : Gratuit. Il te faut : Un compte OpenWeather.
+
+- Crée un compte gratuit et confirme ton adresse mail. [Créer un compte](https://home.openweathermap.org/users/sign_up)
+- Copie la clé affichée dans « API keys ». [Mes clés](https://home.openweathermap.org/api_keys)
+- Une clé neuve peut mettre deux heures à marcher : d'ici là, le test répond « accès refusé ».
+- Écris ta ville et ta clé, puis appuie sur « Tester ».
+
+À savoir :
+
+- Cinq jours de prévisions, une toutes les trois heures.
+
 ## Actu
 
 ### Journaux et sites
 
-Les derniers articles des journaux de ton choix, ou de n'importe quel site qui a un flux RSS.
+Plus de 70 journaux au choix, par rubrique, et n'importe quel site qui a un flux RSS.
 
 Durée : 1 minute. Coût : Gratuit.
 
-- Coche tes journaux.
-- Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne.
+- Coche tes journaux, rubrique par rubrique.
+- Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux dans « Autres flux ».
 - Appuie sur « Tester ».
+
+### Google Actualités
+
+Les rubriques de Google Actualités, et une liste par sujet qui t'intéresse. Sans compte.
+
+Durée : 1 minute. Coût : Gratuit.
+
+- Coche tes rubriques.
+- Écris un sujet par ligne : une ville, un club, un métier… Chaque sujet a sa liste.
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Google ne donne pas les photos des articles.
+- Les liens passent par Google avant d'arriver au journal.
+
+### FreshRSS ou Miniflux
+
+Les articles du lecteur de flux que tu héberges déjà, avec tes catégories.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Un lecteur de flux que cette machine peut joindre.
+
+- **FreshRSS** : Dans FreshRSS, ouvre les réglages d'administration, « Authentification », et active l'accès par l'API. [Aide de FreshRSS](https://freshrss.github.io/FreshRSS/en/users/06_Mobile_access.html)
+- **FreshRSS** : Dans ton profil FreshRSS, choisis un mot de passe d'API. L'adresse de l'API est affichée sous ce champ : elle finit par /api/greader.php.
+- **Miniflux** : Dans Miniflux, ouvre « Settings », « API Keys », puis « Create a new API key ». Copie la clé : elle ne s'affiche qu'une fois. [Aide de Miniflux](https://miniflux.app/docs/api.html)
+- **Autre (API Google Reader)** : Pour un autre lecteur qui parle l'API de Google Reader, cherche son adresse dans son aide.
+- Remplis les champs, puis appuie sur « Tester ».
+
+### Mastodon
+
+Les articles les plus partagés sur un serveur Mastodon, et les messages des hashtags que tu suis. Sans compte.
+
+Durée : 1 minute. Coût : Gratuit.
+
+- Garde le serveur proposé, ou écris celui que tu connais.
+- Écris les hashtags à suivre, un par ligne, si tu en veux.
+- Appuie sur « Tester ».
+
+À savoir :
+
+- Certains serveurs ne montrent rien sans compte : essaies-en un autre.
+
+### Hacker News
+
+La première page du site d'actualité des développeurs, en anglais. Sans compte.
+
+Durée : 1 minute. Coût : Gratuit.
+
+- Rien à préparer : appuie sur « Tester ».
 
 ## Musique
 
@@ -444,6 +536,21 @@ Durée : 2 minutes. Coût : Gratuit. Il te faut : L'application ntfy sur ton té
 - Le nom du sujet sert de mot de passe : qui le devine lit tes messages. Choisis-le long et sans rapport avec toi.
 - Les messages passent par le serveur ntfy.sh, sauf si tu donnes l'adresse du tien.
 - Un message trop long est coupé : le texte entier reste sur le Dashboard.
+
+### Telegram
+
+Un message de ton propre bot dans l'application Telegram.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Un compte Telegram.
+
+- Ouvre une conversation avec BotFather dans Telegram et envoie /newbot. [Ouvrir BotFather](https://t.me/BotFather)
+- Donne un nom au bot, puis un identifiant qui finit par « bot ». BotFather répond avec une clé : copie-la ci-dessous.
+- Ouvre la conversation avec ton bot et envoie-lui n'importe quel message.
+- Appuie sur « Tester » : le bot t'écrit, et le numéro de la conversation s'affiche ici. Recopie-le dans son champ avant d'enregistrer.
+
+À savoir :
+
+- La clé du bot permet d'écrire à sa place : garde-la pour toi.
 
 ### Discord, Slack ou une adresse
 

@@ -111,10 +111,10 @@ def header(message: email.message.Message, name: str) -> str:
     return re.sub(r"\s+", " ", "".join(parts)).strip()
 
 
-def sender_name(message: email.message.Message) -> str:
-    """The sender's name, else the address."""
+def sender(message: email.message.Message) -> tuple[str, str]:
+    """The sender's name, else the address, and the address."""
     name, address = email.utils.parseaddr(header(message, "From"))
-    return name or address
+    return name or address, address
 
 
 def received(message: email.message.Message, zone: ZoneInfo) -> datetime | None:

@@ -1,0 +1,114 @@
+{
+  "id": "news-google",
+  "name": "Google Actualités",
+  "capability": "news",
+  "domain": "news.google.com",
+  "rank": 20,
+  "summary": "Les rubriques de Google Actualités, et une liste par sujet qui t'intéresse. Sans compte.",
+  "refresh_minutes": 30,
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "limits": [
+      "Google ne donne pas les photos des articles.",
+      "Les liens passent par Google avant d'arriver au journal."
+    ],
+    "steps": [
+      {
+        "text": "Coche tes rubriques."
+      },
+      {
+        "text": "Écris un sujet par ligne : une ville, un club, un métier… Chaque sujet a sa liste."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "edition",
+      "label": "Édition",
+      "type": "select",
+      "default": "fr-FR",
+      "options": [
+        {
+          "value": "fr-FR",
+          "label": "France"
+        },
+        {
+          "value": "fr-BE",
+          "label": "Belgique"
+        },
+        {
+          "value": "fr-CH",
+          "label": "Suisse"
+        },
+        {
+          "value": "fr-CA",
+          "label": "Canada, en français"
+        },
+        {
+          "value": "en-GB",
+          "label": "Royaume-Uni"
+        },
+        {
+          "value": "en-US",
+          "label": "États-Unis"
+        }
+      ]
+    },
+    {
+      "key": "topics",
+      "label": "Rubriques",
+      "type": "checks",
+      "required": false,
+      "default": ["FRONT"],
+      "options": [
+        {
+          "value": "FRONT",
+          "label": "À la une"
+        },
+        {
+          "value": "WORLD",
+          "label": "Monde"
+        },
+        {
+          "value": "NATION",
+          "label": "Pays"
+        },
+        {
+          "value": "BUSINESS",
+          "label": "Économie"
+        },
+        {
+          "value": "TECHNOLOGY",
+          "label": "Tech"
+        },
+        {
+          "value": "SCIENCE",
+          "label": "Sciences"
+        },
+        {
+          "value": "HEALTH",
+          "label": "Santé"
+        },
+        {
+          "value": "SPORTS",
+          "label": "Sport"
+        },
+        {
+          "value": "ENTERTAINMENT",
+          "label": "Culture"
+        }
+      ]
+    },
+    {
+      "key": "subjects",
+      "label": "Sujets à suivre",
+      "type": "textarea",
+      "required": false,
+      "placeholder": "voile"
+    }
+  ]
+}

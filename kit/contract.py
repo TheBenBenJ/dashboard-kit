@@ -164,6 +164,7 @@ class Manifest:
     oauth: OAuth | None = None
     forbids: tuple[str, ...] = ()
     credit: Credit | None = None
+    domain: str = ""  # the site of the service, for its logo
 
     def secret_keys(self) -> set[str]:
         """The fields that never leave the server once saved: secrets, and imported files."""
@@ -185,6 +186,7 @@ class Manifest:
             "oauth": self.oauth is not None,
             "forbids": list(self.forbids),
             "credit": self.credit.to_dict() if self.credit else None,
+            "domain": self.domain,
         }
 
 

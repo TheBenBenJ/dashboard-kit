@@ -1,10 +1,24 @@
 /** The routines: what the AI writes and what the services are read for, each at the rhythm the person gives it. */
 
 import { change, connectionsOf, post, provider, store } from './api.js';
-import { actionButton, button, el, notify, sentence } from './dom.js';
-import { checkRow } from './form.js';
+import {
+  actionButton,
+  actions,
+  button,
+  card,
+  columns,
+  el,
+  folded,
+  heading,
+  list,
+  notify,
+  row,
+  sentence,
+} from './dom.js';
+import { checkRow, field } from './form.js';
 import { capital, dayOf, hour, moment, today, typeset } from './format.js';
 import { describe, scheduleForm } from './schedule.js';
+import { refreshPage } from './screens.js';
 
 const STATES = { done: 'Fait', nothing: 'Rien à signaler', failed: 'Échec' };
 const SAVED = [
@@ -41,32 +55,19 @@ export function passes(item) {
 
 function history(runs) {
   if (!runs.length) return null;
-  const rows = runs.map((run) =>
-    el(
-      'li',
-      { class: 'row' },
-      el(
-        'div',
-        {},
-        el('span', {}, capital(moment(run.at))),
-        el(
-          'small',
-          { class: run.state === 'failed' ? 'failed' : '' },
-          run.detail ? `${STATES[run.state]}\u00a0: ${typeset(run.detail)}` : STATES[run.state],
-        ),
-      ),
-      el('time', {}, `${Math.max(1, Math.round(run.seconds))}\u00a0s`),
-    ),
-  );
-  return el(
-    'details',
-    {},
-    el('summary', {}, 'Derniers passages'),
-    el('ul', { class: 'rows' }, rows),
-  );
+  const rows = runs.map((run) => {
+    const isFailed = run.state === 'failed';
+    return row({
+      title: capital(moment(run.at)),
+      texts: [isFailed ? '' : STATES[run.state]],
+      failure: isFailed ? typeset([STATES.failed, run.detail].filter(Boolean).join(' : ')) : '',
+      trailing: el('small', {}, `${Math.max(1, Math.round(run.seconds))}\u00a0s`),
+    });
+  });
+  return folded('Derniers passages', list(rows));
 }
 
-/** One line of a list: what it is, its rhythm, its passes, and the way to run or change it. */
+/** One line of a list: what it is, its rhythm, its passes; a touch opens it, « Lancer » makes a pass now. */
 function passRow(item, title, redraw, edit) {
   const run = actionButton(
     'Lancer',
@@ -74,30 +75,31 @@ function passRow(item, title, redraw, edit) {
       try {
         await change('/api/run', { id: item.id });
       } finally {
+        refreshPage();
         redraw();
       }
     },
     { busy: 'En cours…' },
   );
-  return el(
-    'li',
-    { class: 'row routine' },
-    el(
-      'div',
-      {},
-      el('strong', {}, title),
-      el('span', {}, describe(item.schedule)),
-      el('small', {}, passes(item)),
-      item.error && el('small', { class: 'failed' }, sentence(item.error)),
-    ),
-    el('span', { class: 'actions' }, run.control, button('Modifier', edit)),
-  );
+  const { onclick } = run.control;
+  run.control.onclick = (event) => {
+    event.stopPropagation(); // the line itself opens the form
+    onclick(event);
+  };
+  return row({
+    picture: 'rk-horloge',
+    title,
+    texts: [describe(item.schedule), passes(item)],
+    failure: item.error && sentence(item.error),
+    trailing: run.control,
+    onOpen: edit,
+  });
 }
 
 /** A panel that shows either its list or one form. */
 class Panel {
   constructor() {
-    this.node = el('div', { class: 'panel' });
+    this.node = el('div', { class: 'kit-stack' });
     this.show('list');
   }
 
@@ -126,9 +128,7 @@ export class ServicesPanel extends Panel {
         ),
       ),
     );
-    return [
-      rows.length ? el('ul', { class: 'rows' }, rows) : el('p', {}, 'Aucun service branché.'),
-    ];
+    return [rows.length ? list(rows) : el('p', { class: 'note' }, 'Aucun service branché.')];
   }
 
   form(item) {
@@ -143,33 +143,24 @@ export class ServicesPanel extends Panel {
     );
     const back = button('Retour', () => this.back());
     return [
-      el('h3', {}, item.name),
+      heading(item.name),
       scheduleForm(schedule),
-      el('div', { class: 'actions' }, save.control, back),
+      actions(save.control, back),
       save.message,
       history(item.runs),
     ];
   }
 }
 
-const field = (id, label, ...content) =>
-  el('div', { class: 'field' }, el('label', { for: id }, label), content);
-
-function group(label, rows, help = '') {
-  return el(
-    'div',
-    { class: 'field', role: 'group', 'aria-label': label },
-    el('b', {}, label),
-    el('div', { class: 'checks' }, rows),
-    help && el('p', { class: 'help' }, typeset(help)),
-  );
-}
+/** Lines with a switch under one name. */
+const group = (label, rows, help = '') =>
+  field(null, label, el('div', { role: 'group', 'aria-label': label }, list(rows)), { help });
 
 /** Adds or removes a value of one of the draft's lists. */
 function ticker(draft, key, value, after = () => {}) {
-  return (event) => {
+  return (isOn) => {
     const others = draft[key].filter((item) => item !== value);
-    draft[key] = event.target.checked ? [...others, value] : others;
+    draft[key] = isOn ? [...others, value] : others;
     after();
   };
 }
@@ -197,17 +188,14 @@ function readsField(draft, redraw) {
     const each = services.length > 1 && !isWhole ? readable : [];
     const tick = isClosed ? null : ticker(draft, 'reads', item.id, redraw);
     return [
-      checkRow(item.label, isWhole, tick, typeset(readingDetail(services))),
-      ...each.map((service) => {
-        const isRead = draft.reads.includes(service.id);
-        const row = checkRow(
+      checkRow(item.label, isWhole, tick, readingDetail(services)),
+      ...each.map((service) =>
+        checkRow(
           `Seulement ${service.name}`,
-          isRead,
+          draft.reads.includes(service.id),
           ticker(draft, 'reads', service.id, redraw),
-        );
-        row.classList.add('nested');
-        return row;
-      }),
+        ),
+      ),
     ];
   });
   const shares = known.some((item) => item.private && isTouched(item));
@@ -252,8 +240,8 @@ function aiField(draft) {
 }
 
 function outputField(draft) {
-  const set = (key) => (event) => {
-    draft[key] = event.target.checked;
+  const set = (key) => (isOn) => {
+    draft[key] = isOn;
   };
   const services = connectionsOf('notify');
   return group(
@@ -316,55 +304,35 @@ export class RoutinesPanel extends Panel {
     );
     const isAlone = !connectionsOf('ai').length;
     return [
-      isAlone && el('p', { class: 'failed' }, 'Branche une IA dans Services pour les lancer.'),
-      rows.length > 0 && el('ul', { class: 'rows' }, rows),
-      el(
-        'div',
-        { class: 'actions' },
-        button('Ajouter une routine', () => this.show('choose')),
-      ),
+      isAlone && el('p', { class: 'note' }, 'Branche une IA dans Services pour les lancer.'),
+      rows.length > 0 && list(rows),
+      actions(button('Ajouter une routine', () => this.show('choose'))),
     ];
   }
 
   choose() {
     const choice = (template) =>
-      el(
-        'li',
-        {},
-        el(
-          'button',
-          {
-            type: 'button',
-            class: 'choice',
-            onclick: () => this.show('form', { ...template, id: '', runs: [] }),
-          },
-          el('strong', {}, template.name || 'Une routine à toi'),
-          el('span', {}, typeset(template.summary)),
-          template.name && el('small', {}, describe(template.schedule)),
-        ),
-      );
-    return [
-      el('ul', { class: 'choices' }, store.state.templates.map(choice)),
-      el(
-        'div',
-        { class: 'actions' },
-        button('Retour', () => this.back()),
-      ),
-    ];
+      row({
+        picture: 'sparkles',
+        title: template.name || 'Une routine à toi',
+        texts: [template.summary, template.name && describe(template.schedule)],
+        onOpen: () => this.show('form', { ...template, id: '', runs: [] }),
+      });
+    return [list(store.state.templates.map(choice)), actions(button('Retour', () => this.back()))];
   }
 
   form(item) {
     const draft = structuredClone(item);
     draft.home = !preferences().home_hidden.includes(item.id);
-    const reads = el('div', { class: 'fields' });
+    const reads = el('div', { class: 'kit-fields' });
     const drawReads = () =>
       reads.replaceChildren(...[readsField(draft, drawReads), agendaField(draft)].filter(Boolean));
     drawReads();
     return [
-      el('h3', {}, item.id ? item.name : 'Nouvelle routine'),
+      heading(item.id ? item.name : 'Nouvelle routine'),
       el(
         'div',
-        { class: 'fields' },
+        { class: 'kit-fields' },
         textFields(draft),
         reads,
         aiField(draft),
@@ -378,7 +346,7 @@ export class RoutinesPanel extends Panel {
 
   formActions(draft) {
     const payload = () => Object.fromEntries(SAVED.map((key) => [key, draft[key]]));
-    const answer = el('p', { class: 'summary answer', role: 'status' });
+    const answer = el('p', { class: 'kit-answer', role: 'status' });
     const attempt = actionButton(
       'Essayer',
       async () => {
@@ -406,12 +374,38 @@ export class RoutinesPanel extends Panel {
     const controls = [save.control, attempt.control, remove?.control, back];
     return el(
       'div',
-      { class: 'stack' },
-      el('div', { class: 'actions' }, controls),
+      { class: 'kit-stack' },
+      actions(controls),
       save.message,
       attempt.message,
       remove?.message,
       answer,
     );
   }
+}
+
+/** The screen of the routines: whether they pass, those the AI writes, and the reading of the services. */
+export function routinesScreen() {
+  const node = el('div', { class: 'kit-stack' });
+  const save = async (isOn) => {
+    await change('/api/preferences', { paused: !isOn }).catch((error) => notify(error.message));
+    draw();
+  };
+  const draw = () => {
+    const { paused } = preferences();
+    const detail = paused ? 'En pause : rien ne passe tant que tu ne lances rien.' : '';
+    const active = list([checkRow('Passages automatiques', !paused, save, detail)]);
+    const written = card('Écrites par l’IA', new RoutinesPanel().node, {
+      halo: 'lecture',
+      mark: 'sparkles',
+    });
+    const read = card('Lecture des services', new ServicesPanel().node, {
+      halo: 'meteo',
+      mark: 'refresh',
+    });
+    const rhythm = card('Rythme', active, { halo: 'rappels', mark: 'rk-horloge' });
+    node.replaceChildren(columns([rhythm, written], [read]));
+  };
+  draw();
+  return node;
 }

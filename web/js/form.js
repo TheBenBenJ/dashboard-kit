@@ -1,10 +1,9 @@
 /** The guide and the form of a provider, drawn from its manifest: no provider has a screen of its own. */
 
 import { connectionsOf, store } from './api.js';
-import { button, el, icon, notify } from './dom.js';
+import { actions, button, el, folded, list, notify, row } from './dom.js';
 import { typeset } from './format.js';
-
-const CHECK = 'M9.5 17.6 4 12.1l1.9-1.9 3.6 3.6 8.6-8.6L20 7.1z';
+import { ui } from './ui.js';
 
 /** Whether a field or a step applies to the values chosen (same rule as `is_visible` on the server). */
 export function isVisible(when, values) {
@@ -45,26 +44,32 @@ async function copy(text) {
 /** The address an application has to be given, known only once the dashboard is installed. */
 const toCopy = (item) => item.copy.replace('{callback}', store.state.callback);
 
-function step(item) {
-  return el(
+/** A command or an address to paste elsewhere. */
+const copied = (text) =>
+  el(
+    'div',
+    { class: 'kit-command' },
+    el('code', {}, text),
+    button('Copier', () => copy(text)),
+  );
+
+/** The page a step sends to. */
+const linked = (item) =>
+  actions(
+    ui().rkButton(typeset(item.linkLabel || 'Ouvrir la page'), {
+      href: item.link,
+      target: '_blank',
+    }),
+  );
+
+const step = (item) =>
+  el(
     'li',
     {},
-    el('span', {}, typeset(item.text)),
-    item.copy &&
-      el(
-        'div',
-        { class: 'command' },
-        el('code', {}, toCopy(item)),
-        button('Copier', () => copy(toCopy(item))),
-      ),
-    item.link &&
-      el(
-        'a',
-        { class: 'button plain', href: item.link, target: '_blank', rel: 'noopener noreferrer' },
-        typeset(item.linkLabel || 'Ouvrir la page'),
-      ),
+    el('p', {}, typeset(item.text)),
+    item.copy && copied(toCopy(item)),
+    item.link && linked(item),
   );
-}
 
 /** What to do outside the dashboard, step by step, for the values chosen. */
 export function guideView(provider, values) {
@@ -74,23 +79,19 @@ export function guideView(provider, values) {
     ['Coût', guide.cost],
     ['Il te faut', guide.needs],
   ].filter(([, text]) => text);
+  const steps = guide.steps.filter((item) => isVisible(item.when, values));
+  const fact = ([label, text]) => el('div', {}, el('dt', {}, label), el('dd', {}, typeset(text)));
   return el(
     'section',
-    { class: 'guide' },
-    el(
-      'dl',
-      { class: 'facts' },
-      facts.map(([label, text]) => el('div', {}, el('dt', {}, label), el('dd', {}, typeset(text)))),
-    ),
-    el('ol', { class: 'steps' }, guide.steps.filter((s) => isVisible(s.when, values)).map(step)),
+    { class: 'kit-stack' },
+    el('dl', { class: 'kit-facts' }, facts.map(fact)),
+    el('ol', { class: 'kit-steps' }, steps.map(step)),
     guide.limits.length > 0 &&
-      el(
-        'details',
-        {},
-        el('summary', {}, 'À savoir'),
+      folded(
+        'À savoir',
         el(
           'ul',
-          {},
+          { class: 'kit-limits' },
           guide.limits.map((limit) => el('li', {}, typeset(limit))),
         ),
       ),
@@ -107,26 +108,56 @@ async function readFile(file) {
   }
 }
 
+/** Above this number, a list of choices opens on demand and says what is chosen. */
+const CHOICES_IN_SIGHT = 5;
+
+const chosenNames = (field, values) => {
+  const chosen = field.options.filter((option) => values.includes(option.value));
+  return chosen.map((option) => option.label).join(', ') || 'Aucun choix';
+};
+
 function choices(field, context) {
-  const boxes = field.options.map((option) => {
-    const checked = context.values[field.key].includes(option.value);
-    const onchange = (event) => {
+  const summary = el('summary', {}, chosenNames(field, context.values[field.key]));
+  const rows = field.options.map((option) => {
+    const isChosen = context.values[field.key].includes(option.value);
+    return checkRow(option.label, isChosen, (isOn) => {
       const others = context.values[field.key].filter((value) => value !== option.value);
-      context.values[field.key] = event.target.checked ? [...others, option.value] : others;
-    };
-    return checkRow(option.label, checked, onchange);
+      context.values[field.key] = isOn ? [...others, option.value] : others;
+      summary.textContent = chosenNames(field, context.values[field.key]);
+    });
   });
-  return el('div', { class: 'checks', role: 'group', 'aria-label': field.label }, boxes);
+  const group = el('div', { role: 'group', 'aria-label': field.label }, list(rows));
+  return rows.length > CHOICES_IN_SIGHT ? el('details', {}, summary, group) : group;
 }
 
-/** A line to tick, with a drawn box; without `onchange` it only says why it cannot be ticked. */
-export function checkRow(label, checked, onchange, detail = '') {
+/** A line with its switch; without `onChange` it only says why it cannot be turned on. */
+export function checkRow(label, isOn, onChange, detail = '') {
+  const toggle = ui().rkMiniSwitch({ on: isOn, label });
+  toggle.disabled = !onChange;
+  toggle.onclick = () => {
+    const wanted = toggle.getAttribute('aria-checked') !== 'true';
+    toggle.setOn(wanted);
+    onChange(wanted);
+  };
+  return row({ title: label, texts: [detail], trailing: toggle });
+}
+
+/** A field with its name, and what to know about it. */
+export function field(id, label, control, { help = '', isOptional = false } = {}) {
   return el(
-    'label',
-    { class: 'check' },
-    el('input', { type: 'checkbox', checked, onchange, disabled: !onchange }),
-    el('span', { class: 'box' }, icon(CHECK)),
-    el('span', {}, label, detail && el('small', {}, detail)),
+    'div',
+    { class: 'rk-ch' },
+    el(
+      'label',
+      { class: 'rk-ch-l', for: id },
+      typeset(label),
+      isOptional && el('small', {}, 'facultatif'),
+    ),
+    control,
+    [help]
+      .flat()
+      .filter(Boolean)
+      .map((text) => el('p', { class: 'rk-ch-a' }, typeset(text))),
   );
 }
 
@@ -159,7 +190,7 @@ function fileInput(field, context, id) {
     const [file] = event.target.files;
     if (file) context.values[field.key] = await readFile(file);
   };
-  return el('input', { id, type: 'file', accept: '.csv,.txt,text/csv', onchange });
+  return el('input', { id, type: 'file', accept: '.csv,.txt,.ofx,.qfx,text/csv', onchange });
 }
 
 const INPUT_TYPES = { secret: 'password', number: 'number', url: 'url' };
@@ -188,7 +219,7 @@ function revealed(input) {
     input.type = isHidden ? 'text' : 'password';
     toggle.textContent = isHidden ? 'Masquer' : 'Afficher';
   });
-  return el('div', { class: 'inline' }, input, toggle);
+  return el('div', { class: 'kit-inline' }, input, toggle);
 }
 
 function control(field, context, id) {
@@ -198,36 +229,25 @@ function control(field, context, id) {
 }
 
 /** What to know about the choice made, before testing it. */
-function cautionOf(field, values) {
-  const chosen = field.options.find((option) => option.value === values[field.key]);
-  return chosen?.caution && el('p', { class: 'help' }, typeset(chosen.caution));
-}
+const cautionOf = (item, values) =>
+  item.options.find((option) => option.value === values[item.key])?.caution;
 
 /** The visible fields. `context` holds the values, the connection being edited and `redraw`. */
 export function fieldsView(provider, context) {
+  const keepsFile = (item) =>
+    item.type === 'file' && context.connection?.secretsSet.includes(item.key);
   return el(
     'div',
-    { class: 'fields' },
+    { class: 'kit-fields' },
     provider.fields
-      .filter((field) => isVisible(field.when, context.values))
-      .map((field) => {
-        const id = `field-${provider.id}-${field.key}`;
-        return el(
-          'div',
-          { class: 'field' },
-          el(
-            'label',
-            { for: id },
-            typeset(field.label),
-            !field.required && el('small', {}, 'facultatif'),
-          ),
-          control(field, context, id),
-          field.type === 'file' &&
-            context.connection?.secretsSet.includes(field.key) &&
-            el('p', { class: 'help' }, 'Vide : le fichier déjà importé reste en place.'),
-          field.help && el('p', { class: 'help' }, typeset(field.help)),
-          cautionOf(field, context.values),
-        );
+      .filter((item) => isVisible(item.when, context.values))
+      .map((item) => {
+        const id = `field-${provider.id}-${item.key}`;
+        const kept = keepsFile(item) && 'Vide : le fichier déjà importé reste en place.';
+        return field(id, item.label, control(item, context, id), {
+          isOptional: !item.required,
+          help: [kept, item.help, cautionOf(item, context.values)],
+        });
       }),
   );
 }

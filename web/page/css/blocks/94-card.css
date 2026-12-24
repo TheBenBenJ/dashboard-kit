@@ -1,0 +1,118 @@
+:root body.rk .rk-cadre-t {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 18px var(--rk-card-in) 2px;
+}
+:root body.rk {
+  --rk-card-in: 18px;
+}
+@media (max-width: 860px) {
+:root body.rk {
+    --rk-card-in: 14px;
+  }
+}
+:root body.rk .rk-cadre > :is(.rk-contenu, .rk-panneau) > .rk-liste:not(.rk-lc, .rk-alim),
+:root
+  body.rk
+  .rk-cadre
+  > .rk-contenu:not(.bk-ana-in)
+  > :is([class=''], :not([class]), .so-news)
+  > .rk-liste {
+  margin-inline: -8px;
+}
+:root body.rk .rk-cadre > .rk-more {
+  margin-inline: calc(var(--rk-card-in) - 8px);
+}
+:root body.rk .rk-cadre-t > b {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--rk-texte);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+:root body.rk .rk-cadre-t > :is(.rk-cadre-pic, .rk-ia) {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--rk-bleu);
+  fill: currentColor;
+}
+:root body.rk .rk-cadre-t > .rk-ia {
+  animation: rk-scintille 2.4s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+:root body.rk .rk-cadre-t > .rk-ia {
+    animation: none;
+  }
+}
+:root body.rk .rk-cadre-t > b span {
+  color: var(--rk-t3);
+  font-size: var(--fs-md);
+}
+:root body.rk .rk-cadre-t > .rk-cadre-n {
+  flex: none;
+  color: var(--rk-t3);
+  font-size: var(--fs-lg);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+:root body.rk .rk-cadre-t > .rk-cadre-n[hidden] {
+  display: none;
+}
+:root body.rk .rk-cadre-t > .rk-cadre-side {
+  flex: none;
+  color: var(--rk-t3);
+  font-size: var(--fs-md);
+  font-weight: 400;
+  white-space: nowrap;
+}
+:root body.rk .rk-cadre-t > :is(b, .rk-cadre-n) + :not(.rk-cadre-n, .rk-cadre-sub, .rk-ch-val) {
+  margin-left: auto;
+}
+:root body.rk .rk-cadre-t > .rk-cadre-sub + :not(.rk-kebab-w) {
+  margin-left: auto;
+}
+:root body.rk .rk-cadre-t > .rk-kebab-w {
+  position: relative;
+  order: 2;
+  flex: none;
+  display: inline-flex;
+}
+:root body.rk .rk-cadre-t > .rk-cadre-sub ~ .rk-kebab-w {
+  margin-left: auto;
+}
+:root body.rk .rk-cadre-t > .rk-etat ~ .rk-kebab-w {
+  margin-left: 0;
+}
+:root body.rk .rk-cadre-t:has(> .rk-cadre-sub) {
+  flex-wrap: wrap;
+}
+:root body.rk .rk-cadre-t > .rk-cadre-sub {
+  flex: 1 0 100%;
+  order: 3;
+  margin-top: -6px;
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+  line-height: 1.35;
+}
+:root body.rk .rk-cadre-t:has(> :is(.rk-seg, .bk-tete)) {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+@media (max-width: 860px) {
+:root body.rk .rk-cadre-t > .rk-cadre-sub ~ .rk-cadre-side {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+:root body.rk .rk-cadre-t:has(> .rk-cadre-sub) > .rk-btn {
+    order: 4;
+    justify-content: center;
+    width: 100%;
+    margin: 4px 0 0;
+  }
+}

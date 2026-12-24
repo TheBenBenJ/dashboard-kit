@@ -1,0 +1,196 @@
+:root {
+  color-scheme: light;
+  --rk-bleu: #2f55d4;
+  --rk-bleu-f: #2546b8;
+  --rk-sport-cardio: #ea580c;
+  --rk-sport-muscu: #7c3aed;
+  --rk-fond: #ffffff;
+  --rk-cadre: #f5f5f5;
+  --rk-panneau: #ffffff;
+  --rk-bord: #e5e5e5;
+  --rk-bord-2: #ededed;
+  --rk-ring: rgba(0, 0, 0, 0.11);
+  --rk-texte: #171717;
+  --rk-t2: #525252;
+  --rk-t3: #737373;
+  --rk-t4: #a3a3a3;
+  --rk-pilule: #f5f5f5;
+  --rk-c-rouge: #e11d48;
+  --rk-c-indigo: #6366f1;
+  --rk-c-vert: #16a34a;
+  --rk-c-orange: #ea580c;
+  --rk-c-ambre: #d97706;
+  --rk-c-ciel: #0284c7;
+  --rk-c-bleu: #2f55d4;
+  --rk-c-violet: #7c3aed;
+  --rk-c-sarcelle: #0d9488;
+  --rk-c-ardoise: #475569;
+  --rk-c-cyan: #0891b2;
+  --rk-c-pourpre: #9333ea;
+  --rk-c-rose: #db2777;
+  --rk-c-jaune: #ca8a04;
+  --rk-vert: #16a34a;
+  --rk-rouge: #dc2626;
+  --rk-ambre: #b45309;
+  --fond: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f5f5;
+  --trait: #ededed;
+  --trait-2: #e5e5e5;
+  --texte: #171717;
+  --texte-2: #525252;
+  --texte-3: #737373;
+  --texte-4: #a3a3a3;
+  --serie-1: #2f55d4;
+  --serie-3: #22c55e;
+  --cat-1: #0ea5e9;
+  --cat-2: #f97316;
+  --cat-4: #8b5cf6;
+  --cardio: #2f55d4;
+  --muscu: #2f55d4;
+  --bon: #16a34a;
+  --mauvais: #dc2626;
+  --alerte: #d97706;
+  --accent: #2f55d4;
+  --plein: #2f55d4;
+  --sur-plein: #ffffff;
+  --teinte: #eef2fd;
+  --ombre: none;
+  --r-2xs: 3px;
+  --r-xs: 7px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+  --fs-2xs: 0.62rem;
+  --fs-xs: 0.7rem;
+  --fs-sm: 0.76rem;
+  --fs-base: 0.84rem;
+  --fs-md: 0.9rem;
+  --fs-lg: 1.05rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.5rem;
+  --fs-3xl: 1.75rem;
+  --fs-4xl: 2.1rem;
+  --fs-5xl: 2.5rem;
+  --rk-ombre-s: 0 1px 3px rgba(15, 23, 42, 0.2);
+  --rk-ombre-m: 0 4px 14px rgba(15, 23, 42, 0.2);
+  --rk-ombre-l: 0 24px 64px rgba(0, 0, 0, 0.28);
+  --rk-ombre-haut: 0 -8px 30px rgba(16, 24, 40, 0.16);
+  --police: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --vite: 140ms;
+  --normal: 220ms;
+  --sortie: cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --rk-ombre-s: 0 1px 3px rgba(0, 0, 0, 0.45);
+  --rk-ombre-m: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --rk-ombre-l: 0 24px 64px rgba(0, 0, 0, 0.6);
+  --rk-ombre-haut: 0 -8px 30px rgba(0, 0, 0, 0.5);
+  --rk-bleu: #3b63e6;
+  --rk-bleu-f: #2f55d4;
+  --rk-fond: #0a0a0a;
+  --rk-cadre: #141414;
+  --rk-panneau: #1b1b1b;
+  --rk-bord: #2a2a2a;
+  --rk-bord-2: #222222;
+  --rk-ring: rgba(255, 255, 255, 0.15);
+  --rk-texte: #fafafa;
+  --rk-t2: #d4d4d4;
+  --rk-t3: #a3a3a3;
+  --rk-t4: #737373;
+  --rk-pilule: #1f1f1f;
+  --rk-c-rouge: #fb7185;
+  --rk-c-indigo: #a5b4fc;
+  --rk-c-vert: #4ade80;
+  --rk-c-orange: #fb923c;
+  --rk-c-ambre: #fbbf24;
+  --rk-c-ciel: #38bdf8;
+  --rk-c-bleu: #6d8df5;
+  --rk-c-violet: #a78bfa;
+  --rk-c-sarcelle: #2dd4bf;
+  --rk-c-ardoise: #94a3b8;
+  --rk-c-cyan: #22d3ee;
+  --rk-c-pourpre: #c084fc;
+  --rk-c-rose: #f472b6;
+  --rk-c-jaune: #facc15;
+  --rk-vert: #4ade80;
+  --rk-rouge: #f87171;
+  --rk-ambre: #fbbf24;
+  --fond: #0a0a0a;
+  --surface: #1b1b1b;
+  --surface-2: #141414;
+  --trait: #262626;
+  --trait-2: #2e2e2e;
+  --texte: #fafafa;
+  --texte-2: #d4d4d4;
+  --texte-3: #a3a3a3;
+  --texte-4: #737373;
+  --serie-1: #5b7ff0;
+  --serie-3: #4ade80;
+  --cat-1: #38bdf8;
+  --cat-2: #fb923c;
+  --cat-4: #a78bfa;
+  --cardio: #5b7ff0;
+  --muscu: #5b7ff0;
+  --bon: #4ade80;
+  --mauvais: #f87171;
+  --alerte: #fbbf24;
+  --accent: #5b7ff0;
+  --plein: #3b63e6;
+  --sur-plein: #07211d;
+  --teinte: rgba(59, 99, 230, 0.16);
+  --ombre: none;
+}
+body.rk {
+  background: var(--rk-fond) !important;
+  color: var(--rk-texte);
+  font-family: var(--police);
+  font-feature-settings: 'tnum' 1;
+  letter-spacing: -0.003em;
+}
+body.rk :is(.carte:not(.affiche), .panneau, .journee:not(.hero), .afaire, .kpi, .lecture) {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+body.rk nav.themes::after,
+body.rk nav.themes::before {
+  display: none;
+}
+body.rk {
+  --d-indigo: #6366f1;
+  --d-pas: #0d9488;
+}
+:root[data-theme='dark'] body.rk {
+  --d-indigo: #a5b4fc;
+  --d-pas: #2dd4bf;
+}
+body.rk {
+  --rk-cardio: #5b8def;
+  --cardio: #5b8def;
+  --muscu: #2f55d4;
+  --indigo: var(--d-indigo);
+  --pas: var(--d-pas);
+  --marche: #0d9488;
+}
+:root[data-theme='dark'] body.rk {
+  --rk-cardio: #7db0ff;
+  --cardio: #7db0ff;
+  --muscu: #5b7ff0;
+  --marche: #2dd4bf;
+}
+body.rk .journee .pt.muscu .pic {
+  background: rgba(139, 92, 246, 0.32) !important;
+  color: #ede9fe !important;
+  box-shadow: inset 0 0 0 1px rgba(196, 181, 253, 0.55) !important;
+}
+body.rk .rk-sem i.fait {
+  background: var(--c, #16a34a);
+}
+body.rk {
+  --bk-trop: color-mix(in srgb, var(--rk-rouge) 72%, var(--rk-t3));
+  --bk-ok: color-mix(in srgb, var(--rk-vert) 75%, var(--rk-t3));
+  --bk-courbe: color-mix(in srgb, var(--rk-bleu) 65%, var(--rk-t3));
+}

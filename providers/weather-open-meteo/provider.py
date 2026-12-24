@@ -1,69 +1,66 @@
-"""The weather of a town from Open-Meteo: no account, no key."""
+"""The weather of a town from Open-Meteo: no account, no key, and the model of the weather service of one's choice."""
 
-import unicodedata
 from typing import Any
 
-from kit.contract import Context, ProviderError
+from kit.contract import Context
+from kit.forecast import place_of, told
 from kit.http import Request, send_json, with_query
-from kit.shapes import DayForecast, WeatherData
+from kit.shapes import DayForecast, HourForecast, WeatherData
 
-PLACES_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 FORECAST_DAYS = 7
-PLACES_READ = 10
+DAILY = {
+    "code": "weather_code",
+    "low": "temperature_2m_min",
+    "high": "temperature_2m_max",
+    "rain_chance": "precipitation_probability_max",
+    "rain_mm": "precipitation_sum",
+    "sunrise": "sunrise",
+    "sunset": "sunset",
+}
+HOURLY = {"temperature": "temperature_2m", "code": "weather_code", "rain_chance": "precipitation_probability"}
+BEST = "best_match"
 
 
-def _plain(text: str) -> str:
-    """Without accents or capitals, so that « ille et vilaine » finds « Ille-et-Vilaine »."""
-    letters = unicodedata.normalize("NFD", text.lower().replace("-", " "))
-    return "".join(letter for letter in letters if not unicodedata.combining(letter)).strip()
+def _lines(block: dict[str, Any], names: dict[str, str]) -> list[dict[str, Any]]:
+    """One line per moment, from the columns of the answer. A model that stops sooner leaves the last ones empty."""
+    columns = {key: block.get(name) or [None] * len(block["time"]) for key, name in names.items()}
+    lines = [
+        {key: column[index] for key, column in columns.items()} | {"at": moment}
+        for index, moment in enumerate(block["time"])
+    ]
+    return [line for line in lines if line["code"] is not None]
 
 
-def _place(context: Context) -> dict[str, Any]:
-    """The town, narrowed by what follows the comma."""
-    name, _, precision = context.text("city").partition(",")
-    query = with_query(PLACES_URL, name=name.strip(), count=PLACES_READ, language="fr", format="json")
-    places = send_json(Request(query)).get("results") or []
-    if precision.strip():
-        wanted = _plain(precision)
-        regions = ("admin1", "admin2", "admin3", "country", "country_code")
-        places = [place for place in places if any(wanted == _plain(str(place.get(key, ""))) for key in regions)]
-    if not places:
-        raise ProviderError(f"« {context.text('city')} » est introuvable")
-    return places[0]
+def _day(line: dict[str, Any]) -> DayForecast:
+    return DayForecast(line.pop("at"), **{**line, "sunrise": line["sunrise"] or "", "sunset": line["sunset"] or ""})
 
 
 def collect(context: Context) -> WeatherData:
-    """The weather now and over a week."""
-    place = _place(context)
+    """The weather now, hour by hour and over a week."""
+    place = place_of(context)
     url = with_query(
         FORECAST_URL,
-        latitude=place["latitude"],
-        longitude=place["longitude"],
+        latitude=place.latitude,
+        longitude=place.longitude,
         current="temperature_2m,weather_code",
-        daily="weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max",
+        hourly=",".join(HOURLY.values()),
+        daily=",".join(DAILY.values()),
         forecast_days=FORECAST_DAYS,
         timezone=context.timezone.key,
+        models=context.text("model") or BEST,
     )
     answer = send_json(Request(url))
-    daily = answer["daily"]
-    days = [
-        DayForecast(day, code, low, high, rain)
-        for day, code, low, high, rain in zip(
-            daily["time"],
-            daily["weather_code"],
-            daily["temperature_2m_min"],
-            daily["temperature_2m_max"],
-            daily["precipitation_probability_max"],
-            strict=True,
-        )
-    ]
     current = answer["current"]
-    return WeatherData(place["name"], current["temperature_2m"], current["weather_code"], days)
+    return WeatherData(
+        place=place.name,
+        temperature=current["temperature_2m"],
+        code=current["weather_code"] or 0,
+        days=[_day(line) for line in _lines(answer["daily"], DAILY)],
+        hours=[HourForecast(line.pop("at"), **line) for line in _lines(answer["hourly"], HOURLY)],
+    )
 
 
 def test(context: Context) -> str:
     """Say which place was understood."""
-    place = _place(context)
-    where = ", ".join(str(place[key]) for key in ("name", "admin2", "country") if place.get(key))
-    return f"{where} : {round(collect(context).temperature)} °C."
+    return told(place_of(context), collect(context))

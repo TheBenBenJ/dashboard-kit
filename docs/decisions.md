@@ -3,7 +3,8 @@
 Each one with its reason. Change it here when it changes.
 
 1. **A new repository, not a fork of the owner's dashboard.** That one is built around one person's services, data names
-   and habits. Here nothing personal may enter: names and data in tests and in the demo are invented.
+   and habits. Here nothing personal may enter: names and data in tests and in the demo are invented. The page itself is
+   shared (decision 24).
 2. **Capability → provider → connection.** The screens depend on a few capabilities, never on a brand. Adding a service
    adds a folder; the assistant, the settings and the documentation come from its manifest.
 3. **No package, no build step.** Python's standard library and the browser's modules. A friend installs it with one
@@ -53,8 +54,9 @@ Each one with its reason. Change it here when it changes.
     `forbids` keeps it out of the routines and off the disk, so nobody breaks a rule by ticking a box. Last.fm,
     ListenBrainz and a server at home have no such rule: they are the way to let the AI read what was played, and
     Spotify and Deezer can both feed Last.fm.
-19. **Music is titles and names, without covers.** The page loads nothing from elsewhere. A server that speaks Subsonic
-    keeps its plays by album: an album then stands where the others give a track.
+19. **Covers are shown whole, from the address the service gives.** Nothing is copied, cropped or drawn over: the terms of
+    Spotify and Deezer ask for it. A server at home has none, since its pictures need the password. It also keeps its
+    plays by album: an album then stands where the others give a track.
 20. **Left out of music**: Apple Music, TIDAL, Qobuz and YouTube Music, whose access was not checked; SoundCloud, which
     gives no history.
 21. **An agent installs through `configure.py`, not through the files.** It sends what it reads to its model: so the
@@ -67,3 +69,20 @@ Each one with its reason. Change it here when it changes.
     choice between services, the routines.
 23. **What only the person can give is prepared, not asked in the conversation.** A password typed to an agent is in its
     history and at its provider's. « À compléter » opens the form with all the rest filled in, next to its steps.
+24. **The page is the owner's, exported, never written again.** A second page made for the kit looked like another product
+    and would have doubled every later change. The export keeps only what the kit reaches, removes what is personal, and
+    refuses to write a file in which a private word remains. The price: French keys in the data the page reads, a contract
+    of that page (`kit/page/`), and files that no linter of this repository corrects.
+25. **Every part of the page has several sources, and says which one feeds it.** The « … » menu of a card opens its
+    sources: plug one in, mute one without losing its settings, read it again. A weather needs one source at a time;
+    everything else adds up, each article and each track once.
+26. **Pictures come straight from the sites that publish them.** The browser asks the newspaper for its photo and the music
+    service for its cover, so those sites see the address of the house, as when they are visited. Brand logos are asked
+    to Google by the name of the site, which tells it the banks and the shops: the assistant says so at its first step,
+    and one switch turns them off.
+27. **Newspapers are a list that was read, not guessed.** Each feed of `news-rss` was opened and its title compared with its
+    name. Left out: those whose site refuses a program (Sud Ouest, Les Échos, L'Usine nouvelle, Le Télégramme,
+    Paris-Normandie). Any other address can be typed.
+28. **Left out after a look**: Outlook.com mails, because declaring an application now needs a Microsoft organisation;
+    Firefly III, whose documentation could not be read by a program, though its bank exports can be imported; a direct
+    connection to banks, which needs a contract or a paid service.

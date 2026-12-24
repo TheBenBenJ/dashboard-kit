@@ -1,13 +1,17 @@
 // The pure rules of the page: node --test tests/page.test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { Script } from 'node:vm';
 import { store } from '../web/js/api.js';
-import { ordered, spread } from '../web/js/arrange.js';
+import { ordered } from '../web/js/arrange.js';
 import { sentence } from '../web/js/dom.js';
 import { isVisible, startingValues } from '../web/js/form.js';
 import { addDays, dayOf, degrees, hour, moment, plural, today, typeset } from '../web/js/format.js';
 import { describe } from '../web/js/schedule.js';
+
+const ROOT = new URL('../', import.meta.url);
 
 store.state = {
   install: 'docker',
@@ -56,7 +60,10 @@ test('texts follow French typography', () => {
     typeset("Appuie sur « Tester » : l'outil"),
     'Appuie sur «\u00a0Tester\u00a0»\u00a0: l\u2019outil',
   );
-  assert.equal(typeset('kiné à 18 h, 8 heures, 30 %'), 'kiné à 18\u00a0h, 8 heures, 30\u00a0%');
+  assert.equal(
+    typeset('coiffeur à 18 h, 8 heures, 30 %'),
+    'coiffeur à 18\u00a0h, 8 heures, 30\u00a0%',
+  );
   assert.equal(sentence('il manque : Ville'), 'Il manque\u00a0: Ville.');
   assert.equal(sentence(''), '');
   assert.equal(plural(1, 'mail', 'mails'), '1\u00a0mail');
@@ -108,12 +115,22 @@ test('the order chosen comes first, what it does not name follows', () => {
   assert.deepEqual(ordered(known, ['mail', 'gone', 'day']), ['mail', 'day', 'weather', 'calendar']);
 });
 
-test('cards are read from left to right on a wide screen, in order on a narrow one', () => {
-  assert.deepEqual(spread([1, 2, 3], true), [[1, 3], [2]]);
-  assert.deepEqual(spread([1, 2, 3], false), [[1, 2, 3]]);
-  // A long card leaves the other column to the next ones.
-  assert.deepEqual(
-    spread([9, 1, 2, 3], true, (rows) => rows),
-    [[9], [1, 2, 3]],
-  );
+/** The scripts of the page as the server puts them together. */
+const command =
+  'import sys; from kit.page.assembly import page_script; sys.stdout.write(page_script())';
+const page = execFileSync('python3', ['-c', command], { cwd: ROOT, encoding: 'utf8' });
+
+test('the scripts of the page and the seams make one valid script', () => {
+  assert.doesNotThrow(() => new Script(page));
+  assert.match(page, /window\.DashboardPage = \{/);
+});
+
+test('the page uses every name the seams declare', () => {
+  for (const file of readdirSync(new URL('web/seams/', ROOT))) {
+    const seam = readFileSync(new URL(`web/seams/${file}`, ROOT), 'utf8');
+    for (const [, name] of seam.matchAll(/^(?:const|let|(?:async )?function) (\w+)/gm)) {
+      const uses = page.match(new RegExp(`\\b${name}\\b`, 'g'));
+      assert.ok(uses.length > 1, `${file} declares ${name}, which nothing uses`);
+    }
+  }
 });

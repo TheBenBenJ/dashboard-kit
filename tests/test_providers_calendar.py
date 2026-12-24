@@ -124,5 +124,45 @@ class Google(KitTest):
             self.module.collect(context())
 
 
+class Holidays(KitTest):
+    """`calendar-holidays`."""
+
+    module = provider("calendar-holidays")
+
+    def answer(self, request: urllib.request.Request) -> str:
+        if "date.nager.at" in request.full_url:
+            days = [
+                {"date": "2026-01-01", "name": "New Year's Day", "localName": "Jour de l'an", "global": True},
+                {"date": "2026-12-25", "name": "Christmas Day", "localName": "Weihnachten", "global": True},
+                {"date": "2026-12-26", "name": "Fête locale", "localName": "Fête locale", "global": False},
+                {"date": "2026-12-31", "name": "Unknown Day", "localName": "Fête du pays", "global": True},
+            ]
+            return json.dumps(days) if "/2026/" in request.full_url else ""  # the service has nothing yet
+        self.assertIn("Zone+B", request.full_url)
+        term = {"description": "Vacances de Noël", "population": "-"}
+        # The ministry writes the midnight of Paris in universal time.
+        dates = {"start_date": "2026-12-24T23:00:00+00:00", "end_date": "2027-01-03T23:00:00+00:00"}
+        return json.dumps({"results": [{**term, **dates}, {**term, **dates, "population": "Enseignants"}]})
+
+    def read(self, **settings: str) -> list[tuple[str, str, str]]:
+        self.web(self.answer)
+        events = self.module.collect(context(**settings)).events
+        self.assertTrue(all(event.all_day for event in events))
+        return [(event.start, event.title, event.calendar) for event in events]
+
+    def test_the_days_off_of_the_whole_country_are_named_in_french(self) -> None:
+        expected = [("2026-12-25", "Noël", "Jours fériés"), ("2026-12-31", "Fête du pays", "Jours fériés")]
+        self.assertEqual(self.read(country="DE", school="Zone B"), expected)
+
+    def test_a_school_break_is_its_first_day_and_the_way_back(self) -> None:
+        found = [line for line in self.read(country="FR", school="Zone B") if line[2] == "Vacances scolaires"]
+        expected = [("2026-12-25", "Vacances de Noël"), ("2027-01-04", "Reprise de l'école")]
+        self.assertEqual([line[:2] for line in found], expected)
+
+    def test_the_trial_says_the_next_date(self) -> None:
+        self.web(self.answer)
+        self.assertEqual(self.module.test(context(country="DE")), "Prochaine date : Noël, le 25/12/2026.")
+
+
 if __name__ == "__main__":
     unittest.main()
