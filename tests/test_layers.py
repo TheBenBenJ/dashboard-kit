@@ -12,9 +12,9 @@ LAYERS = (
     {"registry", "oauth", "merge", "question"},
     {"connections", "auth", "inbox"},
     {"collector", "routines", "detection"},
-    {"runner", "giving", "gateway"},
+    {"runner", "giving"},
     {"dashboard", "engine"},
-    {"page", "relay", "moving"},
+    {"page", "relay", "moving", "gateway"},
     {"server", "command"},
 )
 DOORS = {"http", "ics", "mailbox", "desktop", "feeds", "forecast", "ofx", "files", "google", "notes"}
