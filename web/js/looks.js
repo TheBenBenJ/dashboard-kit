@@ -1,6 +1,6 @@
 /** The colour and the pictogram of each thing the dashboard shows, the same in every screen. */
 
-import { ui } from './ui.js';
+import { kit, ui } from './ui.js';
 
 const LOOKS = {
   ai: { halo: 'lecture', mark: 'sparkles' },
@@ -15,6 +15,13 @@ const LOOKS = {
 const OTHER = { halo: 'reglages', mark: 'prise' };
 
 export const lookOf = (capability) => LOOKS[capability] || OTHER;
+
+/** The logo of a service, else the pictogram of what it gives. */
+export function pictureOf(item) {
+  const isShown = kit().profile.logos && item.domain;
+  if (isShown) return { picture: ui().rkImg(item.domain), logo: true };
+  return { picture: lookOf(item.capability).mark };
+}
 
 /** The pictogram at the top of a sheet, in the round frame of the lists. */
 export function sheetPicture(capability) {

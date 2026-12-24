@@ -7,6 +7,7 @@ import { checkRow, field } from './form.js';
 import { typeset } from './format.js';
 import { lookOf } from './looks.js';
 import { RoutinesPanel } from './routines.js';
+import { SyncPanel } from './sync.js';
 import { ui } from './ui.js';
 
 const ALWAYS_OFFERED = ['weather', 'ai', 'notify']; // they are no tab: they complete the others
@@ -22,8 +23,12 @@ export function startWizard(root, onDone) {
     const tabs = store.state.capabilities.filter((item) => chosen.has(item.id));
     const services = [...tabs, ...ALWAYS_OFFERED.map(capability)];
     const asked = services.map((item) => () => servicePage(item));
+    const isRead = store.state.capabilities.some(
+      (item) => item.data && connectionsOf(item.id).length,
+    );
+    const rhythm = isRead ? [rhythmPage] : [];
     const routines = connectionsOf('ai').length ? [routinesPage] : [];
-    return [welcome, tabsPage, ...asked, ...routines, readyPage];
+    return [welcome, tabsPage, ...asked, ...rhythm, ...routines, readyPage];
   };
 
   const go = (offset) => {
@@ -113,6 +118,11 @@ export function startWizard(root, onDone) {
     };
     drawNext();
     return frame(item.question, new CapabilityPanel(item.id, drawNext).node, place);
+  }
+
+  function rhythmPage() {
+    const next = button('Continuer', () => go(1), { kind: 'main' });
+    return frame('À quelle fréquence les relire ?', new SyncPanel().node, next);
   }
 
   function routinesPage() {

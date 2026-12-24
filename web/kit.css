@@ -81,6 +81,11 @@ html.kit-gate .rk-cote {
   align-content: start;
 }
 
+/* A panel brought back in sight stops under the header of the page (`reveal` in web/js/dom.js). */
+.rk-contenu .kit-stack {
+  scroll-margin-top: 130px;
+}
+
 .kit-fields {
   display: grid;
   gap: 6px;
@@ -119,6 +124,12 @@ html.kit-gate .rk-cote {
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--rk-texte);
+}
+
+/* The rhythm of a service, at the end of its line; under it on a phone. */
+:root body.rk .kit-synced .rk-ch {
+  width: 196px;
+  padding-top: 0;
 }
 
 .rk-ch-l small {
@@ -368,6 +379,20 @@ html.kit-gate .rk-cote {
 @media (max-width: 760px) {
   .kit-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root body.rk .kit-synced {
+    flex-wrap: wrap;
+  }
+
+  /* Its chevron stays on the first line. */
+  :root body.rk .kit-synced > .rk-li-dr {
+    order: 1;
+    width: 100%;
+  }
+
+  :root body.rk .kit-synced .rk-ch {
+    width: 100%;
   }
 
   /* The menu of the budget stays on the line of its title, above the month. */

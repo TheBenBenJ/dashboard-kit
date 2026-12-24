@@ -7,6 +7,7 @@ import { el, notify } from './dom.js';
 import { lookOf, sheetPicture } from './looks.js';
 import { routinesScreen } from './routines.js';
 import { servicesScreen } from './services.js';
+import { SyncPanel } from './sync.js';
 import { kit, openScreen, ui } from './ui.js';
 
 /** The page keeps its own copy of what it says about the person. */
@@ -31,6 +32,18 @@ async function openSources(id) {
     picture: sheetPicture(id),
     halo: lookOf(id).halo,
     fill: (area) => area.append(new CapabilityPanel(id).node),
+  });
+}
+
+/** How often the services of a card are read. */
+async function openRhythm(id) {
+  await reload().catch((error) => notify(error.message));
+  ui().rkOpenSheetModal({
+    title: 'Fréquence de synchronisation',
+    subtitle: capability(id).label,
+    picture: sheetPicture(id),
+    halo: lookOf(id).halo,
+    fill: (area) => area.append(new SyncPanel(id).node),
   });
 }
 
@@ -70,6 +83,10 @@ const isInUse = (host) =>
   host.querySelector('[data-open]') !== null ||
   [...host.querySelectorAll('input[type=password]')].some((input) => input.value);
 
+/** What a screen is drawn from; the next passes move with the clock, not with a change. */
+const snapshot = () =>
+  JSON.stringify(store.state, (key, value) => (key === 'next' ? undefined : value));
+
 /**
  * A screen of the settings. The page draws itself again whenever its data changes, even while the person is away
  * creating an application on another site: the screen stays the same element, and what is typed in it stays too.
@@ -78,15 +95,17 @@ function kept(screen) {
   const host = el('div', { class: 'kit-ecran' });
   let drawn = '';
   const draw = () => {
-    drawn = JSON.stringify(store.state);
+    drawn = snapshot();
     host.replaceChildren(screen());
+  };
+  const follow = () => {
+    if (drawn && drawn !== snapshot() && !isInUse(host)) draw();
   };
   const refresh = () =>
     reload()
-      .then(() => {
-        if (!isInUse(host) && drawn !== JSON.stringify(store.state)) draw();
-      })
+      .then(follow)
       .catch((error) => notify(error.message));
+  changes.addEventListener('change', () => setTimeout(follow)); // once the panel that made it is done
   new IntersectionObserver(([entry]) => entry.isIntersecting && refresh()).observe(host);
   return () => {
     if (drawn) refresh();
@@ -97,7 +116,7 @@ function kept(screen) {
 
 export function plugScreens() {
   refreshProfile();
-  Object.assign(kit(), { creditsOf, openSources, signOut });
+  Object.assign(kit(), { creditsOf, openRhythm, openSources, signOut });
   Object.assign(kit().screens, {
     vide: emptyScreen,
     services: kept(servicesScreen),

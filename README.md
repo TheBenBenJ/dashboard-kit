@@ -44,8 +44,9 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 
 - **Routines**: a name, an instruction in your words, what the AI reads, which AI answers, and where the answer goes. Seven
   templates to start from: the day, tomorrow, mails to answer, the press, the week, the budget, or a blank one.
-- **Rhythms**, of each routine and of each service: at chosen hours, every so often, or when something new came; on chosen
-  days, between two hours; or only on demand. Each one keeps its last passes, and everything can be paused at once.
+- **Synchronisation**: how often each service is read, chosen on its line, the same for all, or the one advised for each.
+  Every so often, at chosen hours, on chosen days, between two hours, or only on demand; the routines too, and when
+  something new came. Each one keeps its last passes, and everything can be paused at once.
 - **Each card**: its « … » menu names what feeds it, plugs in another source, or mutes one without losing its settings.
 - **The page**: what the home page shows, the order of the answers of your routines, the screens of the menu, light or dark.
 - **The budget**: an amount by category, and for each spending its category, its week, or whether it counts at all.
@@ -67,8 +68,12 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 python3 tools/demo.py                                  # the page with invented data, port 8899
 python3 -m unittest discover -s tests -t .             # offline tests
 node --test tests/page.test.mjs
-tools/verify.sh                                        # everything the CI checks
+tools/verify.sh                                        # the checks above and the linters, as the CI
+python3 -m unittest discover -s e2e -t .               # the same dashboard in a real browser
 ```
+
+The browser tests plug in every service by its form, against an invented internet. They need Playwright, in a virtual
+environment: `pip install playwright && playwright install chromium`.
 
 `web/page/` comes from another dashboard, through an export: change what the kit decides for it in `web/seams/`, never there.
 

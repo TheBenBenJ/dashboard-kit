@@ -127,9 +127,15 @@ class Dashboard:
             found.append({**item.to_dict(), **facts})
         return found
 
-    def save(self, draft: Draft, prepared: str = "") -> str:
-        """Save a connection, which may complete one that was `prepared`, and collect it at once; returns its id."""
+    def save(self, draft: Draft, prepared: str = "", rhythm: Any = None) -> str:
+        """Save a connection, which may complete one that was `prepared`, and collect it at once; returns its id.
+
+        `rhythm` is the schedule chosen in the same form, None when it was left alone.
+        """
+        schedule = Schedule.from_payload(rhythm) if rhythm else None  # refused before anything is saved
         connection = self.connections.save(draft)
+        if schedule:
+            self.connections.plan([connection.id], schedule)
         if prepared:
             self.connections.forget_prepared(prepared)
         self._refresh_if_possible(connection)
@@ -181,9 +187,9 @@ class Dashboard:
                 changes[key] = payload[key]
         self.connections.change_config(**changes)
 
-    def plan(self, ident: str, schedule: Any) -> None:
-        """Choose when a connected service is read."""
-        self.connections.plan(ident, Schedule.from_payload(schedule))
+    def plan(self, idents: list[str], schedule: Any) -> None:
+        """Choose when some connected services are read; without a schedule, as each provider suggests."""
+        self.connections.plan(idents, Schedule.from_payload(schedule) if schedule else None)
 
     def run(self, ident: str) -> None:
         """Make one pass now, of a routine or of a connected service, whatever its rhythm."""

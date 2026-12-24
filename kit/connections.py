@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import secrets
 import threading
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
@@ -270,17 +271,21 @@ class Connections:
     def schedule(self, connection: Connection) -> Schedule:
         """The rhythm of a connection: the one chosen, else the one its provider suggests."""
         chosen = self.config()["schedules"].get(connection.id)
-        usual = max(self.manifest(connection).refresh_minutes, MIN_MINUTES)
-        return Schedule.from_payload(chosen) if chosen else Schedule(minutes=usual)
+        return Schedule.from_payload(chosen) if chosen else self.advised(connection)
 
-    def plan(self, ident: str, schedule: Schedule) -> None:
-        """Choose the rhythm of a connection."""
+    def advised(self, connection: Connection) -> Schedule:
+        """The rhythm its provider suggests."""
+        return Schedule(minutes=max(self.manifest(connection).refresh_minutes, MIN_MINUTES))
+
+    def plan(self, idents: Iterable[str], schedule: Schedule | None) -> None:
+        """Choose the rhythm of some connections; None goes back to the one each provider suggests."""
         with self._lock:
-            known = {connection.id for connection in self.all()}
-            if ident not in known:
+            known, wanted = {connection.id for connection in self.all()}, set(idents)
+            if not wanted <= known:
                 raise ProviderError("cette connexion n'existe plus")
-            kept = {key: value for key, value in self.config()["schedules"].items() if key in known}
-            self.change_config(schedules={**kept, ident: schedule.to_dict()})
+            others = {key: value for key, value in self.config()["schedules"].items() if key in known - wanted}
+            chosen = dict.fromkeys(sorted(wanted), schedule.to_dict()) if schedule else {}
+            self.change_config(schedules={**others, **chosen})
 
     def _forget(self, ident: str) -> None:
         self._store.delete(f"secrets/{ident}.json")

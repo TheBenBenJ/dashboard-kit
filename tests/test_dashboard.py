@@ -62,17 +62,30 @@ class Collecting(KitTest):
 
     def test_the_rhythm_of_a_service_is_chosen_and_forgotten_with_it(self) -> None:
         self.assertEqual(self.shown()["schedule"]["minutes"], 20)
-        self.dashboard.plan(self.ident, {"mode": "every", "minutes": 180})
+        self.dashboard.plan([self.ident], {"mode": "every", "minutes": 180})
         self.assertEqual((self.due_in(21), self.due_in(181)), ([], [self.ident]))
         self.dashboard.save(Draft("news-rss", self.ident, "Presse"))
         self.assertEqual(self.shown()["schedule"]["minutes"], 180)
-        self.dashboard.plan(self.ident, {"active": False})
+        self.dashboard.plan([self.ident], {"active": False})
         self.assertEqual((self.due_in(100_000), self.shown()["next"]), ([], ""))
         self.dashboard.run(self.ident)
         self.assertEqual(len(self.shown()["runs"]), 3)
         self.dashboard.connections.delete(self.ident)
         with self.assertRaisesRegex(ProviderError, "n'existe plus"):
-            self.dashboard.plan(self.ident, {})
+            self.dashboard.plan([self.ident], {"minutes": 60})
+
+    def test_a_rhythm_is_chosen_while_plugging_in_or_for_several_services(self) -> None:
+        other = self.dashboard.save(Draft("news-rss"), rhythm={"mode": "at", "hours": ["07:30", "18:30"]})
+        rhythms = {item["id"]: item["schedule"] for item in self.dashboard.state()["connections"]}
+        self.assertEqual((rhythms[other]["mode"], rhythms[self.ident]["mode"]), ("at", "every"))
+        with self.assertRaisesRegex(ProviderError, "entre 5 minutes et 7 jours"):
+            self.dashboard.save(Draft("news-rss"), rhythm={"minutes": 1})
+        self.assertEqual(len(self.dashboard.connections.all()), 2)
+        self.dashboard.plan([self.ident, other], {"minutes": 60})
+        shown = self.dashboard.state()["connections"]
+        self.assertEqual([(item["schedule"]["minutes"], item["advised"]) for item in shown], [(60, 20), (60, 20)])
+        self.dashboard.plan([self.ident, other], None)
+        self.assertEqual({item["schedule"]["minutes"] for item in self.dashboard.state()["connections"]}, {20})
 
     def test_the_passes_are_kept_with_what_went_wrong(self) -> None:
         self.collect.side_effect = ProviderError("le service dort")

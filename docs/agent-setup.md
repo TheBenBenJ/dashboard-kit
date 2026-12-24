@@ -89,7 +89,8 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
 - A routine needs an AI plugged in. Offer two or three that fit what is plugged, in their words. `reads` takes
   capabilities or connection ids; `notify` takes the ids of notification services; `quiet` keeps it silent when there is
   nothing to say. One that reads `mail` or `bank` sends them to the AI chosen: say it before adding it.
-- `mode` is `at` (`hours`), `every` (`minutes`, 5 at least) or, for a routine, `new` (when something came).
+- `mode` is `at` (`hours`), `every` (`minutes`, 5 at least) or, for a routine, `new` (when something came). A service has
+  an advised rhythm from the start, and `rhythm CONNECTION '{}'` goes back to it: change it only if they ask.
 - `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `music`, `tasks`, or the id of a routine),
   `home_order` sorts the answers of the routines, `logos` shows brand logos: they are asked to Google by the name of the
   site, so ask before turning them on.

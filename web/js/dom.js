@@ -72,6 +72,14 @@ export function notify(text) {
 export const card = (title, content, { halo = 'agenda', mark } = {}) =>
   ui().rkCard({ title, halo, mark, content: el('div', { class: 'kit-stack' }, content) });
 
+const HEADER_PX = 130; // as `scroll-margin-top` in kit.css
+
+/** Brings the top of a panel that has just changed under the header of the page, when it is out of sight. */
+export function reveal(panel) {
+  const { top } = panel.getBoundingClientRect();
+  if (top < HEADER_PX || top > window.innerHeight / 2) panel.scrollIntoView({ block: 'start' });
+}
+
 /** Cards in two columns, in a single one on a phone. */
 export const columns = (...sides) =>
   el(

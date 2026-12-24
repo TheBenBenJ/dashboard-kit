@@ -23,9 +23,14 @@ function rkBuildKebab(capability, title) {
     label: 'Choisir les sources',
     onSelect: () => KIT.openSources(capability),
   });
+  const rhythm = rkBuildMenuRow(menu, {
+    icon: createIcon('rk-horloge'),
+    label: 'Régler la fréquence',
+    onSelect: () => KIT.openRhythm(capability),
+  });
   const relaunch = rkBuildMenuRow(menu, {
     icon: createIcon('refresh'),
-    label: 'Relancer les relevés',
+    label: 'Synchroniser maintenant',
     onSelect: () => {
       relaunch.disabled = true;
       rkRequestRefresh();
@@ -34,7 +39,7 @@ function rkBuildKebab(capability, title) {
       }, RK_REFRESH_COOLDOWN_MS);
     },
   });
-  rkBuildMenuGroup(menu, [sources, relaunch]);
+  rkBuildMenuGroup(menu, [sources, rhythm, relaunch]);
   rkBuildMenuGroup(menu, KIT.creditsOf(capability).map(kitCreditRow(menu)));
   rkAttachMenu(wrapper, kebab, menu);
   return wrapper;

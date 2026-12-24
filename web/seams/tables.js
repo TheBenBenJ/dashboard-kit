@@ -13,6 +13,8 @@ const KIT = {
   creditsOf: () => [],
   /** Opens what feeds a card: `openSources('news')`. */
   openSources: () => {},
+  /** Opens how often what feeds a card is read: `openRhythm('news')`. */
+  openRhythm: () => {},
   /** Closes the session. */
   signOut: () => {},
 };

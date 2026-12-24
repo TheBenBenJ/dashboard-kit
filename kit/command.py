@@ -162,7 +162,7 @@ class Commands:
 
     def rhythm(self, options: argparse.Namespace) -> JsonObject:
         """Choose when a connection is read."""
-        self._dashboard.plan(options.connection, _json(options.json))
+        self._dashboard.plan([options.connection], _json(options.json))
         connection = self._connections.get(options.connection)
         return {"schedule": self._connections.schedule(connection).to_dict()}
 

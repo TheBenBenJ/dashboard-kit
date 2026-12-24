@@ -1,0 +1,336 @@
+"""The first installation, and every service plugged in the way a person does it: choice, form, trial, saving."""
+
+import re
+import unittest
+from dataclasses import dataclass, field
+
+from e2e.stand_ins import PASSWORD, install_program
+from e2e.support import BrowserTest, Locator, expect
+from kit.capabilities import BY_ID
+
+EXPORT = "Date;Libellé;Montant\n24/12/2026;EPICERIE;-12,50\n23/12/2026;SALAIRE;1500,00\n"
+APP_PASSWORD = {"Mot de passe d'application": PASSWORD}
+MAILBOX = {"Adresse mail": "alice@example.org", **APP_PASSWORD}
+READER = {"Adresse": "https://reader.example/api/greader.php", "Identifiant": "alice"}
+MUSIC_SERVER = {"Adresse du serveur": "https://music.example", "Nom d'utilisateur": "alice", "Mot de passe": PASSWORD}
+
+
+@dataclass(frozen=True)
+class Plug:
+    """One service to plug in: the name of its line, what is typed or chosen, and what the trial answers."""
+
+    provider: str
+    line: str
+    answer: str
+    typed: dict[str, str] = field(default_factory=dict)
+    chosen: dict[str, str] = field(default_factory=dict)
+    file: str = ""
+    oauth: bool = False
+
+
+PLUGS = {
+    "ai": (
+        Plug("ai-anthropic", "Clé API Claude", "Claude répond", {"Clé": PASSWORD}),
+        Plug("ai-command", "Programme installé sur cette machine", "L'outil répond"),
+        Plug(
+            "ai-openai-url",
+            "Adresse d'un modèle",
+            "Le modèle un-modele répond",
+            {"Adresse": "https://models.example/v1"},
+            {"Service": "Autre adresse"},
+        ),
+    ),
+    "calendar": (
+        Plug("calendar-link", "Lien d'agenda", "1 rendez-vous", {"Lien de l'agenda": "https://calendar.example/a"}),
+        Plug(
+            "calendar-caldav",
+            "iCloud, Nextcloud ou CalDAV",
+            "1 rendez-vous dans : Maison",
+            {"Identifiant": "alice", **APP_PASSWORD},
+        ),
+        Plug("calendar-holidays", "Jours fériés et vacances scolaires", "Prochaine date"),
+        Plug(
+            "calendar-google",
+            "Compte Google",
+            "1 rendez-vous dans : Perso",
+            {"Client ID": "app", "Client secret": "hidden"},
+            oauth=True,
+        ),
+    ),
+    "mail": (Plug("mail-imap", "Boîte mail", "1 mail non lu", MAILBOX),),
+    "bank": (
+        Plug("bank-bankin", "Bankin'", "1 compte, 0 opération", MAILBOX),
+        Plug(
+            "bank-csv",
+            "Fichier de ma banque",
+            "2 opérations, du 23/12/2026 au 24/12/2026",
+            {"Banque": "Ma banque", "Solde actuel": "1 200,50"},
+            file="Fichier OFX ou CSV",
+        ),
+    ),
+    "weather": (
+        Plug("weather-open-meteo", "Open-Meteo", "Lyon : 7 °C", {"Ville": "Lyon"}),
+        Plug("weather-met-norway", "MET Norway (yr.no)", "Lyon : 6 °C", {"Ville": "Lyon"}),
+        Plug("weather-openweather", "OpenWeather", "Lyon : 5 °C", {"Ville": "Lyon", "Clé": PASSWORD}),
+    ),
+    "news": (
+        Plug("news-rss", "Journaux et sites", "articles"),
+        Plug("news-google", "Google Actualités", "4 articles"),
+        Plug("news-hackernews", "Hacker News", "1 article"),
+        Plug("news-mastodon", "Mastodon", "1 article"),
+        Plug("news-reader", "FreshRSS ou Miniflux", "1 article", {**READER, "Mot de passe de l'API": PASSWORD}),
+    ),
+    "music": (
+        Plug("music-deezer", "Deezer", "Profil trouvé", {"Ton profil": "123"}),
+        Plug(
+            "music-lastfm",
+            "Last.fm",
+            "1 écoute récente",
+            {"Nom d'utilisateur": "alice", "Clé (API key)": PASSWORD},
+        ),
+        Plug("music-listenbrainz", "ListenBrainz", "1 écoute récente", {"Nom d'utilisateur": "alice"}),
+        Plug("music-subsonic", "Serveur de musique (Navidrome, Subsonic)", "1 playlist", MUSIC_SERVER),
+        Plug("music-spotify", "Spotify", "1 écoute récente, 1 playlist", {"Client ID": "app"}, oauth=True),
+    ),
+    "notify": (
+        Plug("notify-ntfy", "ntfy, sur le téléphone", "regarde ton téléphone", {"Nom du sujet": "alice-dashboard"}),
+        Plug("notify-telegram", "Telegram", "Message envoyé", {"Clé du bot": PASSWORD}),
+        Plug(
+            "notify-webhook",
+            "Discord, Slack ou une adresse",
+            "regarde s'il est arrivé",
+            {"Adresse du webhook": "https://hook.example/1"},
+        ),
+    ),
+}
+
+
+class Assistant(BrowserTest):
+    """The first opening, up to the page."""
+
+    def test_the_whole_first_installation(self) -> None:
+        install_program(self.programs, "claude")
+        self.claim()
+        self.field("Ton prénom").fill("Alice")
+        self.press("Continuer")
+        self.see("Que veux-tu voir ?")
+        self.page.get_by_role("switch", name="Mails").click()
+        self.press("Continuer")
+        self.see("Où sont tes rendez-vous ?")
+        self.open_line("Lien d'agenda")
+        self.field("Lien de l'agenda").fill("https://calendar.example/a")
+        self.press("Enregistrer")
+        self.see("À jour")
+        self.press("Continuer")
+        for question in ("D'où viennent tes comptes ?", "Quels journaux", "Où écoutes-tu", "Quel temps"):
+            self.see(question)
+            self.press("Plus tard")
+        self.see("Quelle IA veux-tu utiliser ?")
+        self.press("Brancher")
+        self.see("Claude est branché.")
+        self.press("Continuer")
+        self.see("Où veux-tu recevoir tes messages ?")
+        self.press("Plus tard")
+        self.see("À quelle fréquence les relire ?")
+        self.page.get_by_label(re.compile("Fréquence de")).last.select_option("60")
+        self.press("Continuer")
+        self.see("Que doit faire ton IA ?")
+        self.press("Continuer")
+        self.see("C'est prêt")
+        self.press("Ouvrir mon Dashboard")
+        self.see("Déjeuner avec Bob")
+        calendar = self.dashboard.connections.all()[0]
+        self.assertEqual(self.dashboard.connections.schedule(calendar).minutes, 60)
+
+    def test_a_wrong_code_then_the_password_opens_it_again(self) -> None:
+        self.expected = [403]
+        self.page.goto(self.address)
+        self.page.get_by_label("Code affiché dans le terminal").fill("faux")
+        self.page.get_by_label("Choisis un mot de passe").fill("un mot de passe")
+        self.press("Commencer")
+        self.see("Ce code n'est pas le bon")
+        self.page.get_by_label("Code affiché dans le terminal").fill(self.code)
+        self.press("Commencer")
+        self.see("Bienvenue")
+        self.page.context.clear_cookies()
+        self.page.goto(self.address)
+        self.page.get_by_label("Mot de passe").fill("un mot de passe")
+        self.page.keyboard.press("Enter")
+        self.see("Bienvenue")
+
+
+class EveryService(BrowserTest):
+    """Each provider, from the screen of the services: chosen, filled, tried, saved, read, then unplugged."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        install_program(self.programs, "claude")
+        self.install()
+
+    def check(self, capability: str) -> None:
+        """Plug in, read and unplug each service of a capability, one at a time."""
+        known = self.dashboard.connections.providers.values()
+        expected = {item.manifest.id for item in known if item.manifest.capability == capability}
+        self.assertEqual({plug.provider for plug in PLUGS[capability]}, expected)
+        for plug in PLUGS[capability]:
+            with self.subTest(provider=plug.provider):
+                self.plug(capability, plug)
+                self.unplug(capability, plug)
+        self.assertEqual(self.dashboard.connections.all(), [])
+
+    def test_ai(self) -> None:
+        self.check("ai")
+
+    def test_calendar(self) -> None:
+        self.check("calendar")
+
+    def test_mail(self) -> None:
+        self.check("mail")
+
+    def test_bank(self) -> None:
+        self.check("bank")
+
+    def test_weather(self) -> None:
+        self.check("weather")
+
+    def test_news(self) -> None:
+        self.check("news")
+
+    def test_music(self) -> None:
+        self.check("music")
+
+    def test_notify(self) -> None:
+        self.check("notify")
+
+    def sources(self, capability: str) -> Locator:
+        """The card of a capability, on the screen of the services."""
+        self.home()
+        self.screen("services")
+        return self.card(BY_ID[capability].label)
+
+    def plug(self, capability: str, plug: Plug) -> None:
+        """Fill the form, try it, save it, and wait for what the service gives."""
+        card = self.sources(capability)
+        self.open_line(plug.line, card)
+        for label, value in plug.chosen.items():
+            self.field(label, card).select_option(label=value)
+        for label, value in plug.typed.items():
+            self.field(label, card).fill(value)
+        if plug.file:
+            export = {"name": "export.csv", "mimeType": "text/csv", "buffer": EXPORT.encode("cp1252")}
+            self.field(plug.file, card).set_input_files(files=[export])
+        if plug.oauth:
+            self.grant(card)
+        card.get_by_role("button", name="Tester").click()
+        self.see(plug.answer, card)
+        expect(card.locator(".kit-failed:visible")).to_have_count(0)
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("À jour" if BY_ID[capability].shape else "Branché", card)
+
+    def grant(self, card: Locator) -> None:
+        """Save the application, accept the access on the site of the service, then open the settings again."""
+        card.get_by_role("button", name="Enregistrer").click()
+        with self.page.context.expect_page() as opened:
+            card.get_by_role("button", name="Autoriser").click()
+        expect(opened.value.get_by_text("Accès accordé")).to_be_visible()
+        opened.value.close()
+        self.see("À jour", card)
+        (connection,) = self.dashboard.connections.all()
+        self.open_line(connection.name, card)
+
+    def unplug(self, capability: str, plug: Plug) -> None:
+        """Open the service again and take it away."""
+        (connection,) = self.dashboard.connections.all()
+        self.assertEqual(connection.provider, plug.provider)
+        self.assertFalse(self.collector.entry(connection.id).get("error"))
+        card = self.sources(capability)
+        self.open_line(connection.name, card)
+        card.get_by_role("button", name="Débrancher").click()
+        self.see("Débranché.")
+        self.assertIn(connection.name, self.questions.pop())
+
+
+class Mishaps(BrowserTest):
+    """What goes wrong while a service is plugged in is said where the person looks, and nothing typed is lost."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.install()
+        self.screen("services")
+
+    def fill(self, card: Locator, values: dict[str, str]) -> None:
+        for label, value in values.items():
+            self.field(label, card).fill(value)
+
+    def save(self, card: Locator) -> None:
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("À jour", card)
+
+    def test_a_wrong_password_is_said_and_the_form_stays(self) -> None:
+        self.expected = [400]
+        card = self.card("Mails")
+        self.open_line("Boîte mail", card)
+        self.fill(card, {**MAILBOX, "Mot de passe d'application": "wrong"})
+        card.get_by_role("button", name="Tester").click()
+        self.see("refuse l'adresse ou le mot de passe", card)
+        expect(self.field("Adresse mail", card)).to_have_value("alice@example.org")
+        self.fill(card, APP_PASSWORD)
+        self.save(card)
+
+    def test_a_missing_answer_is_named(self) -> None:
+        self.expected = [400]
+        card = self.card("Météo")
+        self.open_line("Open-Meteo", card)
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("Il manque : Ville", card)
+        self.assertEqual(self.dashboard.connections.all(), [])
+
+    def test_a_service_saved_while_it_is_down_says_why_then_recovers(self) -> None:
+        self.internet.down.add("hn.algolia.com")
+        card = self.card("Actu")
+        self.open_line("Hacker News", card)
+        card.get_by_role("button", name="Enregistrer").click()
+        self.see("hn.algolia.com", card)
+        self.internet.down.clear()
+        self.screen("routines")
+        self.press("Tout synchroniser")
+        self.screen("services")
+        self.see("À jour", self.card("Actu"))
+
+    def test_the_mailbox_already_plugged_serves_the_bank(self) -> None:
+        mails, bank = self.card("Mails"), self.card("Banque")
+        self.open_line("Boîte mail", mails)
+        self.fill(mails, MAILBOX)
+        self.save(mails)
+        self.open_line("Bankin'", bank)
+        expect(self.field("Mot de passe d'application", bank)).to_have_count(0)
+        self.save(bank)
+
+    def test_two_calendars_keep_their_names_and_one_is_left_out(self) -> None:
+        card = self.card("Agenda")
+        for name in ("Famille", "Travail"):
+            if self.dashboard.connections.all():
+                card.get_by_role("button", name="Ajouter une source").click()
+            self.open_line("Lien d'agenda", card)
+            self.fill(card, {"Lien de l'agenda": "https://calendar.example/a", "Nom de cette connexion": name})
+            self.save(card)
+            self.see(name, card)
+        card.get_by_role("switch", name="Travail").click()
+        self.see("Coupé", card)
+        self.screen("accueil")
+        self.see("Déjeuner avec Bob")
+
+    def test_another_weather_replaces_the_former_one(self) -> None:
+        card = self.card("Météo")
+        self.open_line("Open-Meteo", card)
+        self.fill(card, {"Ville": "Lyon"})
+        self.save(card)
+        card.get_by_role("button", name="Changer de source").click()
+        self.open_line("MET Norway (yr.no)", card)
+        self.fill(card, {"Ville": "Lyon"})
+        self.save(card)
+        self.assertEqual([item.provider for item in self.dashboard.connections.all()], ["weather-met-norway"])
+
+
+if __name__ == "__main__":
+    unittest.main()

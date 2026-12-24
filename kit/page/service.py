@@ -63,7 +63,8 @@ class PageService:
         data = self.data()
         for day in data["briefs"]:
             day.pop("genere_a")
-        text = json.dumps(data, ensure_ascii=False, sort_keys=True)
+        config = self._dashboard.connections.config()  # the page is drawn again for a new name, or without the logos
+        text = json.dumps([data, config["name"], config["logos"]], ensure_ascii=False, sort_keys=True)
         return {"version": hashlib.sha256(text.encode()).hexdigest()[:VERSION_CHARS], "gabarit": self._template}
 
     def reads(self) -> dict[str, Callable[[], Payload]]:

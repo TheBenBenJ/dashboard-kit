@@ -19,13 +19,15 @@ import {
   heading,
   list,
   notify,
+  reveal,
   row,
   sentence,
 } from './dom.js';
 import { field, fieldsView, guideView, startingValues } from './form.js';
 import { when } from './format.js';
-import { lookOf } from './looks.js';
-import { kit, ui } from './ui.js';
+import { pictureOf } from './looks.js';
+import { everyMinutes, rhythmSelect } from './schedule.js';
+import { ui } from './ui.js';
 
 const AUTHORISATION_POLL_MS = 3000;
 
@@ -34,13 +36,6 @@ function statusOf(connection) {
   if (connection.muted) return 'Coupé';
   if (connection.error) return '';
   return connection.collected ? `À jour, ${when(connection.collected)}` : 'Branché';
-}
-
-/** The logo of a service, else the pictogram of what it gives. */
-function pictureOf(item) {
-  const isShown = kit().profile.logos && item.domain;
-  if (isShown) return { picture: ui().rkImg(item.domain), logo: true };
-  return { picture: lookOf(item.capability).mark };
 }
 
 /** Waits for the access granted in the other window; stops when the panel leaves the screen. */
@@ -127,11 +122,13 @@ export class CapabilityPanel {
   }
 
   show(view, details = {}) {
+    const before = this.view;
     this.view = view;
     this.details = details;
     this.node.toggleAttribute('data-open', view !== this.rest());
     const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
     this.node.replaceChildren(...views[view]().filter(Boolean));
+    if (before !== undefined) reveal(this.node);
   }
 
   /** Back to the services. What the machine has is searched again, unless what is left of it is given. */
@@ -286,7 +283,18 @@ export class CapabilityPanel {
       autocomplete: 'off',
     });
     const context = { values, connection, redraw: (id) => draw(id) };
+    let schedule = null; // unless another rhythm is chosen, the one it has
+    const rhythm = rhythmSelect({
+      id: 'connection-rhythm',
+      label: 'Fréquence de synchronisation',
+      schedule: connection?.schedule ?? everyMinutes(chosen.refresh_minutes),
+      advised: connection?.advised ?? chosen.refresh_minutes,
+      onPick: (values) => {
+        schedule = { ...connection?.schedule, ...values };
+      },
+    });
     const draft = () => ({
+      schedule,
       provider: chosen.id,
       id: connection?.id || '',
       prepared: prepared?.id || '',
@@ -306,6 +314,8 @@ export class CapabilityPanel {
       body,
       capability(this.id).multiple &&
         field('connection-name', 'Nom de cette connexion', name, { isOptional: true }),
+      capability(this.id).data &&
+        field('connection-rhythm', 'Fréquence de synchronisation', rhythm),
       this.formActions(chosen, connection, draft),
     ];
   }

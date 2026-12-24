@@ -32,9 +32,18 @@ export const post = (path, body = {}) =>
     body: JSON.stringify(body),
   });
 
-/** Reads the state again. */
+let asked = 0;
+let shown = 0;
+
+/** Reads the state again. Two readings may cross each other: an older answer never replaces a newer one. */
 export async function reload() {
-  store.state = await get('/api/state');
+  asked += 1;
+  const turn = asked;
+  const state = await get('/api/state');
+  if (turn > shown) {
+    shown = turn;
+    store.state = state;
+  }
   return store.state;
 }
 

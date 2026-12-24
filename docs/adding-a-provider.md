@@ -87,5 +87,7 @@ def test(context: Context) -> str:
 ## Before the pull request
 
 1. A test with a stand-in for the service (`tests/support.py`): the usual answer, the wrong password, an odd answer.
-2. `python3 tools/provider_guide.py`, which rewrites `docs/providers.fr.md`.
-3. The table of `README.md`.
+2. Its line in `e2e/test_setup.py` (what a person types in its form) and its answer in `e2e/stand_ins.py`: a test fails
+   while a service has none.
+3. `python3 tools/provider_guide.py`, which rewrites `docs/providers.fr.md`.
+4. The table of `README.md`.

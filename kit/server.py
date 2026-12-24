@@ -68,7 +68,7 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/test": lambda body: {"message": dashboard.test(Draft.from_payload(body))},
         "/api/detect": lambda body: {"found": dashboard.found(str(body.get("capability")))},
         "/api/connections/save": lambda body: {
-            "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""))
+            "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""), body.get("schedule"))
         },
         "/api/prepared/delete": lambda body: done(dashboard.connections.forget_prepared(str(body.get("id")))),
         "/api/connections/mute": lambda body: done(
@@ -80,7 +80,9 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/refresh": lambda _: done(dashboard.collector.refresh_all()),
         "/api/preferences": lambda body: done(dashboard.save_preferences(body)),
         "/api/run": lambda body: done(dashboard.run(str(body.get("id")))),
-        "/api/schedule": lambda body: done(dashboard.plan(str(body.get("id")), body.get("schedule"))),
+        "/api/schedule": lambda body: done(
+            dashboard.plan([str(ident) for ident in body.get("ids") or []], body.get("schedule"))
+        ),
         "/api/routines/try": lambda body: {"text": dashboard.try_routine(body)},
         "/api/routines/save": lambda body: {"id": dashboard.save_routine(body)},
         "/api/routines/delete": lambda body: done(dashboard.delete_routine(str(body.get("id")))),

@@ -183,6 +183,7 @@ class Manifest:
             "summary": self.summary,
             "fields": [item.to_dict() for item in self.fields],
             "guide": self.guide.to_dict(),
+            "refresh_minutes": self.refresh_minutes,
             "oauth": self.oauth is not None,
             "forbids": list(self.forbids),
             "credit": self.credit.to_dict() if self.credit else None,
