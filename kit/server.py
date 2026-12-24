@@ -63,7 +63,10 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
     return {
         "/api/test": lambda body: {"message": dashboard.test(Draft.from_payload(body))},
         "/api/detect": lambda body: {"found": dashboard.found(str(body.get("capability")))},
-        "/api/connections/save": lambda body: {"id": dashboard.save(Draft.from_payload(body))},
+        "/api/connections/save": lambda body: {
+            "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""))
+        },
+        "/api/prepared/delete": lambda body: done(dashboard.connections.forget_prepared(str(body.get("id")))),
         "/api/connections/delete": lambda body: done(dashboard.connections.delete(str(body.get("id")))),
         "/api/authorise": lambda body: {"url": dashboard.authorise(str(body.get("id")))},
         "/api/authorise/finish": lambda body: {"id": dashboard.finish_authorisation(str(body.get("address")))},

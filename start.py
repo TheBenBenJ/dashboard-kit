@@ -15,11 +15,10 @@ if sys.version_info < (3, 11):  # noqa: UP036 - the person may start it with an 
     sys.exit("Il faut Python 3.11 ou plus récent.")
 
 from kit.auth import AUTH_FILE, SESSIONS_FILE, Auth
-from kit.dashboard import Dashboard, Install
+from kit.dashboard import DEFAULT_PORT, Dashboard, Install
 from kit.server import build_server
 from kit.store import Store, StoreError, default_folder
 
-DEFAULT_PORT = 8787
 ADDRESS, RESET_PASSWORD = "--address", "--reset-password"
 HELP = f"""python3 start.py                     démarre le Dashboard
 python3 start.py {ADDRESS}           redonne l'adresse, avec le code tant qu'il n'y a pas de mot de passe
@@ -38,11 +37,6 @@ def _complain(text: str) -> None:
     sys.stderr.write(text + "\n")
 
 
-def _install() -> Install:
-    port = int(os.environ.get("KIT_PUBLIC_PORT") or os.environ.get("KIT_PORT") or DEFAULT_PORT)
-    return Install("docker" if os.environ.get("KIT_INSTALL") == "docker" else "native", port)
-
-
 def _reset_password(store: Store) -> int:
     store.delete(AUTH_FILE)
     store.delete(SESSIONS_FILE)
@@ -58,12 +52,11 @@ def _announce_found(dashboard: Dashboard) -> None:
 
 
 def _welcome(auth: Auth, install: Install) -> None:
-    address = f"http://localhost:{install.port}/"
     if auth.setup_code:
-        _say(f"\nOuvre cette adresse pour installer ton Dashboard :\n\n  {address}#code={auth.setup_code}\n")
+        _say(f"\nOuvre cette adresse pour installer ton Dashboard :\n\n  {install.address}#code={auth.setup_code}\n")
         _say(f"Depuis un autre appareil, le code à saisir est : {auth.setup_code}\n")
     else:
-        _say(f"Dashboard prêt : {address}")
+        _say(f"Dashboard prêt : {install.address}")
 
 
 def _command(store: Store, install: Install) -> int | None:
@@ -86,7 +79,7 @@ def main() -> int:
         _say(HELP)
         return 0 if unknown <= {"-h", "--help"} else 2
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    store, install = Store(default_folder()), _install()
+    store, install = Store(default_folder()), Install.from_environment()
     try:
         done = _command(store, install)
         if done is not None:

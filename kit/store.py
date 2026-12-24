@@ -10,15 +10,49 @@ import json
 import logging
 import os
 import tempfile
+import threading
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
+
+try:
+    import fcntl
+except ImportError:  # Windows, where the dashboard runs in Docker
+    fcntl = None  # type: ignore[assignment]
 
 PRIVATE_DIR = 0o700
+LOCK_FILE = ".lock"
 LOG = logging.getLogger(__name__)
 
 
 class StoreError(Exception):
     """A file of the data folder exists but cannot be read: it is never replaced by an empty one."""
+
+
+class Guard:
+    """Held while the settings are read, changed and written: by one thread, of one program.
+
+    The page's server and `configure.py` change the same files. The same thread may take it again.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._thread = threading.RLock()
+        self._depth = 0
+        self._file: IO[str] | None = None
+
+    def __enter__(self) -> None:
+        self._thread.acquire()
+        self._depth += 1
+        if self._depth == 1 and fcntl:
+            self._file = self._path.open("a", encoding="utf-8")
+            fcntl.flock(self._file, fcntl.LOCK_EX)
+
+    def __exit__(self, *_: object) -> None:
+        self._depth -= 1
+        if self._depth == 0 and self._file:
+            self._file.close()  # which releases it
+            self._file = None
+        self._thread.release()
 
 
 def default_folder() -> Path:
@@ -35,6 +69,7 @@ class Store:
         for part in (folder, folder / "secrets", folder / "cache", folder / "plugins"):
             part.mkdir(parents=True, exist_ok=True)
             part.chmod(PRIVATE_DIR)
+        self.guard = Guard(folder / LOCK_FILE)
 
     def read(self, name: str, default: Any) -> Any:
         """The content of a file, `default` when it does not exist."""

@@ -1,8 +1,10 @@
 """A calendar published as an iCalendar link (Google, Outlook, any other)."""
 
 from datetime import timedelta
+from pathlib import Path
 
-from kit.contract import Context, ProviderError
+from kit.contract import Context, Lead, ProviderError
+from kit.desktop import calendars
 from kit.http import Request, send
 from kit.ics import Window, read_events
 from kit.shapes import CalendarData
@@ -20,6 +22,21 @@ def collect(context: Context) -> CalendarData:
     today = context.now.replace(hour=0, minute=0, second=0, microsecond=0)
     window = Window(today, today + timedelta(days=DAYS_AHEAD), context.timezone)
     return CalendarData(read_events(text, window, context.text("name")))
+
+
+def search(home: Path) -> list[Lead]:
+    """The links the calendar programs follow, and the Google accounts, whose secret link has to be copied."""
+    return [
+        Lead({"service": _service(item.address), "link": item.address, "name": item.name}, item.source, item.name)
+        for item in calendars(home)
+        if item.kind in ("ics", "google")
+    ]
+
+
+def _service(link: str) -> str:
+    if not link or "//calendar.google.com/" in link:
+        return "google"
+    return "outlook" if "//outlook." in link else "other"
 
 
 def test(context: Context) -> str:

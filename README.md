@@ -10,11 +10,17 @@ means adding a folder.
 ```bash
 ./install.sh             # Linux and macOS: Python 3.11 or newer, nothing else
 ./install.sh --docker    # anywhere Docker runs
+./install.sh --with claude   # or codex, opencode, grok: the agent searches the machine and fills the dashboard with you
 ```
 
 The installer prints an address with a setup code. Open it, choose a password, and the assistant takes you through each
 service: which one, what to do on its site step by step, a test, done. The AI programs and local models the machine already
 has are found, and plugged in at one touch.
+
+**With an agent**: open this folder in Claude Code, Codex, OpenCode or Grok and say « installe mon Dashboard ». It follows
+[docs/agent-setup.md](docs/agent-setup.md): it asks before looking, finds what the machine knows (AI programs, mailboxes,
+calendars, feeds, bank exports, music server), plugs in what is complete and leaves the rest ready in the page for you to
+type the passwords. Its door is `configure.py`, which never shows a secret nor what the services contain.
 
 ## What can be plugged in
 

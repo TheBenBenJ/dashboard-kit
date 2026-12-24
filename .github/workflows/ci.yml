@@ -47,6 +47,7 @@ jobs:
           docker compose up -d --build --wait
           docker compose exec -T dashboard python3 start.py --address | tee first
           grep -q '#code=' first
+          docker compose exec -T dashboard python3 configure.py state | grep '"installed_with": "docker"'
           docker compose restart
           sleep 3
           docker compose exec -T dashboard python3 start.py --address | cmp - first

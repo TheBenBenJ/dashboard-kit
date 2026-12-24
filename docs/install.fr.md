@@ -13,6 +13,24 @@ Le Dashboard démarre ensuite tout seul avec ta session.
 
 Sur Mac, range le dossier ailleurs que dans Documents, Bureau ou Téléchargements : macOS les interdit aux services.
 
+## Avec Claude, ou un autre agent
+
+Si Claude Code, Codex, OpenCode ou Grok est déjà sur la machine, il peut tout faire avec toi :
+
+```bash
+./install.sh --with claude
+```
+
+Il installe le Dashboard, puis cherche sur la machine de quoi le remplir : programmes d'IA, boîtes mail et agendas de
+Thunderbird ou de GNOME, flux suivis, exports de banque téléchargés, serveur de musique. Il te montre ce qu'il a trouvé
+avant de brancher quoi que ce soit, te propose des routines, et laisse sous « À compléter » ce que toi seul peux donner.
+
+- **Tes mots de passe ne passent jamais par lui** : tu les saisis dans la page. Il ne voit ni les secrets, ni le contenu
+  de tes services.
+- Ce qu'il lit part chez l'entreprise de son modèle, noms de comptes compris. Il te le dit et attend ton accord.
+- Déjà installé ? Ouvre l'agent dans ce dossier et dis-lui « remplis mon Dashboard ». Dans Claude Code, la commande
+  `/install-dashboard` fait la même chose.
+
 ## Avec Docker : partout, Windows compris
 
 Installe [Docker](https://docs.docker.com/get-docker/), puis dans le dossier du Dashboard :

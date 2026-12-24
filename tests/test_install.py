@@ -2,6 +2,7 @@
 
 import os
 import plistlib
+import pty
 import shutil
 import signal
 import socket
@@ -11,7 +12,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PARTS = ("install.sh", "start.py", "kit", "providers", "web")
+PARTS = ("install.sh", "start.py", "configure.py", "kit", "providers", "web")
 # `restart` and `bootstrap` start the program the way the unit says, and leave its number to stop it.
 SYSTEMCTL = """#!/usr/bin/env bash
 echo "systemctl $*" >>"$CALLS"
@@ -73,7 +74,7 @@ class Installer(unittest.TestCase):
             os.kill(int(self.process.read_text()), signal.SIGTERM)
             self.process.unlink()
 
-    def install(self, *options: str) -> subprocess.CompletedProcess[str]:
+    def install(self, *options: str, stdin: int = subprocess.DEVNULL) -> subprocess.CompletedProcess[str]:
         environment = {
             "HOME": str(self.home),
             "PATH": f"{self.tools}:{self.root / 'other tools'}:{self.root / '50%'}:{os.environ['PATH']}",
@@ -85,7 +86,7 @@ class Installer(unittest.TestCase):
         }
         command = [str(self.program / "install.sh"), *options]
         return subprocess.run(
-            command, env=environment, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30, check=False
+            command, env=environment, stdin=stdin, capture_output=True, text=True, timeout=30, check=False
         )
 
     def test_linux_gets_a_service_and_the_address_with_its_code(self) -> None:
@@ -152,8 +153,23 @@ class Installer(unittest.TestCase):
         self.assertFalse((self.home / ".config/systemd/user/dashboard-kit.service").exists())
         self.assertTrue((self.root / "data").exists())
 
+    def test_an_agent_takes_over_in_the_folder(self) -> None:
+        for name, start in (("claude", 'claude "Aide-moi'), ("opencode", 'opencode --prompt "Aide-moi')):
+            self.tool(name, '#!/bin/sh\nprintf "%s|" "$PWD" "$@"\n')
+            with self.subTest(name=name):
+                done = self.install("--port", str(self.port), "--with", name)
+                self.stop()
+                self.assertEqual((done.returncode, done.stderr), (0, ""))
+                self.assertIn(f'cd "{self.program}" && {start}', done.stdout)  # no terminal here: it says what to type
+        self.tool("systemctl", "#!/bin/sh\nexit 1\n")
+        reached, terminal = pty.openpty()
+        self.addCleanup(os.close, reached)
+        done = self.install("--port", str(self.port), "--with", "claude", stdin=terminal)
+        os.close(terminal)
+        self.assertRegex(done.stdout, rf"{self.program}\|Aide-moi .*docs/agent-setup\.md\.\|$")
+
     def test_a_wrong_option_is_refused(self) -> None:
-        for options in (("--port", "abc"), ("--unknown",), ("--ai", "claude,unknown"), ("--ai",)):
+        for options in (("--port", "abc"), ("--unknown",), ("--ai", "claude,unknown"), ("--ai",), ("--with", "bash")):
             with self.subTest(options=options):
                 self.assertNotEqual(self.install(*options).returncode, 0)
 

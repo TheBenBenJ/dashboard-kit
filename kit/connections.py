@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import secrets
 import threading
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -19,12 +19,12 @@ from kit.oauth import AccessLost, Client, redeem, refreshed
 from kit.oauth import Pending as PendingAuthorisation
 from kit.registry import Provider
 from kit.schedule import MIN_MINUTES, Schedule
-from kit.store import Store
+from kit.store import Guard, Store
 
 CONFIG_FILE = "config.json"
 TOKEN_KEY = "$token"
 DEFAULT_ZONE = "Europe/Paris"
-NAME_CHARS = 60
+NAME_CHARS, NOTE_CHARS = 60, 200
 DEFAULT_ROWS = 5
 
 
@@ -63,6 +63,21 @@ class Draft:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class Prepared:
+    """A service found or begun for the person, who still has to complete it. It never holds a secret."""
+
+    id: str
+    provider: str
+    name: str
+    settings: dict[str, Any] = field(default_factory=dict)
+    note: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize for `config.json` and the page."""
+        return asdict(self)
+
+
 def default_config() -> dict[str, Any]:
     """The settings of a dashboard nobody has set up yet."""
     return {
@@ -78,6 +93,7 @@ def default_config() -> dict[str, Any]:
         "routines": None,  # until the first change, the ones a new dashboard starts with
         "schedules": {},  # the rhythm chosen for a connection, by id
         "connections": [],
+        "prepared": [],  # services to complete
     }
 
 
@@ -109,13 +125,18 @@ def usual_name(manifest: Manifest, values: dict[str, Any]) -> str:
     return chosen.label if chosen and chosen.value != "other" else manifest.name
 
 
-def check(manifest: Manifest, values: dict[str, Any]) -> None:
-    """ProviderError when a visible required field is empty."""
-    empty = [
+def missing(manifest: Manifest, values: dict[str, Any]) -> list[str]:
+    """The labels of the visible required fields that are empty."""
+    return [
         item.label
         for item in manifest.fields
         if item.required and is_visible(item.when, values) and not values[item.key]
     ]
+
+
+def check(manifest: Manifest, values: dict[str, Any]) -> None:
+    """ProviderError when a visible required field is empty."""
+    empty = missing(manifest, values)
     if empty:
         raise ProviderError(f"il manque : {', '.join(empty)}")
 
@@ -126,9 +147,14 @@ class Connections:
     def __init__(self, store: Store, providers: dict[str, Provider], local_host: str) -> None:
         self._store = store
         self._local_host = local_host
-        self._lock = threading.RLock()
+        self._lock = store.guard
         self._token_lock = threading.Lock()
         self.providers = providers
+
+    @property
+    def guard(self) -> Guard:
+        """What is held while `config.json` is read, changed and written."""
+        return self._lock
 
     def config(self) -> dict[str, Any]:
         """The dashboard's settings, completed when a newer version added some."""
@@ -169,8 +195,30 @@ class Connections:
         """The secrets of a connection, for the server only."""
         return self._store.read(f"secrets/{ident}.json", {}) if ident else {}
 
-    def _values(self, draft: Draft) -> dict[str, Any]:
-        """The full settings of a draft: an empty secret takes the saved one."""
+    def prepared(self) -> list[Prepared]:
+        """The services the person has to complete, whose provider is still installed."""
+        found = [Prepared(**raw) for raw in self.config()["prepared"]]
+        return [item for item in found if item.provider in self.providers]
+
+    def prepare(self, draft: Draft, note: str = "") -> Prepared:
+        """Leave a form begun, in place of the one of the same name; a secret is left out, whoever gave it."""
+        manifest = self.provider(draft.provider).manifest
+        values = self.values(draft)
+        plain = {key: value for key, value in values.items() if key not in manifest.secret_keys()}
+        name = draft.name or usual_name(manifest, values)
+        saved = Prepared(f"prepared-{secrets.token_hex(4)}", manifest.id, name, plain, note.strip()[:NOTE_CHARS])
+        with self._lock:
+            kept = [item for item in self.prepared() if (item.provider, item.name) != (saved.provider, saved.name)]
+            self.change_config(prepared=[item.to_dict() for item in [*kept, saved]])
+        return saved
+
+    def forget_prepared(self, ident: str) -> None:
+        """Drop a form that was completed, or that the person does not want."""
+        with self._lock:
+            self.change_config(prepared=[item.to_dict() for item in self.prepared() if item.id != ident])
+
+    def values(self, draft: Draft) -> dict[str, Any]:
+        """The full settings of a draft, for the server only: an empty secret takes the saved one."""
         manifest = self.provider(draft.provider).manifest
         saved = self.secrets(self.get(draft.id).id) if draft.id else {}
         given = dict(draft.settings)
@@ -188,7 +236,7 @@ class Connections:
         with self._lock:
             if draft.id and self.get(draft.id).provider != draft.provider:
                 raise ProviderError("cette connexion appartient à un autre service")
-            values = self._values(draft)
+            values = self.values(draft)
             check(manifest, values)
             ident = draft.id or f"{manifest.id}-{secrets.token_hex(4)}"
             hidden = {key: values[key] for key in manifest.secret_keys()}
@@ -256,7 +304,7 @@ class Connections:
     def draft_context(self, draft: Draft) -> Context:
         """What the provider receives to test a draft that may not be saved yet."""
         manifest = self.provider(draft.provider).manifest
-        values = self._values(draft)
+        values = self.values(draft)
         check(manifest, values)
         return self._context(draft.id, manifest, values)
 

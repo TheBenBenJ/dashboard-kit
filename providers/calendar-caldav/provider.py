@@ -3,13 +3,16 @@
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import UTC, timedelta
+from pathlib import Path
 
-from kit.contract import Context, ProviderError
+from kit.contract import Context, Lead, ProviderError
+from kit.desktop import calendars
 from kit.http import HttpFailure, Request, basic_auth, host_of, send
 from kit.ics import Window, read_events
 from kit.shapes import CalendarData, Event
 
 DAYS_AHEAD = 60
+GOOGLE_HOSTS = ("google.com", "googleusercontent.com")  # Google takes no password over CalDAV
 REFUSED = (401, 403)  # iCloud answers 403 to a wrong password
 DAV, CAL = "{DAV:}", "{urn:ietf:params:xml:ns:caldav}"
 PRINCIPAL = '<propfind xmlns="DAV:"><prop><current-user-principal/></prop></propfind>'
@@ -107,6 +110,25 @@ def _read(context: Context) -> tuple[list[str], list[Event]]:
 def collect(context: Context) -> CalendarData:
     """The appointments of every calendar, from today on."""
     return CalendarData(_read(context)[1])
+
+
+def search(home: Path) -> list[Lead]:
+    """The accounts the calendar programs read; one lead per account, whatever its number of calendars."""
+    accounts = {}
+    for item in calendars(home):
+        host = host_of(item.address)
+        if item.kind == "caldav" and not host.endswith(GOOGLE_HOSTS):
+            settings = {**_service(host, item.address), "user": item.user}
+            accounts.setdefault((host, item.user), Lead(settings, item.source, item.user or host))
+    return list(accounts.values())
+
+
+def _service(host: str, address: str) -> dict[str, str]:
+    """The choice of the form; the address of iCloud and Fastmail comes with it."""
+    for domain, service in (("icloud.com", "icloud"), ("fastmail.com", "fastmail")):
+        if host.endswith(domain):
+            return {"service": service}
+    return {"service": "nextcloud" if "/remote.php/" in address else "other", "url": address}
 
 
 def test(context: Context) -> str:

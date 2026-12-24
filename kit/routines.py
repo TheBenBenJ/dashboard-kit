@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import secrets
-import threading
 import time
 from dataclasses import asdict, dataclass, replace
 from typing import Any
@@ -138,7 +137,7 @@ class Routines:
 
     def __init__(self, connections: Connections) -> None:
         self._connections = connections
-        self._lock = threading.Lock()
+        self._lock = connections.guard
 
     def all(self) -> list[Routine]:
         """The saved routines; a new dashboard starts with the summary of the day."""

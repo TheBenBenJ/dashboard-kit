@@ -1,6 +1,6 @@
 /** The home page: one card per routine and per thing followed, in the order the person chose. */
 
-import { change, connectionsOf, store } from './api.js';
+import { change, connectionsOf, provider, store } from './api.js';
 import { linesOf, ordered, spread } from './arrange.js';
 import { actionButton, el } from './dom.js';
 import { addDays, degrees, fullToday, plural, shortDay, today, typeset, when } from './format.js';
@@ -127,6 +127,30 @@ function routineCard(routine, redraw) {
   );
 }
 
+/** What an agent prepared and only the person can finish: a password, an authorisation. */
+function toCompleteCard() {
+  const { prepared } = store.state;
+  if (!prepared.length) return null;
+  const rows = prepared.map((item) =>
+    el(
+      'li',
+      { class: 'row' },
+      el(
+        'div',
+        {},
+        el('strong', {}, item.name),
+        el('small', {}, typeset(item.missing.join(', ') || provider(item.provider).name)),
+      ),
+    ),
+  );
+  const link = el('a', { class: 'button main', href: '#reglages' }, 'Compléter');
+  return card(
+    'À compléter',
+    el('ul', { class: 'rows' }, rows),
+    el('div', { class: 'actions' }, link),
+  );
+}
+
 const CARDS = {
   weather: weatherCard,
   calendar: agendaCard,
@@ -156,7 +180,7 @@ export function homeScreen(redraw) {
     .filter((item) => item.node);
   const banner = cards[0]?.id === WEATHER ? cards.shift().node : null;
   const stacks = spread(
-    cards.map((item) => item.node),
+    [toCompleteCard(), ...cards.map((item) => item.node)].filter(Boolean),
     wide.matches,
     linesOf,
   )

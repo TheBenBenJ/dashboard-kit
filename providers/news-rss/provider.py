@@ -5,9 +5,11 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from kit.contract import Context, ProviderError
+from kit.contract import Context, Lead, ProviderError
+from kit.desktop import feeds
 from kit.http import Request, host_of, send
 from kit.shapes import Article, NewsData
 
@@ -90,6 +92,11 @@ def collect(context: Context) -> NewsData:
     if len(failed) == len(addresses):
         raise ProviderError(f"aucun flux ne répond : {', '.join(failed)}")
     return NewsData(sorted(articles.values(), key=lambda article: article.published, reverse=True), failed)
+
+
+def search(home: Path) -> list[Lead]:
+    """The feeds followed in other programs."""
+    return [Lead({"papers": [], "feeds": "\n".join(urls)}, name, name) for name, urls in feeds(home).items()]
 
 
 def test(context: Context) -> str:

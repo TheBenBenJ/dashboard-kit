@@ -6,8 +6,9 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
-from kit.contract import Context, ProviderError
+from kit.contract import Context, Lead, ProviderError
 from kit.shapes import Account, BankData, Transaction
 
 DATE_FORMATS = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y")
@@ -17,6 +18,8 @@ LABEL_TITLES = ("libelle", "description", "intitule", "operation", "details", "p
 AMOUNT_TITLES = ("montant", "amount")
 DEBIT_TITLES, CREDIT_TITLES = ("debit",), ("credit",)
 CATEGORY_TITLES = ("categorie", "category")
+EXPORT_FOLDERS = ("Downloads", "Téléchargements", "Documents")
+FILES_READ, MAX_FILE_BYTES = 40, 2_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +120,34 @@ def collect(context: Context) -> BankData:
     balance = read_number(context.text("balance"))
     accounts = [Account(context.text("bank"), account, balance)] if balance is not None else []
     return BankData(accounts, operations, operations[0].day if operations else "")
+
+
+def _content(path: Path) -> str:
+    """The text of an export: UTF-8, else the old Windows encoding many banks still use."""
+    content = path.read_bytes()
+    try:
+        return content.decode("utf-8")
+    except UnicodeDecodeError:
+        return content.decode("cp1252", "replace")
+
+
+def search(home: Path) -> list[Lead]:
+    """The files downloaded lately that read as an export."""
+    found = []
+    files = [path for folder in EXPORT_FOLDERS for path in (home / folder).glob("*.[cC][sS][vV]") if path.is_file()]
+    sizes = {path: path.stat() for path in files}
+    latest = sorted(sizes, key=lambda path: sizes[path].st_mtime, reverse=True)[:FILES_READ]
+    for path in latest:
+        if sizes[path].st_size > MAX_FILE_BYTES:
+            continue
+        text = _content(path)
+        try:
+            is_export = bool(read_operations(text, ""))
+        except (ProviderError, csv.Error):
+            continue
+        if is_export:
+            found.append(Lead({"file": text}, str(path.relative_to(home)), path.stem))
+    return found
 
 
 def test(context: Context) -> str:

@@ -72,8 +72,11 @@ def test(context: Context) -> str:
 - `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
   server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
   and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.
+- `search(home) -> list[Lead]` is optional: it says which files of the machine tell where the person already uses the same
+  service. Go through `kit/desktop.py`; give what is found, secrets included (the core hides them), and never open a
+  password store, a browser or a content.
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
-- Standard library only. Go through `kit/http.py`, `kit/mailbox.py` and `kit/ics.py`.
+- Standard library only. Go through `kit/http.py`, `kit/mailbox.py`, `kit/ics.py` and `kit/desktop.py`.
 
 ## Before the pull request
 

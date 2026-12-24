@@ -35,6 +35,11 @@ class Provider:
         """Whether it can tell that the machine already has the service (`available`, which is optional)."""
         return callable(getattr(self.module, "available", None))
 
+    @property
+    def searches(self) -> bool:
+        """Whether it knows the files where other programs keep the same service (`search`, which is optional)."""
+        return callable(getattr(self.module, "search", None))
+
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
         try:
