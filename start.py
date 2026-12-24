@@ -31,6 +31,11 @@ def _say(text: str) -> None:
     sys.stdout.flush()
 
 
+def _complain(text: str) -> None:
+    """Say why it stops on the error output: the only one a service keeps in its log."""
+    sys.stderr.write(text + "\n")
+
+
 def _install() -> Install:
     port = int(os.environ.get("KIT_PUBLIC_PORT") or os.environ.get("KIT_PORT") or DEFAULT_PORT)
     return Install("docker" if os.environ.get("KIT_INSTALL") == "docker" else "native", port)
@@ -75,10 +80,10 @@ def main() -> int:
         address = (os.environ.get("KIT_HOST") or "127.0.0.1", int(os.environ.get("KIT_PORT") or DEFAULT_PORT))
         server = build_server(dashboard, auth, address)
     except StoreError as error:
-        _say(f"Un fichier de données est abîmé : {error}")
+        _complain(f"Un fichier de données est abîmé : {error}")
         return 1
     except OSError as error:
-        _say(f"Le Dashboard ne peut pas démarrer (port déjà pris ?) : {error}")
+        _complain(f"Le Dashboard ne peut pas démarrer (port déjà pris ?) : {error}")
         return 1
     stop = threading.Event()
 
