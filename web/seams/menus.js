@@ -159,6 +159,17 @@ function rkRenderReadingView(brief) {
   document.getElementById('scene').appendChild(page);
 }
 
+/** In the bar of the phone, a group of one screen has the name and the pictogram of that screen. */
+const KIT_GROUP_LOOKS = RK_TAB_BAR_ITEMS.map((item) => ({ ...item }));
+
+function kitNameGroups({ themes }) {
+  RK_TAB_BAR_ITEMS.forEach((item, index) => {
+    const [only, ...others] = themes.filter(({ id }) => RK_NAV_GROUPS[index].ids.includes(id));
+    const isAlone = only && !others.length;
+    Object.assign(item, isAlone ? { label: only.titre, icon: only.id } : KIT_GROUP_LOOKS[index]);
+  });
+}
+
 /** Dresses the page once its cards are there: menus, header, bar of the phone. */
 function rkPostRender(brief) {
   document.body.classList.add('rk');
@@ -169,6 +180,7 @@ function rkPostRender(brief) {
   kitHomeMenus(brief);
   kitHomeReadings(brief);
   document.getElementById('rk-lecture')?.remove();
+  kitNameGroups(brief);
   rkBuildTabBar(brief);
   rkSyncThemeColor();
   rkBindCompactHeader();

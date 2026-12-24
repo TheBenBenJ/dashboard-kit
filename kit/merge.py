@@ -76,6 +76,11 @@ def _treatment(parts: list[Data]) -> Data:
     return {**phone, "medicines": _all(parts, "medicines")}
 
 
+def _files(parts: list[Data]) -> Data:
+    """Each service apart: the person chooses where to look."""
+    return {"sources": parts}
+
+
 def _weather(parts: list[Data]) -> Data:
     return parts[0]
 
@@ -89,6 +94,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "weather": _weather,
     "health": _health,
     "treatment": _treatment,
+    "files": _files,
 }
 
 

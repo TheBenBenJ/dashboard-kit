@@ -80,6 +80,9 @@ def test(context: Context) -> str:
   (`providers/treatment-list`): `change` is one gesture of a screen, sent by `POST` to the address of that screen
   (`kit/page/service.py`). It returns what to keep, or `None` when the gesture is about another list; `collect` finds it in
   `context.received`. Such a service is never read again: it is collected after each gesture.
+- `download(context, ident) -> kit.files.Download` is optional, for files whose service has no page to open them: their
+  `link` is `own_link(context, ident)`, and the core asks for the content only of a file `collect` has listed. Check again
+  that `ident` stays inside what the person chose to show.
 - `available(context) -> Found | None` is optional: it says whether this machine already has the service (a program, a local
   server). It is called for each option of the `service` or `tool` field, must answer within two seconds, starts nothing
   and asks no other machine. `Found.key` identifies the thing found, so that it is not offered twice.
@@ -89,7 +92,9 @@ def test(context: Context) -> str:
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
 - Standard library only. Go through the shared doors: `kit/http.py`, `kit/mailbox.py`, `kit/ics.py`, `kit/desktop.py`,
   `kit/feeds.py` (RSS and Atom, several at once, with their pictures), `kit/forecast.py` (the town a person types, days
-  made from hours), `kit/ofx.py` and `kit/sport.py` (kinds of sessions).
+  made from hours), `kit/ofx.py`, `kit/sport.py` (kinds of sessions), `kit/files.py` (`files_data` keeps the newest ones) and
+  `kit/google.py` (`ask`).
+- `context.connection` and `context.name` are the id and the name of the connection, for an address or a sentence.
 - Fill what the page can show: `section` puts an article in a list (« À la une », « Sport », or a name of yours), `image` is
   the public address of its photo or of a cover, `address` and `link` of a mail give its logo and open it. An address that
   carries a password or a key is never an `image`.

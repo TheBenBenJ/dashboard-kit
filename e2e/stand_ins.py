@@ -111,6 +111,44 @@ def _google_calendar(call: Call) -> Answer:
     return _json({"items": [{"summary": "Appel de Carole", **moments}]})
 
 
+def _google_drive(call: Call) -> Answer:
+    if call[2].get_header("Authorization") != "Bearer granted":
+        return _refused()
+    if call[0].endswith("/root"):
+        return _json({"id": "top"})
+    if "folder' and" not in call[1]["q"] and call[1]["q"].endswith("folder'"):
+        return _json({"files": [{"id": "trip", "name": "Voyage", "parents": ["top"]}]})
+    document = {"id": "1", "name": "Itinéraire", "mimeType": "application/vnd.google-apps.document", "starred": True}
+    place = {"parents": ["trip"], "webViewLink": "https://docs.google.com/document/d/1/edit"}
+    return _json({"files": [{**document, **place, "modifiedTime": f"{_now():%Y-%m-%dT%H:%M:%S.000Z}"}]})
+
+
+def _google(call: Call) -> Answer:
+    return _google_drive(call) if call[0].startswith("/drive/") else _google_calendar(call)
+
+
+def _dropbox(call: Call) -> Answer:
+    if call[0] == "/oauth2/token":
+        return _token(call)
+    entry = {".tag": "file", "id": "id:1", "name": "Recette.pdf", "path_display": "/Cuisine/Recette.pdf", "size": 9}
+    return _json({"entries": [{**entry, "client_modified": f"{_now():%Y-%m-%dT%H:%M:%SZ}"}], "has_more": False})
+
+
+def _nextcloud(call: Call) -> Answer:
+    """The same folder and the same file, whether they are listed or looked for."""
+    top = "/remote.php/dav/files/alice"
+    moment = f"<d:getlastmodified>{_now():%a, %d %b %Y %H:%M:%S GMT}</d:getlastmodified><oc:fileid>7</oc:fileid>"
+    folder = "<d:resourcetype><d:collection/></d:resourcetype>"
+
+    def line(path: str, more: str = "") -> str:
+        found = f"<d:propstat><d:prop>{moment}{more}</d:prop></d:propstat>"
+        return f"<d:response><d:href>{top}{path}</d:href>{found}</d:response>"
+
+    is_search = call[2].get_method() == "SEARCH"
+    lines = line("/Papiers/Contrat.pdf") if is_search else line("/", folder) + line("/a/", folder)
+    return 207, f'<d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">{lines}</d:multistatus>'
+
+
 def _caldav(call: Call) -> Answer:
     path, _, request = call
     expected = "Basic " + base64.b64encode(f"alice:{PASSWORD}".encode()).decode()
@@ -288,7 +326,9 @@ SERVICES: dict[str, Callable[[Call], Answer]] = {
     "api.openweathermap.org": _openweather,
     "calendar.example": lambda _: (200, _ics()),
     "caldav.icloud.com": _caldav,
-    "www.googleapis.com": _google_calendar,
+    "www.googleapis.com": _google,
+    "api.dropboxapi.com": _dropbox,
+    "cloud.example": _nextcloud,
     "oauth2.googleapis.com": _token,
     "accounts.spotify.com": _token,
     "date.nager.at": _holidays,

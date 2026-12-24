@@ -445,3 +445,36 @@ html.kit-gate .rk-cote {
   line-height: 1.45;
   color: var(--rk-t3);
 }
+
+/* Up to four starred files: wider sheets, which fill the height of the list beside them. */
+@container fi-ecran (min-width: 980px) {
+  :root body.rk .fi-pages:not(:has(> :nth-child(5))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* No starred file: the last ones take the whole width, on two columns. */
+  :root body.rk .fi-grille > [data-part='recents']:first-child {
+    grid-column: 1 / -1;
+  }
+
+  :root body.rk .fi-grille > [data-part='recents']:first-child .rk-liste {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 36px;
+  }
+}
+
+/* Five cards on the home page: three, then two, rather than one alone on its line. */
+@media (min-width: 1181px) {
+  :root body.rk .hs-row.cartes:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  :root body.rk .hs-row.cartes:has(> :nth-child(5):last-child) > * {
+    grid-column: span 2;
+  }
+
+  :root body.rk .hs-row.cartes:has(> :nth-child(5):last-child) > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}

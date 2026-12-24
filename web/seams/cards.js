@@ -1,7 +1,7 @@
 /* How the blocks of the kit become cards: the frames, the layout of each screen and the pictures of the home page. */
 
 /** Blocks that draw their own cards, or a whole screen. */
-const KIT_BARE_TYPES = ['ecran'];
+const KIT_BARE_TYPES = ['ecran', 'papiers'];
 /** Blocks that come back with their own frame and its title. */
 const KIT_FRAMED_TYPES = ['budget_mois', 'musique', 'seances'];
 
@@ -9,6 +9,7 @@ const KIT_FRAMED_TYPES = ['budget_mois', 'musique', 'seances'];
 const KIT_LAYOUTS = {
   'a-traiter': (section) => inboxOverview(section),
   actu: newsOverview,
+  fichiers: kitLayoutFiles,
   musique: kitLayoutMusic,
   sante: healthOverview,
   budget: (section, theme, wrappers) => {

@@ -608,6 +608,98 @@ Durée : 2 minutes. Coût : Gratuit. Il te faut : Tes boîtes et tes ordonnances
 - La liste reste sur cette machine. Une IA ne la lit que si tu l'ajoutes toi-même à une routine.
 - Débrancher ce service efface la liste.
 
+## Fichiers
+
+### iCloud Drive ou dossier de la machine
+
+iCloud Drive sur un Mac, un disque, un NAS, ou le dossier que OneDrive, Dropbox ou Nextcloud garde sur la machine.
+
+Durée : 2 minutes. Coût : Gratuit. Il te faut : Le dossier doit être sur la machine où tourne ce Dashboard.
+
+- **iCloud Drive, installation directe** : Sur ton Mac, ouvre « Réglages Système », ton nom, « iCloud », « Drive », et vérifie que la synchronisation est active.
+- **OneDrive ou Dropbox ou Nextcloud, installation directe** : Installe le programme de ce service sur la machine de ce Dashboard et connecte-toi : son dossier est trouvé tout seul.
+- **Dossier de la machine, installation directe** : Écris le chemin complet du dossier. Sur un Mac : clic droit sur le dossier dans le Finder en tenant la touche Option, puis « Copier … en tant que nom de chemin ».
+- **installation avec Docker** : Ce Dashboard tourne dans Docker : il ne voit que le dossier que tu lui donnes. Choisis « Dossier de la machine » ci-dessous, puis ajoute cette ligne au fichier .env, avec le tien. Pour iCloud Drive : /Users/ton-nom/Library/Mobile Documents/com~apple~CloudDocs.
+
+  ```
+  KIT_FILES=/chemin/du/dossier
+  ```
+
+- **installation avec Docker** : Relance le Dashboard avec cette commande, puis écris /files comme chemin.
+
+  ```
+  docker compose up -d
+  ```
+
+- **installation directe** : Appuie sur « Tester ». Si le Mac demande l'accès à ce dossier, accepte. S'il refuse sans rien demander, le message dit quoi ajouter dans « Accès complet au disque ».
+- **installation avec Docker** : Appuie sur « Tester » pour compter les fichiers trouvés.
+
+À savoir :
+
+- iCloud Drive : Apple n'ouvre ses fichiers à aucun autre programme. Il faut donc que ce Dashboard tourne sur ton Mac. Ton mot de passe Apple ne t'est jamais demandé ici.
+- Les fichiers sont lus sur place : rien n'est copié ni modifié.
+- Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
+
+### Google Drive
+
+Tous les dossiers de ton Drive, et ce qu'on a partagé avec toi. Demande une application Google.
+
+Durée : 10 minutes. Coût : Gratuit. Il te faut : Un compte Google personnel.
+
+- Tu as déjà branché ton agenda avec « Compte Google » ? Reprends le même Client ID et le même Client secret, et passe à l'étape « Activer ».
+- Sinon, ouvre la page « Personal mode » de Google Cloud avec le compte dont tu veux voir les fichiers. Ce mode évite la validation de Google et l'expiration au bout de 7 jours. [Créer l'application Google](https://console.cloud.google.com/auth/overview/personal)
+- Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode ».
+- Dans « Application type », choisis « Desktop app ». Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue ».
+- Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois.
+- Vérifie en haut de la page que ce même projet est choisi, puis appuie sur « Activer ». [Activer Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com)
+- Reviens ici, appuie sur « Enregistrer », puis sur « Autoriser », et accepte l'accès aux informations sur tes fichiers.
+
+À savoir :
+
+- Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Google.
+- Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.
+- Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
+
+### Nextcloud, kDrive ou WebDAV
+
+Ton Nextcloud, kDrive, un NAS Synology, et tout serveur qui parle WebDAV.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : L'adresse WebDAV de ton espace.
+
+- **Nextcloud** : Dans Nextcloud, ouvre « Fichiers », puis « Paramètres des fichiers » en bas à gauche, et copie l'adresse sous « WebDAV ».
+- **Nextcloud** : Dans tes paramètres personnels, ouvre « Sécurité », donne un nom à un nouveau mot de passe d'application et crée-le. Copie l'identifiant et le mot de passe affichés.
+- **kDrive** : Ouvre kDrive dans ton navigateur. Le nombre après « /drive/ » dans l'adresse est ton numéro de kDrive : remplace 123456 par lui. Les offres kSuite Free et Standard n'ont pas cet accès. [Aide d'Infomaniak](https://www.infomaniak.com/fr/support/faq/2409)
+- **kDrive** : L'identifiant est l'adresse mail de ton compte Infomaniak. Avec la double authentification, crée un mot de passe d'application.
+- **Serveur WebDAV** : Active WebDAV sur ton serveur (paquet « WebDAV Server » sur un Synology) et écris l'adresse du dossier à montrer.
+- Remplis les champs ci-dessous et appuie sur « Tester ».
+
+À savoir :
+
+- Nextcloud donne directement ses derniers fichiers. Les autres serveurs sont parcourus dossier par dossier, jusqu'à 300 dossiers.
+- Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
+
+### Dropbox
+
+Tous les dossiers de ton Dropbox, sans rien installer. Demande une application Dropbox.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Dropbox.
+
+- Crée une application : « Scoped access », « Full Dropbox », puis un nom que personne n'a encore pris. [Créer l'application Dropbox](https://www.dropbox.com/developers/apps/create)
+- Dans l'onglet « Permissions », coche « files.metadata.read », puis « Submit ».
+- Dans l'onglet « Settings », ajoute cette adresse sous « Redirect URIs ».
+
+  ```
+  http://127.0.0.1:8787/oauth/callback
+  ```
+
+- Copie « App key » dans le champ ci-dessous. Le secret ne sert pas.
+- Appuie sur « Enregistrer », puis sur « Autoriser », et accepte.
+
+À savoir :
+
+- Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Dropbox.
+- Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
+
 ## Notifications
 
 ### ntfy, sur le téléphone

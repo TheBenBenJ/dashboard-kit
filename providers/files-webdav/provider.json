@@ -1,0 +1,99 @@
+{
+  "id": "files-webdav",
+  "name": "Nextcloud, kDrive ou WebDAV",
+  "capability": "files",
+  "rank": 30,
+  "summary": "Ton Nextcloud, kDrive, un NAS Synology, et tout serveur qui parle WebDAV.",
+  "refresh_minutes": 60,
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "L'adresse WebDAV de ton espace",
+    "limits": [
+      "Nextcloud donne directement ses derniers fichiers. Les autres serveurs sont parcourus dossier par dossier, jusqu'à 300 dossiers.",
+      "Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre."
+    ],
+    "steps": [
+      {
+        "text": "Dans Nextcloud, ouvre « Fichiers », puis « Paramètres des fichiers » en bas à gauche, et copie l'adresse sous « WebDAV ».",
+        "when": {
+          "service": ["nextcloud"]
+        }
+      },
+      {
+        "text": "Dans tes paramètres personnels, ouvre « Sécurité », donne un nom à un nouveau mot de passe d'application et crée-le. Copie l'identifiant et le mot de passe affichés.",
+        "when": {
+          "service": ["nextcloud"]
+        }
+      },
+      {
+        "text": "Ouvre kDrive dans ton navigateur. Le nombre après « /drive/ » dans l'adresse est ton numéro de kDrive : remplace 123456 par lui. Les offres kSuite Free et Standard n'ont pas cet accès.",
+        "link": "https://www.infomaniak.com/fr/support/faq/2409",
+        "link_label": "Aide d'Infomaniak",
+        "when": {
+          "service": ["kdrive"]
+        }
+      },
+      {
+        "text": "L'identifiant est l'adresse mail de ton compte Infomaniak. Avec la double authentification, crée un mot de passe d'application.",
+        "when": {
+          "service": ["kdrive"]
+        }
+      },
+      {
+        "text": "Active WebDAV sur ton serveur (paquet « WebDAV Server » sur un Synology) et écris l'adresse du dossier à montrer.",
+        "when": {
+          "service": ["webdav"]
+        }
+      },
+      {
+        "text": "Remplis les champs ci-dessous et appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "service",
+      "label": "Service",
+      "type": "select",
+      "default": "nextcloud",
+      "options": [
+        {
+          "value": "nextcloud",
+          "label": "Nextcloud"
+        },
+        {
+          "value": "kdrive",
+          "label": "kDrive"
+        },
+        {
+          "value": "webdav",
+          "label": "Serveur WebDAV"
+        }
+      ]
+    },
+    {
+      "key": "url",
+      "label": "Adresse WebDAV",
+      "type": "url",
+      "placeholder": "https://cloud.exemple.fr/remote.php/dav/files/alice/",
+      "help": "Pour kDrive : https://123456.connect.kdrive.infomaniak.com"
+    },
+    {
+      "key": "user",
+      "label": "Identifiant"
+    },
+    {
+      "key": "password",
+      "label": "Mot de passe d'application",
+      "type": "secret"
+    },
+    {
+      "key": "excluded",
+      "label": "Dossiers à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne, parmi ceux du premier niveau."
+    }
+  ]
+}

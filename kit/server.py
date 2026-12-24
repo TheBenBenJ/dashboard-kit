@@ -2,26 +2,30 @@
 
 from __future__ import annotations
 
+import gzip
 import html
 import json
 import logging
 import mimetypes
+import shutil
 from collections.abc import Callable
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from kit.auth import SESSION_SECONDS, Auth
 from kit.connections import Draft
 from kit.contract import LOGOS, ProviderError
 from kit.dashboard import Dashboard
+from kit.files import FILES_PATH, Download, shown_as
 from kit.inbox import PREFIX
 from kit.page.assembly import HTML, Asset, assets, version_of
 from kit.page.service import PageService
 from kit.store import StoreError
+from kit.wording import sentence
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 COOKIE = "dashboard_kit_session"
@@ -36,6 +40,8 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
 }
+PACKED_FROM = 2_000  # bytes: a shorter answer is not worth packing
+PACKING = 5  # of 9: a list of files takes ten times less room, in a few milliseconds
 NOT_KEPT, KEPT = "no-store", "public, max-age=31536000, immutable"
 KINDS = {".woff2": "font/woff2"}  # the types the older Pythons do not know
 LOG = logging.getLogger(__name__)
@@ -117,6 +123,8 @@ class Handler(BaseHTTPRequestHandler):
             self._guarded(self.reads[path])
         elif path == CALLBACK:
             self._finish_authorisation()
+        elif path.startswith(FILES_PATH):
+            self._open_file(path)
         elif path in self.assets:
             self._asset(self.assets[path])
         elif path in self.files:
@@ -224,14 +232,47 @@ class Handler(BaseHTTPRequestHandler):
             title, text = "Accès accordé", "Tu peux fermer cette page et revenir au Dashboard."
         except ProviderError as error:
             title, text = "Accès non accordé", str(error)
+        self._say(title, text)
+
+    def _open_file(self, path: str) -> None:
+        """A file of the person, in a page of its own: what goes wrong is said there too."""
+        connection, _, ident = path.removeprefix(FILES_PATH).partition("/")
+        if not self.auth.valid(self._token()):
+            self._say("Session fermée", "Ouvre d'abord ton Dashboard.", HTTPStatus.UNAUTHORIZED)
+            return
+        name = unquote(ident)
+        try:
+            found = self.dashboard.download(connection, name)
+        except ProviderError as error:
+            self._say("Fichier non ouvert", str(error), HTTPStatus.NOT_FOUND)
+            return
+        with found.content:
+            self._send_file(name.rpartition("/")[2], found)
+
+    def _send_file(self, name: str, found: Download) -> None:
+        """Send a file as it is read, whatever its weight."""
+        kind = shown_as(name)
+        place = "inline" if kind else "attachment"
+        size = {} if found.size is None else {"Content-Length": str(found.size)}
+        facts = {"Content-Disposition": f"{place}; filename*=UTF-8''{quote(name, safe='')}", **size}
+        self._head(HTTPStatus.OK, kind or "application/octet-stream", facts)
+        try:
+            self.end_headers()
+            shutil.copyfileobj(found.content, self.wfile)
+        except ConnectionError:  # the person closed the page
+            self.close_connection = True
+
+    def _say(self, title: str, text: str, status: HTTPStatus = HTTPStatus.OK) -> None:
+        """A page that only says something."""
         page = (
             '<!doctype html><html lang="fr" class="kit-gate"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width"><meta name="theme-color" content="#eef2fb">'
             f'<title>{html.escape(title)}</title><script src="/boot.js"></script>'
             '<link rel="stylesheet" href="/page.css">'
-            f'<main class="kit-gate-card"><h1>{html.escape(title)}</h1><p>{html.escape(text)}</p></main></html>'
+            f'<main class="kit-gate-card"><h1>{html.escape(title)}</h1>'
+            f"<p>{html.escape(sentence(text))}</p></main></html>"
         )
-        self._send(HTTPStatus.OK, page.encode(), f"{HTML}; charset=utf-8")
+        self._send(status, page.encode(), f"{HTML}; charset=utf-8")
 
     def _refuse(self, reason: str, status: HTTPStatus) -> None:
         """Say why nothing was done: the exported page reads `erreur`, the screens of the kit `error`."""
@@ -239,11 +280,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _asset(self, asset: Asset) -> None:
         headers = {"Cache-Control": KEPT if asset.lasting and urlsplit(self.path).query else NOT_KEPT}
-        is_packed = "gzip" in self.headers.get("Accept-Encoding", "")
-        if is_packed:
+        body = asset.body
+        if self._takes_packed():
             headers["Content-Encoding"] = "gzip"
-        body = asset.packed if is_packed else asset.body
+            body = asset.packed
         self._send(HTTPStatus.OK, body, f"{asset.kind}; charset=utf-8", headers)
+
+    def _takes_packed(self) -> bool:
+        return "gzip" in self.headers.get("Accept-Encoding", "")
 
     def _json(self, content: Payload, status: HTTPStatus = HTTPStatus.OK, cookie: str | None = None) -> None:
         headers = {}
@@ -251,14 +295,19 @@ class Handler(BaseHTTPRequestHandler):
             life = SESSION_SECONDS if cookie else 0
             headers["Set-Cookie"] = f"{COOKIE}={cookie}; Path=/; Max-Age={life}; HttpOnly; SameSite=Strict"
         body = json.dumps(content, ensure_ascii=False).encode()
+        if len(body) >= PACKED_FROM and self._takes_packed():
+            headers["Content-Encoding"] = "gzip"
+            body = gzip.compress(body, PACKING, mtime=0)
         self._send(status, body, "application/json; charset=utf-8", headers)
 
-    def _send(self, status: HTTPStatus, body: bytes, kind: str, headers: dict[str, str] | None = None) -> None:
+    def _head(self, status: HTTPStatus, kind: str, headers: dict[str, str]) -> None:
+        """What every answer says first."""
         self.send_response(status)
-        for name, value in {**SECURITY_HEADERS, "Cache-Control": NOT_KEPT, **(headers or {})}.items():
+        for name, value in {**SECURITY_HEADERS, "Cache-Control": NOT_KEPT, **headers, "Content-Type": kind}.items():
             self.send_header(name, value)
-        self.send_header("Content-Type", kind)
-        self.send_header("Content-Length", str(len(body)))
+
+    def _send(self, status: HTTPStatus, body: bytes, kind: str, headers: dict[str, str] | None = None) -> None:
+        self._head(status, kind, {**(headers or {}), "Content-Length": str(len(body))})
         try:
             self.end_headers()
             self.wfile.write(body)

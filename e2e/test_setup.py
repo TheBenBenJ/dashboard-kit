@@ -113,6 +113,33 @@ PLUGS = {
         Plug("health-intervals", "Intervals.icu", "1 jour mesuré", {"Clé API": PASSWORD}),
     ),
     "treatment": (Plug("treatment-list", "Liste de médicaments", "Ta liste est prête", saved="Écrit dans l’écran"),),
+    "files": (
+        Plug(
+            "files-folder",
+            "iCloud Drive ou dossier de la machine",
+            "1 fichier dans 1 dossier",
+            {"Chemin du dossier": "~"},
+            {"Quel dossier": "Dossier de la machine"},
+        ),
+        Plug(
+            "files-google",
+            "Google Drive",
+            "1 fichier dans 1 dossier",
+            {"Client ID": "app", "Client secret": PASSWORD},
+            oauth=True,
+        ),
+        Plug(
+            "files-webdav",
+            "Nextcloud, kDrive ou WebDAV",
+            "1 dossier et 0 fichier au premier niveau",
+            {
+                "Adresse WebDAV": "https://cloud.example/remote.php/dav/files/alice/",
+                "Identifiant": "alice",
+                **APP_PASSWORD,
+            },
+        ),
+        Plug("files-dropbox", "Dropbox", "1 fichier dans 1 dossier", {"App key": "app"}, oauth=True),
+    ),
     "notify": (
         Plug("notify-ntfy", "ntfy, sur le téléphone", "regarde ton téléphone", {"Nom du sujet": "alice-dashboard"}),
         Plug("notify-telegram", "Telegram", "Message envoyé", {"Clé du bot": PASSWORD}),
@@ -148,6 +175,7 @@ class Assistant(BrowserTest):
             "Quels journaux",
             "Où écoutes-tu",
             "tes mesures et tes séances",
+            "Où sont tes fichiers ?",
             "Quel temps",
         ):
             self.see(question)
@@ -239,6 +267,8 @@ class EveryService(BrowserTest):
     def setUp(self) -> None:
         super().setUp()
         install_program(self.programs, "claude")
+        (self.home_folder / "Papiers").mkdir()
+        (self.home_folder / "Papiers" / "Bail.pdf").write_bytes(b"%PDF-1.4")
         self.install()
 
     def check(self, capability: str) -> None:
@@ -278,6 +308,9 @@ class EveryService(BrowserTest):
 
     def test_treatment(self) -> None:
         self.check("treatment")
+
+    def test_files(self) -> None:
+        self.check("files")
 
     def test_notify(self) -> None:
         self.check("notify")

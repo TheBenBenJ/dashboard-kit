@@ -9,7 +9,7 @@
   }
 :root
     body.rk
-    :is(#journal .journee.hero, .nw-poster, .bk-ana, .pc-overview > .pc-row:first-child > .rk-cadre, .bloc:first-child > .rk-cadre:has(> .lecture > .rk-lc > .rk-li:nth-child(2))) {
+    :is(#journal .journee.hero, .nw-poster, .bk-ana, .pc-overview > .pc-row:first-child > .rk-cadre, .bloc:first-child > .rk-cadre:has(> .lecture > .rk-lc > .rk-li:nth-child(2)), .fi-grille > .rk-cadre:first-child) {
     min-height: var(--stage-h);
   }
 :root body.rk #journal .journee.hero {
@@ -78,6 +78,23 @@
     flex: none;
     width: 132px;
     height: 132px;
+  }
+:root body.rk .fi-grille > .rk-cadre:first-child .fi-page {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    min-height: 92px;
+    padding: 8px 10px;
+  }
+:root body.rk .fi-page > i {
+    flex: none;
+  }
+:root body.rk .fi-page b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 :root body.rk .nt-barre {
     flex-wrap: nowrap;

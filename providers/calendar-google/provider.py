@@ -5,8 +5,8 @@ from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any
 
-from kit.contract import Context, ProviderError
-from kit.http import HttpFailure, Request, send_json, with_query
+from kit.contract import Context
+from kit.google import ask
 from kit.shapes import CalendarData, Event
 
 API = "https://www.googleapis.com/calendar/v3"
@@ -16,18 +16,10 @@ PAGE_SIZE = 250
 
 def _pages(context: Context, url: str, **query: object) -> Iterator[dict[str, Any]]:
     """The items of a list, page after page."""
-    if context.access_token is None:
-        raise ProviderError("appuie d'abord sur « Autoriser »")
-    headers = {"Authorization": f"Bearer {context.access_token()}"}
     token = ""
     while True:
         parameters = {**query, "maxResults": PAGE_SIZE, **({"pageToken": token} if token else {})}
-        try:
-            page = send_json(Request(with_query(url, **parameters), headers=headers))
-        except HttpFailure as error:
-            if error.status == 403 and "accessNotConfigured" in error.body:
-                raise ProviderError("il reste à activer « Google Calendar API » dans ton projet Google") from error
-            raise
+        page = ask(context, url, "Google Calendar API", **parameters)
         yield from page.get("items", [])
         token = page.get("nextPageToken", "")
         if not token:

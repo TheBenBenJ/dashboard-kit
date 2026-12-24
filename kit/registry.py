@@ -48,6 +48,11 @@ class Provider:
             return SENT
         return WRITTEN if callable(getattr(self.module, "edit", None)) else READ
 
+    @property
+    def sends_files(self) -> bool:
+        """Whether it gives the content of a file it listed (`download`), its service having no page for it."""
+        return callable(getattr(self.module, "download", None))
+
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
         try:

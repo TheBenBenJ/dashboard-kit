@@ -19,8 +19,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from kit.auth import Auth  # noqa: E402
-from kit.connections import Draft  # noqa: E402
+from kit.connections import TOKEN_KEY, Draft  # noqa: E402
 from kit.dashboard import Dashboard, Install  # noqa: E402
+from kit.files import stamp  # noqa: E402
 from kit.journal import DONE, FAILED, recorded  # noqa: E402
 from kit.page.assembly import Asset  # noqa: E402
 from kit.page.choices import ChoiceBook  # noqa: E402
@@ -35,6 +36,8 @@ from kit.shapes import (  # noqa: E402
     CapabilityData,
     DayForecast,
     Event,
+    File,
+    FilesData,
     HealthData,
     HealthDay,
     HourForecast,
@@ -287,6 +290,49 @@ def _write_medicines(dashboard: Dashboard, today: date) -> None:
         dashboard.edit("treatment", {"action": "save", "medicine": medicine})
 
 
+DRIVE = (
+    # folder, name, days since the last change, the site that edits it, starred
+    ("Vacances/Portugal", "Budget du voyage", 0, "sheets.google.com", True),
+    ("Vacances/Portugal", "Itinéraire", 1, "docs.google.com", True),
+    ("Association", "Compte rendu de décembre", 3, "docs.google.com", False),
+    ("Association", "Présentation du projet", 9, "slides.google.com", False),
+    ("Partagés avec moi", "Liste de Noël", 2, "docs.google.com", True),
+    ("", "Idées cadeaux", 5, "docs.google.com", False),
+)
+FOLDER = (
+    # folder, name, days since the last change, size
+    ("Factures/2026", "Électricité décembre.pdf", 0, 182_400),
+    ("Factures/2026", "Internet décembre.pdf", 4, 96_300),
+    ("Factures/2025", "Électricité octobre.pdf", 361, 180_100),
+    ("Maison", "Bail signé.pdf", 210, 1_840_000),
+    ("Maison", "Plan du salon.png", 34, 640_000),
+    ("Photos/Automne", "Forêt au matin.jpg", 1, 4_210_000),
+    ("Photos/Automne", "Marché.jpg", 1, 3_980_000),
+    ("Santé", "Ordonnance lunettes.pdf", 48, 210_000),
+    ("Travail", "CV Alice.pdf", 75, 144_000),
+    ("Études", "Attestation.pdf", 420, 88_000),
+)
+FILE_LINK = "https://example.org/file"
+
+
+def _drive(now: datetime) -> FilesData:
+    """Documents edited online, some of them starred."""
+    files = [
+        File(f"{rank}", name, stamp(now - timedelta(days=days, hours=rank)), folder, None, FILE_LINK, product, starred)
+        for rank, (folder, name, days, product, starred) in enumerate(DRIVE)
+    ]
+    return FilesData("Google Drive", files)
+
+
+def _folder(now: datetime) -> FilesData:
+    """The papers and the pictures of a computer."""
+    files = [
+        File(name, name, stamp(now - timedelta(days=days, minutes=9 * rank)), folder, size, FILE_LINK)
+        for rank, (folder, name, days, size) in enumerate(FOLDER)
+    ]
+    return FilesData("iCloud Drive", files)
+
+
 def _write_choices(store: Store, today: date) -> None:
     """Some budgets and some tasks, as a person would have set them."""
     book = ChoiceBook(store)
@@ -311,6 +357,8 @@ def fill(dashboard: Dashboard, store: Store) -> None:
         ("news-rss", "Journaux", {}, _news(now)),
         ("music-lastfm", "Last.fm", {"user": "demo", "api_key": "demo"}, _music(now)),
         ("health-phone", "Ma montre", {}, _health(now)),
+        ("files-folder", "iCloud Drive", {}, _folder(now)),
+        ("files-google", "Google Drive", {"client_id": "demo", "client_secret": "demo"}, _drive(now)),
         ("treatment-list", "Mes médicaments", {"pharmacy": "Pharmacie du Marché", "phone": "02 00 00 00 00"}, None),
         ("notify-ntfy", "Mon téléphone", {"topic": "demo-topic"}, None),
     )
@@ -318,6 +366,8 @@ def fill(dashboard: Dashboard, store: Store) -> None:
     for provider, name, settings, data in services:
         connection = dashboard.connections.save(Draft(provider, name=name, settings=settings))
         plugged[provider] = connection.id
+        if dashboard.connections.manifest(connection).oauth:
+            store.write(f"secrets/{connection.id}.json", {TOKEN_KEY: {"access_token": "demo"}})
         if data:
             entry = {**_passes(now, DONE), "collected": now.isoformat(), "data": to_wire(data)}
             store.write(f"cache/{connection.id}.json", entry)

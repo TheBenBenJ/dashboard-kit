@@ -1,6 +1,7 @@
 """The web server as a browser meets it: the setup code, the password, and what a stranger is refused."""
 
 import contextlib
+import gzip
 import http.client
 import io
 import json
@@ -11,6 +12,7 @@ import unittest
 from datetime import datetime, timedelta
 from typing import Any
 from unittest import mock
+from urllib.parse import quote
 
 from kit.auth import FAILURES_ALLOWED, Auth
 from kit.contract import ProviderError
@@ -61,6 +63,58 @@ class ServerTest(KitTest):
         code = self.auth.setup_code
         self.assertEqual(self.request("POST", "/api/claim", {"code": code, "password": PASSWORD})[0], 200)
         self.keep_cookie()
+
+
+class Files(ServerTest):
+    """A file opened from the page: only one that was listed, only for the person."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        for name, text in (("Mot é.txt", "Bonjour"), ("Page.html", "<script>1</script>"), (".secret", "no")):
+            (self.folder / "papers").mkdir(exist_ok=True)
+            (self.folder / "papers" / name).write_text(text, encoding="utf-8")
+        self.claim()
+        settings = {"service": "folder", "path": str(self.folder / "papers")}
+        self.ident = self.request("POST", "/api/connections/save", {"provider": "files-folder", "settings": settings})[
+            1
+        ]["id"]
+
+    def open(self, name: str) -> int:
+        """The status of a file of the folder."""
+        status, self.text = self.request("GET", f"/files/{self.ident}/{quote(name)}")
+        return status
+
+    def test_what_a_browser_shows_is_shown_and_the_rest_is_saved(self) -> None:
+        self.assertEqual((self.open("Mot é.txt"), self.text), (200, "Bonjour"))
+        self.assertEqual(self.answered["Content-Type"], "text/plain; charset=utf-8")
+        self.assertEqual(self.answered["Content-Disposition"], "inline; filename*=UTF-8''Mot%20%C3%A9.txt")
+        self.assertEqual(self.answered["Content-Length"], "7")
+        self.assertEqual((self.open("Page.html"), self.answered["Content-Type"]), (200, "application/octet-stream"))
+        self.assertTrue(self.answered["Content-Disposition"].startswith("attachment;"))
+
+    def test_nothing_else_is_given(self) -> None:
+        for name in (".secret", "absent.txt", "../config.json", "Mot é.txt/.."):
+            with self.subTest(name=name):
+                self.assertEqual(self.open(name), 404)
+                self.assertIn("<p>Ce fichier n&#x27;est plus dans la liste de ton Dashboard.</p>", self.text)
+        self.ident = "unknown"
+        self.assertEqual(self.open("Mot é.txt"), 404)
+
+    def test_a_stranger_is_refused(self) -> None:
+        self.cookie = ""
+        self.assertEqual(self.open("Mot é.txt"), 401)
+        self.assertNotIn("Bonjour", self.text)
+
+    def test_a_long_answer_is_packed_when_the_browser_knows_how(self) -> None:
+        plain = self.request("GET", "/api/state")[1]
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_address[1], timeout=5)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/api/state", headers={"Cookie": self.cookie, "Accept-Encoding": "gzip"})
+        answer = connection.getresponse()
+        packed = answer.read()
+        self.assertEqual(answer.headers["Content-Encoding"], "gzip")
+        self.assertLess(len(packed), 60_000)
+        self.assertEqual(json.loads(gzip.decompress(packed))["providers"], plain["providers"])
 
 
 class Opening(ServerTest):

@@ -6,7 +6,7 @@ import unittest
 from playwright.sync_api import Locator
 
 from e2e.stand_ins import PASSWORD, SUMMARY, install_program
-from e2e.support import PHONE, SECRET, BrowserTest, expect
+from e2e.support import PHONE, SECRET, BrowserTest, expect, typeset
 from kit.connections import Draft
 
 AWAY = """() => {
@@ -271,21 +271,57 @@ class Medicines(BrowserTest):
         self.see("Aucun traitement")
 
 
+class Files(BrowserTest):
+    """iCloud Drive on a Mac: found by itself, plugged in at one touch, and its files opened from the page."""
+
+    def write(self, path: str, content: bytes) -> None:
+        """A file of the person."""
+        file = self.home_folder / "Library/Mobile Documents/com~apple~CloudDocs" / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(content)
+
+    def test_from_the_folder_of_the_mac_to_a_file_on_screen(self) -> None:
+        self.write("Papiers/Été/Mot du voisin.txt", "Merci pour les clés".encode())
+        self.write("Photos/Jardin.jpg", b"jpg")
+        self.install()
+        self.screen("services")
+        card = self.card("Fichiers")
+        self.see("Dossier de cette machine", card)
+        card.get_by_role("button", name="Brancher").first.click()
+        self.see("iCloud Drive est branché.")
+
+        self.screen("fichiers")
+        area = self.page.locator(".scene .diapo.active").first
+        search = area.get_by_role("searchbox")
+        self.assertEqual(typeset("Chercher parmi 2 fichiers"), search.get_attribute("placeholder"))
+        search.fill("ete")
+        self.see("1 résultat", area)
+        search.fill("")
+        expect(area.get_by_role("button", name="Options de Tes dossiers")).to_have_count(1)
+        area.get_by_role("button", name=re.compile("^Papiers")).click()
+        sheet = self.page.locator(".rk-fiche")
+        with self.page.context.expect_page() as opened:
+            sheet.get_by_text("Mot du voisin.txt").click()
+        expect(opened.value.get_by_text("Merci pour les clés")).to_be_visible()
+
+
 class EveryScreen(BrowserTest):
     """Every screen opens with its data, without an error, and never wider than the window."""
 
     def screens(self) -> list[str]:
         """The screens the page has at this moment."""
+        (self.home_folder / "Une photo au nom vraiment très long, prise un matin.jpg").write_bytes(b"jpg")
         self.dashboard.save(CALENDAR)
         self.dashboard.save(NEWS)
         self.dashboard.save(BANK)
         self.dashboard.save(Draft("weather-open-meteo", settings={"city": "Lyon"}))
         self.dashboard.save(Draft("music-deezer", settings={"profile": "123"}))
         self.dashboard.save(Draft("health-intervals", settings={"key": PASSWORD}))
+        self.dashboard.save(Draft("files-folder", settings={"service": "folder", "path": "~"}))
         self.dashboard.save(Draft("treatment-list"))
         self.dashboard.edit("treatment", {"action": "save", "medicine": {"name": "Vitamine D", "until": "2026-12-31"}})
         self.home()
-        fed = ["accueil", "a-traiter", "actu", "budget", "sante", "traitement", "musique"]
+        fed = ["accueil", "a-traiter", "actu", "budget", "sante", "traitement", "fichiers", "musique"]
         return [*fed, "services", "routines", "affichage"]
 
     def check(self) -> None:

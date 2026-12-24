@@ -319,15 +319,15 @@ class Connections:
         manifest = self.provider(draft.provider).manifest
         values = self.values(draft)
         check(manifest, values)
-        return self._context(draft.id, manifest, values)
+        return self._context(Connection(draft.id, manifest.id, draft.name or usual_name(manifest, values)), values)
 
     def context(self, connection: Connection) -> Context:
         """What the provider receives to serve a saved connection."""
         values = completed(self.manifest(connection), {**connection.settings, **self.secrets(connection.id)})
-        return self._context(connection.id, self.manifest(connection), values)
+        return self._context(connection, values)
 
-    def _context(self, ident: str, manifest: Manifest, values: dict[str, Any]) -> Context:
-        zone = self.zone()
+    def _context(self, connection: Connection, values: dict[str, Any]) -> Context:
+        zone, ident, manifest = self.zone(), connection.id, self.manifest(connection)
         authorised = manifest.oauth is not None and TOKEN_KEY in self.secrets(ident)
         return Context(
             settings=values,
@@ -336,6 +336,8 @@ class Connections:
             access_token=(lambda: self._access_token(ident)) if authorised else None,
             linked=self._linked(manifest, values),
             received=self.received(ident),
+            connection=ident,
+            name=connection.name,
         )
 
     def received(self, ident: str) -> dict[str, Any]:

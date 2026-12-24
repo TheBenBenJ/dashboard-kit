@@ -13,6 +13,7 @@ from kit.shapes import Medicine, Question
 from kit.treatment import last_dose, left_on
 
 EVENTS_SENT, MAILS_SENT, ARTICLES_SENT, OPERATIONS_SENT, TRACKS_SENT = 60, 25, 30, 40, 40
+FILES_SENT = 40
 HEALTH_DAYS_SENT = 14
 KEY_CHARS = 12
 NOTHING_WORD = "RIEN"
@@ -115,6 +116,18 @@ def _treatment(data: Data, now: datetime, _days: int) -> Part:
     return Part([], {"aujourd'hui": f"{today}", "médicaments": lines} if lines else {})
 
 
+def _files(data: Data, _now: datetime, _days: int) -> Part:
+    """The names of the last files, never what they contain."""
+    files = [(item, source["name"]) for source in data["sources"] for item in source["files"]]
+    files.sort(key=lambda pair: pair[0]["modified"], reverse=True)
+    return Part(
+        [
+            {"nom": item["name"], "dossier": item["folder"], "modifié": item["modified"], "où": source}
+            for item, source in files[:FILES_SENT]
+        ]
+    )
+
+
 _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "calendar": ("agenda", _calendar),
     "weather": ("météo", _weather),
@@ -124,6 +137,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "music": ("musique", _music),
     "health": ("santé", _health),
     "treatment": ("traitement", _treatment),
+    "files": ("fichiers", _files),
 }
 
 
