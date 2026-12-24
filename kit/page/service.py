@@ -8,7 +8,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from kit.page.brief import Page, brief
+from kit.page.brief import Page, brief, settings_only
 from kit.page.choices import ChoiceBook
 from kit.page.merchants import merchant_key
 from kit.page.music import Credit
@@ -22,15 +22,18 @@ Payload = dict[str, Any]
 class PageService:
     """Answers the page from the state of the dashboard. Every method may raise ProviderError, whose text is shown."""
 
-    def __init__(self, dashboard: Any, template: str = "") -> None:
+    def __init__(self, dashboard: Any, template: str = "", *, only_settings: bool = False) -> None:
         self._dashboard = dashboard
         self._template = template
+        self._only_settings = only_settings  # the program of `engine/` shows the rest
         self._book = ChoiceBook(dashboard.store)
 
     def data(self) -> Payload:
         """The day, its screens and their blocks."""
         dashboard = self._dashboard
         config = dashboard.connections.config()
+        if self._only_settings:
+            return settings_only(self._now())
         manifests = [dashboard.connections.manifest(item) for item in dashboard.connections.all()]
         hidden = frozenset(config["home_hidden"])
         page = Page(

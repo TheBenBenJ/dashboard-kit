@@ -268,6 +268,10 @@ class Dashboard:
         self.connections.change_config(**places)
         self.runner.forget(ident)
 
+    def is_paused(self) -> bool:
+        """Whether the person stopped the passes."""
+        return bool(self.connections.config()["paused"])
+
     def run_background(self, stop: threading.Event) -> None:
         """Make the passes that are due, until `stop` is set; the routines wait for the end of the installation."""
         while not stop.is_set():

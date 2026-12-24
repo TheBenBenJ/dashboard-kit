@@ -119,7 +119,6 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     notes = _summed_up(page, "notes", _notes(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
     has = page.capabilities
-    kit = [Theme(name, title, [{"type": "ecran", "nom": name}]) for name, title in SETTINGS]
     return [
         Theme("a-traiter", "À traiter", _screen("mail", bool({"mail", "calendar"} & has), _inbox(page, mails))),
         Theme("actu", "Actu", _screen("news", "news" in has, news)),
@@ -134,8 +133,32 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
         Theme("notes", "Notes", _screen("notes", "notes" in has, notes)),
         Theme("fichiers", "Fichiers", _screen("files", "files" in has, files)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
-        *kit,
+        *_settings(),
     ]
+
+
+def _settings() -> list[Theme]:
+    """The screens of the kit itself."""
+    return [Theme(name, title, [{"type": "ecran", "nom": name}]) for name, title in SETTINGS]
+
+
+def settings_only(now: datetime) -> Data:
+    """The screens of the kit alone, when another program shows the day."""
+    today = now.date()
+    day = {
+        "date": f"{today}",
+        "genere_a": f"{now:%Y-%m-%dT%H:%M}",
+        "jour_libelle": capital(long_day(today)),
+        "seuls_reglages": True,
+        "semaine": {"jours": [], "meteo": None},
+        "taches_semaine": {"items": [], "masquees": True},
+        "a_brancher": [],
+        "lectures": [],
+        "tuiles": [],
+        "chiffres": [],
+        "themes": [theme.to_dict() for theme in _settings()],
+    }
+    return {"briefs": [day]}
 
 
 SETTINGS = (("services", "Services"), ("routines", "Routines"), ("affichage", "Affichage"))

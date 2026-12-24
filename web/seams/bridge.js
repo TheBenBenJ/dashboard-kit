@@ -16,8 +16,9 @@ BLOCK_RENDERERS.ecran = (block) => KIT.screens[block.nom](block);
 /** Draws the page from the data of `/brief-data.json`, then follows what changes. */
 function kitStart(data) {
   briefs = data.briefs;
-  for (const { themes, lectures } of briefs)
-    themes.unshift({ id: 'accueil', titre: 'Accueil', accueil: true, blocs: lectures });
+  for (const { themes, lectures, seuls_reglages: hasNoDay } of briefs)
+    if (!hasNoDay)
+      themes.unshift({ id: 'accueil', titre: 'Accueil', accueil: true, blocs: lectures });
   syncCheckedStates(true);
   setInterval(syncCheckedStates, SYNC_INTERVAL_MS, false);
   renderBrief(rkInitialTabId());

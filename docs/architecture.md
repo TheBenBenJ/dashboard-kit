@@ -7,6 +7,8 @@ web/page/       the page, exported from the owner's dashboard: never edited here
 web/js/         the kit's own screens: first opening, assistant, services, routines, display (ES modules, no build step)
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
+kit/engine.py      runs the whole program of `engine/`, when it is there · kit/relay.py, what goes to it and back
+kit/moving.py      takes over a dashboard that ran by itself
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
@@ -89,6 +91,21 @@ declaring it.
 `kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change.
 `web/kit.css` comes after and holds the kit's own styles.
 
+## The program of the page
+
+`engine/` is a whole dashboard, exported by the same tool as `web/page/` and **never edited here**. When it is there, it
+shows the day at `/`, and the screens of the kit are its settings, at `/reglages/`. Without it, the kit shows its own page.
+
+- `Engine.run` starts its server, builds a first page, then makes a pass every ten minutes (`refresh.py`). The processes
+  stop with the kit.
+- The program is told its folders by its environment (`Engine.environment`): data, settings and home folder are in
+  `data/engine/`, and nothing of the machine reaches it. `config/environment.json` there gives it other places.
+- It listens on loopback only and asks for the key of the kit, drawn at each start: another account of the machine cannot
+  skip the password. `kit/relay.py` lets through the headers the program reads, never the session cookie; a change is only
+  taken from the page itself (`Origin`).
+- `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
+  itself. The kit must be stopped; what it already had is set aside, never erased.
+
 ## From a routine to its answer
 
 1. In the same loop, `Runner.run_due` queues the routines that are due; those of a same AI pass one after the other,
@@ -113,6 +130,7 @@ declaring it.
 | `cache/` | last data of each connection (unless its service forbids copies, and never the notes), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |
+| `engine/` | the folders of the program of the page: `data`, `config`, `home` (its secrets), `machine` (its journal) |
 
 ## Settings of the process
 

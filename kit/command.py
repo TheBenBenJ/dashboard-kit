@@ -11,6 +11,7 @@ import json
 import logging
 import sys
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,9 @@ from kit.connections import Connection, Draft
 from kit.contract import Field, Manifest, ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.detection import search_machine
+from kit.engine import is_installed
 from kit.http import Request, send
+from kit.moving import Former, move_in
 from kit.registry import SENT
 from kit.store import Store, StoreError, default_folder
 
@@ -163,6 +166,17 @@ class Commands:
         self._dashboard.save_preferences(_json(options.json))
         return {"preferences": self._dashboard.state()["preferences"]}
 
+    def bring(self, options: argparse.Namespace) -> JsonObject:
+        """Take over a dashboard that ran by itself: its data, settings, secrets and pictures. Only counts come out."""
+        if not is_installed():
+            raise ProviderError("ce kit n'a pas le programme du Dashboard (dossier engine/)")
+        if self._is_running():
+            raise ProviderError("arrête d'abord le Dashboard : il écrirait pendant la copie")
+        former = Former.of(options.folder, options.data, options.home)
+        copied = move_in(former, self._store.folder / "engine", datetime.now(self._connections.zone()))
+        self._dashboard.save_preferences({"ready": True})
+        return {"copied": copied, "next": "start the dashboard: the page is built from these data"}
+
     def rhythm(self, options: argparse.Namespace) -> JsonObject:
         """Choose when a connection is read."""
         self._dashboard.plan([options.connection], _json(options.json))
@@ -234,6 +248,10 @@ def _parser() -> argparse.ArgumentParser:
         action.add_argument("--note", default="", help="(prepare) what to tell the person, one sentence")
     for name, text in (("routine", "add or change a routine"), ("preferences", "change the page")):
         actions.add_parser(name, help=text).add_argument("json")
+    bring = actions.add_parser("bring", help="take over the data and the settings of a dashboard that ran by itself")
+    bring.add_argument("folder", type=Path, help="its folder: config/, assets/ and data/")
+    bring.add_argument("--data", type=Path, help="its data, when they are elsewhere")
+    bring.add_argument("--home", type=Path, help="the home folder of its account, where its secrets are")
     rhythm = actions.add_parser("rhythm", help="when a connection is read")
     rhythm.add_argument("connection")
     rhythm.add_argument("json")

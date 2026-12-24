@@ -120,3 +120,9 @@ Each one with its reason. Change it here when it changes.
     **Apple's Notes are read on a Mac only**, by its own application: iCloud opens them to no other program. **Google Keep
     comes by its export**: its interface is for the administrators of companies. The tools that go around both ask for the
     password of the account, which this dashboard never does.
+37. **The page brings its whole program.** It was first exported alone, and the kit wrote again what feeds it: each screen was
+    made twice, and never came out the same. The kit can now run the program the page comes from, exported without its
+    owner (`engine/`): one code, two installations, whose only difference is their data and their settings. It has
+    processes of its own (`kit/engine.py`), because its names and its pace are not the kit's, and a failure in it must not
+    close the settings. It is never edited here: a fix is made where it is written and comes with the next export. The
+    proof is a comparison: a dashboard moved in with `configure.py bring` gives the same page data as before.

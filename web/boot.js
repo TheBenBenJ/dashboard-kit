@@ -1,5 +1,8 @@
 /* Read before anything is drawn: the colours of this device, and what to say when the page does not start. */
 
+/* Where the screens of the kit are: under an address of their own when another program shows the day. */
+window.KIT_BASE = location.pathname.startsWith('/reglages/') ? '/reglages' : '';
+
 (() => {
   const BOOT_TIMEOUT_MS = 8000;
   const DARK = '#0a0e1f';

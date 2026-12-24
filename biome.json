@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**", "!providers/*/logo*.svg", "!web/page"]
+    "includes": ["**", "!providers/*/logo*.svg", "!web/page", "!engine"]
   },
   "formatter": {
     "indentStyle": "space",

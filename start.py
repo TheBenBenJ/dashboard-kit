@@ -16,7 +16,8 @@ if sys.version_info < (3, 11):  # noqa: UP036 - the person may start it with an 
 
 from kit.auth import AUTH_FILE, SESSIONS_FILE, Auth
 from kit.dashboard import DEFAULT_PORT, THIS_MACHINE, Dashboard, Install
-from kit.server import build_server
+from kit.engine import Engine, is_installed
+from kit.server import SETTINGS, build_server
 from kit.store import Store, StoreError, default_folder
 
 ADDRESS, RESET_PASSWORD = "--address", "--reset-password"
@@ -90,7 +91,8 @@ def main() -> int:
         auth = Auth(store)
         dashboard = Dashboard(store, install)
         address = (os.environ.get("KIT_HOST") or "127.0.0.1", int(os.environ.get("KIT_PORT") or DEFAULT_PORT))
-        server = build_server(dashboard, auth, address)
+        engine = Engine(store.folder / "engine", f"{SETTINGS}/") if is_installed() else None
+        server = build_server(dashboard, auth, address, engine=engine)
     except StoreError as error:
         _complain(f"Un fichier de données est abîmé : {error}")
         return 1
@@ -106,9 +108,14 @@ def main() -> int:
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
     threading.Thread(target=dashboard.run_background, args=(stop,), daemon=True).start()
+    running = threading.Thread(target=engine.run, args=(stop, dashboard.is_paused), daemon=True) if engine else None
+    if running:
+        running.start()
     _welcome(auth, install)
     server.serve_forever()
     server.server_close()
+    if running:
+        running.join()  # it stops the processes it started
     # An AI may take minutes to answer, and Python would wait for it. Files are replaced in one go: leaving is safe.
     logging.shutdown()
     os._exit(0)
