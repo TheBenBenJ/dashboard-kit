@@ -1,0 +1,43 @@
+"""The capabilities a screen can ask for. A provider plugs into one of them; a screen never names a provider."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from kit.shapes import BankData, CalendarData, CapabilityData, MailData, NewsData, WeatherData
+
+
+@dataclass(frozen=True, slots=True)
+class Capability:
+    """One thing the dashboard can do: `multiple` allows several connections, `private` is not sent to an AI unasked."""
+
+    id: str
+    label: str
+    question: str
+    shape: type[CapabilityData] | None = None
+    multiple: bool = True
+    private: bool = False
+    tab: bool = True
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize for the page."""
+        return {
+            "id": self.id,
+            "label": self.label,
+            "question": self.question,
+            "multiple": self.multiple,
+            "private": self.private,
+            "tab": self.tab,
+        }
+
+
+CAPABILITIES = (
+    Capability("ai", "IA", "Quelle IA veux-tu utiliser ?", multiple=False, tab=False),
+    Capability("calendar", "Agenda", "Où sont tes rendez-vous ?", CalendarData),
+    Capability("mail", "Mails", "Quelle boîte mail veux-tu suivre ?", MailData, private=True),
+    Capability("bank", "Banque", "D'où viennent tes comptes ?", BankData, private=True),
+    Capability("weather", "Météo", "Quel temps veux-tu voir ?", WeatherData, multiple=False, tab=False),
+    Capability("news", "Actu", "Quels journaux veux-tu lire ?", NewsData),
+)
+BY_ID = {capability.id: capability for capability in CAPABILITIES}

@@ -1,0 +1,60 @@
+"""Finds the providers: the folders of `providers/`, then those the person dropped in `data/plugins/`."""
+
+from __future__ import annotations
+
+import importlib.util
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from types import ModuleType
+
+from kit.capabilities import BY_ID
+from kit.contract import Manifest, ManifestError, load_manifest
+
+BUILT_IN = Path(__file__).resolve().parent.parent / "providers"
+LOG = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class Provider:
+    """A provider ready to use: its manifest and its loaded module."""
+
+    manifest: Manifest
+    module: ModuleType
+
+
+def _load_module(folder: Path) -> ModuleType:
+    path = folder / "provider.py"
+    spec = importlib.util.spec_from_file_location(f"dashboard_provider_{folder.name.replace('-', '_')}", path)
+    if spec is None or spec.loader is None:
+        raise ManifestError(f"{path}: cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_provider(folder: Path) -> Provider:
+    """Load one provider folder and check it offers the functions its capability needs."""
+    manifest = load_manifest(folder / "provider.json")
+    if manifest.capability not in BY_ID:
+        raise ManifestError(f"{manifest.id}: unknown capability {manifest.capability}")
+    module = _load_module(folder)
+    needed = ("test", "ask") if manifest.capability == "ai" else ("test", "collect")
+    missing = [name for name in needed if not callable(getattr(module, name, None))]
+    if missing:
+        raise ManifestError(f"{manifest.id}: provider.py lacks {', '.join(missing)}")
+    return Provider(manifest, module)
+
+
+def discover(*extra: Path) -> dict[str, Provider]:
+    """Every valid provider by id. A broken one is logged and left out: it must not stop the dashboard."""
+    found: dict[str, Provider] = {}
+    for root in (BUILT_IN, *extra):
+        for path in sorted(root.glob("*/provider.json")):
+            try:
+                provider = load_provider(path.parent)
+            except (ManifestError, ImportError, SyntaxError, OSError) as error:
+                LOG.error("provider %s ignored: %s", path.parent.name, error)
+                continue
+            found[provider.manifest.id] = provider
+    return found

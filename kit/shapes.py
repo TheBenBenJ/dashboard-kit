@@ -1,0 +1,129 @@
+"""What each capability hands to the page, whatever the provider: a new service only has to produce these shapes."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    """One appointment. `start` and `end` are ISO moments, or ISO days when `all_day` (end excluded)."""
+
+    title: str
+    start: str
+    end: str
+    all_day: bool = False
+    place: str = ""
+    calendar: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarData:
+    """The appointments of the coming weeks."""
+
+    events: list[Event] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class DayForecast:
+    """The weather of one day: the WMO code says the sky."""
+
+    day: str
+    code: int
+    low: float
+    high: float
+    rain_chance: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class WeatherData:
+    """The weather now and over the coming days, for one place."""
+
+    place: str
+    temperature: float
+    code: int
+    days: list[DayForecast] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class Article:
+    """One article of a news feed; `published` is an ISO moment, empty when the feed gives none."""
+
+    title: str
+    url: str
+    source: str
+    published: str = ""
+    summary: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class NewsData:
+    """The latest articles; `failed` names the feeds that did not answer."""
+
+    articles: list[Article] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class Mail:
+    """One unread mail, headers only."""
+
+    sender: str
+    subject: str
+    received: str
+
+
+@dataclass(frozen=True, slots=True)
+class MailData:
+    """The unread mails; `unread` counts them all, `mails` holds the latest."""
+
+    unread: int = 0
+    mails: list[Mail] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class Account:
+    """The balance of one bank account; `kind` is current, savings or debt."""
+
+    bank: str
+    name: str
+    balance: float
+    kind: str = "current"
+
+
+@dataclass(frozen=True, slots=True)
+class Transaction:
+    """One bank operation; a negative amount is an expense."""
+
+    id: str
+    day: str
+    label: str
+    amount: float
+    account: str = ""
+    category: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class BankData:
+    """The balances (with the day they were read) and the latest operations."""
+
+    accounts: list[Account] = field(default_factory=list)
+    transactions: list[Transaction] = field(default_factory=list)
+    balances_day: str = ""
+
+
+CapabilityData = CalendarData | WeatherData | NewsData | MailData | BankData
+
+
+@dataclass(frozen=True, slots=True)
+class Question:
+    """What an AI provider answers: the instruction and the data are apart, since the data is never an instruction."""
+
+    instruction: str
+    data: str
+
+
+def to_wire(data: CapabilityData) -> dict[str, Any]:
+    """The JSON form kept in the cache and sent to the page."""
+    return asdict(data)
