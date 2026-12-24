@@ -1,0 +1,24 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Geist; src: url(FONT) format('woff2'); font-weight: 100 900 }
+body { margin: 0; height: 100vh; display: grid; place-items: center; font-family: Geist, sans-serif; color: #0f172a;
+  background: radial-gradient(60% 80% at 8% 0, #b9c8ff, transparent), radial-gradient(50% 70% at 95% 10%, #e3cbff, transparent),
+    radial-gradient(60% 70% at 70% 105%, #b8ecdd, transparent), #f2f2fb }
+main { text-align: center; animation: rise .7s both cubic-bezier(.2, .8, .2, 1) }
+h1 { font-size: 74px; font-weight: 700; letter-spacing: -.035em; line-height: 1.08; margin: 0 0 22px }
+p { font-size: 29px; color: #475569; margin: 0; line-height: 1.5 }
+svg { width: 92px; height: 92px; fill: #2f55d4; margin-bottom: 26px }
+pre { width: 940px; min-height: 372px; box-sizing: border-box; margin: 0; padding: 34px 40px; border-radius: 22px; text-align: left;
+  font: 500 21px/1.65 ui-monospace, 'DejaVu Sans Mono', monospace; color: #e2e8f0; background: #0f172a;
+  box-shadow: 0 40px 90px #1e293b59; white-space: pre-wrap }
+.phones { place-items: center start; /* the screens of the phones are holes: their clips are laid underneath */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 810'%3E%3Cpath fill-rule='evenodd' d='M0 0h1440v810H0zM832 81h208.5a42 42 0 0 1 42 42v549a42 42 0 0 1-42 42h-208.5a42 42 0 0 1-42-42v-549a42 42 0 0 1 42-42zM1152 81h208.5a42 42 0 0 1 42 42v549a42 42 0 0 1-42 42h-208.5a42 42 0 0 1-42-42v-549a42 42 0 0 1 42-42z'/%3E%3C/svg%3E") 0 0 / 1440px 810px }
+html { background: linear-gradient(transparent, transparent) }
+.phones main { margin-left: 90px; text-align: left; animation: none; width: 470px }
+.phones h1 { font-size: 58px }
+.phones i { position: absolute; top: 81px; width: 292.5px; height: 633px; border-radius: 42px; background: #0b1020;
+  box-shadow: 0 0 0 9px #0b1020, 0 34px 70px #1e293b66 }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) } }
+</style>
+<body>BODY</body>

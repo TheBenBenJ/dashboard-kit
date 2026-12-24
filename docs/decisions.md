@@ -92,3 +92,6 @@ Each one with its reason. Change it here when it changes.
     better advice in a later version is followed.
 30. **The browser tests are apart from the offline ones.** Playwright weighs hundreds of megabytes, while the dashboard needs
     nothing but Python: `tests/` stays runnable anywhere, `e2e/` runs in the CI and where Playwright is installed.
+31. **The film is a script, not a recording.** `tools/film/` drives the real pages with invented data, so it is made again in
+    two minutes when the interface changes. One scene at a time, its browser closed after it: filmed together, they take
+    more memory than a small server has.

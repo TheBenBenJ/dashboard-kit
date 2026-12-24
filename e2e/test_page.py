@@ -110,6 +110,16 @@ class Display(BrowserTest):
         self.see("Hacker News")
         self.assertEqual(outside, [])
 
+    def test_a_message_can_be_read_in_both_looks(self) -> None:
+        """Its text once took the colour of the glass, which can be seen through: grey on black, then white on white."""
+        drawn = "it => { const style = getComputedStyle(it); return [style.color, style.backgroundColor] }"
+        light, dark = ["rgb(255, 255, 255)", "rgb(23, 23, 23)"], ["rgb(10, 10, 10)", "rgb(250, 250, 250)"]
+        for look, colours in (("light", light), ("dark", dark)):
+            with self.subTest(look=look):
+                self.page.emulate_media(color_scheme=look)
+                self.home()
+                self.assertEqual(self.page.locator("#notice").evaluate(drawn), colours)
+
 
 class Tasks(BrowserTest):
     """The only part of the page that needs no service."""

@@ -1,13 +1,15 @@
 # dashboard-kit
 
-A personal dashboard to run at home: agenda, tasks, mails, budget, weather, news, music, and routines written by the AI of
-your choice. Every part of the page lets you pick its **providers**: nothing is tied to one brand, and adding a service
-means adding a folder.
+A personal dashboard that runs on your own machine: agenda, tasks, mails, budget, weather, news and music on one screen,
+and routines written by the AI of your choice. Every part of the page lets you pick its **providers**: nothing is tied to
+one brand, and adding a service means adding a folder.
 
 <p>
   <img src="docs/images/home.jpg" width="70%" alt="The home page on a computer, with invented data">
   <img src="docs/images/home-phone.jpg" width="19%" alt="The home page on a phone, dark">
 </p>
+
+**[Watch the film](docs/demo.mp4)** (80 seconds, in French, with invented data): the installation, the page, the settings.
 
 **Installer (français)** : [docs/install.fr.md](docs/install.fr.md). **Étapes de chaque service** :
 [docs/providers.fr.md](docs/providers.fr.md).
@@ -73,7 +75,8 @@ python3 -m unittest discover -s e2e -t .               # the same dashboard in a
 ```
 
 The browser tests plug in every service by its form, against an invented internet. They need Playwright, in a virtual
-environment: `pip install playwright && playwright install chromium`.
+environment: `pip install playwright && playwright install chromium`. With `pip install imageio-ffmpeg` too,
+`python3 -m tools.film FOLDER` makes the film again after a change of the interface.
 
 `web/page/` comes from another dashboard, through an export: change what the kit decides for it in `web/seams/`, never there.
 
