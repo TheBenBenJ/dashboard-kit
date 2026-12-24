@@ -83,6 +83,10 @@ environment: `pip install playwright && playwright install chromium`. With `pip 
 
 [Architecture](docs/architecture.md) · [Adding a provider](docs/adding-a-provider.md) · [Decisions](docs/decisions.md)
 
+## Licence
+
+[MIT](LICENSE): use it, change it, share it, as long as the licence text goes with it.
+
 ## Made with
 
 [Geist](https://github.com/vercel/geist-font) ([OFL](web/fonts/OFL.txt)) and
