@@ -32,26 +32,36 @@ export function startingValues(provider, connection) {
   );
 }
 
-async function copy(text) {
+/**
+ * Copy what a node shows. Browsers offer the clipboard to HTTPS and to `localhost` only:
+ * elsewhere, the selection is copied.
+ */
+async function copy(node) {
   try {
-    await navigator.clipboard.writeText(text);
-    notify('Copié.');
+    await navigator.clipboard.writeText(node.textContent);
   } catch {
-    notify('La copie est bloquée ici : sélectionne le texte.'); // plain HTTP from another device
+    window.getSelection().selectAllChildren(node);
+    if (!document.execCommand('copy')) {
+      notify('Le navigateur bloque la copie : le texte est sélectionné, copie-le au clavier.');
+      return;
+    }
   }
+  notify('Copié.');
 }
 
 /** The address an application has to be given, known only once the dashboard is installed. */
 const toCopy = (item) => item.copy.replace('{callback}', store.state.callback);
 
 /** A command or an address to paste elsewhere. */
-const copied = (text) =>
-  el(
+function copied(text) {
+  const shown = el('code', {}, text);
+  return el(
     'div',
     { class: 'kit-command' },
-    el('code', {}, text),
-    button('Copier', () => copy(text)),
+    shown,
+    button('Copier', () => copy(shown)),
   );
+}
 
 /** The page a step sends to. */
 const linked = (item) =>

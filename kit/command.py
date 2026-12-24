@@ -57,7 +57,7 @@ class Commands:
 
     def _is_running(self) -> bool:
         try:
-            send(Request(f"{self._install.address}api/session", timeout=ANSWER_SECONDS))
+            send(Request(f"{self._install.own_address}api/session", timeout=ANSWER_SECONDS))
         except ProviderError:
             return False
         return True

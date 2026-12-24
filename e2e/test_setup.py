@@ -159,6 +159,24 @@ class Assistant(BrowserTest):
         self.see("Bienvenue")
 
 
+class FromAnotherDevice(BrowserTest):
+    """A dashboard on a server, opened by its name: browsers trust plain HTTP less than `localhost`."""
+
+    host = "nas.example"
+
+    def test_it_is_installed_and_an_address_is_copied(self) -> None:
+        self.install()
+        self.assertFalse(self.page.evaluate("window.isSecureContext"))
+        self.screen("services")
+        card = self.card("Musique")
+        self.open_line("Spotify", card)
+        card.get_by_role("button", name="Copier").first.click()
+        self.see("Copié.")
+        field = self.field("Client ID", card)
+        field.press("Control+V")
+        expect(field).to_have_value(f"http://127.0.0.1:{self.port}/oauth/callback")
+
+
 class EveryService(BrowserTest):
     """Each provider, from the screen of the services: chosen, filled, tried, saved, read, then unplugged."""
 

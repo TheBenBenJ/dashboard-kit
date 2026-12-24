@@ -25,6 +25,9 @@ JSON, and never shows a secret nor what the services contain.
 ./install.sh             # or ./install.sh --docker
 ```
 
+When the person's browser is on another device (this machine is a server), ask them its name or address and add
+`--lan --name <it>`: « localhost » would open nothing there.
+
 Give the person the whole address of `state`, its code included. **They** open it and choose the password; wait until `password_chosen` is true.
 
 With Docker, each command below becomes `docker compose exec -T dashboard python3 configure.py …`. The container sees no

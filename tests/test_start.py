@@ -58,6 +58,13 @@ class Start(unittest.TestCase):
         self.assertIn("http://localhost:8787/#code=", first.stdout)
         self.assertEqual(first.stdout, second.stdout)
 
+    def test_the_address_is_the_one_of_the_browser(self) -> None:
+        self.assertIn("remplace « localhost »", self.start("--address").stdout)
+        with mock.patch.dict(os.environ, {"KIT_PUBLIC_HOST": "nas.example"}):
+            shown = self.start("--address").stdout
+        self.assertIn("http://nas.example:8787/#code=", shown)
+        self.assertNotIn("localhost", shown)
+
     def test_it_stops_at_once_during_a_pass(self) -> None:
         with socket.socket() as silent, socket.socket() as free:
             silent.bind(("127.0.0.1", 0))

@@ -2,6 +2,7 @@
 # Settings, in a file named .env next to this one (all optional):
 #   KIT_PORT=8787         the port on this machine
 #   KIT_BIND=0.0.0.0      open it to the other devices of the home network (127.0.0.1 by default: this machine only)
+#   KIT_PUBLIC_HOST=…     the name of this machine for those devices: the address shown uses it
 #   AI_CLI=…              the npm packages of AI programs to put in the container, separated by spaces
 services:
   dashboard:
@@ -15,6 +16,7 @@ services:
       - "${KIT_BIND:-127.0.0.1}:${KIT_PORT:-8787}:8787"
     environment:
       KIT_PUBLIC_PORT: ${KIT_PORT:-8787}
+      KIT_PUBLIC_HOST: ${KIT_PUBLIC_HOST:-}
     volumes:
       - data:/data
     extra_hosts:

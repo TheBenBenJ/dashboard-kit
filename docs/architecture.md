@@ -100,8 +100,8 @@ the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a 
 
 ## Settings of the process
 
-`KIT_HOST` (127.0.0.1), `KIT_PORT` (8787), `KIT_PUBLIC_PORT` (the port the browser uses, when it differs), `KIT_DATA`,
-`KIT_INSTALL=docker`.
+`KIT_HOST` (127.0.0.1), `KIT_PORT` (8787), `KIT_PUBLIC_PORT` and `KIT_PUBLIC_HOST` (what the
+browser uses, when they differ: the address shown), `KIT_DATA`, `KIT_INSTALL=docker`.
 
 ## Who can do what
 

@@ -15,7 +15,7 @@ if sys.version_info < (3, 11):  # noqa: UP036 - the person may start it with an 
     sys.exit("Il faut Python 3.11 ou plus récent.")
 
 from kit.auth import AUTH_FILE, SESSIONS_FILE, Auth
-from kit.dashboard import DEFAULT_PORT, Dashboard, Install
+from kit.dashboard import DEFAULT_PORT, THIS_MACHINE, Dashboard, Install
 from kit.server import build_server
 from kit.store import Store, StoreError, default_folder
 
@@ -24,7 +24,8 @@ HELP = f"""python3 start.py                     démarre le Dashboard
 python3 start.py {ADDRESS}           redonne l'adresse, avec le code tant qu'il n'y a pas de mot de passe
 python3 start.py {RESET_PASSWORD}    oublie le mot de passe ; le démarrage suivant donne un nouveau code
 
-Réglages, en variables d'environnement : KIT_HOST et KIT_PORT (adresse), KIT_DATA (dossier des données)."""
+Réglages, en variables d'environnement : KIT_HOST et KIT_PORT (adresse), KIT_PUBLIC_HOST (nom de cette machine pour les
+autres appareils), KIT_DATA (dossier des données)."""
 
 
 def _say(text: str) -> None:
@@ -54,7 +55,9 @@ def _announce_found(dashboard: Dashboard) -> None:
 def _welcome(auth: Auth, install: Install) -> None:
     if auth.setup_code:
         _say(f"\nOuvre cette adresse pour installer ton Dashboard :\n\n  {install.address}#code={auth.setup_code}\n")
-        _say(f"Depuis un autre appareil, le code à saisir est : {auth.setup_code}\n")
+        _say(f"Si la page demande un code : {auth.setup_code}\n")
+        if install.host == THIS_MACHINE:
+            _say("Depuis un autre appareil, remplace « localhost » par le nom ou l'adresse de cette machine.\n")
     else:
         _say(f"Dashboard prêt : {install.address}")
 
