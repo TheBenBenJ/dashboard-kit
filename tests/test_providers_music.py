@@ -74,7 +74,7 @@ class Spotify(KitTest):
 
     def test_the_trial_counts_and_names_nothing(self) -> None:
         self.web(self.answer)
-        self.assertEqual(self.module.test(self.signed_in()), "Spotify répond : 1 écoutes récentes et 1 playlists.")
+        self.assertEqual(self.module.test(self.signed_in()), "Spotify répond : 1\u00a0écoute récente, 1\u00a0playlist.")
 
     def test_a_refused_account_says_what_to_do(self) -> None:
         self.web(lambda _: (403, "{}"))
@@ -115,7 +115,7 @@ class Deezer(KitTest):
                 self.assertEqual(data.top[0].link, "https://www.deezer.com/track/9")
                 images = (data.top[0].image, data.artists[0].image, data.playlists[0].image)
                 self.assertEqual(images, ("https://cdn.example/1", "https://cdn.example/2", ""))
-        self.assertIn("1 playlists", self.module.test(context(profile="123")))
+        self.assertIn("1\u00a0playlist visible", self.module.test(context(profile="123")))
         for wrong in ("", "alice", "https://www.deezer.com/playlist/12"):
             with self.subTest(profile=wrong), self.assertRaisesRegex(ProviderError, "deezer.com/profile/123"):
                 self.module.collect(context(profile=wrong))
@@ -163,7 +163,7 @@ class Lastfm(KitTest):
         self.assertEqual((data.playing.title, len(data.recent), data.recent[0].played), ("Titre", 1, NOON_HERE))
         self.assertEqual((data.top[0].artist, data.artists[0].name), ("Une", "Préféré"))
         self.assertEqual((data.playing.image, data.recent[0].image), ("", "https://cdn.example/l"))
-        self.assertEqual(self.module.test(context(**self.settings)), "Last.fm répond : 1 écoutes récentes.")
+        self.assertEqual(self.module.test(context(**self.settings)), "Last.fm répond : 1\u00a0écoute récente.")
 
     def test_a_refusal_is_explained(self) -> None:
         cases = ((403, 10, "refuse cette clé"), (404, 6, "ne connaît pas"), (403, 17, "confidentialité"))

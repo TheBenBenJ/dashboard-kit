@@ -16,9 +16,10 @@ from typing import Any
 
 from kit.page.blocks import Figure, Point, Reading, Wire
 from kit.page.choices import Choices
-from kit.page.french import MONTHS, capital, counted, euros, short_day
+from kit.page.french import MONTHS, capital, euros, short_day
 from kit.page.merchants import merchant_key, merchant_name
 from kit.page.today import WEEK_DAYS, monday
+from kit.wording import counted
 
 UNSORTED, OTHER_INCOME = "Sans catégorie", "Autres rentrées"
 MONTHS_SHOWN = 4

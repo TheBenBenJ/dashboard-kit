@@ -10,6 +10,7 @@ from kit.desktop import mail_accounts
 from kit.http import with_query
 from kit.mailbox import header, imap_day, open_mailbox, received, sender
 from kit.shapes import Mail, MailData
+from kit.wording import counted
 
 DEFAULT_DAYS = 7
 MAILS_KEPT = 30
@@ -54,4 +55,4 @@ def search(home: Path) -> list[Lead]:
 
 def test(context: Context) -> str:
     """Open the mailbox and count."""
-    return f"Boîte ouverte : {collect(context).unread} mails non lus."
+    return f"Boîte ouverte : {counted(collect(context).unread, 'mail non lu', 'mails non lus')}."

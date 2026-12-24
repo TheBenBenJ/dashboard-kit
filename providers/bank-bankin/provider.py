@@ -13,6 +13,7 @@ from typing import Any
 from kit.contract import Context, ProviderError
 from kit.mailbox import Mailbox, header, imap_day, open_mailbox, received
 from kit.shapes import Account, BankData, Transaction
+from kit.wording import counted
 
 DEFAULT_DAYS = 35
 DAILY_SUBJECT = "Balance quotidienne"
@@ -173,4 +174,5 @@ def collect(context: Context) -> BankData:
 def test(context: Context) -> str:
     """Count what the mails gave."""
     data = collect(context)
-    return f"{len(data.accounts)} comptes et {len(data.transactions)} opérations lus dans tes mails."
+    accounts = counted(len(data.accounts), "compte", "comptes")
+    return f"Lu dans tes mails : {accounts}, {counted(len(data.transactions), 'opération', 'opérations')}."

@@ -12,6 +12,7 @@ from typing import Any
 from kit.contract import Context, Lead, ProviderError
 from kit.http import HttpFailure, Request, send_json, with_query
 from kit.shapes import MusicData, Playlist, Track
+from kit.wording import counted
 
 PROTOCOL, CLIENT = "1.16.1", "dashboard-kit"
 WRONG_PASSWORD, FORBIDDEN = 40, 50
@@ -97,4 +98,4 @@ def search(_home: Path) -> list[Lead]:
 
 def test(context: Context) -> str:
     """Count what the server knows."""
-    return f"Le serveur répond : {len(_playlists(context))} playlists."
+    return f"Le serveur répond : {counted(len(_playlists(context)), 'playlist', 'playlists')}."
