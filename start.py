@@ -17,6 +17,7 @@ if sys.version_info < (3, 11):  # noqa: UP036 - the person may start it with an 
 from kit.auth import AUTH_FILE, SESSIONS_FILE, Auth
 from kit.dashboard import DEFAULT_PORT, THIS_MACHINE, Dashboard, Install
 from kit.engine import Engine, is_installed
+from kit.gateway import Gateway
 from kit.giving import Giving
 from kit.server import SETTINGS, build_server
 from kit.store import Store, StoreError, default_folder
@@ -81,6 +82,10 @@ def _engine(dashboard: Dashboard) -> Engine:
     """The program of the page, told what the services of the kit answer."""
     engine = Engine(dashboard.store.folder / "engine", f"{SETTINGS}/")
     engine.giving = Giving(dashboard.collector, dashboard.connections, engine.given, engine.config)
+    gateway = Gateway(dashboard.connections)
+    gateway.start()
+    engine.ai_url = gateway.url
+    dashboard.has_program = True
     return engine
 
 

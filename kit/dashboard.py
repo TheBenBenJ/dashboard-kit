@@ -82,6 +82,7 @@ class Dashboard:
     def __init__(self, store: Store, install: Install) -> None:
         self.store = store
         self._install = install
+        self.has_program = False  # whether the page is the one of `engine/`
         self.connections = Connections(store, discover(store.folder / "plugins"), install.local_host)
         self.collector = Collector(store, self.connections)
         self.routines = Routines(self.connections)
@@ -92,13 +93,14 @@ class Dashboard:
     def state(self) -> dict[str, Any]:
         """Everything the page draws. No secret leaves: only the names of those that are set."""
         config = self.connections.config()
-        kept = ("name", "timezone", "ready", "tabs", "paused", "logos", "home_order", "home_hidden")
+        kept = ("name", "timezone", "ready", "tabs", "paused", "logos", "home_order", "home_hidden", "writer")
         return {
             "install": self._install.kind,
             "localHost": self._install.local_host,
             "callback": self._install.callback,
             "address": self._install.address,
             "inbox": self.inbox.path,
+            "program": self.has_program,
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in CAPABILITIES],
             "providers": [
@@ -231,6 +233,9 @@ class Dashboard:
         for key in ("ready", "paused", "logos"):
             if isinstance(payload.get(key), bool):
                 changes[key] = payload[key]
+        writers = {"", *(connection.id for connection in self.connections.of_capability("ai"))}
+        if payload.get("writer") in writers:
+            changes["writer"] = payload["writer"]
         self.connections.change_config(**changes)
 
     def plan(self, idents: list[str], schedule: Any) -> None:

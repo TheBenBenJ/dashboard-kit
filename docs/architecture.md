@@ -8,7 +8,7 @@ web/js/         the kit's own screens: first opening, assistant, services, routi
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
 kit/engine.py      runs the whole program of `engine/`, when it is there · kit/relay.py, what goes to it and back
-kit/giving.py      tells that program what the services answered, and who the person is
+kit/giving.py      tells that program what the services answered, and who the person is · kit/gateway.py, their AIs
 kit/moving.py      takes over a dashboard that ran by itself
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
@@ -109,6 +109,10 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   again. A capability nobody plugged in has no file, and the program does what it does by itself. What a service forbids
   to copy on the disk is never given, nor are the notes. The first name and the time zone chosen in the kit are the
   program's too.
+- `kit/gateway.py` is the server of models the program asks (`DASHBOARD_AI_URL`): each AI plugged in is a model, named by
+  its connection, whatever its provider. It listens on loopback, behind a key drawn at each start. One talks with any of
+  them; only the one chosen as `writer` in the preferences reads the mails and the figures by itself, and none does until
+  it is chosen.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
   itself. The kit must be stopped; what it already had is set aside, never erased.
 

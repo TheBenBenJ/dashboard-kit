@@ -12,7 +12,7 @@ LAYERS = (
     {"registry", "oauth", "merge", "question"},
     {"connections", "auth", "inbox"},
     {"collector", "routines", "detection"},
-    {"runner", "giving"},
+    {"runner", "giving", "gateway"},
     {"dashboard", "engine"},
     {"page", "relay", "moving"},
     {"server", "command"},

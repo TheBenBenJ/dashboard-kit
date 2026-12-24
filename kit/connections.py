@@ -90,6 +90,7 @@ def default_config() -> dict[str, Any]:
         "home_order": [],  # cards of the home page, capabilities and routines; the others come after
         "home_hidden": [],
         "muted": [],  # connections turned off: neither read nor shown
+        "writer": "",  # the AI that may read mails and figures by itself to write the page
         "routines": None,  # until the first change, the ones a new dashboard starts with
         "schedules": {},  # the rhythm chosen for a connection, by id
         "connections": [],
@@ -180,6 +181,11 @@ class Connections:
     def of_capability(self, capability: str) -> list[Connection]:
         """The connections that serve one capability."""
         return [item for item in self.all() if self.manifest(item).capability == capability]
+
+    def usable(self, capability: str) -> list[Connection]:
+        """Those of a capability that are not turned off."""
+        muted = self.config()["muted"]
+        return [item for item in self.of_capability(capability) if item.id not in muted]
 
     def manifest(self, connection: Connection) -> Manifest:
         """The manifest of a connection's provider."""

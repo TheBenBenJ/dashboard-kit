@@ -97,6 +97,8 @@ python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start"
   capabilities or connection ids; `notify` takes the ids of notification services; `quiet` keeps it silent when there is
   nothing to say. One that reads `mail`, `bank`, `health`, `treatment`, `files` (their names only) or `notes` (never one that holds a code)
   sends them to the AI chosen: say it before adding it.
+- `preferences '{"writer": "AI_CONNECTION"}'` lets an AI sort the mails and write the summary of the day by itself: it then
+  receives them at each pass. Ask first, and prefer one that runs on their machine. `""` takes it back.
 - `mode` is `at` (`hours`), `every` (`minutes`, 5 at least) or, for a routine, `new` (when something came). A service has
   an advised rhythm from the start, and `rhythm CONNECTION '{}'` goes back to it: change it only if they ask.
 - `home_hidden` takes parts off the home page (`weather`, `mail`, `news`, `bank`, `health`, `treatment`, `files`, `notes`,

@@ -6,6 +6,7 @@ import sys
 import time
 import unittest
 import urllib.request
+from typing import Any
 from unittest import mock
 
 from kit.contract import ProviderError
@@ -100,6 +101,23 @@ class Address(KitTest):
         self.assertEqual((answer, self.sent["model"]), ("Bonne journée.", "first-model"))
         self.assertEqual(fake.requests[-1].full_url, "http://localhost:11434/v1/chat/completions")
         self.assertIsNone(fake.requests[-1].get_header("Authorization"))
+
+    def test_a_form_is_enforced_where_the_address_knows_how(self) -> None:
+        question = Question("Trie.", "Un mail", {"type": "object"})
+        self.web(self.answer)
+        self.module.ask(context(url="http://localhost/v1", model="m"), question)
+        self.assertEqual(self.sent["response_format"]["json_schema"]["schema"], {"type": "object"})
+        sent: list[dict[str, Any]] = []
+
+        def simple(request: urllib.request.Request) -> tuple[int, str]:
+            """An address that refuses what it does not know."""
+            assert isinstance(request.data, bytes)
+            sent.append(json.loads(request.data))
+            return (400, "") if "response_format" in sent[-1] else (200, self.answer(request))
+
+        self.web(simple)
+        self.assertEqual(self.module.ask(context(url="http://localhost/v1", model="m"), question), "Bonne journée.")
+        self.assertEqual([sorted(item) for item in sent][1], ["messages", "model"])
 
     def test_a_key_is_sent_when_there_is_one(self) -> None:
         fake = self.web(self.answer)

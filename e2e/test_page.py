@@ -228,6 +228,22 @@ class Routines(BrowserTest):
         self.press("Supprimer")
         expect(card.get_by_text("Ma journée")).to_have_count(0)
 
+    def test_only_the_ai_that_is_chosen_reads_the_day_by_itself(self) -> None:
+        """The choice only shows with the program that writes the page, and nobody is chosen for the person."""
+        ident = self.dashboard.save(Draft("ai-command", name="Mon IA"))
+        self.screen("routines")
+        self.see("Résumé du jour")
+        expect(self.page.get_by_label("IA qui trie les mails")).to_have_count(0)
+        self.dashboard.has_program = True
+        self.screen("services")
+        self.page.wait_for_timeout(LATE_MS)
+        self.screen("routines")
+        chosen = self.page.get_by_label("IA qui trie les mails et résume la journée")
+        expect(chosen).to_have_value("")
+        with self.page.expect_response("**/api/preferences"):
+            chosen.select_option(label="Mon IA")
+        self.assertEqual(self.dashboard.connections.config()["writer"], ident)
+
     def test_without_an_ai_it_waits_for_one(self) -> None:
         self.screen("routines")
         card = self.card("Routines de l'IA")

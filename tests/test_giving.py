@@ -76,6 +76,25 @@ class Handed(KitTest):
         self.assertEqual(list(self.dashboard.collector.copied(["news", "bank"])), ["news"])
         self.assertEqual(self.dashboard.collector.copied(["bank"]), {})
 
+    def test_the_ais_are_named_and_only_the_chosen_one_reads_by_itself(self) -> None:
+        settings = {"url": "http://localhost:1/v1", "model": "m"}
+        first, second = (
+            self.dashboard.save(Draft("ai-openai-url", name=name, settings=settings)) for name in ("Une", "Autre")
+        )
+        self.assertEqual(self.giving.refresh(), {"ai"})
+        models = [{"id": first, "name": "Une"}, {"id": second, "name": "Autre"}]
+        self.assertEqual(self.read("ai"), {"models": models, "writer": ""})
+        self.dashboard.save_preferences({"writer": second})
+        self.assertEqual(self.giving.refresh(), {"ai"})
+        self.assertEqual(self.read("ai")["writer"], second)
+        self.dashboard.save_preferences({"writer": "somebody"})
+        self.dashboard.mute(second, muted=True)
+        self.giving.refresh()
+        self.assertEqual(self.read("ai"), {"models": models[:1], "writer": ""})
+        self.dashboard.connections.delete(first)
+        self.assertEqual(self.giving.refresh(), {"ai"})
+        self.assertFalse((self.given / "ai.json").exists())
+
     def test_the_name_is_given_and_the_rest_stays(self) -> None:
         owner = self.config / "owner.json"
         owner.write_text('{"first_name": "", "city": "Lyon"}')

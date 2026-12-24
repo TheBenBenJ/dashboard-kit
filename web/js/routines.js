@@ -35,6 +35,29 @@ const SAVED = [
 
 const preferences = () => store.state.preferences;
 
+/**
+ * Which AI may read by itself what the page shows, to sort the mails and write the summary of the day. Nobody by
+ * default: these data leave for the AI without being asked each time.
+ */
+function writerField() {
+  const plugged = connectionsOf('ai');
+  if (!store.state.program || !plugged.length) return null;
+  const onchange = (event) =>
+    change('/api/preferences', { writer: event.target.value }).catch((error) =>
+      notify(error.message),
+    );
+  const select = el(
+    'select',
+    { id: 'writer', onchange },
+    el('option', { value: '' }, 'Aucune'),
+    plugged.map((item) => el('option', { value: item.id }, item.name)),
+  );
+  select.value = preferences().writer;
+  return field('writer', 'IA qui trie les mails et résume la journée', select, {
+    help: 'Tes mails et tes chiffres du jour lui sont envoyés à chaque passage.',
+  });
+}
+
 /** The button of a routine: a pass now. The line then says how it went. */
 function runButton(item, redraw) {
   const run = actionButton(
@@ -216,6 +239,7 @@ export class RoutinesPanel extends Panel {
     );
     return [
       isAlone && el('p', { class: 'note' }, 'Branche une IA dans Services pour les lancer.'),
+      writerField(),
       rows.length > 0 && list(rows),
       actions(button('Ajouter une routine', () => this.show('choose'))),
     ];
