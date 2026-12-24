@@ -1,0 +1,135 @@
+{
+  "id": "calendar-holidays",
+  "name": "Jours fériés et vacances scolaires",
+  "capability": "calendar",
+  "rank": 40,
+  "summary": "Les jours fériés de ton pays, et les vacances scolaires de ta zone en France. Sans compte.",
+  "refresh_minutes": 1440,
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "limits": ["Les jours fériés propres à une région ne sont pas donnés."],
+    "steps": [
+      {
+        "text": "Choisis ton pays et, en France, ta zone scolaire."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "country",
+      "label": "Pays",
+      "type": "select",
+      "default": "FR",
+      "options": [
+        {
+          "value": "FR",
+          "label": "France"
+        },
+        {
+          "value": "BE",
+          "label": "Belgique"
+        },
+        {
+          "value": "CH",
+          "label": "Suisse"
+        },
+        {
+          "value": "LU",
+          "label": "Luxembourg"
+        },
+        {
+          "value": "CA",
+          "label": "Canada"
+        },
+        {
+          "value": "DE",
+          "label": "Allemagne"
+        },
+        {
+          "value": "ES",
+          "label": "Espagne"
+        },
+        {
+          "value": "IT",
+          "label": "Italie"
+        },
+        {
+          "value": "PT",
+          "label": "Portugal"
+        },
+        {
+          "value": "NL",
+          "label": "Pays-Bas"
+        },
+        {
+          "value": "GB",
+          "label": "Royaume-Uni"
+        },
+        {
+          "value": "IE",
+          "label": "Irlande"
+        },
+        {
+          "value": "US",
+          "label": "États-Unis"
+        }
+      ]
+    },
+    {
+      "key": "school",
+      "label": "Vacances scolaires",
+      "type": "select",
+      "required": false,
+      "default": "",
+      "when": {
+        "country": ["FR"]
+      },
+      "options": [
+        {
+          "value": "",
+          "label": "Non"
+        },
+        {
+          "value": "Zone A",
+          "label": "Zone A"
+        },
+        {
+          "value": "Zone B",
+          "label": "Zone B"
+        },
+        {
+          "value": "Zone C",
+          "label": "Zone C"
+        },
+        {
+          "value": "Corse",
+          "label": "Corse"
+        },
+        {
+          "value": "Guadeloupe",
+          "label": "Guadeloupe"
+        },
+        {
+          "value": "Guyane",
+          "label": "Guyane"
+        },
+        {
+          "value": "Martinique",
+          "label": "Martinique"
+        },
+        {
+          "value": "Mayotte",
+          "label": "Mayotte"
+        },
+        {
+          "value": "Réunion",
+          "label": "La Réunion"
+        }
+      ]
+    }
+  ]
+}

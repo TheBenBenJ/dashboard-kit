@@ -92,6 +92,16 @@ class UnreadMails(MailboxTest):
             [(item.sender, item.subject) for item in data.mails], [("carol@example.org", "Noël"), ("Bob", "Ancien")]
         )
 
+    def test_a_mail_opens_in_gmail_only(self) -> None:
+        for host, link in (
+            ("imap.gmail.com", "https://mail.google.com/mail/?authuser=alice%40example.org#search/rfc822msgid%3AA%40x"),
+            ("imap.example.org", ""),
+        ):
+            with self.subTest(host=host):
+                self.serve({"UNSEEN": [mail("A", "Carol <carol@shop.example>")]})
+                found = self.module.collect(context(**{**SETTINGS, "host": host})).mails[0]
+                self.assertEqual((found.sender, found.address, found.link), ("Carol", "carol@shop.example", link))
+
     def test_nothing_is_marked_as_read(self) -> None:
         self.serve({"UNSEEN": [mail("A", "a@example.org")]})
         self.module.collect(context(**SETTINGS))
@@ -206,6 +216,57 @@ class Csv(unittest.TestCase):
         for text, value in cases.items():
             with self.subTest(text=text):
                 self.assertEqual(self.module.read_number(text), value)
+
+    def test_an_operation_keeps_its_identifier_in_the_next_export(self) -> None:
+        coffee = "24/12/2026;CAFE;-2,00\n"
+        first = self.module.read_operations(f"Date;Libellé;Montant\n{coffee}{coffee}", "Compte")
+        later = self.module.read_operations(f"Date;Libellé;Montant\n25/12/2026;PAIN;-1,00\n{coffee}{coffee}", "Compte")
+        self.assertEqual(len({item.id for item in first}), 2)
+        self.assertLess({item.id for item in first}, {item.id for item in later})
+
+
+OFX_SGML = """OFXHEADER:100
+DATA:OFXSGML
+
+<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>EUR
+<BANKACCTFROM><BANKID>30002<ACCTID>00012345678</BANKACCTFROM>
+<BANKTRANLIST><DTSTART>20261201<DTEND>20261224
+<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261223<TRNAMT>-45,20<FITID>A1<NAME>CB MARCHE<MEMO>CB MARCHE &amp; FILS
+</STMTTRN>
+<STMTTRN><TRNTYPE>CREDIT<DTPOSTED>20261224120000[+1:CET]<TRNAMT>+2450.00<FITID>A2<NAME>VIREMENT<MEMO>SALAIRE
+</STMTTRN>
+<STMTTRN><DTPOSTED>bad<TRNAMT>1<FITID>A3</STMTTRN>
+</BANKTRANLIST><LEDGERBAL><BALAMT>1243.57<DTASOF>20261224</LEDGERBAL>
+<AVAILBAL><BALAMT>9.99<DTASOF>20261224</AVAILBAL></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>"""
+OFX_XML = """<?xml version="1.0"?><OFX>
+<STMTRS><BANKACCTFROM><ACCTID>1111</ACCTID></BANKACCTFROM><BANKTRANLIST><STMTTRN><DTPOSTED>20261220</DTPOSTED>
+<TRNAMT>-5.00</TRNAMT><FITID>1</FITID><NAME>PAIN</NAME></STMTTRN></BANKTRANLIST>
+<LEDGERBAL><BALAMT>10.00</BALAMT><DTASOF>20261224</DTASOF></LEDGERBAL></STMTRS>
+<CCSTMTRS><CCACCTFROM><ACCTID>2222</ACCTID></CCACCTFROM><BANKTRANLIST><STMTTRN><DTPOSTED>20261221</DTPOSTED>
+<TRNAMT>-7.00</TRNAMT><FITID>1</FITID><NAME>TRAIN</NAME></STMTTRN></BANKTRANLIST></CCSTMTRS></OFX>"""
+
+
+class Ofx(unittest.TestCase):
+    """`bank-csv` with the file accounting programs read."""
+
+    module = provider("bank-csv")
+
+    def test_the_old_form_has_no_closing_tags(self) -> None:
+        data = self.module.collect(context(file=OFX_SGML, bank="Ma banque", account="Courant"))
+        found = [(item.day, item.label, item.amount, item.account) for item in data.transactions]
+        expected = [
+            ("2026-12-24", "VIREMENT SALAIRE", 2450.0, "Courant"),
+            ("2026-12-23", "CB MARCHE & FILS", -45.2, "Courant"),
+        ]
+        self.assertEqual(found, expected)
+        self.assertEqual(data.accounts, [Account("Ma banque", "Courant", 1243.57)])
+        self.assertEqual(data.balances_day, "2026-12-24")
+
+    def test_several_accounts_keep_the_end_of_their_number(self) -> None:
+        data = self.module.collect(context(file=OFX_XML, bank="Ma banque"))
+        self.assertEqual([item.account for item in data.transactions], ["Compte 2222", "Compte 1111"])
+        self.assertEqual(data.accounts, [Account("Ma banque", "Compte 1111", 10.0)])
+        self.assertEqual(len({item.id for item in data.transactions}), 2)
 
 
 if __name__ == "__main__":

@@ -74,11 +74,14 @@ class Collector:
         self._store.write(f"cache/{connection.id}.json", entry)
 
     def _collected(self) -> list[Connection]:
-        """The connections that have data to collect: neither an AI, nor a service still to authorise."""
+        """The connections that have data to collect: neither an AI, nor a service still to authorise or turned off."""
+        muted = self._connections.config()["muted"]
         return [
             item
             for item in self._connections.all()
-            if BY_ID[self._connections.manifest(item).capability].shape and self._connections.authorised(item)
+            if item.id not in muted
+            and BY_ID[self._connections.manifest(item).capability].shape
+            and self._connections.authorised(item)
         ]
 
     def due(self, now: datetime) -> list[Connection]:

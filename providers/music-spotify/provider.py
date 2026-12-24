@@ -13,6 +13,7 @@ from kit.shapes import Artist, MusicData, Playlist, Track
 API = "https://api.spotify.com/v1"
 SOURCE = "Spotify"
 RECENT, FAVOURITES, PLAYLISTS = 30, 10, 50
+COVER_PIXELS = 160  # enough for a line of the page, on a phone too
 
 
 def _get(context: Context, path: str, **query: object) -> dict[str, Any]:
@@ -37,14 +38,24 @@ def _link(item: dict[str, Any]) -> str:
     return web_link((item.get("external_urls") or {}).get("spotify"))
 
 
+def _image(item: dict[str, Any]) -> str:
+    """The smallest picture that stays sharp. Spotify gives several sizes, or one without its size."""
+    pictures = item.get("images") or []
+    enough = [picture for picture in pictures if (picture.get("width") or 0) >= COVER_PIXELS]
+    chosen = min(enough, key=lambda picture: picture["width"]) if enough else next(iter(pictures), {})
+    return web_link(chosen.get("url"))
+
+
 def _track(item: dict[str, Any], played: str = "") -> Track:
+    album = item.get("album") or {}
     return Track(
         title=item["name"],
         artist=", ".join(artist["name"] for artist in item.get("artists", [])),
-        album=(item.get("album") or {}).get("name", ""),
+        album=album.get("name", ""),
         played=played,
         link=_link(item),
         source=SOURCE,
+        image=_image(album),
     )
 
 
@@ -65,7 +76,10 @@ def _recent(context: Context) -> list[Track]:
 def _playlists(context: Context) -> list[Playlist]:
     # Spotify leaves a hole (null) in the list for a playlist that is no longer available.
     items = [item for item in _get(context, "me/playlists", limit=PLAYLISTS).get("items", []) if item]
-    return [Playlist(item["name"], (item.get("items") or {}).get("total"), _link(item), SOURCE) for item in items]
+    return [
+        Playlist(item["name"], (item.get("items") or {}).get("total"), _link(item), SOURCE, _image(item))
+        for item in items
+    ]
 
 
 def collect(context: Context) -> MusicData:
@@ -76,7 +90,7 @@ def collect(context: Context) -> MusicData:
         playing=_playing(context),
         recent=_recent(context),
         top=[_track(item) for item in _get(context, "me/top/tracks", **period).get("items", [])],
-        artists=[Artist(item["name"], _link(item), SOURCE) for item in artists],
+        artists=[Artist(item["name"], _link(item), SOURCE, _image(item)) for item in artists],
         playlists=_playlists(context),
     )
 

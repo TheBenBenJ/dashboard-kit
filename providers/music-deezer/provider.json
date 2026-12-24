@@ -2,6 +2,7 @@
   "id": "music-deezer",
   "name": "Deezer",
   "capability": "music",
+  "domain": "deezer.com",
   "rank": 20,
   "summary": "Tes titres les plus écoutés, tes artistes préférés et tes playlists, depuis ton profil public.",
   "refresh_minutes": 60,

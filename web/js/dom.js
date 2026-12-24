@@ -1,8 +1,9 @@
-/** Builds the page's elements. Texts always go through text nodes: nothing a service sends is read as HTML. */
+/** Builds the elements of the kit's screens, from the components of the page. Nothing a service sends is read as HTML. */
 
 import { typeset } from './format.js';
+import { ui } from './ui.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
+const NOTICE_MS = 4000;
 
 function setProperty(node, key, value) {
   if (value === undefined || value === null || value === false) return;
@@ -19,47 +20,29 @@ export function el(tag, properties = {}, ...children) {
   return node;
 }
 
-/** A filled pictogram from its path, in the current colour. */
-export function icon(path, label = '') {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', 'icon');
-  if (label) {
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', label);
-  } else svg.setAttribute('aria-hidden', 'true');
-  const shape = document.createElementNS(SVG_NS, 'path');
-  shape.setAttribute('d', path);
-  svg.append(shape);
-  return svg;
-}
-
-/** A button. `kind` is `main` for the action of the screen, `plain` for the others, `link` for a discreet one. */
-export function button(label, onclick, { kind = 'plain', disabled = false } = {}) {
-  return el('button', { type: 'button', class: `button ${kind}`, onclick, disabled }, label);
-}
+/** A button. `kind` is `main` for the action of the screen, `plain` for the others. */
+export const button = (label, onClick, { kind = 'plain', disabled = false } = {}) =>
+  ui().rkButton(label, { primary: kind === 'main', disabled, onClick: () => onClick() });
 
 /** A button that waits for its action: it is disabled meanwhile, and a failure is written next to it. */
 export function actionButton(label, action, { kind = 'plain', busy = 'Un instant…' } = {}) {
-  const message = el('p', { class: 'message', role: 'status' });
-  const control = button(
-    label,
-    async () => {
-      control.disabled = true;
-      control.textContent = busy;
-      message.className = 'message';
-      message.textContent = '';
-      try {
-        message.textContent = (await action()) || '';
-      } catch (error) {
-        message.className = 'message failed';
-        message.textContent = sentence(error.message);
-      }
-      control.disabled = false;
-      control.textContent = label;
-    },
-    { kind },
-  );
+  const message = el('p', { class: 'note', role: 'status', hidden: true });
+  const say = (text, isFailure) => {
+    message.classList.toggle('kit-failed', isFailure);
+    message.textContent = text;
+    message.hidden = !text;
+  };
+  const run = async () => {
+    control.textContent = busy;
+    say('', false);
+    try {
+      say((await action()) || '', false);
+    } catch (error) {
+      say(sentence(error.message), true);
+    }
+    control.textContent = label;
+  };
+  const control = button(label, run, { kind });
   return { control, message };
 }
 
@@ -78,15 +61,36 @@ export function notify(text) {
   notice.textContent = text;
   notice.classList.add('shown');
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => notice.classList.remove('shown'), 4000);
+  noticeTimer = setTimeout(() => notice.classList.remove('shown'), NOTICE_MS);
 }
 
-/** Two columns side by side, one under the other on a phone; an empty one leaves its place to the other. */
-export function columns(...sides) {
-  const filled = sides.map((cards) => cards.filter(Boolean)).filter((cards) => cards.length);
-  return el(
+/** A card of the page, with its title. */
+export const card = (title, content, { halo = 'agenda', mark } = {}) =>
+  ui().rkCard({ title, halo, mark, content: el('div', { class: 'kit-stack' }, content) });
+
+/** Cards in two columns, in a single one on a phone. */
+export const columns = (...sides) =>
+  el(
     'div',
-    { class: 'columns' },
-    filled.map((cards) => el('div', { class: 'stack' }, cards)),
+    { class: 'kit-columns' },
+    sides.map((cards) => el('div', { class: 'kit-stack' }, cards)),
   );
+
+/** Lines under each other. */
+export const list = (rows) => el('ul', { class: 'rk-liste' }, rows);
+
+/** One line. A failure is written in its own words under the title. */
+export function row({ title, texts = [], failure = '', ...options }) {
+  const words = [...texts.filter(Boolean).map((text) => el('small', {}, typeset(text)))];
+  if (failure) words.push(el('small', { class: 'kit-failed' }, failure));
+  return ui().rkListRow({ ...options, title: typeset(title), body: words });
 }
+
+export const actions = (...controls) => el('div', { class: 'kit-actions' }, controls);
+
+/** A title inside a card. */
+export const heading = (text) => el('h4', { class: 'kit-heading' }, typeset(text));
+
+/** What is behind a line to open. */
+export const folded = (label, ...content) =>
+  el('details', {}, el('summary', {}, label), el('div', { class: 'kit-stack' }, content));

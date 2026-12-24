@@ -187,23 +187,23 @@ class Preferences(KitTest):
         dashboard = Dashboard(self.store, Install("native", 8787))
         sent = {
             "tabs": ["news", "unknown", "news", "ai"],
-            "theme": "pink",
-            "home_rows": 0,
+            "logos": "yes",
+            "muted": ["news-1"],
             "name": "  Alice ",
             "connections": [],
         }
         dashboard.save_preferences(sent)
         saved = dashboard.state()["preferences"]
         self.assertEqual((saved["tabs"], saved["name"]), (["news"], "Alice"))
-        self.assertEqual((saved["theme"], saved["home_rows"]), ("", 5))
+        self.assertEqual((saved["logos"], dashboard.connections.config()["muted"]), (True, []))
 
     def test_the_home_page_is_arranged(self) -> None:
         dashboard = Dashboard(self.store, Install("native", 8787))
-        sent = {"home_order": ["news", "routine-day", "ai"], "home_hidden": ["mail"], "home_rows": 8, "theme": "dark"}
+        sent = {"home_order": ["news", "routine-day", "ai"], "home_hidden": ["mail"], "logos": False}
         dashboard.save_preferences(sent)
         saved = dashboard.state()["preferences"]
         self.assertEqual(saved["home_order"], ["news", "routine-day"])
-        self.assertEqual((saved["home_hidden"], saved["home_rows"], saved["theme"]), (["mail"], 8, "dark"))
+        self.assertEqual((saved["home_hidden"], saved["logos"]), (["mail"], False))
 
     def test_an_unknown_time_zone_falls_back(self) -> None:
         dashboard = Dashboard(self.store, Install("native", 8787))

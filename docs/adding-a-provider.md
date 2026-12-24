@@ -76,7 +76,13 @@ def test(context: Context) -> str:
   service. Go through `kit/desktop.py`; give what is found, secrets included (the core hides them), and never open a
   password store, a browser or a content.
 - Raise `ProviderError` with a French sentence that says what to do; it is shown as is, so no secret in it.
-- Standard library only. Go through `kit/http.py`, `kit/mailbox.py`, `kit/ics.py` and `kit/desktop.py`.
+- Standard library only. Go through the shared doors: `kit/http.py`, `kit/mailbox.py`, `kit/ics.py`, `kit/desktop.py`,
+  `kit/feeds.py` (RSS and Atom, several at once, with their pictures), `kit/forecast.py` (the town a person types, days
+  made from hours) and `kit/ofx.py`.
+- Fill what the page can show: `section` puts an article in a list (« À la une », « Sport », or a name of yours), `image` is
+  the public address of its photo or of a cover, `address` and `link` of a mail give its logo and open it. An address that
+  carries a password or a key is never an `image`.
+- Several sources of the same capability add up: give each operation, article or track a stable identity.
 
 ## Before the pull request
 

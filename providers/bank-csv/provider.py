@@ -1,23 +1,29 @@
-"""Bank operations from a CSV export. Every bank has its own columns: they are recognised by their titles."""
+"""Bank operations from an exported file, OFX or CSV. Every bank has its own columns: their titles tell them."""
 
 import csv
+import hashlib
 import io
 import re
 import unicodedata
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
 from kit.contract import Context, Lead, ProviderError
+from kit.ofx import Statement, is_ofx, read_statements
 from kit.shapes import Account, BankData, Transaction
 
 DATE_FORMATS = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d.%m.%Y", "%d/%m/%y")
+DEFAULT_ACCOUNT = "Compte courant"
 HEADER_ROWS_READ = 25  # some exports start with the account's details
 DATE_TITLES = ("date operation", "date de l'operation", "date comptable", "date")
 LABEL_TITLES = ("libelle", "description", "intitule", "operation", "details", "payee")
 AMOUNT_TITLES = ("montant", "amount")
 DEBIT_TITLES, CREDIT_TITLES = ("debit",), ("credit",)
 CATEGORY_TITLES = ("categorie", "category")
+EXPORT_KINDS = (".csv", ".ofx", ".qfx")
+ID_CHARS = 16
 EXPORT_FOLDERS = ("Downloads", "Téléchargements", "Documents")
 FILES_READ, MAX_FILE_BYTES = 40, 2_000_000
 
@@ -92,6 +98,21 @@ def _rows(text: str) -> list[list[str]]:
     return list(csv.reader(io.StringIO(text, newline=""), delimiter=separator))  # a quoted label may hold line breaks
 
 
+def _named(operations: list[Transaction]) -> list[Transaction]:
+    """The operations with an identifier that stays the same in the next export, wherever their line is.
+
+    The choices of the person (a category, a hidden line) are kept by it.
+    """
+    seen: Counter[str] = Counter()
+    named = []
+    for operation in operations:
+        words = f"{operation.day}|{operation.label}|{operation.amount}|{operation.account}"
+        seen[words] += 1  # two coffees of the same day are two operations
+        ident = hashlib.sha256(f"{words}|{seen[words]}".encode()).hexdigest()[:ID_CHARS]
+        named.append(replace(operation, id=ident))
+    return named
+
+
 def read_operations(text: str, account: str) -> list[Transaction]:
     """The operations of an export, newest first; the rows that are not operations are left out."""
     rows = _rows(text)
@@ -101,7 +122,7 @@ def read_operations(text: str, account: str) -> list[Transaction]:
     if columns is None:
         raise ProviderError("ce fichier n'a pas de colonnes date, libellé et montant")
     operations = []
-    for index, row in enumerate(rows[start + 1 :]):
+    for row in rows[start + 1 :]:
         if len(row) < len(rows[start]):
             continue
         day, amount = _day(row[columns.date]), _amount(row, columns)
@@ -109,14 +130,32 @@ def read_operations(text: str, account: str) -> list[Transaction]:
             continue
         category = row[columns.category].strip() if columns.category is not None else ""
         label = re.sub(r"\s+", " ", row[columns.label]).strip()
-        operations.append(Transaction(f"{day}-{index}", day, label, amount, account, category))
-    return sorted(operations, key=lambda operation: operation.day, reverse=True)
+        operations.append(Transaction("", day, label, amount, account, category))
+    return sorted(_named(operations), key=lambda operation: operation.day, reverse=True)
+
+
+def _from_ofx(context: Context, statements: list[Statement]) -> BankData:
+    """Every account of the file. The name chosen is for the only one; several keep the end of their number."""
+    accounts, operations = [], []
+    chosen = context.text("account") or DEFAULT_ACCOUNT
+    for statement in statements:
+        name = chosen if len(statements) == 1 else f"Compte {statement.number}"
+        operations += [replace(operation, account=name) for operation in statement.operations]
+        if statement.balance is not None:
+            accounts.append(Account(context.text("bank"), name, statement.balance))
+    operations.sort(key=lambda operation: operation.day, reverse=True)
+    return BankData(
+        accounts, operations, min((item.balance_day for item in statements if item.balance_day), default="")
+    )
 
 
 def collect(context: Context) -> BankData:
-    """The operations of the imported file, and the balance the person wrote."""
-    account = context.text("account") or "Compte courant"
-    operations = read_operations(str(context.settings.get("file") or ""), account)
+    """The operations of the imported file, and the balance: the one of the file, else the one the person wrote."""
+    text = str(context.settings.get("file") or "")
+    if is_ofx(text):
+        return _from_ofx(context, read_statements(text))
+    account = context.text("account") or DEFAULT_ACCOUNT
+    operations = read_operations(text, account)
     balance = read_number(context.text("balance"))
     accounts = [Account(context.text("bank"), account, balance)] if balance is not None else []
     return BankData(accounts, operations, operations[0].day if operations else "")
@@ -134,15 +173,16 @@ def _content(path: Path) -> str:
 def search(home: Path) -> list[Lead]:
     """The files downloaded lately that read as an export."""
     found = []
-    files = [path for folder in EXPORT_FOLDERS for path in (home / folder).glob("*.[cC][sS][vV]") if path.is_file()]
-    sizes = {path: path.stat() for path in files}
+    folders = [home / folder for folder in EXPORT_FOLDERS if (home / folder).is_dir()]
+    files = [path for folder in folders for path in folder.iterdir() if path.suffix.lower() in EXPORT_KINDS]
+    sizes = {path: path.stat() for path in files if path.is_file()}
     latest = sorted(sizes, key=lambda path: sizes[path].st_mtime, reverse=True)[:FILES_READ]
     for path in latest:
         if sizes[path].st_size > MAX_FILE_BYTES:
             continue
         text = _content(path)
         try:
-            is_export = bool(read_operations(text, ""))
+            is_export = is_ofx(text) or bool(read_operations(text, ""))
         except (ProviderError, csv.Error):
             continue
         if is_export:

@@ -1,0 +1,19 @@
+{
+  "id": "news-hackernews",
+  "name": "Hacker News",
+  "capability": "news",
+  "domain": "news.ycombinator.com",
+  "rank": 60,
+  "summary": "La première page du site d'actualité des développeurs, en anglais. Sans compte.",
+  "refresh_minutes": 30,
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "steps": [
+      {
+        "text": "Rien à préparer : appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": []
+}

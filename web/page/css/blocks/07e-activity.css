@@ -1,0 +1,53 @@
+:root body.rk .jr-day {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--rk-t2);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 38px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:root body.rk .jr-day > b {
+  position: relative;
+  color: var(--rk-texte);
+  font-weight: 600;
+}
+@media (hover: hover) {
+:root body.rk .jr-day:not(:disabled):hover {
+    background: var(--v-glass-2);
+  }
+}
+:root body.rk .jr-day[aria-pressed='true'],
+:root body.rk .jr-day[aria-pressed='true']:hover {
+  background: var(--rk-relief-bleu);
+  color: rgba(255, 255, 255, 0.85);
+}
+:root body.rk .jr-day[aria-pressed='true'] > b {
+  color: white;
+}
+:root body.rk .jr-day:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 860px) {
+:root body.rk .jr-day {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 6px 0;
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+  }
+:root body.rk .jr-day > b {
+    font-size: var(--fs-md);
+  }
+}

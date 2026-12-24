@@ -2,6 +2,7 @@
   "id": "music-spotify",
   "name": "Spotify",
   "capability": "music",
+  "domain": "spotify.com",
   "rank": 10,
   "summary": "Tes dernières écoutes, tes titres et artistes préférés, tes playlists. Demande une application Spotify et un compte Premium.",
   "refresh_minutes": 10,

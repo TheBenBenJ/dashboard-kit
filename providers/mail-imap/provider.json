@@ -2,7 +2,7 @@
   "id": "mail-imap",
   "name": "Boîte mail",
   "capability": "mail",
-  "summary": "Les mails non lus de Gmail, iCloud, Orange, Free ou de toute boîte IMAP. Rien n'est marqué comme lu.",
+  "summary": "Les mails non lus de Gmail, iCloud, Yahoo, Orange, Free, SFR, La Poste… ou de toute boîte IMAP. Rien n'est marqué comme lu.",
   "refresh_minutes": 10,
   "guide": {
     "duration": "3 minutes",
@@ -16,33 +16,69 @@
         "text": "Active la validation en deux étapes de ton compte Google, si ce n'est pas fait.",
         "link": "https://myaccount.google.com/signinoptions/twosv",
         "link_label": "Validation en deux étapes",
-        "when": { "service": ["gmail"] }
+        "when": {
+          "service": ["gmail"]
+        }
       },
       {
         "text": "Crée un mot de passe d'application nommé Dashboard et copie ses 16 lettres.",
         "link": "https://myaccount.google.com/apppasswords",
         "link_label": "Mots de passe d'application Google",
-        "when": { "service": ["gmail"] }
+        "when": {
+          "service": ["gmail"]
+        }
       },
       {
         "text": "Connecte-toi à ton compte Apple. L'identification à deux facteurs doit être active.",
         "link": "https://account.apple.com",
         "link_label": "Compte Apple",
-        "when": { "service": ["icloud"] }
+        "when": {
+          "service": ["icloud"]
+        }
       },
       {
         "text": "Dans « Connexion et sécurité », « Mots de passe pour applications », génère un mot de passe nommé Dashboard et copie-le.",
-        "when": { "service": ["icloud"] }
+        "when": {
+          "service": ["icloud"]
+        }
+      },
+      {
+        "text": "Ouvre la page de sécurité de ton compte Yahoo. Sous « Connexions externes », crée un mot de passe d'application nommé Dashboard et copie-le.",
+        "link": "https://fr.aide.yahoo.com/kb/SLN15241.html",
+        "link_label": "Aide de Yahoo",
+        "when": {
+          "service": ["yahoo"]
+        }
+      },
+      {
+        "text": "Sur le site de ta messagerie Orange, ouvre les paramètres, « Tous les paramètres », puis « Sécurité », et autorise l'accès POP/IMAP. Si Orange te donne un mot de passe pour les logiciels, c'est lui qu'il faut écrire ici.",
+        "when": {
+          "service": ["orange"]
+        }
+      },
+      {
+        "text": "Dans Infomaniak Mail, ouvre le menu à côté de ton adresse, puis ses réglages, et ajoute un appareil nommé Dashboard. Copie son mot de passe : il ne s'affiche qu'une fois.",
+        "link": "https://www.infomaniak.com/fr/support/faq/711/gerer-les-appareils-mots-de-passe-depuis-mail-infomaniak",
+        "link_label": "Aide d'Infomaniak",
+        "when": {
+          "service": ["infomaniak"]
+        }
       },
       {
         "text": "Utilise l'adresse et le mot de passe de ta boîte mail.",
-        "when": { "service": ["orange", "free"] }
+        "when": {
+          "service": ["free", "sfr", "laposte", "bouygues", "ovh"]
+        }
       },
       {
         "text": "Cherche le serveur IMAP dans l'aide de ton service. Si ton compte a une double authentification, crée un mot de passe d'application.",
-        "when": { "service": ["other"] }
+        "when": {
+          "service": ["other"]
+        }
       },
-      { "text": "Remplis les champs, puis appuie sur « Tester »." }
+      {
+        "text": "Remplis les champs, puis appuie sur « Tester »."
+      }
     ]
   },
   "fields": [
@@ -52,11 +88,83 @@
       "type": "select",
       "default": "gmail",
       "options": [
-        { "value": "gmail", "label": "Gmail", "fill": { "host": "imap.gmail.com" } },
-        { "value": "icloud", "label": "iCloud", "fill": { "host": "imap.mail.me.com" } },
-        { "value": "orange", "label": "Orange", "fill": { "host": "imap.orange.fr" } },
-        { "value": "free", "label": "Free", "fill": { "host": "imap.free.fr" } },
-        { "value": "other", "label": "Autre", "fill": { "host": "" } }
+        {
+          "value": "gmail",
+          "label": "Gmail",
+          "fill": {
+            "host": "imap.gmail.com"
+          }
+        },
+        {
+          "value": "icloud",
+          "label": "iCloud",
+          "fill": {
+            "host": "imap.mail.me.com"
+          }
+        },
+        {
+          "value": "yahoo",
+          "label": "Yahoo",
+          "fill": {
+            "host": "imap.mail.yahoo.com"
+          }
+        },
+        {
+          "value": "orange",
+          "label": "Orange",
+          "fill": {
+            "host": "imap.orange.fr"
+          }
+        },
+        {
+          "value": "free",
+          "label": "Free",
+          "fill": {
+            "host": "imap.free.fr"
+          }
+        },
+        {
+          "value": "sfr",
+          "label": "SFR",
+          "fill": {
+            "host": "imap.sfr.fr"
+          }
+        },
+        {
+          "value": "laposte",
+          "label": "La Poste",
+          "fill": {
+            "host": "imap.laposte.net"
+          }
+        },
+        {
+          "value": "bouygues",
+          "label": "Bouygues Telecom",
+          "fill": {
+            "host": "imap.bbox.fr"
+          }
+        },
+        {
+          "value": "infomaniak",
+          "label": "Infomaniak",
+          "fill": {
+            "host": "mail.infomaniak.com"
+          }
+        },
+        {
+          "value": "ovh",
+          "label": "OVHcloud",
+          "fill": {
+            "host": "imap.mail.ovh.net"
+          }
+        },
+        {
+          "value": "other",
+          "label": "Autre",
+          "fill": {
+            "host": ""
+          }
+        }
       ]
     },
     {
@@ -64,10 +172,19 @@
       "label": "Serveur IMAP",
       "default": "imap.gmail.com",
       "placeholder": "imap.exemple.fr",
-      "when": { "service": ["other"] }
+      "when": {
+        "service": ["other"]
+      }
     },
-    { "key": "user", "label": "Adresse mail" },
-    { "key": "password", "label": "Mot de passe d'application", "type": "secret" },
+    {
+      "key": "user",
+      "label": "Adresse mail"
+    },
+    {
+      "key": "password",
+      "label": "Mot de passe d'application",
+      "type": "secret"
+    },
     {
       "key": "days",
       "label": "Jours à lire",

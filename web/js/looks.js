@@ -1,0 +1,25 @@
+/** The colour and the pictogram of each thing the dashboard shows, the same in every screen. */
+
+import { ui } from './ui.js';
+
+const LOOKS = {
+  ai: { halo: 'lecture', mark: 'sparkles' },
+  calendar: { halo: 'agenda', mark: 'agenda' },
+  mail: { halo: 'rappels', mark: 'mail' },
+  bank: { halo: 'budget', mark: 'budget' },
+  weather: { halo: 'meteo', mark: 'meteo' },
+  news: { halo: 'artistes', mark: 'actu' },
+  music: { halo: 'musique', mark: 'musique' },
+  notify: { halo: 'taches', mark: 'notifications' },
+};
+const OTHER = { halo: 'reglages', mark: 'prise' };
+
+export const lookOf = (capability) => LOOKS[capability] || OTHER;
+
+/** The pictogram at the top of a sheet, in the round frame of the lists. */
+export function sheetPicture(capability) {
+  const frame = document.createElement('i');
+  frame.className = 'rk-li-pic';
+  frame.append(ui().createIcon(lookOf(capability).mark));
+  return frame;
+}

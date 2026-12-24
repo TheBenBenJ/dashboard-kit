@@ -3,7 +3,7 @@
   "name": "Fichier de ma banque",
   "capability": "bank",
   "rank": 20,
-  "summary": "Les opérations d'un export CSV, que presque toutes les banques proposent. Marche partout, à la main.",
+  "summary": "Les opérations d'un export OFX ou CSV, que presque toutes les banques proposent. Marche partout, à la main.",
   "guide": {
     "duration": "3 minutes",
     "cost": "Gratuit",
@@ -12,20 +12,38 @@
       {
         "text": "Sur le site de ta banque, ouvre le compte puis cherche « Télécharger » ou « Exporter les opérations »."
       },
-      { "text": "Choisis le format CSV et la période voulue." },
-      { "text": "Choisis le fichier ci-dessous, puis appuie sur « Tester »." }
+      {
+        "text": "Choisis le format OFX s'il existe (parfois nommé Money), sinon CSV, et la période voulue."
+      },
+      {
+        "text": "Choisis le fichier ci-dessous, puis appuie sur « Tester »."
+      }
     ]
   },
   "fields": [
-    { "key": "file", "label": "Fichier CSV", "type": "file" },
-    { "key": "bank", "label": "Banque", "required": false, "placeholder": "Ma banque" },
-    { "key": "account", "label": "Nom du compte", "required": false, "default": "Compte courant" },
+    {
+      "key": "file",
+      "label": "Fichier OFX ou CSV",
+      "type": "file"
+    },
+    {
+      "key": "bank",
+      "label": "Banque",
+      "required": false,
+      "placeholder": "Ma banque"
+    },
+    {
+      "key": "account",
+      "label": "Nom du compte",
+      "required": false,
+      "default": "Compte courant"
+    },
     {
       "key": "balance",
       "label": "Solde actuel",
       "required": false,
       "placeholder": "1 234,56",
-      "help": "Vide : seules les opérations s'affichent."
+      "help": "Un fichier OFX le donne déjà. Vide avec un CSV : seules les opérations s'affichent."
     }
   ]
 }

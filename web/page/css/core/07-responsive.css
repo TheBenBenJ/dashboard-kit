@@ -1,0 +1,211 @@
+@media (max-width: 860px) {
+body.rk .rk-barre {
+    position: sticky;
+    top: 0;
+    margin: 0 -14px;
+    padding: 10px 14px 8px;
+    gap: 8px;
+    border-bottom: 0;
+  }
+body.rk .rk-panneau-btn,
+body.rk .rk-pil.rk-meteo,
+body.rk .rk-pil.rk-maj,
+body.rk .rk-bascule,
+body.rk .rk-groupe,
+body.rk .rk-bas {
+    display: none;
+  }
+body.rk .rk-espace {
+    gap: 8px;
+  }
+body.rk .rk-logo {
+    width: 21px;
+    height: 21px;
+  }
+body.rk .rk-espace b {
+    font-size: var(--fs-lg);
+  }
+body.rk .rk-menu .rk-replier {
+    display: none;
+  }
+body.rk .rk-pil {
+    height: 36px;
+    padding: 0 10px;
+    font-size: var(--fs-base);
+  }
+body.rk .rk-onglets {
+    margin: 0 -14px;
+    padding: 0 14px;
+    gap: 22px;
+    top: 54px;
+  }
+body.rk .rk-onglets button {
+    height: 44px;
+    font-size: var(--fs-md);
+  }
+body.rk header.tete {
+    position: static;
+    padding: 0 !important;
+    margin: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+body.rk nav.themes {
+    background: var(--rk-bleu) !important;
+    box-shadow: var(--rk-ombre-haut) !important;
+  }
+body.rk nav.themes .onglet {
+    color: rgba(255, 255, 255, 0.82) !important;
+  }
+body.rk nav.themes .onglet .ico,
+body.rk nav.themes .onglet .lib {
+    color: inherit !important;
+  }
+body.rk nav.themes .onglet[aria-selected='true'],
+body.rk nav.themes .onglet.plus.actif {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+  }
+body.rk .rk-kpis-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+body.rk .rk-kpi {
+    border-left: 0;
+    border-top: 1px solid var(--rk-bord-2);
+  }
+body.rk .rk-kpi:nth-child(-n + 2) {
+    border-top: 0;
+  }
+body.rk .rk-kpi:nth-child(2n) {
+    border-left: 1px solid var(--rk-bord-2);
+  }
+body.rk .rk-kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+body.rk .rk-kpi-ic {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 12px;
+  }
+body.rk .rk-kpi-v b {
+    font-size: var(--fs-2xl);
+  }
+body.rk .rk-cadre > .rk-panneau,
+body.rk .rk-cadre > .carte,
+body.rk .rk-cadre > .rk-contenu {
+    padding: 14px !important;
+  }
+body.rk table.t td,
+body.rk table.t th {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 860px) {
+body.rk .page {
+    padding: 0 12px 28px !important;
+  }
+body.rk .rk-barre {
+    margin: 0 -12px 0 -12px;
+    padding: 10px 12px 8px !important;
+  }
+body.rk .rk-onglets {
+    margin: 0 -12px !important;
+    padding: 0 12px !important;
+  }
+body.rk nav.themes {
+    display: none;
+  }
+body.rk .rk-kpis {
+    margin-bottom: 14px;
+  }
+}
+@media (min-width: 861px) {
+body.rk #journal,
+body.rk .scene {
+    justify-self: center;
+  }
+body.rk .rk-barre,
+body.rk .rk-onglets {
+    padding-left: max(32px, calc((100% - 1440px) / 2 + 32px)) !important;
+    padding-right: max(32px, calc((100% - 1440px) / 2 + 32px)) !important;
+  }
+}
+@media (min-width: 861px) {
+body.rk nav.themes {
+    box-shadow: 0 -100vh 0 var(--rk-bleu) !important;
+  }
+}
+body.rk nav.themes .onglet.rk-sans-lien {
+  display: none !important;
+}
+@media (max-width: 480px) {
+body.rk .rk-pil.rk-moi-pil {
+    padding: 0 4px;
+  }
+body.rk .rk-barre .rk-filtres {
+    gap: 6px;
+  }
+}
+:root[data-theme='dark'] body.rk {
+  --rk-menu: #0e1630;
+  --rk-menu-picto: #5b7ff0;
+}
+:root[data-theme='dark'] body.rk nav.themes {
+  background: var(--rk-menu) !important;
+  color: var(--rk-texte);
+}
+@media (min-width: 861px) {
+:root[data-theme='dark'] body.rk nav.themes {
+    box-shadow: 0 -100vh 0 var(--rk-menu) !important;
+  }
+}
+:root[data-theme='dark'] body.rk nav.themes .onglet {
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .onglet .lib {
+  color: inherit !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .onglet .ico {
+  color: var(--rk-menu-picto) !important;
+  opacity: 1 !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .onglet:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--rk-texte) !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .onglet[aria-selected='true'],
+:root[data-theme='dark'] body.rk nav.themes .onglet[aria-selected='true']:hover {
+  background: var(--rk-bleu) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .onglet[aria-selected='true'] .ico {
+  color: #fff !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .rk-groupe {
+  color: rgba(255, 255, 255, 0.62) !important;
+}
+:root[data-theme='dark'] body.rk nav.themes .rk-moi {
+  border-top-color: rgba(255, 255, 255, 0.12) !important;
+  color: var(--rk-texte);
+}
+:root[data-theme='dark'] body.rk nav.themes .rk-moi span {
+  color: var(--rk-texte);
+}
+:root[data-theme='dark'] body.rk nav.themes .rk-moi small {
+  color: var(--rk-t3);
+}
+:root[data-theme='dark'] body.rk .rk-bascule {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: var(--rk-creux);
+}
+:root[data-theme='dark'] body.rk .rk-bascule button[aria-pressed='false'] {
+  color: var(--rk-t2) !important;
+}
+:root[data-theme='dark'] body.rk .rk-bascule button[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}

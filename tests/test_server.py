@@ -4,14 +4,15 @@ import http.client
 import json
 import threading
 import unittest
+from datetime import datetime
 from typing import Any
 from unittest import mock
 
 from kit.auth import FAILURES_ALLOWED, Auth
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
-from kit.server import COOKIE, GUARD_HEADER, build_server
-from tests.support import KitTest
+from kit.server import COOKIE, GUARD_HEADER, KEPT, NOT_KEPT, build_server
+from tests.support import ZONE, KitTest
 
 PASSWORD = "a long password"
 GUARD = {GUARD_HEADER: "1", "Content-Type": "application/json"}
@@ -127,7 +128,10 @@ class Strangers(ServerTest):
             "/api/routines/try",
             "/api/routines/save",
             "/api/routines/delete",
+            "/api/connections/mute",
         ]
+        actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope"]
+        actions += ["/expense-visibility", "/expense-deferral", "/expense-category"]
         self.assertEqual(set(actions), set(self.server.RequestHandlerClass.actions))
         for path in actions:
             with self.subTest(path=path):
@@ -196,6 +200,65 @@ class Actions(ServerTest):
         self.assertEqual(status, 400)
         self.assertIn("il manque", body["error"])
         self.assertEqual(self.request("POST", "/api/test", {"provider": "gone"})[0], 400)
+
+
+class ThePage(ServerTest):
+    """The addresses the exported page asks."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.refused = [self.request("GET", path)[0] for path in ("/brief-data.json", "/status", "/ticks")]
+        self.claim()
+
+    def theme(self, ident: str) -> dict[str, Any]:
+        day = self.request("GET", "/brief-data.json")[1]["briefs"][0]
+        found: dict[str, Any] = next(theme for theme in day["themes"] if theme["id"] == ident)
+        return found
+
+    def test_its_data_needs_a_session(self) -> None:
+        self.assertEqual(self.refused, [401, 401, 401])
+
+    def test_what_is_added_changes_the_version_the_page_watches(self) -> None:
+        before = self.request("GET", "/status")[1]
+        added = self.request("POST", "/tasks", {"action": "ajouter", "libelle": "Pain"})[1]["tache"]
+        self.assertEqual(added["libelle"], "Pain")
+        after = self.request("GET", "/status")[1]
+        self.assertNotEqual(before["version"], after["version"])
+        self.assertEqual(before["gabarit"], after["gabarit"])
+        self.assertEqual(self.request("POST", "/tasks", {"action": "ajouter"})[0], 400)
+
+    def test_an_expense_sorted_by_its_shop_sorts_the_next_ones(self) -> None:
+        today = datetime.now(ZONE).date()
+        lines = "".join(f"{today:%d/%m/%Y};CB LIBRAIRIE {day}/01;-{day},00\n" for day in (10, 11))
+        draft = {"provider": "bank-csv", "settings": {"file": f"Date;Libellé;Montant\n{lines}"}}
+        self.request("POST", "/api/connections/save", draft)
+        month = self.theme("budget")["blocs"][1]["mois"][-1]
+        first = month["ops"][0]
+        sent = {"id": first["id"], "categorie": "Livres", "marchand": True}
+        self.assertEqual(self.request("POST", "/expense-category", sent)[0], 200)
+        month = self.theme("budget")["blocs"][1]["mois"][-1]
+        self.assertEqual([item["cat"] for item in month["ops"]], ["Livres", "Livres"])
+
+    def test_a_service_turned_off_leaves_the_page(self) -> None:
+        draft = {
+            "provider": "bank-csv",
+            "settings": {"file": "Date;Libellé;Montant\n24/12/2026;A;-1\n", "balance": "9"},
+        }
+        ident = self.request("POST", "/api/connections/save", draft)[1]["id"]
+        self.assertEqual(self.theme("budget")["blocs"][-1]["type"], "deux")
+        for muted, kind in ((True, "ecran"), (False, "deux")):
+            with self.subTest(muted=muted):
+                self.request("POST", "/api/connections/mute", {"id": ident, "muted": muted})
+                self.assertEqual(self.theme("budget")["blocs"][-1]["type"], kind)
+
+    def test_its_files_are_kept_by_the_browser_and_its_opening_is_not(self) -> None:
+        opening = self.request("GET", "/")[1]
+        self.assertNotIn("{{VERSION}}", opening)
+        self.assertEqual(self.answered["Cache-Control"], NOT_KEPT)
+        for path in ("/page.js", "/page.css"):
+            with self.subTest(path=path):
+                self.assertEqual(self.request("GET", f"{path}?v=1")[0], 200)
+                self.assertEqual(self.answered["Cache-Control"], KEPT)
 
 
 if __name__ == "__main__":

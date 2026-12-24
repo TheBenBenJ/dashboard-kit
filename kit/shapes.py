@@ -34,6 +34,19 @@ class DayForecast:
     low: float
     high: float
     rain_chance: int | None = None
+    rain_mm: float | None = None
+    sunrise: str = ""
+    sunset: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class HourForecast:
+    """The weather of one hour; `moment` is an ISO moment of the place, without its zone."""
+
+    moment: str
+    temperature: float
+    code: int
+    rain_chance: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,17 +57,23 @@ class WeatherData:
     temperature: float
     code: int
     days: list[DayForecast] = field(default_factory=list)
+    hours: list[HourForecast] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
 class Article:
-    """One article of a news feed; `published` is an ISO moment, empty when the feed gives none."""
+    """One article of a news feed; `published` is an ISO moment, empty when the feed gives none.
+
+    `section` is the list it belongs to: « À la une », « Sport »…
+    """
 
     title: str
     url: str
     source: str
     published: str = ""
     summary: str = ""
+    image: str = ""
+    section: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,11 +86,13 @@ class NewsData:
 
 @dataclass(frozen=True, slots=True)
 class Mail:
-    """One unread mail, headers only."""
+    """One unread mail, headers only; `link` opens it in the mailbox when the service has a page for it."""
 
     sender: str
     subject: str
     received: str
+    address: str = ""
+    link: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +144,7 @@ class Track:
     played: str = ""
     link: str = ""
     source: str = ""
+    image: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +154,7 @@ class Artist:
     name: str
     link: str = ""
     source: str = ""
+    image: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +165,7 @@ class Playlist:
     tracks: int | None = None
     link: str = ""
     source: str = ""
+    image: str = ""
 
 
 @dataclass(frozen=True, slots=True)

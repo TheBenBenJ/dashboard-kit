@@ -1,0 +1,27 @@
+body.rk .cx {
+  position: fixed;
+  z-index: 80;
+  box-sizing: border-box;
+  color: var(--rk-texte);
+}
+@media (min-width: 861px) {
+body.rk .cx {
+    inset: 14px 14px 14px auto;
+    width: 420px;
+    overflow: hidden;
+    border: 1px solid var(--v-rim);
+    border-radius: var(--r-xl);
+    background: var(--v-float);
+    box-shadow: var(--v-shadow);
+  }
+}
+@media (max-width: 860px) {
+body.rk .cx {
+    top: var(--cx-top, 0);
+    left: 0;
+    right: 0;
+    height: var(--cx-height, 100dvh);
+    padding: env(safe-area-inset-top) 0 max(0px, env(safe-area-inset-bottom) - 14px);
+    background: var(--cx-ground);
+  }
+}

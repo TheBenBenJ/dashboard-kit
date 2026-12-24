@@ -2,34 +2,451 @@
   "id": "news-rss",
   "name": "Journaux et sites",
   "capability": "news",
-  "summary": "Les derniers articles des journaux de ton choix, ou de n'importe quel site qui a un flux RSS.",
+  "rank": 10,
+  "summary": "Plus de 70 journaux au choix, par rubrique, et n'importe quel site qui a un flux RSS.",
   "refresh_minutes": 20,
   "guide": {
     "duration": "1 minute",
     "cost": "Gratuit",
     "steps": [
-      { "text": "Coche tes journaux." },
       {
-        "text": "Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux, une par ligne."
+        "text": "Coche tes journaux, rubrique par rubrique."
       },
-      { "text": "Appuie sur « Tester »." }
+      {
+        "text": "Pour un autre site, cherche « RSS » sur sa page et colle l'adresse du flux dans « Autres flux »."
+      },
+      {
+        "text": "Appuie sur « Tester »."
+      }
     ]
   },
   "fields": [
     {
       "key": "papers",
-      "label": "Journaux",
+      "label": "À la une",
       "type": "checks",
       "required": false,
       "default": ["https://www.francetvinfo.fr/titres.rss"],
       "options": [
-        { "value": "https://www.francetvinfo.fr/titres.rss", "label": "Franceinfo" },
-        { "value": "https://www.lemonde.fr/rss/une.xml", "label": "Le Monde" },
-        { "value": "https://www.france24.com/fr/rss", "label": "France 24" },
-        { "value": "https://www.ouest-france.fr/rss/une", "label": "Ouest-France" },
-        { "value": "https://www.numerama.com/feed/", "label": "Numerama" },
-        { "value": "https://korben.info/feed", "label": "Korben" },
-        { "value": "https://feeds.bbci.co.uk/news/rss.xml", "label": "BBC News" }
+        {
+          "value": "https://www.francetvinfo.fr/titres.rss",
+          "label": "Franceinfo"
+        },
+        {
+          "value": "https://www.lemonde.fr/rss/une.xml",
+          "label": "Le Monde"
+        },
+        {
+          "value": "https://www.lefigaro.fr/rss/figaro_actualites.xml",
+          "label": "Le Figaro"
+        },
+        {
+          "value": "https://www.20minutes.fr/feeds/rss-une.xml",
+          "label": "20 Minutes"
+        },
+        {
+          "value": "https://www.ouest-france.fr/rss/une",
+          "label": "Ouest-France"
+        },
+        {
+          "value": "https://feeds.leparisien.fr/leparisien/rss",
+          "label": "Le Parisien"
+        },
+        {
+          "value": "https://www.liberation.fr/arc/outboundfeeds/rss-all/?outputType=xml",
+          "label": "Libération"
+        },
+        {
+          "value": "https://www.bfmtv.com/rss/news-24-7/",
+          "label": "BFM"
+        },
+        {
+          "value": "https://www.lexpress.fr/arc/outboundfeeds/rss/alaune.xml",
+          "label": "L'Express"
+        },
+        {
+          "value": "https://www.la-croix.com/RSS/UNIVERS",
+          "label": "La Croix"
+        },
+        {
+          "value": "https://www.mediapart.fr/articles/feed",
+          "label": "Mediapart"
+        },
+        {
+          "value": "https://www.huffingtonpost.fr/rss/all_headline.xml",
+          "label": "HuffPost"
+        },
+        {
+          "value": "https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml?source=internal",
+          "label": "RTBF (Belgique)"
+        },
+        {
+          "value": "https://www.rts.ch/info/?format=rss/news",
+          "label": "RTS (Suisse)"
+        },
+        {
+          "value": "https://www.letemps.ch/articles.rss",
+          "label": "Le Temps (Suisse)"
+        },
+        {
+          "value": "https://ici.radio-canada.ca/info/rss/info/a-la-une",
+          "label": "Radio-Canada"
+        },
+        {
+          "value": "https://www.lapresse.ca/actualites/rss",
+          "label": "La Presse (Canada)"
+        },
+        {
+          "value": "https://www.ledevoir.com/rss/manchettes.xml",
+          "label": "Le Devoir (Canada)"
+        }
+      ]
+    },
+    {
+      "key": "region",
+      "label": "Ta région",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://www.francebleu.fr/rss/infos.xml",
+          "label": "ici (ex-France Bleu)"
+        },
+        {
+          "value": "https://actu.fr/rss.xml",
+          "label": "Actu.fr"
+        },
+        {
+          "value": "https://www.ouest-france.fr/rss/une",
+          "label": "Ouest-France"
+        },
+        {
+          "value": "https://www.ladepeche.fr/rss.xml",
+          "label": "La Dépêche du Midi"
+        },
+        {
+          "value": "https://www.midilibre.fr/rss.xml",
+          "label": "Midi Libre"
+        },
+        {
+          "value": "https://www.nicematin.com/rss",
+          "label": "Nice-Matin"
+        },
+        {
+          "value": "https://www.ledauphine.com/rss",
+          "label": "Le Dauphiné libéré"
+        },
+        {
+          "value": "https://www.leprogres.fr/rss",
+          "label": "Le Progrès"
+        },
+        {
+          "value": "https://www.bienpublic.com/rss",
+          "label": "Le Bien public"
+        },
+        {
+          "value": "https://www.estrepublicain.fr/rss",
+          "label": "L'Est républicain"
+        },
+        {
+          "value": "https://www.dna.fr/rss",
+          "label": "DNA"
+        },
+        {
+          "value": "https://www.lalsace.fr/rss",
+          "label": "L'Alsace"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/bretagne/rss",
+          "label": "France 3 Bretagne"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/pays-de-la-loire/rss",
+          "label": "France 3 Pays de la Loire"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/normandie/rss",
+          "label": "France 3 Normandie"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/hauts-de-france/rss",
+          "label": "France 3 Hauts-de-France"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/paris-ile-de-france/rss",
+          "label": "France 3 Paris Île-de-France"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/grand-est/rss",
+          "label": "France 3 Grand Est"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/bourgogne-franche-comte/rss",
+          "label": "France 3 Bourgogne-Franche-Comté"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/centre-val-de-loire/rss",
+          "label": "France 3 Centre-Val de Loire"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/auvergne-rhone-alpes/rss",
+          "label": "France 3 Auvergne-Rhône-Alpes"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/nouvelle-aquitaine/rss",
+          "label": "France 3 Nouvelle-Aquitaine"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/occitanie/rss",
+          "label": "France 3 Occitanie"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/provence-alpes-cote-d-azur/rss",
+          "label": "France 3 Provence-Alpes-Côte d'Azur"
+        },
+        {
+          "value": "https://france3-regions.franceinfo.fr/corse/rss",
+          "label": "France 3 Corse"
+        }
+      ]
+    },
+    {
+      "key": "world",
+      "label": "Monde",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://www.france24.com/fr/rss",
+          "label": "France 24"
+        },
+        {
+          "value": "https://www.rfi.fr/fr/rss",
+          "label": "RFI"
+        },
+        {
+          "value": "https://www.lemonde.fr/international/rss_full.xml",
+          "label": "Le Monde, international"
+        },
+        {
+          "value": "https://www.francetvinfo.fr/monde.rss",
+          "label": "Franceinfo, monde"
+        },
+        {
+          "value": "https://www.courrierinternational.com/feed/all/rss.xml",
+          "label": "Courrier international"
+        },
+        {
+          "value": "https://fr.euronews.com/rss",
+          "label": "Euronews"
+        },
+        {
+          "value": "https://feeds.bbci.co.uk/news/rss.xml",
+          "label": "BBC News"
+        },
+        {
+          "value": "https://www.theguardian.com/international/rss",
+          "label": "The Guardian"
+        },
+        {
+          "value": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+          "label": "The New York Times"
+        }
+      ]
+    },
+    {
+      "key": "economy",
+      "label": "Économie",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://www.francetvinfo.fr/economie.rss",
+          "label": "Franceinfo, économie"
+        },
+        {
+          "value": "https://www.bfmtv.com/rss/economie/",
+          "label": "BFM Business"
+        },
+        {
+          "value": "https://www.lefigaro.fr/rss/figaro_economie.xml",
+          "label": "Le Figaro, économie"
+        },
+        {
+          "value": "https://www.latribune.fr/feed.xml",
+          "label": "La Tribune"
+        },
+        {
+          "value": "https://www.alternatives-economiques.fr/rss.xml",
+          "label": "Alternatives économiques"
+        },
+        {
+          "value": "https://www.lemonde.fr/economie/rss_full.xml",
+          "label": "Le Monde, économie"
+        },
+        {
+          "value": "https://www.challenges.fr/rss.xml",
+          "label": "Challenges"
+        }
+      ]
+    },
+    {
+      "key": "sport",
+      "label": "Sport",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://dwh.lequipe.fr/api/edito/rss?path=/",
+          "label": "L'Équipe"
+        },
+        {
+          "value": "https://dwh.lequipe.fr/api/edito/rss?path=/Football/",
+          "label": "L'Équipe, foot"
+        },
+        {
+          "value": "https://www.francetvinfo.fr/sports.rss",
+          "label": "Franceinfo, sport"
+        },
+        {
+          "value": "https://www.footmercato.net/flux-rss",
+          "label": "Foot Mercato"
+        },
+        {
+          "value": "https://rmcsport.bfmtv.com/rss/fil-sport/",
+          "label": "RMC Sport"
+        },
+        {
+          "value": "https://www.lemonde.fr/sport/rss_full.xml",
+          "label": "Le Monde, sport"
+        }
+      ]
+    },
+    {
+      "key": "tech",
+      "label": "Tech",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://www.numerama.com/feed/",
+          "label": "Numerama"
+        },
+        {
+          "value": "https://next.ink/feed/",
+          "label": "Next"
+        },
+        {
+          "value": "https://www.frandroid.com/feed",
+          "label": "Frandroid"
+        },
+        {
+          "value": "https://www.01net.com/feed/",
+          "label": "01net"
+        },
+        {
+          "value": "https://www.clubic.com/feed/news.rss",
+          "label": "Clubic"
+        },
+        {
+          "value": "https://korben.info/feed",
+          "label": "Korben"
+        },
+        {
+          "value": "https://www.theverge.com/rss/index.xml",
+          "label": "The Verge"
+        },
+        {
+          "value": "https://feeds.arstechnica.com/arstechnica/index",
+          "label": "Ars Technica"
+        },
+        {
+          "value": "https://www.macg.co/news/feed",
+          "label": "MacGeneration"
+        },
+        {
+          "value": "https://www.gamekult.com/feed.xml",
+          "label": "Gamekult"
+        },
+        {
+          "value": "https://www.jeuxvideo.com/rss/rss.xml",
+          "label": "Jeuxvideo.com"
+        }
+      ]
+    },
+    {
+      "key": "science",
+      "label": "Sciences",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://www.sciencesetavenir.fr/rss.xml",
+          "label": "Sciences et Avenir"
+        },
+        {
+          "value": "https://www.futura-sciences.com/rss/actualites.xml",
+          "label": "Futura"
+        },
+        {
+          "value": "https://www.lemonde.fr/sciences/rss_full.xml",
+          "label": "Le Monde, sciences"
+        },
+        {
+          "value": "https://www.lemonde.fr/planete/rss_full.xml",
+          "label": "Le Monde, planète"
+        },
+        {
+          "value": "https://vert.eco/feed",
+          "label": "Vert"
+        },
+        {
+          "value": "https://www.francetvinfo.fr/sciences.rss",
+          "label": "Franceinfo, sciences"
+        },
+        {
+          "value": "https://theconversation.com/fr/articles.atom",
+          "label": "The Conversation"
+        }
+      ]
+    },
+    {
+      "key": "culture",
+      "label": "Culture",
+      "type": "checks",
+      "required": false,
+      "default": [],
+      "options": [
+        {
+          "value": "https://www.telerama.fr/rss/une.xml",
+          "label": "Télérama"
+        },
+        {
+          "value": "https://www.lemonde.fr/culture/rss_full.xml",
+          "label": "Le Monde, culture"
+        },
+        {
+          "value": "https://www.allocine.fr/rss/news.xml",
+          "label": "AlloCiné"
+        },
+        {
+          "value": "https://www.konbini.com/feed/",
+          "label": "Konbini"
+        },
+        {
+          "value": "https://www.francetvinfo.fr/culture.rss",
+          "label": "Franceinfo, culture"
+        },
+        {
+          "value": "https://www.beauxarts.com/feed/",
+          "label": "Beaux Arts"
+        }
       ]
     },
     {
@@ -37,7 +454,8 @@
       "label": "Autres flux",
       "type": "textarea",
       "required": false,
-      "placeholder": "https://exemple.fr/feed"
+      "placeholder": "https://exemple.fr/feed Cuisine",
+      "help": "Une adresse par ligne. Le mot qui suit l'adresse, s'il y en a un, est le nom de sa liste."
     }
   ]
 }

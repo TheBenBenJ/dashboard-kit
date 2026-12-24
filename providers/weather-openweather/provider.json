@@ -1,0 +1,49 @@
+{
+  "id": "weather-openweather",
+  "name": "OpenWeather",
+  "capability": "weather",
+  "domain": "openweathermap.org",
+  "rank": 30,
+  "summary": "La météo d'une ville sur cinq jours, avec la clé gratuite d'un compte OpenWeather.",
+  "credit": {
+    "name": "OpenWeather",
+    "link": "https://openweathermap.org/"
+  },
+  "guide": {
+    "duration": "5 minutes, puis jusqu'à 2 heures d'attente",
+    "cost": "Gratuit",
+    "needs": "Un compte OpenWeather",
+    "limits": ["Cinq jours de prévisions, une toutes les trois heures."],
+    "steps": [
+      {
+        "text": "Crée un compte gratuit et confirme ton adresse mail.",
+        "link": "https://home.openweathermap.org/users/sign_up",
+        "link_label": "Créer un compte"
+      },
+      {
+        "text": "Copie la clé affichée dans « API keys ».",
+        "link": "https://home.openweathermap.org/api_keys",
+        "link_label": "Mes clés"
+      },
+      {
+        "text": "Une clé neuve peut mettre deux heures à marcher : d'ici là, le test répond « accès refusé »."
+      },
+      {
+        "text": "Écris ta ville et ta clé, puis appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "city",
+      "label": "Ville",
+      "placeholder": "Lyon",
+      "help": "Plusieurs villes du même nom : ajoute le département ou le pays après une virgule."
+    },
+    {
+      "key": "key",
+      "label": "Clé",
+      "type": "secret"
+    }
+  ]
+}

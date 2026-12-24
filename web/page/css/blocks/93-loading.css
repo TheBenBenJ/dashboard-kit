@@ -1,0 +1,12 @@
+#rk-boot {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  overflow: hidden;
+}
+body.rk .rk-attend {
+  position: relative;
+}
+:root body.rk .rk-attend > * {
+  visibility: hidden;
+}

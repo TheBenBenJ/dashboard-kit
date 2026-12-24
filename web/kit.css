@@ -1,0 +1,388 @@
+/* What the page of the kit adds to the exported one: the opening, the installation, the forms and the guides. */
+
+html {
+  background: #ffffff;
+  color: #171717;
+}
+
+html[data-theme='dark'] {
+  background: #0a0a0a;
+  color: #fafafa;
+}
+
+/* The page shows once it is drawn; grey shapes hold its place until then. */
+html:not(.rk-pret) .page {
+  visibility: hidden;
+}
+
+html.rk-boot-error .page,
+html.rk-boot-error #rk-boot,
+html.rk-pret #rk-boot,
+html.kit-gate .page,
+html.kit-gate #rk-boot,
+html.kit-gate .rk-dock,
+html.kit-gate .rk-cote {
+  display: none;
+}
+
+#rk-boot-error,
+.kit-gate-card {
+  display: grid;
+  gap: 18px;
+  align-content: center;
+  width: min(400px, 100% - 40px);
+  min-height: 90vh;
+  margin: 0 auto;
+}
+
+.kit-gate-card .rk-btn {
+  justify-content: center;
+}
+
+.kit-wizard {
+  display: grid;
+  gap: 14px;
+  width: min(640px, 100% - 32px);
+  margin: 0 auto;
+  padding: 40px 0 64px;
+}
+
+.kit-wizard > *,
+.kit-stack > * {
+  min-width: 0;
+}
+
+:is(#rk-boot-error, .kit-gate-card, .kit-wizard) h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.kit-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--rk-bord);
+}
+
+.kit-progress i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--rk-bleu);
+}
+
+.kit-end {
+  margin-top: 10px;
+}
+
+.kit-stack {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.kit-fields {
+  display: grid;
+  gap: 6px;
+}
+
+.kit-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.kit-columns > .kit-stack {
+  gap: 18px;
+}
+
+.kit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kit-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kit-inline > :is(input, select) {
+  flex: 1;
+  min-width: 0;
+}
+
+.kit-heading {
+  margin: 4px 0 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--rk-texte);
+}
+
+.rk-ch-l small {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--rk-t4);
+}
+
+.kit-failed,
+:root body.rk .rk-li-tx small.kit-failed {
+  color: var(--rk-rouge);
+}
+
+/* A guide: what it takes, then what to do elsewhere, step by step. */
+.kit-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 0;
+}
+
+.kit-facts dt {
+  font-size: var(--fs-sm);
+  color: var(--rk-t4);
+}
+
+.kit-facts dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+
+.kit-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.kit-steps > li {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding-left: 34px;
+  counter-increment: step;
+}
+
+.kit-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--rk-t3);
+}
+
+.kit-steps p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.kit-command {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--r-sm);
+  background: var(--rk-cadre);
+}
+
+.kit-command code {
+  min-width: 0;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.kit-limits {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  line-height: 1.45;
+  color: var(--rk-t2);
+}
+
+.kit-stack summary {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kit-stack summary::-webkit-details-marker {
+  display: none;
+}
+
+.kit-stack summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border: solid var(--rk-t4);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.kit-stack details[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.kit-answer {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.kit-answer:empty {
+  display: none;
+}
+
+.kit-credits {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.kit-credits a {
+  color: inherit;
+}
+
+.kit-logo {
+  display: block;
+  width: auto;
+  height: 22px;
+}
+
+:root[data-theme='dark'] .kit-logo.jour,
+:root:not([data-theme='dark']) .kit-logo.nuit {
+  display: none;
+}
+
+.kit-initial {
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+}
+
+/* The home page: as many cards in a row as there are, and the menu of a card at the end of its line. */
+:root body.rk .hs-row.cartes {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+:root body.rk .journee .rk-kebab-w {
+  position: relative;
+  margin-block: -8px;
+}
+
+/* Next to the name of the town, the button is on the left: its menu opens to the right. */
+:root body.rk .journee .hm-txt .rk-menu {
+  right: auto;
+  left: 0;
+}
+
+:root body.rk .sem-jour > h3 > em {
+  margin-left: auto;
+}
+
+/* A home page without an agenda: the sentence and its button line up with the title. */
+:root body.rk .sem-jour > .ja-suite > .vide {
+  flex: none;
+  padding-inline: 14px;
+}
+
+:root body.rk .jour-agenda .sem-jour:has(> .kit-actions) > .ja-suite.seule {
+  flex: none;
+  height: auto;
+  min-height: 0;
+}
+
+:root body.rk .sem-jour > .kit-actions {
+  padding: 10px 14px 20px;
+}
+
+/* An odd list of news takes the whole line. */
+@media (min-width: 861px) {
+  :root body.rk .nw-lists > .rk-cadre:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Nothing to remember: the tasks take the place of the reminders. */
+:root body.rk .journal-droite > :first-child:empty {
+  display: none;
+}
+
+/* A cover is a square, never cropped: some services require it. */
+:root body.rk .kit-cover .rk-li-photo {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-sm);
+}
+
+:root body.rk .kit-cover .rk-li-photo img {
+  object-fit: contain;
+}
+
+/* Among covers, a pictogram stands in the middle of their place. */
+:root body.rk :has(> .kit-cover .rk-li-photo) > .kit-cover .rk-li-pic {
+  margin-inline: 10px;
+}
+
+:root body.rk .journee.hero .rk-kebab {
+  color: inherit;
+}
+
+#notice {
+  position: fixed;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 200;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: var(--rk-texte);
+  color: var(--rk-panneau);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition:
+    opacity 160ms,
+    transform 160ms;
+}
+
+#notice.shown {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 760px) {
+  .kit-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The menu of the budget stays on the line of its title, above the month. */
+  :root body.rk .rk-cadre-t .bk-nav {
+    order: 3;
+  }
+
+  /* The menu is as wide as what is left of the card: it hangs from the card, under the button. */
+  :root body.rk .journee .hm-txt .rk-kebab-w {
+    position: static;
+  }
+
+  :root body.rk .journee .hm-txt .rk-menu {
+    top: 136px;
+    right: 12px;
+    left: auto;
+  }
+}

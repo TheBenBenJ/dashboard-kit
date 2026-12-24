@@ -3,8 +3,10 @@
 One process, no package to install: `start.py` serves the page and makes the passes in the background.
 
 ```
-web/            the page (ES modules, no build step)
+web/page/       the page, exported from the owner's dashboard: never edited here · web/seams/, what the kit decides for it
+web/js/         the kit's own screens: first opening, assistant, services, routines, display (ES modules, no build step)
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
+kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
@@ -12,7 +14,9 @@ kit/detection.py   what the machine already has and is not plugged in: programs,
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
-providers/<id>/    one folder per service · kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, their shared doors
+providers/<id>/    one folder per service
+                   their shared doors: kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, and above them
+                   kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files)
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
@@ -52,7 +56,23 @@ and shown under « À compléter » until the person has filled its form. The se
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
    former data stays on screen, and the reason is written on the connection's line in the settings. When the manifest
    forbids the `disk`, the data stays in memory and is read again at the next start.
-3. `GET /api/state` merges the connections of each capability and gives the page everything it draws.
+3. `GET /brief-data.json` merges the connections of each capability, except those the person muted, and gives the page
+   everything it draws (`kit/page/brief.py`). `GET /status` says when something changed: the open page then reads it again.
+   `GET /api/state` gives the kit's own screens the connections, the routines and the preferences.
+4. What the person does in the page goes back by `POST`: a task (`/tasks`, `/tick`), what is set aside (`/ticks`), a
+   spending moved, hidden or sorted (`/expense-*`), a budget (`/budget-envelope`). `kit/page/choices.py` keeps it apart
+   from the data of the services, which stays as they gave it.
+
+## The page
+
+`web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
+dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
+here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
+service feeds which card), `cards`, `menus`, `music`, and `bridge`, which gives the modules of `web/js/` the components of
+the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by declaring it.
+
+`kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change.
+`web/kit.css` comes after and holds the kit's own styles.
 
 ## From a routine to its answer
 
@@ -72,6 +92,7 @@ and shown under « À compléter » until the person has filled its form. The se
 | File | Content |
 |---|---|
 | `config.json` | preferences, connections, services to complete, routines and rhythms, without any secret |
+| `page.json` | tasks, what is set aside, budgets, spendings moved, hidden or sorted |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
 | `cache/` | last data of each connection (unless its service forbids copies), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
@@ -86,7 +107,8 @@ and shown under « À compléter » until the person has filled its form. The se
 
 - The first opening needs the setup code, which only the machine's owner can read; then a password (scrypt) opens a
   90-day session, in a cookie scripts and other sites cannot use. Five wrong tries block an address for a minute.
-- Actions require a header another site cannot send. The page loads nothing from elsewhere (CSP).
+- Actions require a header another site cannot send. The page runs no script and calls no address from elsewhere (CSP);
+  only pictures come from the sites that publish them.
 - A saved secret never goes back to the page: it learns only which ones are set.
 - A credential is not carried to another host by a redirect (`kit/http.py`), nor by a CalDAV answer.
 - What services send is data: the page writes it as text, and the AI is told it holds no instruction. The preset AI

@@ -1,0 +1,207 @@
+.carte.tv {
+  padding: 18px 20px 14px;
+}
+.tv-tete h4 {
+  margin: 0 0 2px;
+}
+.tv-tete .sous {
+  margin-bottom: 4px;
+}
+.cible {
+  animation: cible 1.8s ease-out;
+}
+@keyframes cible {
+  0% {
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.journal-droite .afaire.taches {
+  margin-top: 0;
+}
+.afaire.taches .sous-sem {
+  padding: 0 16px 6px;
+  color: var(--texte-3);
+  font-size: var(--fs-base);
+  margin-top: -4px;
+}
+.afaire.taches li {
+  grid-template-columns: 22px 1fr auto;
+  cursor: pointer;
+}
+.afaire.taches li input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--texte-4);
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.afaire.taches li input:checked {
+  background: var(--plein);
+  border-color: var(--plein);
+}
+.afaire.taches li input:checked::after {
+  content: '';
+  width: 6px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-left: 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+.afaire.taches li input:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.afaire.taches li .c b {
+  display: block;
+  font-weight: 600;
+}
+.afaire.taches li .c em {
+  display: block;
+  font-style: normal;
+  color: var(--texte-3);
+  font-size: var(--fs-sm);
+}
+.afaire.taches li.fait .c b {
+  text-decoration: line-through;
+  color: var(--texte-3);
+}
+body.rk .rk-kpis.rk-kpis-duel .rk-kpis-in .rk-kpi {
+  padding: 20px 18px 18px;
+}
+body.rk .rk-kpis.rk-kpis-duel .rk-kpis-in .rk-kpi .rk-kpi-v {
+  min-width: 0;
+  max-width: 100%;
+}
+body.rk .rk-kpis.rk-kpis-duel .rk-kpis-in .rk-kpi .rk-kpi-v b {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 860px) {
+body.rk .rk-kpis.rk-kpis-duel .rk-kpis-in .rk-kpi {
+    padding: 14px 12px;
+  }
+body.rk .rk-kpis.rk-kpis-duel .rk-kpis-in .rk-kpi .rk-kpi-v b {
+    font-size: var(--fs-lg);
+    letter-spacing: -0.02em;
+  }
+}
+body.rk .rk-kpis-duel .rk-duel {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--rk-bord-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 36px;
+  min-width: 0;
+}
+body.rk .rk-duel-ic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+body.rk .rk-duel-t {
+  flex: 1 1 110px;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--rk-t3);
+}
+body.rk .rk-duel-t > b,
+body.rk .rk-duel-t > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.rk .rk-duel-t > b {
+  font-weight: 600;
+  color: var(--rk-texte);
+}
+body.rk .rk-ecu-w {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: var(--rk-ombre-s);
+}
+body.rk .rk-ecu-w::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--rk-ring);
+  pointer-events: none;
+}
+body.rk .rk-ecu-w img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body.rk .rk-ecu-w.flag {
+  width: 34px;
+  height: 23px;
+  border-radius: var(--r-xs);
+  background: var(--rk-cadre);
+}
+body.rk .rk-ecu-w.flag img {
+  transform: scale(1.07);
+}
+body.rk .rk-ecu-w.club {
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+:root[data-theme='dark'] body.rk .rk-ecu-w.club {
+  background: #262629;
+}
+body.rk .rk-ecu-w.club img {
+  object-fit: contain;
+}
+body.rk .rk-ecu-w.club {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-theme='dark'] body.rk .rk-ecu-w.club {
+  background: none;
+}
+body.rk .rk-ecu-w.club::after {
+  display: none;
+}
+body.rk [data-z='ldc'] {
+  --z: var(--rk-o-ciel-t);
+}
+body.rk [data-z='bar'] {
+  --z: var(--rk-t3);
+}
+body.rk [data-z='rel'] {
+  --z: var(--rk-rouge);
+}
+body.rk .pr {
+  container: pr / inline-size;
+}

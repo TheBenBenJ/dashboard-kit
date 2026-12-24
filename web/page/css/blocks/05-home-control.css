@@ -1,0 +1,224 @@
+.maison-switch {
+  --t: #2f55d4;
+  position: relative;
+  width: 46px;
+  height: 27px;
+  flex: none;
+  border-radius: var(--r-pill);
+  border: 0;
+  padding: 0;
+  background: var(--rk-bord, #d4d4d4);
+  cursor: pointer;
+  transition: background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.maison-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--rk-ombre-s);
+  transition: transform 0.2s cubic-bezier(0.3, 1.3, 0.6, 1);
+}
+.maison-switch.on {
+  background: var(--t);
+}
+.maison-switch.on i {
+  transform: translateX(19px);
+}
+.maison-switch.en-cours {
+  opacity: 0.6;
+}
+.maison-switch.rate {
+  box-shadow: 0 0 0 2px var(--rk-rouge, #dc2626);
+}
+.maison-switch:focus-visible {
+  outline: 2px solid var(--t);
+  outline-offset: 2px;
+}
+.maison-switch[disabled] {
+  cursor: progress;
+}
+:root[data-theme='dark'] .maison-switch,
+:root[data-theme='dark'] .maison-switch {
+  background: #3a3a3c;
+}
+:root[data-theme='dark'] .maison-switch.on,
+:root[data-theme='dark'] .maison-switch.on {
+  background: var(--t);
+}
+.maison-acc-carte {
+  --t: #2f55d4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--rk-bord, #e5e5e5);
+  background: var(--rk-panneau, #fff);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.maison-acc-carte .tete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.maison-acc-carte .tete i {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--t) 16%, var(--rk-panneau, #fff));
+  color: var(--t);
+  font-style: normal;
+  flex: none;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.maison-acc-carte .tete i .ico {
+  width: 20px;
+  height: 20px;
+}
+.maison-acc-carte .tete b {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.maison-acc-carte .tete small {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--rk-t3, #737373);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.maison-acc-carte .tete > div {
+  min-width: 0;
+}
+.maison-acc-carte.on {
+  background: color-mix(in srgb, var(--t) 9%, var(--rk-panneau, #fff));
+  border-color: color-mix(in srgb, var(--t) 45%, var(--rk-bord, #e5e5e5));
+}
+.maison-acc-carte.on .tete i {
+  background: var(--t);
+  color: #fff;
+}
+.maison-acc-carte.on .tete small {
+  color: var(--t);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+.maison-acc-carte {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+}
+body.rk .rk-li-pic,
+body.rk .maison-acc-carte .tete i {
+  background: var(--rk-relief) !important;
+  border: 1px solid var(--rk-relief-bord) !important;
+  box-shadow: var(--rk-relief-ombre) !important;
+  color: var(--rk-bleu) !important;
+}
+body.rk .maison-acc-carte.on {
+  background: var(--rk-panneau) !important;
+  border-color: var(--rk-relief-bord) !important;
+}
+body.rk .maison-acc-carte.on .tete i {
+  background: var(--rk-relief-bleu) !important;
+  border-color: var(--rk-relief-bleu-bord) !important;
+  box-shadow: var(--rk-relief-bleu-ombre) !important;
+  color: #fff !important;
+}
+body.rk .maison-acc-carte.on .tete small {
+  color: var(--rk-t2);
+  font-weight: 500;
+}
+body.rk .maison-acc-carte:hover {
+  border-color: var(--rk-relief-bord) !important;
+}
+body.rk .maison-switch {
+  --t: var(--rk-bleu);
+}
+body.rk {
+  --rk-o-lampe: #f59e0b;
+  --rk-o-lampe-t: #d97706;
+  --rk-o-tele: #8b5cf6;
+  --rk-o-tele-t: #8b5cf6;
+  --rk-o-son: #0d9488;
+  --rk-o-son-t: #0d9488;
+  --rk-o-ciel: #0ea5e9;
+  --rk-o-ciel-t: #0ea5e9;
+  --rk-o-rose: #ec4899;
+  --rk-o-rose-t: #ec4899;
+  --rk-o-feu: #f97316;
+  --rk-o-feu-t: #f97316;
+  --rk-o-nuit: #6366f1;
+  --rk-o-nuit-t: #6366f1;
+  --rk-encre: #17171a;
+  --rk-encre-fond: #ffffff;
+}
+:root[data-theme='dark'] body.rk {
+  --rk-o-lampe-t: #fbbf24;
+  --rk-o-tele-t: #a78bfa;
+  --rk-o-son-t: #2dd4bf;
+  --rk-o-ciel-t: #38bdf8;
+  --rk-o-rose-t: #f472b6;
+  --rk-o-feu-t: #fb923c;
+  --rk-o-nuit-t: #a5b4fc;
+  --rk-encre: #fafafa;
+  --rk-encre-fond: #17171a;
+}
+body.rk [data-obj='lampe'] {
+  --rk-obj: var(--rk-o-lampe);
+  --rk-obj-t: var(--rk-o-lampe-t);
+}
+body.rk [data-obj='tele'] {
+  --rk-obj: var(--rk-o-tele);
+  --rk-obj-t: var(--rk-o-tele-t);
+}
+body.rk [data-obj='son'] {
+  --rk-obj: var(--rk-o-son);
+  --rk-obj-t: var(--rk-o-son-t);
+}
+body.rk [data-obj='ciel'] {
+  --rk-obj: var(--rk-o-ciel);
+  --rk-obj-t: var(--rk-o-ciel-t);
+}
+body.rk [data-obj='rose'] {
+  --rk-obj: var(--rk-o-rose);
+  --rk-obj-t: var(--rk-o-rose-t);
+}
+body.rk [data-obj='feu'] {
+  --rk-obj: var(--rk-o-feu);
+  --rk-obj-t: var(--rk-o-feu-t);
+}
+body.rk [data-obj='nuit'] {
+  --rk-obj: var(--rk-o-nuit);
+  --rk-obj-t: var(--rk-o-nuit-t);
+}
+body.rk .maison-acc-carte .tete > i {
+  color: var(--rk-t3) !important;
+}
+body.rk .maison-acc-carte.on .tete > i {
+  background: var(--rk-obj, var(--rk-t3)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #fff !important;
+}
+body.rk .maison-acc-carte.en-cours {
+  opacity: 0.6;
+}

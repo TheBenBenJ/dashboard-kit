@@ -1,0 +1,72 @@
+body.rk:not(.rk-admin) nav.themes .onglet.rk-adm,
+body.rk:not(.rk-admin) nav.themes .rk-groupe.rk-adm,
+body.rk:not(.rk-admin) nav.themes .onglet.rk-retour {
+  display: none;
+}
+body.rk.rk-admin nav.themes .onglet:not(.rk-adm):not(.rk-retour),
+body.rk.rk-admin nav.themes .rk-groupe:not(.rk-adm),
+body.rk.rk-admin nav.themes .rk-bascule {
+  display: none;
+}
+body.rk .tk-visu {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 64px;
+  background: rgba(0, 0, 0, 0.82);
+}
+body.rk .tk-visu figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  max-height: 100%;
+}
+body.rk .tk-visu img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 150px);
+  object-fit: contain;
+  border-radius: var(--r-xs);
+  background: #fff;
+}
+body.rk .tk-visu figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  font-size: var(--fs-base);
+  color: rgba(255, 255, 255, 0.85);
+}
+body.rk .tk-visu .rk-f-x {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: #fff;
+}
+body.rk .tk-visu .rk-step {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+}
+body.rk .tk-visu .rk-step.next {
+  right: 12px;
+  left: auto;
+}
+@media (max-width: 860px) {
+body.rk .tk-visu {
+    padding: 56px 8px 24px;
+  }
+body.rk .tk-visu .rk-step {
+    top: auto;
+    bottom: 16px;
+    transform: none;
+  }
+}

@@ -1,0 +1,102 @@
+@media (orientation: landscape) and (max-height: 500px) {
+:root body.rk {
+    --stage-left: max(14px, calc(env(safe-area-inset-left, 0px) - 6px));
+    --stage-right: max(14px, calc(env(safe-area-inset-right, 0px) - var(--rk-card-in)));
+    --stage-h: calc(100dvh - 28px);
+  }
+:root body.rk .diapo.active {
+    min-height: calc(100dvh + 80px);
+  }
+:root
+    body.rk
+    :is(#journal .journee.hero, .nw-poster, .bk-ana, .pc-overview > .pc-row:first-child > .rk-cadre, .bloc:first-child > .rk-cadre:has(> .lecture > .rk-lc > .rk-li:nth-child(2))) {
+    min-height: var(--stage-h);
+  }
+:root body.rk #journal .journee.hero {
+    display: grid;
+    align-content: space-between;
+    padding-block: 14px;
+  }
+:root body.rk #journal .hero .hm-trace {
+    height: 56px;
+  }
+:root body.rk #journal .hero .sem {
+    margin-top: 8px;
+  }
+:root body.rk #journal .hero .jd {
+    padding-block: 9px 6px;
+  }
+:root body.rk #journal .hero .jd .mt-glyphe {
+    width: 28px;
+    height: 28px;
+  }
+:root body.rk :is(.pc-overview > .pc-row:first-child, .bloc:first-child) > .rk-cadre > .lecture {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+:root
+    body.rk
+    :is(.pc-overview > .pc-row:first-child, .bloc:first-child)
+    > .rk-cadre
+    > .lecture
+    > .rk-lc {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+:root
+    body.rk
+    :is(.pc-overview > .pc-row:first-child, .bloc:first-child)
+    > .rk-cadre
+    > .lecture
+    > .rk-lc
+    > .rk-li {
+    padding-block: 4px;
+  }
+:root body.rk .bk-ana > .bk-ana-in {
+    flex: 1;
+    align-content: center;
+  }
+:root body.rk .bk-ana .bk-hero-in > :is(.bk-h, .bk-courbe-box, .bk-leg) {
+    display: none;
+  }
+:root body.rk .bk-ana > .rk-contenu {
+    margin-block: -8px;
+  }
+:root body.rk .bk-ana > .rk-more {
+    display: none;
+  }
+:root body.rk .bk-acc .bk-ana .bk-chiffres {
+    margin-block: 10px;
+  }
+:root body.rk .bk-acc .bk-ana .anneau {
+    flex-wrap: nowrap;
+  }
+:root body.rk .bk-acc .bk-ana .anneau svg {
+    flex: none;
+    width: 132px;
+    height: 132px;
+  }
+:root body.rk .nt-barre {
+    flex-wrap: nowrap;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 861px) {
+:root body.rk .page {
+    padding-left: calc(var(--stage-left) - 14px);
+  }
+:root body.rk nav#onglets {
+    left: calc(var(--stage-left) - 14px);
+  }
+:root body.rk :is(#journal, .scene) {
+    padding-left: 14px;
+    padding-right: var(--stage-right);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 860px) {
+:root body.rk {
+    --stage-h: calc(100dvh - 24px - var(--tb-h) - var(--tb-bottom));
+  }
+}

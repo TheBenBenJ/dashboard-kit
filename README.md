@@ -1,8 +1,13 @@
 # dashboard-kit
 
-A personal dashboard to run at home: agenda, mails, bank, weather, news, music, and routines written by the AI of your choice.
-Every service is a **provider** you pick in the page: nothing is tied to one brand, and adding a service
+A personal dashboard to run at home: agenda, tasks, mails, budget, weather, news, music, and routines written by the AI of
+your choice. Every part of the page lets you pick its **providers**: nothing is tied to one brand, and adding a service
 means adding a folder.
+
+<p>
+  <img src="docs/images/home.jpg" width="70%" alt="The home page on a computer, with invented data">
+  <img src="docs/images/home-phone.jpg" width="19%" alt="The home page on a phone, dark">
+</p>
 
 **Installer (français)** : [docs/install.fr.md](docs/install.fr.md). **Étapes de chaque service** :
 [docs/providers.fr.md](docs/providers.fr.md).
@@ -27,13 +32,13 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 | Capability | Providers |
 |---|---|
 | AI | A program of the machine with its own sign-in (Claude Code, Codex, OpenCode, Grok, Copilot, Vibe, Qwen Code, any command) · any OpenAI-compatible address (Ollama, LM Studio, llama.cpp, OpenAI, Mistral, OpenRouter…) · a Claude API key |
-| Agenda | iCal link (Google, Outlook…) · CalDAV (iCloud, Nextcloud, Fastmail…) · Google account |
-| Mails | Any IMAP mailbox (Gmail, iCloud, Orange, Free…) |
-| Bank | Bankin' through the mails it sends · CSV export of any bank |
-| Weather | Open-Meteo |
-| News | Any RSS or Atom feed |
+| Agenda | iCal link (Google, Outlook…) · CalDAV (iCloud, Nextcloud, Fastmail…) · Google account · public holidays, and French school holidays |
+| Mails | Any IMAP mailbox (Gmail, iCloud, Yahoo, Orange, Free, SFR, Bouygues Telecom, La Poste, Infomaniak, OVHcloud…) |
+| Bank | Bankin' through the mails it sends · OFX or CSV export of any bank |
+| Weather | Open-Meteo (with the model of Météo-France or of six others) · MET Norway · OpenWeather |
+| News | About 90 feeds of newspapers sorted by section, and any RSS or Atom address · Google News, by section or subject · FreshRSS or Miniflux · Mastodon · Hacker News |
 | Music | Spotify · Deezer · Last.fm · ListenBrainz · a server at home (Navidrome, Gonic, Airsonic: anything that speaks Subsonic) |
-| Notifications | ntfy (iPhone, Android) · Discord, Slack, Home Assistant or any address that takes a JSON message |
+| Notifications | ntfy (iPhone, Android) · Telegram · Discord, Slack, Home Assistant or any address that takes a JSON message |
 
 ## What can be customized
 
@@ -41,12 +46,16 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
   templates to start from: the day, tomorrow, mails to answer, the press, the week, the budget, or a blank one.
 - **Rhythms**, of each routine and of each service: at chosen hours, every so often, or when something new came; on chosen
   days, between two hours; or only on demand. Each one keeps its last passes, and everything can be paused at once.
-- **The page**: which cards the home page shows and in which order, their length, the tabs, light or dark.
+- **Each card**: its « … » menu names what feeds it, plugs in another source, or mutes one without losing its settings.
+- **The page**: what the home page shows, the order of the answers of your routines, the screens of the menu, light or dark.
+- **The budget**: an amount by category, and for each spending its category, its week, or whether it counts at all.
 
 ## Privacy
 
 - Everything stays in one folder of the machine (`data/`), secrets apart, readable by their owner only.
 - The page never receives a saved secret, and asks for a password even at home.
+- Photos and covers come from the sites that publish them. Brand logos are asked to Google by the name of the site: one
+  switch turns them off.
 - Each routine gives the AI only what you tick; mails and bank accounts are not ticked at the start.
 - What the terms of a service forbid is applied, not only written: the data of Spotify and Deezer goes to no AI and is
   never written to the disk.
@@ -58,7 +67,14 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 python3 tools/demo.py                                  # the page with invented data, port 8899
 python3 -m unittest discover -s tests -t .             # offline tests
 node --test tests/page.test.mjs
-ruff check . && ruff format --check . && biome check web tests && shellcheck install.sh
+tools/verify.sh                                        # everything the CI checks
 ```
 
+`web/page/` comes from another dashboard, through an export: change what the kit decides for it in `web/seams/`, never there.
+
 [Architecture](docs/architecture.md) · [Adding a provider](docs/adding-a-provider.md) · [Decisions](docs/decisions.md)
+
+## Made with
+
+[Geist](https://github.com/vercel/geist-font) ([OFL](web/fonts/OFL.txt)) and
+[Phosphor Icons](https://github.com/phosphor-icons/core) ([MIT](web/PHOSPHOR-LICENSE.txt)).

@@ -1,0 +1,30 @@
+{
+  "id": "weather-met-norway",
+  "name": "MET Norway (yr.no)",
+  "capability": "weather",
+  "domain": "yr.no",
+  "rank": 20,
+  "summary": "La météo d'une ville sur neuf jours, par le service météo norvégien. Sans compte ni clé.",
+  "credit": {
+    "name": "MET Norway",
+    "link": "https://www.met.no/"
+  },
+  "guide": {
+    "duration": "1 minute",
+    "cost": "Gratuit",
+    "limits": ["Donne la quantité de pluie, pas le risque de pluie."],
+    "steps": [
+      {
+        "text": "Écris ta ville, puis appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "city",
+      "label": "Ville",
+      "placeholder": "Lyon",
+      "help": "Plusieurs villes du même nom : ajoute le département ou le pays après une virgule."
+    }
+  ]
+}

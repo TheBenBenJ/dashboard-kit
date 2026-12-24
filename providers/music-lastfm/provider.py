@@ -17,6 +17,8 @@ ERRORS = {
     PRIVATE_USER: "tes écoutes sont masquées dans les réglages de confidentialité de Last.fm",
 }
 RECENT, FAVOURITES = 30, 10
+COVER_SIZE = "large"
+NO_COVER = "2a96cbd8b46e442fc41c2b86b821562f"  # the star Last.fm sends for every artist and unknown album
 
 
 def _failure(body: str) -> str:
@@ -45,6 +47,11 @@ def _listed(value: Any) -> list[dict[str, Any]]:
     return value if isinstance(value, list) else [value] if value else []
 
 
+def _image(item: dict[str, Any]) -> str:
+    address = next((image.get("#text") for image in item.get("image") or [] if image.get("size") == COVER_SIZE), "")
+    return "" if NO_COVER in (address or "") else web_link(address)
+
+
 def _plays(context: Context) -> tuple[Track | None, list[Track]]:
     """What is on, and what was played."""
     playing, recent = None, []
@@ -60,6 +67,7 @@ def _plays(context: Context) -> tuple[Track | None, list[Track]]:
             played=moment.isoformat(),
             link=web_link(item["url"]),
             source=SOURCE,
+            image=_image(item),
         )
         if is_on:
             playing = track
