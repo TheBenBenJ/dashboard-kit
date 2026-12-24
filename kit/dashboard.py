@@ -23,32 +23,41 @@ from kit.schedule import Schedule
 from kit.store import Store
 
 DEFAULT_PORT = 8787
+THIS_MACHINE = "localhost"
 INSTALLER_SETTINGS = Path(__file__).resolve().parent.parent / ".env"
 LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class Install:
-    """How this dashboard runs: `kind` is native or docker; `port` is the one the person's browser uses."""
+    """How this dashboard runs: `kind` is native or docker; `port` and `host` are those the person's browser uses."""
 
     kind: str
     port: int
+    host: str = THIS_MACHINE
 
     @classmethod
     def from_environment(cls) -> Install:
-        """The settings of the process, else those the installer kept: another command finds the same port."""
-        port = os.environ.get("KIT_PUBLIC_PORT") or os.environ.get("KIT_PORT") or _installed_port() or DEFAULT_PORT
-        return cls("docker" if os.environ.get("KIT_INSTALL") == "docker" else "native", int(port))
+        """The settings of the process, else those the installer kept: another command finds the same address."""
+        port = os.environ.get("KIT_PUBLIC_PORT") or os.environ.get("KIT_PORT") or _installed("KIT_PORT", r"\d+")
+        host = os.environ.get("KIT_PUBLIC_HOST") or _installed("KIT_PUBLIC_HOST", r"[\w.-]+")
+        kind = "docker" if os.environ.get("KIT_INSTALL") == "docker" else "native"
+        return cls(kind, int(port or DEFAULT_PORT), host or THIS_MACHINE)
 
     @property
     def address(self) -> str:
-        """The page, for a browser of this machine."""
-        return f"http://localhost:{self.port}/"
+        """The page, for the person's browser: it may run on another device than the dashboard."""
+        return f"http://{self.host}:{self.port}/"
+
+    @property
+    def own_address(self) -> str:
+        """The page, for a program of this machine."""
+        return f"http://{THIS_MACHINE}:{self.port}/"
 
     @property
     def local_host(self) -> str:
         """The name under which the programs of the machine itself are reached."""
-        return "host.docker.internal" if self.kind == "docker" else "localhost"
+        return "host.docker.internal" if self.kind == "docker" else THIS_MACHINE
 
     @property
     def callback(self) -> str:
@@ -56,9 +65,10 @@ class Install:
         return f"http://127.0.0.1:{self.port}/oauth/callback"
 
 
-def _installed_port() -> str:
+def _installed(name: str, shape: str) -> str:
+    """A setting the installer kept, empty when there is none of this shape."""
     try:
-        found = re.findall(r"^KIT_PORT=(\d+)$", INSTALLER_SETTINGS.read_text(encoding="utf-8"), re.MULTILINE)
+        found = re.findall(rf"^{name}=({shape})$", INSTALLER_SETTINGS.read_text(encoding="utf-8"), re.MULTILINE)
     except OSError:
         return ""
     return found[-1] if found else ""

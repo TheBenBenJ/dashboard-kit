@@ -115,8 +115,10 @@ Un passage en échec garde l'ancien résultat à l'écran ; la raison est écrit
 
 ## L'ouvrir depuis le téléphone
 
-- `./install.sh --lan` l'ouvre aux appareils de la maison (avec Docker : `KIT_BIND=0.0.0.0` dans `.env`). La connexion
-  n'est pas chiffrée : garde cela pour un réseau de confiance.
+- `./install.sh --lan --name nas.local` l'ouvre aux appareils de la maison. Mets le nom ou l'adresse IP de ta machine à la
+  place de `nas.local` : l'adresse affichée l'utilisera. La connexion n'est pas chiffrée : garde cela pour un réseau de
+  confiance.
+- Installé sur un serveur, c'est la même commande : « localhost » n'ouvre le Dashboard que sur la machine où il tourne.
 - Hors de la maison, passe par [Tailscale](https://tailscale.com) : `tailscale serve --bg 8787` donne une adresse
   chiffrée, visible de tes seuls appareils. N'ouvre pas le port sur ta box.
 

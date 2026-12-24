@@ -128,6 +128,13 @@ class Installer(unittest.TestCase):
         self.assertIn(f"KIT_HOST=0.0.0.0 KIT_PORT={self.port} ", unit)
         self.assertIn("AI_CLI=some-tool", settings.read_text(encoding="utf-8"))
 
+    def test_a_server_gives_the_address_of_the_other_devices(self) -> None:
+        address = rf"http://nas\.example:{self.port}/#code="
+        for options in (("--port", str(self.port), "--lan", "--name", "nas.example"), ()):  # then as it was
+            self.assertRegex(self.install(*options).stdout, address)
+            self.stop()
+        self.assertIn(f"http://localhost:{self.port}/#code=", self.install("--local").stdout)
+
     def test_macos_gets_a_launch_agent(self) -> None:
         self.tool("uname", "#!/bin/sh\necho Darwin\n")
         self.tool("launchctl", LAUNCHCTL)
@@ -169,7 +176,14 @@ class Installer(unittest.TestCase):
         self.assertRegex(done.stdout, rf"{self.program}\|Aide-moi .*docs/agent-setup\.md\.\|$")
 
     def test_a_wrong_option_is_refused(self) -> None:
-        for options in (("--port", "abc"), ("--unknown",), ("--ai", "claude,unknown"), ("--ai",), ("--with", "bash")):
+        for options in (
+            ("--port", "abc"),
+            ("--unknown",),
+            ("--ai", "claude,unknown"),
+            ("--ai",),
+            ("--with", "bash"),
+            ("--name", "a b"),
+        ):
             with self.subTest(options=options):
                 self.assertNotEqual(self.install(*options).returncode, 0)
 

@@ -53,6 +53,7 @@ class BrowserTest(unittest.TestCase):
     """A test with its own dashboard, opened in a page of its own."""
 
     size = WIDE
+    host = "localhost"  # the name the browser knows this machine by
     playwright: Playwright
     browser: Browser
 
@@ -61,7 +62,8 @@ class BrowserTest(unittest.TestCase):
         """One browser for the tests of a class: starting it is what takes time."""
         cls.playwright = sync_playwright().start()
         cls.addClassCleanup(cls.playwright.stop)
-        cls.browser = cls.playwright.chromium.launch()
+        names = f"--host-resolver-rules=MAP {cls.host} 127.0.0.1"
+        cls.browser = cls.playwright.chromium.launch(args=[names])
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self) -> None:
@@ -109,7 +111,7 @@ class BrowserTest(unittest.TestCase):
         context.set_default_timeout(WAIT_MS)
         self.problems: list[str] = []
         self.expected: list[int] = []  # the refusals a test provokes, by status
-        context.route(lambda url: urllib.parse.urlsplit(url).hostname not in ("localhost", "127.0.0.1"), self._outside)
+        context.route(lambda url: urllib.parse.urlsplit(url).hostname not in (self.host, "127.0.0.1"), self._outside)
         for consent in CONSENT_PAGES:
             context.route(consent, _granted)
         self.page: Page = context.new_page()
@@ -146,7 +148,7 @@ class BrowserTest(unittest.TestCase):
     @property
     def address(self) -> str:
         """The page, as the person opens it."""
-        return f"http://localhost:{self.port}/"
+        return f"http://{self.host}:{self.port}/"
 
     @property
     def collector(self) -> Collector:

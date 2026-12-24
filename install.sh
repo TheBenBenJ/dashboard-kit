@@ -8,6 +8,7 @@ LABEL=org.dashboard-kit
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PORT=
 HOST=
+PUBLIC_HOST=
 MODE=native
 AI=
 WITH=
@@ -22,6 +23,7 @@ usage() {
 
   --port 8787             change le port
   --lan                   l'ouvre aux autres appareils de la maison
+  --name nas.local        le nom de cette machine pour les autres appareils : l'adresse affichée l'utilise
   --local                 le réserve à cette machine (réglage de départ)
   --ai claude,codex       avec --docker : met ces IA dans le conteneur (claude, codex, opencode)
 TEXT
@@ -60,6 +62,7 @@ packages() {
 read_settings() {
   if [ -n "$PORT" ]; then remember KIT_PORT "$PORT"; fi
   if [ -n "$HOST" ]; then remember KIT_BIND "$HOST"; fi
+  if [ -n "$PUBLIC_HOST" ]; then remember KIT_PUBLIC_HOST "$PUBLIC_HOST"; fi
   if [ -n "$AI" ]; then remember AI_CLI "$(packages "$AI")"; fi
   PORT=$(saved KIT_PORT 8787)
   HOST=$(saved KIT_BIND 127.0.0.1)
@@ -71,7 +74,12 @@ read_options() {
       --docker) MODE=docker ;;
       --uninstall) MODE=uninstall ;;
       --lan) HOST=0.0.0.0 ;;
-      --local) HOST=127.0.0.1 ;;
+      --local) HOST=127.0.0.1 PUBLIC_HOST=localhost ;;
+      --name)
+        PUBLIC_HOST=${2:-}
+        [[ $PUBLIC_HOST =~ ^[A-Za-z0-9.-]+$ ]] || fail "Après --name, écris le nom ou l'adresse IP de cette machine."
+        shift
+        ;;
       --port)
         PORT=${2:-}
         [[ $PORT =~ ^[0-9]+$ ]] || fail "Il faut un numéro après --port."
