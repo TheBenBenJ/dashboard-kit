@@ -68,6 +68,13 @@ class Stocks(unittest.TestCase):
         self.assertEqual(card(medicine("A", 2), medicine("B", 9))["tete"]["titre"], "Au plus vite")
         self.assertIsNone(card(medicine())["tete"])
 
+    def test_the_day_of_a_weekly_dose_is_not_invented(self) -> None:
+        for period, said in ((1, "dernière prise le"), (7, "de quoi tenir jusqu’au")):
+            with self.subTest(period=period):
+                found = card(medicine(left=1, period=period))
+                self.assertIn(said, found["meds"][0]["lignes"][1]["value"])
+                self.assertIn(said, found["tete"]["texte"][0])
+
     def test_the_warning_is_the_one_chosen(self) -> None:
         self.assertIsNotNone(card(medicine(), refill_days=60)["tete"])
 

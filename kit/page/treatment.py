@@ -112,17 +112,23 @@ class Stock:
         days = (last - self.today).days
         return counted(days, "jour", "jours") if days else "Dernier jour", short_day(last)
 
+    def until(self) -> str:
+        """« dernière prise le vendredi 1er janvier »; the exact day is only known of what is taken each day."""
+        if self.last is None:
+            return ""
+        words = "dernière prise le" if self.medicine.period == 1 else "de quoi tenir jusqu’au"
+        return f"{words} {far_day(self.last, self.today)}"
+
     def _facts(self) -> list[tuple[str, str]]:
-        medicine, left, last, deadline = self.medicine, self.left, self.last, self.deadline
+        medicine, left, deadline = self.medicine, self.left, self.deadline
         rhythm = f"{units(medicine.amount, medicine.unit)} {EVERY[medicine.period]}" if medicine.amount else "au besoin"
-        end = f", dernière prise le {far_day(last, self.today)}" if last and left else ""
-        stock = f"{units(left, medicine.unit)}{end}" if left else "plus rien" if left == 0 else ""
+        stock = ", ".join(filter(None, (units(left, medicine.unit), self.until()))) if left else ""
         until = f"valable jusqu'au {far_day(date.fromisoformat(medicine.until), self.today)}" if medicine.until else ""
         return [
             ("Pour", medicine.who),
             ("Comment", medicine.usage),
             ("Rythme", rhythm),
-            ("Stock", stock),
+            ("Stock", "plus rien" if left == 0 else stock),
             ("Racheter", f"avant le {far_day(deadline, self.today)}" if deadline and self.is_to_buy and left else ""),
             ("Ordonnance", ", ".join(filter(None, (medicine.prescriber, until)))),
             ("Fin du traitement", far_day(date.fromisoformat(medicine.stops), self.today) if medicine.stops else ""),
@@ -226,7 +232,7 @@ class Cabinet:
     def _header(self) -> Wire | None:
         if not self.to_buy:
             return None
-        lines = [f"{stock.label} : {' '.join(filter(None, _spoken(stock)))}." for stock in self.to_buy]
+        lines = [f"{stock.label} : {stock.until() if stock.left else 'plus rien'}." for stock in self.to_buy]
         is_urgent = self.deadline == "au plus vite"
         return {
             "ton": "rouge" if is_urgent else "ambre",
@@ -265,13 +271,6 @@ class Cabinet:
             Tile("Ordonnance à renouveler", item.to_alert()["sous"], "Ordonnance", SCREEN) for item in self.to_renew
         ]
         return [*boxes, *renewals]
-
-
-def _spoken(stock: Stock) -> tuple[str, str]:
-    """« dernière prise le vendredi 1er janvier », « plus rien »."""
-    if stock.left == 0 or stock.last is None:
-        return "plus rien", ""
-    return "dernière prise le", far_day(stock.last, stock.today)
 
 
 def _names(stocks: Iterable[Stock]) -> str:

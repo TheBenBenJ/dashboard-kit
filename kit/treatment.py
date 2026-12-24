@@ -18,7 +18,10 @@ def left_on(medicine: Medicine, day: date) -> float | None:
 
 
 def last_dose(medicine: Medicine) -> date | None:
-    """The day of the last whole dose; None when it is taken as needed, or when nobody counted."""
+    """The day of the last whole dose; None when it is taken as needed, or when nobody counted.
+
+    Nobody says on which day a weekly or a monthly one is taken: this is then the last day surely covered.
+    """
     if medicine.left is None or not medicine.amount:
         return None
     doses = int(medicine.left / medicine.amount + ROUNDING)
