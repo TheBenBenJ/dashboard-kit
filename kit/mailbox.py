@@ -102,8 +102,13 @@ def open_mailbox(settings: dict[str, Any], kind: type[Kind]) -> Iterator[Kind]:
 
 def header(message: email.message.Message, name: str) -> str:
     """A header with its encoded words decoded, on one line."""
+    return plain(str(message.get(name) or ""))
+
+
+def plain(text: str) -> str:
+    """A text whose encoded words are decoded, on one line."""
     parts = []
-    for chunk, charset in email.header.decode_header(str(message.get(name) or "")):
+    for chunk, charset in email.header.decode_header(text):
         if isinstance(chunk, str):
             parts.append(chunk)
             continue

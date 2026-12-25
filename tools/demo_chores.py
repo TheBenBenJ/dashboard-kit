@@ -1,4 +1,4 @@
-"""The routines that act, in the demonstration: a music server and a mailbox that live in memory, so that both work."""
+"""The routines that act, in the demonstration: their services live in memory, so that each can be tried and run."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from types import ModuleType
 
 from kit.contract import Context
 from kit.dashboard import Dashboard
-from kit.shapes import Letter, Song
+from kit.shapes import Attachment, File, Letter, Song
 
 SHOP, TRAINS, FRIEND = ("La Petite Quincaillerie", "shop"), ("Trains de l'Ouest", "trains"), ("Inès", "ines")
 LETTERS = (
@@ -85,10 +85,29 @@ def _post(module: ModuleType, now: datetime) -> None:
     module.file_mails = file_mails  # type: ignore[attr-defined]
 
 
+def _drop(mail: ModuleType, folder: ModuleType, now: datetime) -> None:
+    """Have papers attached to the mails, and others pile up in a folder of the drive."""
+    papers = (("Facture 1204.pdf", SHOP, 84_000), ("Billets.pdf", TRAINS, 210_000), ("logo.png", SHOP, 9_000))
+    files = {
+        name: File(name, name, (now - timedelta(days=days)).isoformat(), "Téléchargements", 90_000)
+        for name, days in (("notice four.pdf", 40), ("IMG_2041.jpg", 25), ("installeur.dmg", 60), ("devis.pdf", 12))
+    }
+    mail.attached = lambda _, _days: [  # type: ignore[attr-defined]
+        Attachment(name, name, name, size, sender, "", (now - timedelta(days=rank)).isoformat())
+        for rank, (name, (sender, _account), size) in enumerate(papers)
+    ]
+    mail.attachment = lambda _, ident: ident.encode()  # type: ignore[attr-defined]
+    folder.save_file = lambda _, _folder, _name, _content: None  # type: ignore[attr-defined]
+    folder.folder_files = lambda _, _folder: list(files.values())  # type: ignore[attr-defined]
+    folder.move_file = lambda _, file, _folder: files.pop(file.id)  # type: ignore[attr-defined]
+
+
 def write_chores(dashboard: Dashboard, now: datetime) -> None:
     """One chore at work since this morning; the others are to install."""
     _shelve(dashboard.connections.provider("music-subsonic").module, now)
-    _post(dashboard.connections.provider("mail-imap").module, now)
+    mail, folder = (dashboard.connections.provider(name).module for name in ("mail-imap", "files-folder"))
+    _post(mail, now)
+    _drop(mail, folder, now)
     chore = dashboard.installed.find(dashboard.save_chore({"chore": "music-playlists", "settings": {"by": "decade"}}))
     if chore:
         dashboard.worker.run(chore)

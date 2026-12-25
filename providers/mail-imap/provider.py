@@ -3,16 +3,18 @@
 import email
 import email.message
 import hashlib
+import json
 import urllib.parse
 from datetime import timedelta
 from pathlib import Path
 
+from kit.attachments import AttachmentMailbox
 from kit.contract import Context, Lead
 from kit.desktop import mail_accounts
 from kit.filing import FilingMailbox
 from kit.http import with_query
 from kit.mailbox import Mailbox, header, imap_day, open_mailbox, received, sender
-from kit.shapes import Letter, Mail, MailData
+from kit.shapes import Attachment, Letter, Mail, MailData
 from kit.wording import counted
 
 DEFAULT_DAYS = 7
@@ -91,6 +93,33 @@ def file_mails(context: Context, folder: str, idents: list[str]) -> None:
     """Move mails of the inbox to a folder, which is created when it is missing."""
     with open_mailbox(context.settings, FilingMailbox) as mailbox:
         mailbox.move(idents, folder)
+
+
+def attached(context: Context, days: int) -> list[Attachment]:
+    """The files attached to the mails received these last days, the oldest first; none of those the person sent."""
+    found = []
+    with open_mailbox(context.settings, AttachmentMailbox) as mailbox:
+        for item in mailbox.attached(context.now.date() - timedelta(days=days), HEADERS):
+            message = email.message_from_bytes(item.headers)
+            mail = _mail(context, message)
+            if mail.address.lower() == context.text("user").lower():
+                continue
+            for part in item.files:
+                ident = json.dumps([item.folder, item.stamp, item.uid, part.number, part.encoding])
+                mark = f"{_mark(message)}-{part.number}"
+                found.append(
+                    Attachment(
+                        ident, mark, part.name, part.size, mail.sender, mail.subject, mail.received, part.is_shown
+                    )
+                )
+    return sorted(found, key=lambda one: one.received)
+
+
+def attachment(context: Context, ident: str) -> bytes:
+    """The content of a file attached to a mail; empty when it cannot be read."""
+    folder, stamp, uid, number, encoding = json.loads(ident)
+    with open_mailbox(context.settings, AttachmentMailbox) as mailbox:
+        return mailbox.content((folder, stamp, uid), number, encoding)
 
 
 def search(home: Path) -> list[Lead]:

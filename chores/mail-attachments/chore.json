@@ -1,0 +1,62 @@
+{
+  "id": "mail-attachments",
+  "name": "Garder les pièces jointes",
+  "summary": "Enregistre les documents joints à tes mails dans un dossier de ton choix, rangés et datés.",
+  "needs": [
+    {
+      "key": "mail",
+      "label": "Une boîte mail",
+      "capability": "mail",
+      "does": ["attached", "attachment"]
+    },
+    {
+      "key": "files",
+      "label": "Un endroit où les ranger",
+      "capability": "files",
+      "does": ["save_file"]
+    }
+  ],
+  "effects": [
+    "Copie les documents joints aux mails que tu reçois. Tes mails ne changent pas et ne sont pas marqués comme lus.",
+    "Chaque fichier porte la date du mail, l'expéditeur et son nom d'origine. Aucun fichier n'est remplacé.",
+    "Laisse de côté les logos et les images de signature, les invitations et ce qui dépasse 25 Mo.",
+    "Un document que tu supprimes ou déplaces n'est pas enregistré une deuxième fois."
+  ],
+  "schedule": { "mode": "every", "minutes": 60 },
+  "fields": [
+    {
+      "key": "folder",
+      "label": "Dossier",
+      "default": "Pièces jointes",
+      "help": "Il est créé s'il manque. Pour un sous-dossier : Documents/Mails."
+    },
+    {
+      "key": "by",
+      "label": "Un sous-dossier par",
+      "type": "select",
+      "default": "year",
+      "options": [
+        { "value": "year", "label": "année" },
+        { "value": "month", "label": "mois" },
+        { "value": "sender", "label": "expéditeur" },
+        { "value": "none", "label": "aucun, tout ensemble" }
+      ]
+    },
+    {
+      "key": "kinds",
+      "label": "Que garder",
+      "type": "checks",
+      "default": ["documents"],
+      "options": [
+        { "value": "documents", "label": "les documents : PDF, textes, tableaux" },
+        { "value": "pictures", "label": "les photos" }
+      ]
+    },
+    {
+      "key": "days",
+      "label": "Reçues depuis combien de jours au plus",
+      "type": "number",
+      "default": 30
+    }
+  ]
+}

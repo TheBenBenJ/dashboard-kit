@@ -11,6 +11,7 @@ from kit.contract import ProviderError
 from kit.shapes import Question
 
 AT_ONCE = 20  # things in one question: beyond it, a small model on one's own machine mixes them up
+MAX_DRAWERS = 40
 NONE = "aucun"
 UNREADABLE = "l'IA n'a pas répondu dans la forme demandée : essaie avec un autre modèle"
 RULES = """{rule}
@@ -22,6 +23,17 @@ Choix possibles :
 
 Donne une réponse pour chaque numéro, par un seul objet JSON, sans rien autour :
 {{"reponses": [{{"numero": 1, "choix": "{none}"}}]}}"""
+
+
+def drawers(text: str) -> dict[str, str]:
+    """The folders the person wrote, one on each line, with what each is for: « Achats : commandes, livraisons »."""
+    lines = (line.partition(":") for line in text.splitlines())
+    found = {name.strip().strip("/"): about.strip() for name, _, about in lines if name.strip().strip("/")}
+    if not found:
+        raise ProviderError("écris au moins un dossier")
+    if len(found) > MAX_DRAWERS:
+        raise ProviderError(f"garde {MAX_DRAWERS} dossiers au plus")
+    return found
 
 
 def only_json(text: str) -> str:

@@ -122,6 +122,24 @@ class Letter:
 
 
 @dataclass(frozen=True, slots=True)
+class Attachment:
+    """One file attached to a mail, for a chore: never collected nor kept.
+
+    `id` opens it, `mark` tells it from the others wherever its mail goes. `size` is an estimate, in bytes; `is_shown`
+    says a picture of the mail's own text, that nobody attached.
+    """
+
+    id: str
+    mark: str
+    name: str
+    size: int
+    sender: str
+    subject: str
+    received: str = ""
+    is_shown: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Account:
     """The balance of one bank account; `kind` is current, savings or debt."""
 

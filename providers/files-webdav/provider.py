@@ -13,11 +13,14 @@ from xml.sax.saxutils import escape
 from kit.contract import Context, ProviderError
 from kit.files import FILES_KEPT, Download, files_data, is_hidden, own_link, stamp
 from kit.http import HttpFailure, Request, basic_auth, host_of, opened, send
+from kit.naming import free
 from kit.shapes import File, FilesData
 from kit.wording import counted
 
+SENDING_SECONDS = 120  # a big file on a slow line
 FOLDERS_READ = 300  # one request each, for a server that cannot give the last files by itself
 REFUSED = (401, 403)
+MISSING, ALREADY_THERE = 404, 405  # the latter answers a folder made twice
 NEXTCLOUD = re.compile(r"^(?P<site>.*)/remote\.php/dav(?P<scope>/files/[^/]+.*)/$")
 DAV, OWNCLOUD = "{DAV:}", "{http://owncloud.org/ns}"
 PROPERTIES = "<d:getlastmodified/><d:getcontentlength/><d:resourcetype/><oc:fileid/><oc:favorite/>"
@@ -128,6 +131,37 @@ class _Drive:
         except HttpFailure:  # an older server, or one that only looks like it
             return None
 
+    def inside(self, path: str) -> list[_Item]:
+        """What a folder holds, nothing when it does not exist."""
+        try:
+            return self.listing(path)
+        except HttpFailure as error:
+            if error.status != MISSING:
+                raise
+            return []
+
+    def make(self, path: str) -> None:
+        """Make a folder and those above it."""
+        levels = path.split("/") if path else []
+        for depth in range(1, len(levels) + 1):
+            try:
+                self.do("MKCOL", "/".join(levels[:depth]) + "/")
+            except HttpFailure as error:
+                if error.status != ALREADY_THERE:
+                    raise
+
+    def do(self, method: str, path: str, body: bytes | None = None, **headers: str) -> None:
+        """Change something. The server itself refuses to write over what is there."""
+        named = {name.replace("_", "-"): value for name, value in headers.items()}
+        credentials = {"Authorization": self._headers["Authorization"]}
+        send(Request(self.address(path), method, {**credentials, **named}, body, SENDING_SECONDS))
+
+    def free_place(self, folder: str, name: str) -> str:
+        """Where to put a file in a folder, made when it is missing, without taking the place of another."""
+        self.make(folder)
+        taken = (item.path.rpartition("/")[2] for item in self.inside(folder))
+        return f"{folder}/{free(name, taken)}".lstrip("/")
+
     def walk(self) -> Iterator[_Item]:
         """Every file, the first levels first: a huge drive is cut at its deepest."""
         folders, read = deque([""]), 0
@@ -157,6 +191,25 @@ def collect(context: Context) -> FilesData:
 def download(context: Context, ident: str) -> Download:
     """A file of a server that has no page to show it."""
     return _Drive(context).open(ident)
+
+
+def folder_files(context: Context, folder: str) -> list[File]:
+    """The files right inside a folder, those of its own folders left out; none when it does not exist."""
+    drive = _Drive(context)
+    return [_file(context, item, drive.site) for item in drive.inside(folder.strip("/")) if not item.is_folder]
+
+
+def save_file(context: Context, folder: str, name: str, content: bytes) -> None:
+    """Send a new file, under a name that is free."""
+    drive = _Drive(context)
+    drive.do("PUT", drive.free_place(folder.strip("/"), name), content, If_None_Match="*")
+
+
+def move_file(context: Context, file: File, folder: str) -> None:
+    """Put a file in another folder, under its name or one that is free."""
+    drive = _Drive(context)
+    target = drive.address(drive.free_place(folder.strip("/"), file.name))
+    drive.do("MOVE", file.id, Destination=target, Overwrite="F")
 
 
 def test(context: Context) -> str:

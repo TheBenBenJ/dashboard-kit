@@ -153,3 +153,7 @@ Each one with its reason. Change it here when it changes.
     mail by hand is the correction, in any mail program, and there is no list of rules to keep up to date. An AI is asked
     for new senders only, with their name and subjects, and may only name one of the person's folders. By default a mail
     moves once it was read, never twice, and nothing is deleted: a server that cannot move a mail safely is left alone.
+44. **What a routine files can always be undone by hand.** It moves or copies, and never deletes, renames nor replaces: a
+    name already taken gets a number. It keeps a mark of what it filed: what the person puts back, throws away or files
+    elsewhere is their decision, and is left as it is. Google Drive opens to it only the folders it made itself: the
+    access that would open the others also reads every document.

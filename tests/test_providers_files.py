@@ -1,9 +1,12 @@
 """The services of files: what each one lists, where a file opens, and how its refusals are explained."""
 
+import email
+import errno
 import json
 import os
 import tempfile
 import unittest
+import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
@@ -88,6 +91,45 @@ class GoogleDrive(KitTest):
             self.module.collect(context())
 
 
+class GoogleDriveSaving(KitTest):
+    """`files-google`, once a chore may save files in it."""
+
+    module = provider("files-google")
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.folders = [{"id": "bills", "name": "L'eau", "isAppAuthorized": True}]
+        self.fake = self.web(self.answer)
+
+    def answer(self, request: urllib.request.Request) -> str:
+        if request.get_method() == "POST":
+            return json.dumps({"id": "new"})
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(request.full_url).query)["q"][0]
+        named = [
+            item
+            for item in self.folders
+            if f"name = '{str(item['name']).replace(chr(39), chr(92) + chr(39))}'" in query
+        ]
+        return json.dumps({"files": named})
+
+    def test_a_file_goes_to_a_folder_of_its_own(self) -> None:
+        self.module.save_file(authorised(), "L'eau/2026", "Été.pdf", b"%PDF \r\n")
+        looked, _, made, sent = self.fake.requests
+        self.assertIn("'root'+in+parents", urllib.request.unquote(looked.full_url))
+        self.assertEqual(json.loads(made.data)["parents"], ["bills"])
+        self.assertTrue(sent.full_url.endswith("/upload/drive/v3/files?uploadType=multipart"))
+        kind = sent.get_header("Content-type")
+        parts = email.message_from_bytes(f"Content-Type: {kind}\r\n\r\n".encode() + sent.data).get_payload()
+        self.assertEqual(json.loads(parts[0].get_payload()), {"name": "Été.pdf", "parents": ["new"]})
+        self.assertIn(b"\r\n\r\n%PDF \r\n\r\n--", sent.data)
+
+    def test_a_folder_of_the_person_is_not_doubled(self) -> None:
+        self.folders[0]["isAppAuthorized"] = False
+        with self.assertRaisesRegex(ProviderError, "choisis un autre nom"):
+            self.module.save_file(authorised(), "L'eau", "a.pdf", b"")
+        self.assertEqual(len(self.fake.requests), 1)
+
+
 class Dropbox(KitTest):
     """`files-dropbox`, once authorised."""
 
@@ -125,6 +167,23 @@ class Dropbox(KitTest):
         self.web(lambda _: (401, '{"error_summary": "missing_scope/..", "error": {".tag": "missing_scope"}}'))
         with self.assertRaisesRegex(ProviderError, "files.metadata.read"):
             self.module.collect(authorised())
+        with self.assertRaisesRegex(ProviderError, "files.content.write"):
+            self.module.save_file(authorised(), "", "a.pdf", b"")
+
+    def test_files_are_saved_and_moved(self) -> None:
+        fake = self.web(lambda _: "{}")
+        self.module.save_file(authorised(), "Papiers/2026", "Été.pdf", b"%PDF")
+        self.module.move_file(authorised(), File("id:1", "a.pdf", ""), "Papiers")
+        sent, moved = fake.requests
+        place = {"path": "/Papiers/2026/Été.pdf", "mode": "add", "autorename": True, "mute": True}
+        header = sent.get_header("Dropbox-api-arg")
+        self.assertEqual((json.loads(header), header.isascii(), sent.data), (place, True, b"%PDF"))
+        expected = {"from_path": "id:1", "to_path": "/Papiers/a.pdf", "autorename": True}
+        self.assertEqual(json.loads(moved.data), expected)
+
+    def test_a_folder_that_does_not_exist_is_empty(self) -> None:
+        self.web(lambda _: (409, '{"error_summary": "path/not_found/.."}'))
+        self.assertEqual(self.module.folder_files(authorised(), "Absent"), [])
 
 
 def line(path: str, *, day: int = 1, folder: bool = False, more: str = "") -> str:
@@ -194,6 +253,28 @@ class WebDav(KitTest):
             self.assertEqual(content.read(), b"content")
         self.assertEqual(fake.requests[0].full_url, "https://nas.example/dav/Photos/%C3%A9t%C3%A9.jpg")
         self.assertEqual(fake.requests[0].get_header("Authorization"), "Basic YWxpY2U6c2VjcmV0")
+
+    def test_a_file_is_saved_without_taking_a_place(self) -> None:
+        def answer(request: urllib.request.Request) -> str | tuple[int, str]:
+            if request.get_method() == "MKCOL":
+                return (405, "") if request.full_url.endswith("/Photos/") else ""
+            if request.get_method() == "PROPFIND":
+                return self.tree(request) if request.full_url.endswith("/Photos/") else (404, "")
+            return ""
+
+        fake, server = self.web(answer), self.settings("https://nas.example/dav")
+        self.module.save_file(server, "Photos", "été.jpg", b"jpg")
+        self.module.move_file(server, File("liste.txt", "liste.txt", ""), "Photos/2026")
+        requests = {item.get_method(): item for item in fake.requests}
+        put, move = requests["PUT"], requests["MOVE"]
+        self.assertEqual(put.full_url, "https://nas.example/dav/Photos/%C3%A9t%C3%A9%20%282%29.jpg")
+        self.assertEqual((put.data, put.get_header("If-none-match")), (b"jpg", "*"))
+        self.assertEqual(move.full_url, "https://nas.example/dav/liste.txt")
+        self.assertEqual(move.get_header("Destination"), "https://nas.example/dav/Photos/2026/liste.txt")
+        self.assertEqual(move.get_header("Overwrite"), "F")
+        made = [item.full_url[23:] for item in fake.requests if item.get_method() == "MKCOL"]
+        self.assertEqual(made, ["/Photos/", "/Photos/", "/Photos/2026/"])
+        self.assertEqual([file.name for file in self.module.folder_files(server, "Photos")], ["été.jpg"])
 
     def test_refusals_are_explained(self) -> None:
         self.web(lambda _: (401, ""))
@@ -283,6 +364,29 @@ class Folder(KitTest):
         for ident, reason in reasons.items():
             with self.subTest(ident=ident), self.assertRaisesRegex(ProviderError, reason):
                 self.module.download(self.chosen("~/Papiers"), ident)
+
+    def test_nothing_is_written_elsewhere_nor_over_a_file(self) -> None:
+        self.write("Papiers/a.txt")
+        (self.home / "Papiers" / "out").symlink_to(self.home)
+        for folder in ("../ailleurs", "x/../..", "Papiers/out"):
+            with self.subTest(folder=folder), self.assertRaisesRegex(ProviderError, "pas dans celui"):
+                self.module.save_file(self.chosen(), folder, "a.txt", b"new")
+        self.module.save_file(self.chosen(), "Papiers", "A.txt", b"new")
+        self.assertEqual((self.home / "Papiers/a.txt").read_text(encoding="utf-8"), "Papiers/a.txt")
+        self.assertEqual((self.home / "Papiers/A (2).txt").read_bytes(), b"new")
+
+    def test_a_folder_that_cannot_be_written_is_explained(self) -> None:
+        reasons = {errno.EROFS: "KIT_FILES_MODE", errno.ENOSPC: "plus de place"}
+        for number, reason in reasons.items():
+            with (
+                self.subTest(reason=reason),
+                mock.patch.object(Path, "mkdir", side_effect=OSError(number, "no")),
+                self.assertRaisesRegex(ProviderError, reason),
+                self.assertLogs(level="WARNING"),
+            ):
+                self.module.save_file(self.chosen(), "Papiers", "a.txt", b"")
+        with self.assertRaisesRegex(ProviderError, "déplacé ou supprimé"):
+            self.module.move_file(self.chosen(), File("absent.txt", "absent.txt", ""), "Papiers")
 
     def test_a_folder_that_cannot_be_read_is_explained(self) -> None:
         with self.assertRaisesRegex(ProviderError, "n'existe pas"):

@@ -105,7 +105,13 @@ class NeedPanel extends CapabilityPanel {
   consent() {
     const { connection } = this.options;
     const text = `${connection.name} te demandera ton accord pour : ${this.need.asks.join(', ')}.`;
-    return [el('p', {}, typeset(text)), this.authorisation(connection), this.wayBack()];
+    const { prepare } = provider(connection.provider);
+    return [
+      prepare && el('p', {}, typeset(prepare)),
+      el('p', {}, typeset(text)),
+      this.authorisation(connection),
+      this.wayBack(),
+    ];
   }
 
   authorisation(connection) {

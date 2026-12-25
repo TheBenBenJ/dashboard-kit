@@ -625,7 +625,7 @@ Durée : 2 minutes. Coût : Gratuit. Il te faut : Le dossier doit être sur la m
   KIT_FILES=/chemin/du/dossier
   ```
 
-- **installation avec Docker** : Relance le Dashboard avec cette commande, puis écris /files comme chemin.
+- **installation avec Docker** : Pour qu'une routine puisse y ranger des fichiers, ajoute aussi la ligne KIT_FILES_MODE=rw. Relance ensuite le Dashboard avec cette commande, puis écris /files comme chemin.
 
   ```
   docker compose up -d
@@ -637,7 +637,7 @@ Durée : 2 minutes. Coût : Gratuit. Il te faut : Le dossier doit être sur la m
 À savoir :
 
 - iCloud Drive : Apple n'ouvre ses fichiers à aucun autre programme. Il faut donc que ce Dashboard tourne sur ton Mac. Ton mot de passe Apple ne t'est jamais demandé ici.
-- Les fichiers sont lus sur place : rien n'est copié ni modifié.
+- Les fichiers sont lus sur place : rien n'est copié ni modifié, sauf par une routine que tu installes pour les ranger.
 - Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
 
 ### Google Drive
@@ -657,6 +657,7 @@ Durée : 10 minutes. Coût : Gratuit. Il te faut : Un compte Google personnel.
 À savoir :
 
 - Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Google.
+- Une routine peut y enregistrer des fichiers, dans des dossiers à elle : Google ne lui ouvre pas les tiens.
 - Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.
 - Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre.
 
@@ -685,7 +686,7 @@ Tous les dossiers de ton Dropbox, sans rien installer. Demande une application D
 Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Dropbox.
 
 - Crée une application : « Scoped access », « Full Dropbox », puis un nom que personne n'a encore pris. [Créer l'application Dropbox](https://www.dropbox.com/developers/apps/create)
-- Dans l'onglet « Permissions », coche « files.metadata.read », puis « Submit ».
+- Dans l'onglet « Permissions », coche « files.metadata.read », et « files.content.write » si une routine doit y ranger des fichiers, puis « Submit ».
 - Dans l'onglet « Settings », ajoute cette adresse sous « Redirect URIs ».
 
   ```
