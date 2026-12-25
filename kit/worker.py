@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import datetime
 from functools import partial
 from typing import Any
@@ -55,7 +56,7 @@ class Worker(Passes[Installed]):
     def _services(self, item: Installed) -> dict[str, Connection]:
         return self._needs.resolved(self._installed.chore(item).manifest, item.links)
 
-    def _job(self, item: Installed, plugged: dict[str, Connection], *, may_write: bool) -> Job:
+    def _job(self, item: Installed, plugged: dict[str, Connection], memory: dict[str, Any], *, may_write: bool) -> Job:
         zone = self._connections.zone()
         needs = {need.key: need for need in self._installed.chore(item).manifest.needs}
         since = self.entry(item.id).get("succeeded") if item.id else None
@@ -68,7 +69,12 @@ class Worker(Passes[Installed]):
                 for key, connection in plugged.items()
             },
             succeeded=datetime.fromisoformat(since) if since else None,
+            memory=memory,
         )
+
+    def _memory(self, item: Installed) -> dict[str, Any]:
+        """What a chore kept for itself: a copy, so that a pass that breaks leaves it as it was."""
+        return deepcopy(self.entry(item.id).get("memory", {})) if item.id else {}
 
     def _ask(self, connection: Connection, does: tuple[str, ...], may_write: bool, name: str, *given: Any) -> Any:
         """Use one ability of a service: one that was declared, and never one that writes during a trial."""
@@ -81,15 +87,15 @@ class Worker(Passes[Installed]):
 
     def attempt(self, item: Installed) -> list[dict[str, Any]]:
         """What a draft would do: nothing is changed at the services, nothing is kept."""
-        job = self._job(item, self._services(item), may_write=False)
+        job = self._job(item, self._services(item), self._memory(item), may_write=False)
         return [change.to_dict() for change in self._installed.chore(item).plan(job)]
 
     def _pass(self, item: Installed, entry: dict[str, Any], only_new: bool) -> Outcome:
         """Plan, then do. What was done before a failure is told, and the next pass takes up the rest."""
-        chore, plugged = self._installed.chore(item), self._services(item)
+        chore, plugged, memory = self._installed.chore(item), self._services(item), self._memory(item)
         begun = datetime.now(self._connections.zone()).isoformat()
-        planned = chore.plan(self._job(item, plugged, may_write=False))
-        job, done, failure = self._job(item, plugged, may_write=True), [], ""
+        planned = chore.plan(self._job(item, plugged, memory, may_write=False))
+        job, done, failure = self._job(item, plugged, memory, may_write=True), [], ""
         for change in planned:
             try:
                 chore.apply(job, change)
@@ -99,7 +105,7 @@ class Worker(Passes[Installed]):
             done.append(change)
         named = all(self._may_copy(connection) for connection in plugged.values())
         # Something half done, a playlist created and left empty: the next pass looks at everything again.
-        kept: dict[str, Any] = {"succeeded": "" if failure else begun}
+        kept: dict[str, Any] = {"succeeded": "" if failure else begun, "memory": memory if named else {}}
         if not done:
             return Outcome(FAILED if failure else NOTHING, failure, kept)
         kept["changes"] = [change.to_dict(named=named) for change in done[:CHANGES_KEPT]]

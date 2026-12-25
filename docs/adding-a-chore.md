@@ -61,6 +61,10 @@ def apply(job: Job, change: Change) -> None:
   journal keeps them, without `items` when the service forbids a copy (`disk`). `details` never leaves the pass.
 - `job.succeeded` is the last pass that went to its end. After a failure half way, or once its settings changed, it is
   `None` again: `plan` then looks at everything, and must see what is already done.
+- `job.memory` is a dictionary of its own, given back at the next pass: the marks of what is already decided, not a copy
+  of what it read. It stays empty when a service forbids a copy.
+- To have an AI put things in drawers, `kit/choosing.py`: it asks by groups, checks the answer, and only gives back a
+  drawer that was offered. An AI that hesitates leaves the thing where it is.
 - Do not remove what the person put there, and do not put back what they took out.
 - `ProviderError` with a sentence the person can act on, in French; anything else is logged, and said to be unexpected.
 

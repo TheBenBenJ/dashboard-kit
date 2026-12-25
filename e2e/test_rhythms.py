@@ -7,6 +7,8 @@ from unittest import mock
 
 from e2e.support import PHONE, BrowserTest, Locator, expect
 from kit.connections import TOKEN_KEY, Draft
+from tests.imap_server import PASSWORD as MAIL_PASSWORD
+from tests.imap_server import READ, ImapServer, written
 
 LATE_MS = 600
 # The page draws itself again after a change; here it does so while the person already types.
@@ -89,6 +91,29 @@ class Chores(BrowserTest):
         self.see("créer une playlist", self.sheet)
         self.grant()
         self.need_met()
+
+    def test_the_mails_go_where_the_person_files_them(self) -> None:
+        box = ImapServer()
+        box.serve(self.addCleanup)
+        box.put("Voyages", written("Vol de mai", "Avion <vol@air.example>"))
+        box.put("INBOX", written("Vol de juin", "Avion <vol@air.example>"), READ)
+        box.put("INBOX", written("Samedi", "Bob <bob@example.org>"), READ)
+        settings = {"service": "other", "host": "imap.example", "user": "a@example.org", "password": MAIL_PASSWORD}
+        self.dashboard.connections.save(Draft("mail-imap", settings=settings))
+        self.dashboard.connections.save(Draft("ai-openai-url", settings={"url": "http://ai.example/v1"}))
+        self.screen("routines")
+        self.open_line("Trier mes mails", self.card("À installer"))
+        self.see("Facultatif", self.sheet)
+        expect(self.field("Une IA, pour les expéditeurs nouveaux", self.sheet)).to_have_value("")
+        self.field("Reçus depuis combien de jours au plus", self.sheet).fill("3650")
+        self.press("Essayer")
+        self.see("Avion : Vol de juin", self.sheet)
+        self.assertEqual(len(box.subjects("INBOX")), 2)
+        self.press("Installer")
+        line = self.card("Tes routines").locator("li").filter(has_text="Trier mes mails")
+        line.get_by_role("button", name="Lancer").click()
+        expect(line.get_by_text("Dernier")).to_be_visible()
+        self.assertEqual((box.subjects("INBOX"), box.subjects("Voyages")), (["Samedi"], ["Vol de mai", "Vol de juin"]))
 
 
 class Rhythms(BrowserTest):

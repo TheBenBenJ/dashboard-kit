@@ -221,8 +221,8 @@ class ChoreForm {
       return row({
         picture: lookOf(need.capability).mark,
         title: need.label,
-        texts: [named(need), need.optional && 'Facultatif'],
-        trailing: button('Brancher', plug),
+        texts: [!need.choices.length && named(need), need.optional && 'Facultatif'],
+        trailing: !need.choices.length && button('Brancher', plug),
       });
     }
     const ask = () => this.plug(need, connection);
@@ -247,7 +247,7 @@ class ChoreForm {
           this.show();
         },
       },
-      need.optional && el('option', { value: '' }, 'Aucun'),
+      need.optional && el('option', { value: '' }, 'Sans'),
       need.choices.map((item) => el('option', { value: item.id }, connectionOf(item.id).name)),
     );
     select.value = choiceOf(need, this.draft.links[need.key])?.id ?? '';

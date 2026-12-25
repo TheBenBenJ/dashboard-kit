@@ -12,7 +12,6 @@ It listens on this machine only, and its address holds a key: another account of
 from __future__ import annotations
 
 import json
-import re
 import secrets
 import threading
 from collections import defaultdict
@@ -24,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import unquote
 
+from kit.choosing import only_json
 from kit.connections import Connection
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard
@@ -37,12 +37,6 @@ BODY_LIMIT = 2_000_000  # bytes: a day of mails and figures is far below
 IN_JSON = "Réponds par un seul objet JSON, sans rien autour, conforme à ce schéma :"
 POLL_SECONDS = 0.2
 HOME_SECONDS = 15  # what is on at home is asked again when it was read longer ago
-
-
-def _only_json(text: str) -> str:
-    """The object of an answer, without what some models write around it."""
-    found = re.search(r"\{.*\}", text, re.DOTALL)
-    return found.group() if found else text
 
 
 def _read_object(body: bytes) -> dict[str, Any]:
@@ -126,7 +120,7 @@ class Gateway:
         with self._locks[connection.id]:
             provider = self._connections.provider(connection.provider)
             answer = str(provider.call("ask", self._connections.context(connection), question))
-        return answer if question.schema is None else _only_json(answer)
+        return answer if question.schema is None else only_json(answer)
 
     def _named(self, ident: object) -> Connection:
         found = next((item for item in self._connections.usable(AI) if item.id == ident), None)

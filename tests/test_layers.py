@@ -20,8 +20,8 @@ LAYERS = (
         "journal",
         "abilities",
     },
-    {"feeds", "forecast", "ofx", "files", "google", "notes", "home", "homeassistant"},
-    {"registry", "oauth", "merge", "question"},
+    {"filing", "feeds", "forecast", "ofx", "files", "google", "notes", "home", "homeassistant"},
+    {"registry", "oauth", "merge", "question", "choosing"},
     {"connections", "auth", "inbox", "chores"},
     {"collector", "routines", "detection", "passes", "needs"},
     {"installed"},
@@ -34,6 +34,7 @@ DOORS = {
     "http",
     "ics",
     "mailbox",
+    "filing",
     "desktop",
     "feeds",
     "forecast",
@@ -74,7 +75,7 @@ class Layers(unittest.TestCase):
     def test_a_chore_imports_its_contract_only(self) -> None:
         for path in (ROOT / "chores").glob("*/chore.py"):
             with self.subTest(chore=path.parent.name):
-                self.assertLessEqual(imported(path), {"chores", "contract", "shapes", "wording"})
+                self.assertLessEqual(imported(path), {"chores", "choosing", "contract", "shapes", "wording"})
 
 
 if __name__ == "__main__":
