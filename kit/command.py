@@ -58,6 +58,21 @@ class Commands:
             "preferences": page["preferences"],
             "capabilities": [self._capability(item.id, item.question) for item in self._dashboard.capabilities()],
             "routines": [{key: routine[key] for key in kept} for routine in page["routines"]],
+            "chores": [self._chore(item, page["installed"]) for item in page["chores"]],
+        }
+
+    @staticmethod
+    def _chore(chore: JsonObject, installed: list[JsonObject]) -> JsonObject:
+        """A routine that acts: what it depends on, and those already at work."""
+        kept = ("id", "name", "schedule", "links", "settings", "notify", "error")
+        return {
+            **{key: chore[key] for key in ("id", "name", "summary", "effects")},
+            "needs": [
+                {key: need[key] for key in ("key", "label", "optional", "providers", "choices")}
+                for need in chore["needs"]
+            ],
+            "settings": {field["key"]: field["label"] for field in chore["fields"]},
+            "installed": [{key: item[key] for key in kept} for item in installed if item["chore"] == chore["id"]],
         }
 
     def _is_running(self) -> bool:
@@ -165,6 +180,13 @@ class Commands:
         """Add a routine, or change the one whose id is given."""
         return {"id": self._dashboard.save_routine(_json(options.json))}
 
+    def chore(self, options: argparse.Namespace) -> JsonObject:
+        """Say what a routine that acts would do, or install it (change it, when its id is given)."""
+        asked = _json(options.json)
+        if options.attempt:
+            return {"would_do": self._dashboard.try_chore(asked)}
+        return {"id": self._dashboard.save_chore(asked)}
+
     def preferences(self, options: argparse.Namespace) -> JsonObject:
         """Change the name, the time zone, the tabs, the logos, the home page."""
         self._dashboard.save_preferences(_json(options.json))
@@ -254,6 +276,9 @@ def _parser() -> argparse.ArgumentParser:
         action.add_argument("--note", default="", help="(prepare) what to tell the person, one sentence")
     for name, text in (("routine", "add or change a routine"), ("preferences", "change the page")):
         actions.add_parser(name, help=text).add_argument("json")
+    chore = actions.add_parser("chore", help="install or change a routine that acts")
+    chore.add_argument("json")
+    chore.add_argument("--try", dest="attempt", action="store_true", help="only say what it would do")
     bring = actions.add_parser("bring", help="take over the data and the settings of a dashboard that ran by itself")
     bring.add_argument("folder", type=Path, help="its folder: config/, assets/ and data/")
     bring.add_argument("--data", type=Path, help="its data, when they are elsewhere")

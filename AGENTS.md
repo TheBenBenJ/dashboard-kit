@@ -5,7 +5,7 @@ from its first line, and leave the code alone. **They want to change the program
 
 # Rules of this repository
 
-Read on demand: [architecture](docs/architecture.md), [adding a provider](docs/adding-a-provider.md),
+Read on demand: [architecture](docs/architecture.md), [adding a provider](docs/adding-a-provider.md), [adding a chore](docs/adding-a-chore.md),
 [decisions](docs/decisions.md).
 
 - **Nothing personal**: no real name, address, bank, account, place or e-mail, in code, tests, demo or documentation.

@@ -152,6 +152,13 @@ class Changing(CommandTest):
         server.collector.refresh_due()
         self.assertIn("music", server.state()["data"])
 
+    def test_a_chore_says_what_it_needs_and_is_refused_without_it(self) -> None:
+        chore = next(item for item in self.answered("state")["chores"] if item["id"] == "music-playlists")
+        self.assertEqual((chore["needs"][0]["choices"], chore["installed"]), ([], []))
+        self.assertIn("music-subsonic", chore["needs"][0]["providers"])
+        for more in ((), ("--try",)):
+            self.assertIn("branche d'abord", self.refused("chore", '{"chore": "music-playlists"}', *more))
+
     def test_the_page_the_routines_and_the_rhythms(self) -> None:
         self.collecting("news-rss", NewsData([]))
         ident = self.answered("plug", "news-rss", "papers=https://a.example.org/rss, https://b.example.org/rss")["id"]

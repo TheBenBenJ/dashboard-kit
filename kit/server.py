@@ -97,7 +97,7 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
             dashboard.mute(str(body.get("id")), muted=body.get("muted") is True)
         ),
         "/api/connections/delete": lambda body: done(dashboard.connections.delete(str(body.get("id")))),
-        "/api/authorise": lambda body: {"url": dashboard.authorise(str(body.get("id")))},
+        "/api/authorise": lambda body: {"url": dashboard.authorise(str(body.get("id")), str(body.get("chore") or ""))},
         "/api/authorise/finish": lambda body: {"id": dashboard.finish_authorisation(str(body.get("address")))},
         "/api/refresh": lambda _: done(dashboard.collector.refresh_all()),
         "/api/preferences": lambda body: done(dashboard.save_preferences(body)),
@@ -108,6 +108,9 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/routines/try": lambda body: {"text": dashboard.try_routine(body)},
         "/api/routines/save": lambda body: {"id": dashboard.save_routine(body)},
         "/api/routines/delete": lambda body: done(dashboard.delete_routine(str(body.get("id")))),
+        "/api/chores/try": lambda body: {"changes": dashboard.try_chore(body)},
+        "/api/chores/save": lambda body: {"id": dashboard.save_chore(body)},
+        "/api/chores/delete": lambda body: done(dashboard.delete_chore(str(body.get("id")))),
     }
 
 

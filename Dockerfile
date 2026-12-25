@@ -26,6 +26,7 @@ WORKDIR /app
 COPY start.py configure.py LICENSE ./
 COPY kit ./kit
 COPY providers ./providers
+COPY chores ./chores
 COPY web ./web
 
 USER dashboard

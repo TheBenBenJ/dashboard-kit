@@ -1,6 +1,7 @@
 /** One brand and all it can bring: iCloud holds mails, an agenda, files and notes. */
 
 import { capability, provider, store } from './api.js';
+import { dependsOn, openChore } from './chores.js';
 import { CapabilityPanel, foundOnMachine } from './connect.js';
 import { actionButton, actions, button, heading, list, row } from './dom.js';
 import { lookOf } from './looks.js';
@@ -81,7 +82,29 @@ export class BrandPanel extends CapabilityPanel {
       plugged.length > 0 &&
         others.length < this.brand.ways.length &&
         actions(button('Brancher un autre compte', () => this.show('choose'))),
+      ...this.chores(),
     ];
+  }
+
+  /** The routines that act on this service: what it allows, besides its screens. */
+  chores() {
+    const ids = new Set(this.brand.ways.map((way) => way.provider));
+    const allowed = store.state.chores.filter((chore) =>
+      chore.needs.some((need) => need.providers.some((id) => ids.has(id))),
+    );
+    if (!allowed.length) return [];
+    const open = (chore) => {
+      this.dismiss?.();
+      openChore(chore);
+    };
+    const line = (chore) =>
+      row({
+        picture: 'rk-horloge',
+        title: chore.name,
+        texts: [chore.summary, dependsOn(chore)],
+        onOpen: () => open(chore),
+      });
+    return [heading('Routines à installer'), list(allowed.map(line))];
   }
 
   /** Every way again, for a second account. */

@@ -16,7 +16,11 @@
   "oauth": {
     "authorize_url": "https://accounts.spotify.com/authorize",
     "token_url": "https://accounts.spotify.com/api/token",
-    "scope": "user-read-recently-played user-read-currently-playing user-top-read playlist-read-private user-read-playback-state user-modify-playback-state user-library-read"
+    "scope": "user-read-recently-played user-read-currently-playing user-top-read playlist-read-private user-read-playback-state user-modify-playback-state user-library-read",
+    "grants": {
+      "make_playlist": "playlist-modify-private",
+      "fill_playlist": "playlist-modify-private"
+    }
   },
   "guide": {
     "duration": "5 minutes",

@@ -11,7 +11,7 @@ from typing import Any
 
 from kit.contract import Context, Lead, ProviderError
 from kit.http import HttpFailure, Request, send_json, with_query
-from kit.shapes import MusicData, Playlist, Track
+from kit.shapes import MusicData, Playlist, Song, Track
 from kit.wording import counted
 
 PROTOCOL, CLIENT = "1.16.1", "dashboard-kit"
@@ -21,6 +21,7 @@ ERRORS = {
     FORBIDDEN: "ce compte n'a pas le droit de lire ces données",
 }
 RECENT, FAVOURITES = 20, 10
+SONGS_ADDED = 100  # in one request: they travel in its address
 USUAL_ADDRESS, SEARCH_SECONDS = "http://localhost:4533", 1  # Navidrome's
 
 
@@ -83,6 +84,48 @@ def collect(context: Context) -> MusicData:
         top=_albums(context, "frequent", FAVOURITES),
         playlists=_playlists(context),
     )
+
+
+def liked(context: Context) -> list[Song]:
+    """All the titles with a star."""
+    return [
+        Song(
+            id=item["id"],
+            title=item["title"],
+            artist=item.get("artist", ""),
+            liked=item.get("starred", ""),
+            released=str(item.get("year") or ""),
+            genres=tuple(genre["name"] for genre in item.get("genres", [])) or tuple(filter(None, [item.get("genre")])),
+        )
+        for item in _get(context, "getStarred2").get("starred2", {}).get("song", [])
+    ]
+
+
+def own_playlists(context: Context) -> dict[str, str]:
+    """The playlists the person made, by name; those of the others of the house cannot be changed."""
+    items = _get(context, "getPlaylists").get("playlists", {}).get("playlist", [])
+    user = context.text("user").lower()
+    return {item["name"]: item["id"] for item in items if str(item.get("owner", user)).lower() == user}
+
+
+def songs_of(context: Context, playlist: str) -> list[str]:
+    """What a playlist holds."""
+    return [item["id"] for item in _get(context, "getPlaylist", id=playlist).get("playlist", {}).get("entry", [])]
+
+
+def make_playlist(context: Context, name: str, about: str) -> str:
+    """Create a playlist that only this person sees; returns its id."""
+    ident = str(_get(context, "createPlaylist", name=name).get("playlist", {}).get("id") or "")
+    if not ident:  # an old server answers nothing: it is found again by its name
+        ident = own_playlists(context)[name]
+    _get(context, "updatePlaylist", playlistId=ident, comment=about, public="false")
+    return ident
+
+
+def fill_playlist(context: Context, playlist: str, songs: list[str]) -> None:
+    """Add titles at the end of a playlist."""
+    for start in range(0, len(songs), SONGS_ADDED):
+        _get(context, "updatePlaylist", playlistId=playlist, songIdToAdd=songs[start : start + SONGS_ADDED])
 
 
 def search(_home: Path) -> list[Lead]:

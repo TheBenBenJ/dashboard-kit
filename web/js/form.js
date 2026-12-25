@@ -263,9 +263,10 @@ function control(field, context, id) {
 const cautionOf = (item, values) =>
   item.options.find((option) => option.value === values[item.key])?.caution;
 
-/** The fields the steps depend on: « which watch? » comes before what to do with it. */
+/** The fields the steps depend on: « which watch? » comes before what to do with it. A chore has no steps. */
 function leading(provider) {
-  const deciding = new Set(provider.guide.steps.flatMap((item) => Object.keys(item.when || {})));
+  const steps = provider.guide?.steps ?? [];
+  const deciding = new Set(steps.flatMap((item) => Object.keys(item.when || {})));
   return (item) => deciding.has(item.key);
 }
 

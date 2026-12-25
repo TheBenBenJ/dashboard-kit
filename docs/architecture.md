@@ -13,11 +13,15 @@ kit/moving.py      takes over a dashboard that ran by itself
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/giving.py      tells that program what the services answered, and who the person is
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
+kit/worker.py      makes those of the chores · kit/installed.py, the ones a person has · kit/needs.py, their dependencies
+kit/passes.py      what both share: one at a time, in a queue, with a journal
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
 kit/detection.py   what the machine already has and is not plugged in: programs, servers, accounts of other programs
 kit/brands.py      whose service each one is: the squares of the settings, and what one account opens
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/inbox.py       the address a phone sends its measures to
+kit/chores.py      what a chore declares and receives · chores/<id>/, one folder per chore
+kit/abilities.py   what a chore may ask of a service
 kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
 providers/<id>/    one folder per service
@@ -44,6 +48,9 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
 - **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
   chosen days, between two hours, with its new tries after a failure. Every connection that is read has one, and every
   routine.
+- **Chore** (`chores/<id>/`): a routine that acts instead of answering, and declares what it depends on. A **need** names a
+  capability and some **abilities** (`kit/abilities.py`), never a service: `kit/needs.py` finds who can answer it, who is
+  plugged in, and which site must be asked for more. `plan` says what a pass would do and cannot write; `apply` does it.
 - **Routine** (`kit/routines.py`): an instruction the person writes, what the AI reads for it, which AI, its schedule, and
   where the answer goes (home page, notification services).
 
