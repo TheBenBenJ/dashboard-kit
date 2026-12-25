@@ -114,6 +114,8 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 - « Actualiser » in the page of the program asks the kit to read the services again (`POST /refresh` of the gateway). What
   they answer waits for the pass the program makes meanwhile: both hold the same lock (`Engine._turn`).
 - « Écrans du menu » in the settings are those of the program (`/screens`): it keeps the choice in its own settings.
+  « Régler » opens the settings of a screen in the page of the program (`/#regler-<id>`). A screen that waits for what
+  only the person can type (their loan, their placements) is listed too, without its switch.
 - `kit/gateway.py` is the server of models the program asks (`DASHBOARD_AI_URL`): each AI plugged in is a model, named by
   its connection, whatever its provider. It listens on loopback, behind a key drawn at each start. One talks with any of
   them; only the one chosen as `writer` in the preferences reads the mails and the figures by itself, and none does until

@@ -2,10 +2,21 @@
 
 import { askProgram, change, post, store } from './api.js';
 import { arrangeList, ordered } from './arrange.js';
-import { actionButton, actions, button, card, columns, el, list, notify, sentence } from './dom.js';
+import {
+  actionButton,
+  actions,
+  button,
+  card,
+  columns,
+  el,
+  list,
+  notify,
+  row,
+  sentence,
+} from './dom.js';
 import { checkRow, field } from './form.js';
 import { refreshProfile } from './screens.js';
-import { kit } from './ui.js';
+import { kit, ui } from './ui.js';
 
 /** What the home page shows for each capability, and the tasks, which no service feeds. */
 const HOME_CARDS = {
@@ -59,12 +70,25 @@ function homeCard(save) {
   });
 }
 
+/** A screen of the program: whether the menu leads to it, and its own settings, which open in its page. */
+function screenRow(screen, onChange) {
+  const toggle = ui().rkMiniSwitch({ on: screen.montre, label: screen.titre });
+  toggle.onclick = () => onChange(!screen.montre);
+  const settings = button('Régler', () => window.location.assign(`/#regler-${screen.id}`));
+  settings.setAttribute('aria-label', `Régler ${screen.titre}`);
+  return row({
+    title: screen.titre,
+    texts: [screen.vide && 'Rien à montrer pour l’instant'],
+    trailing: [screen.reglable && settings, !screen.vide && toggle].filter(Boolean),
+  });
+}
+
 /** The screens of the program that shows the day: it says which ones it has, and draws its page again. */
 function programMenuCard() {
   const content = el('div');
   const draw = (screens) =>
     content.replaceChildren(
-      list(screens.map((screen) => checkRow(screen.titre, screen.montre, show(screen, screens)))),
+      list(screens.map((screen) => screenRow(screen, show(screen, screens)))),
     );
   const show = (screen, screens) => async (isOn) => {
     try {
