@@ -478,3 +478,15 @@ html.kit-gate .rk-cote {
     grid-column: span 3;
   }
 }
+
+/* The settings beside a program that shows the day: one group of screens and nothing to read, so neither the view switch
+   nor the bar of the phone. The way back is in the menu, or in the header where the menu is folded. */
+:root body.rk.kit-reglages :is(.rk-bascule, .rk-tabbar) {
+  display: none;
+}
+
+@media (min-width: 861px) {
+  :root body.rk .kit-retour-tel {
+    display: none;
+  }
+}

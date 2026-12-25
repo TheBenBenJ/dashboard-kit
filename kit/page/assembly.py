@@ -15,6 +15,7 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent.parent / "web"
 # The first one comes before the page.
 SEAMS = ("tables", "cards", "menus", "music", "health", "treatment", "files", "notes", "bridge")
+OWN_FONTS = "00-fonts.css"  # the page carries its fonts in itself: here they are files (`web/fonts.css`)
 HTML, SCRIPT, STYLE = ("text/html", "text/javascript", "text/css")
 VERSION_CHARS = 12
 VERSION_MARK = "{{VERSION}}"
@@ -50,7 +51,8 @@ def _text(paths: Iterable[Path]) -> str:
 
 def _exported(kind: str) -> list[Path]:
     """The files of the exported page in their order: its core, then its blocks."""
-    return [path for part in ("core", "blocks") for path in sorted((WEB / "page" / kind / part).glob(f"*.{kind}"))]
+    parts = [WEB / "page" / kind / part for part in ("core", "blocks")]
+    return [path for part in parts for path in sorted(part.glob(f"*.{kind}")) if path.name != OWN_FONTS]
 
 
 def page_script() -> str:

@@ -128,14 +128,19 @@ export class CapabilityPanel {
     return connectionsOf(this.id).length ? 'list' : 'choose';
   }
 
+  /** A view the person asked for: its top comes under their eyes. */
   show(view, details = {}) {
-    const before = this.view;
+    const isFirst = this.view === undefined;
+    this.draw(view, details);
+    if (!isFirst) reveal(this.node);
+  }
+
+  draw(view, details = {}) {
     this.view = view;
     this.details = details;
     this.node.toggleAttribute('data-open', view !== this.rest());
     const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
     this.node.replaceChildren(...views[view]().filter(Boolean));
-    if (before !== undefined) reveal(this.node);
   }
 
   /** Back to the services. What the machine has is searched again, unless what is left of it is given. */
@@ -148,13 +153,13 @@ export class CapabilityPanel {
     this.onChange();
   }
 
-  /** Asks what the machine already has, then draws again the view that waits for it. */
+  /** Asks what the machine already has, then draws again the view that waits for it: nobody asked, the page stays put. */
   async search() {
     this.found = null;
     const answer = await post('/api/detect', { capability: this.id }).catch(() => ({ found: [] }));
     this.found = answer.found;
     searched.set(this.id, answer.found);
-    if (this.view !== 'form') this.show(this.view);
+    if (this.view !== 'form') this.draw(this.view);
   }
 
   /** What the machine already has: one touch tests it and plugs it in. */

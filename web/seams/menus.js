@@ -181,7 +181,7 @@ function kitAddWayBack() {
   back.append(createIcon('tk-retour'), el('span', 'lib', KIT_DAY));
   back.onclick = () => location.assign('/');
   document.getElementById('onglets').append(back);
-  const button = rkButton(KIT_DAY, { onClick: () => location.assign('/') });
+  const button = rkButton('Retour', { onClick: () => location.assign('/') });
   button.classList.add('kit-retour-tel');
   document.querySelector('#rk-barre .rk-filtres').prepend(button);
 }
@@ -190,6 +190,7 @@ function kitAddWayBack() {
 function rkPostRender(brief) {
   document.body.classList.add('rk');
   document.body.classList.toggle('rk-replie', readStorage('rk:replie') === '1');
+  document.body.classList.toggle('kit-reglages', Boolean(brief.seuls_reglages));
   rkBuildSidebar(brief);
   rkBuildHeader(brief);
   rkDecoratePage(brief);
