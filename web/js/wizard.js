@@ -6,7 +6,7 @@ import { actionButton, button, el, list, row } from './dom.js';
 import { checkRow, field } from './form.js';
 import { typeset } from './format.js';
 import { lookOf } from './looks.js';
-import { RoutinesPanel } from './routines.js';
+import { routinesPanel } from './routines.js';
 import { readServices, SyncPanel } from './sync.js';
 import { ui } from './ui.js';
 
@@ -114,7 +114,7 @@ export function startWizard(root, onDone) {
       place.replaceChildren(button(label, () => go(1), { kind: isReady ? 'main' : 'plain' }));
     };
     drawNext();
-    return frame(item.question, new CapabilityPanel(item.id, drawNext).node, place);
+    return frame(item.question, new CapabilityPanel(item.id, { onChange: drawNext }).node, place);
   }
 
   function rhythmPage() {
@@ -124,7 +124,7 @@ export function startWizard(root, onDone) {
 
   function routinesPage() {
     const next = button('Continuer', () => go(1), { kind: 'main' });
-    return frame('Que doit faire ton IA ?', new RoutinesPanel().node, next);
+    return frame('Que doit-il faire tout seul ?', routinesPanel(), next);
   }
 
   function readyPage() {

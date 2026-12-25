@@ -140,3 +140,11 @@ Each one with its reason. Change it here when it changes.
     password opens the mails and the agenda, Nextcloud's the files, the agenda and the notes. It is lent inside a brand
     only, between the providers its line names. The logos come from the same place as those of the page, and a brand
     without a sharp one names another of its own sites.
+41. **A routine that acts declares what it depends on, and its trial cannot write.** « Sort my music » needs a service that
+    can create playlists, not Spotify: it names abilities, and the core finds who has them, asks the site of the service
+    for the access that is missing, and refuses one whose terms do not allow it. A chore says what it would do before it
+    does it; the core refuses any writing until then, so a trial is safe with a chore nobody has read. What it did is
+    written in its journal, without the titles or names a service forbids to copy.
+42. **Spotify's titles are sorted without their genre.** It no longer gives genres, forbids an AI from reading its data, and
+    forbids handing them to another service, where a genre could be looked up. Its liked titles are sorted by decade, year
+    or artist; a music server at home, which knows its genres and forbids nothing, can sort by genre too.

@@ -148,6 +148,21 @@ class Track:
 
 
 @dataclass(frozen=True, slots=True)
+class Song:
+    """One liked title, for a chore: never collected nor kept. `id` is the one its service knows it by.
+
+    `liked` is an ISO moment, `released` a date that may stop at the year, `genres` what the service says of it.
+    """
+
+    id: str
+    title: str
+    artist: str
+    liked: str = ""
+    released: str = ""
+    genres: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class Artist:
     """One artist the person listens to."""
 

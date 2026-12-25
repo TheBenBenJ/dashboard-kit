@@ -1,4 +1,4 @@
-"""How often the services are read: from the synchronisation, the form of a service, the assistant and a card."""
+"""What passes by itself: how often the services are read, and the routines that act on them."""
 
 import unittest
 from datetime import datetime, timedelta
@@ -6,7 +6,7 @@ from typing import Any
 from unittest import mock
 
 from e2e.support import PHONE, BrowserTest, Locator, expect
-from kit.connections import Draft
+from kit.connections import TOKEN_KEY, Draft
 
 LATE_MS = 600
 # The page draws itself again after a change; here it does so while the person already types.
@@ -21,6 +21,74 @@ LATE_REDRAW = (
   };
 """
 )
+
+
+DECADE = "Années 1990"
+
+
+class Chores(BrowserTest):
+    """A routine that acts, from what it depends on to what it did."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.install()
+        self.sheet = self.page.locator(".rk-fiche")
+
+    def grant(self) -> None:
+        """Accept the access on the site of the service."""
+        with self.page.context.expect_page() as opened:
+            self.press("Autoriser")
+        expect(opened.value.get_by_text("Accès accordé")).to_be_visible()
+        opened.value.close()
+
+    def need_met(self) -> None:
+        """The sheet is back, with the service that was missing."""
+        self.see("Une playlist par", self.sheet)
+        expect(self.sheet.locator("li").filter(has_text="Spotify").get_by_text("Branché")).to_be_visible()
+
+    def test_from_nothing_to_the_playlists(self) -> None:
+        self.screen("routines")
+        catalogue, mine = self.card("À installer"), self.card("Tes routines")
+        self.see("Il lui faut : Un service de musique", catalogue)
+        self.open_line("Ranger mes titres aimés", catalogue)
+        self.expected.append(400)
+        self.press("Installer")
+        self.see("Branche d'abord un service de musique.", self.sheet)
+        self.press("Brancher")
+        expect(self.sheet.get_by_text("Last.fm")).to_have_count(0)  # it cannot create a playlist
+        self.open_line("Spotify", self.sheet)
+        self.field("Client ID", self.sheet).fill("app")
+        self.press("Enregistrer")
+        self.grant()
+        self.need_met()
+        self.field("À partir de combien de titres", self.sheet).fill("2")
+        self.press("Essayer")
+        self.see("3 titres ajoutés", self.sheet)
+        self.assertEqual(self.internet.spotify.playlists, {})
+        self.press("Installer")
+        line = mine.locator("li").filter(has_text="Ranger mes titres aimés")
+        line.get_by_role("button", name="Lancer").click()
+        expect(line.get_by_text("Dernier")).to_be_visible()
+        self.assertEqual(self.internet.spotify.playlists, {DECADE: [f"spotify:track:{rank}" for rank in range(3)]})
+        self.open_line("Ranger mes titres aimés", mine)
+        self.see("La dernière fois", self.sheet)
+        expect(self.sheet.get_by_text("Tube 1")).to_have_count(0)  # Spotify forbids a copy of its titles
+        self.press("Désinstaller")
+        expect(line).to_have_count(0)
+
+    def test_a_service_already_there_is_asked_for_more(self) -> None:
+        ident = self.dashboard.connections.save(Draft("music-spotify", settings={"client_id": "app"})).id
+        self.dashboard.store.write(
+            f"secrets/{ident}.json", {TOKEN_KEY: {"access_token": "granted", "expires_at": 9e12}}
+        )
+        self.screen("services")
+        self.page.get_by_role("button", name="Ouvrir Spotify").click()
+        self.open_line("Ranger mes titres aimés", self.sheet)
+        self.see("Attend ton autorisation", self.sheet)
+        self.press("Autoriser")
+        self.see("créer une playlist", self.sheet)
+        self.grant()
+        self.need_met()
 
 
 class Rhythms(BrowserTest):

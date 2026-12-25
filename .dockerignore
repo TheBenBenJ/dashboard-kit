@@ -4,5 +4,6 @@
 !configure.py
 !kit
 !providers
+!chores
 !web
 **/__pycache__

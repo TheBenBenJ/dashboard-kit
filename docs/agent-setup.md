@@ -94,6 +94,10 @@ python3 configure.py routine '{"name": "Préparer demain", "instruction": "Dis-m
 python3 configure.py rhythm CONNECTION '{"mode": "every", "minutes": 60, "start": "07:00", "end": "22:00"}'
 ```
 
+- `state` lists the `chores`: routines that act, each with its `needs` and the providers that can answer them. Offer one
+  when its services are plugged. `chore '{"chore": "music-playlists", "settings": {"by": "decade"}}' --try` says what it
+  would do and changes nothing: show it, then install it without `--try`. Never install one they did not ask for. A service
+  whose need says `consent` waits for the person: they press « Autoriser » in the page.
 - `timezone` is the one of the machine (`readlink /etc/localtime`), unless they say otherwise.
 - A routine needs an AI plugged in. Offer two or three that fit what is plugged, in their words. `reads` takes
   capabilities or connection ids; `notify` takes the ids of notification services; `quiet` keeps it silent when there is

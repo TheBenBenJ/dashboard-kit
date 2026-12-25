@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -132,6 +132,11 @@ class OAuth:
     token_url: str
     scope: str
     params: dict[str, str] = field(default_factory=dict)
+    grants: dict[str, str] = field(default_factory=dict)  # what an ability asks for in addition, when a chore uses it
+
+    def extra(self, does: Iterable[str]) -> set[str]:
+        """The accesses some abilities need, beyond those of the screens."""
+        return {scope for ability in does for scope in self.grants.get(ability, "").split()}
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,7 +252,8 @@ def is_visible(when: dict[str, list[str]], values: dict[str, Any]) -> bool:
     return all(str(values.get(key) or "") in accepted for key, accepted in when.items())
 
 
-def _field(raw: dict[str, Any]) -> Field:
+def read_field(raw: dict[str, Any]) -> Field:
+    """One field of a manifest; ManifestError when it cannot be drawn."""
     options = tuple(Option(**option) for option in raw.get("options", []))
     item = Field(**{**raw, "options": options})
     if item.type not in FIELD_TYPES:
@@ -269,7 +275,7 @@ def load_manifest(path: Path) -> Manifest:
         manifest = Manifest(
             **{
                 **raw,
-                "fields": tuple(_field(item) for item in raw.get("fields", [])),
+                "fields": tuple(read_field(item) for item in raw.get("fields", [])),
                 "guide": _guide(raw["guide"]),
                 "oauth": OAuth(**raw["oauth"]) if raw.get("oauth") else None,
                 "forbids": tuple(raw.get("forbids", [])),

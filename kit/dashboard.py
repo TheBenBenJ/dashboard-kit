@@ -12,18 +12,22 @@ from typing import Any
 
 from kit.brands import Way, lends, ordered, ways
 from kit.capabilities import BY_ID, CAPABILITIES, TASKS_CARD, Capability, offered
+from kit.chores import ChoreManifest, discover_chores
 from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import ProviderError
 from kit.detection import detect
 from kit.files import Download
 from kit.inbox import Inbox
+from kit.installed import InstalledChores
+from kit.needs import Needs
 from kit.oauth import Authorisations
 from kit.registry import discover
 from kit.routines import TEMPLATES, Routines
 from kit.runner import Runner
 from kit.schedule import Schedule
 from kit.store import Store
+from kit.worker import Worker
 
 DEFAULT_PORT = 8787
 THIS_MACHINE = "localhost"
@@ -88,6 +92,10 @@ class Dashboard:
         self.collector = Collector(store, self.connections)
         self.routines = Routines(self.connections)
         self.runner = Runner(store, self.connections, self.collector, self.routines)
+        self._chores = discover_chores(store.folder / "plugins")
+        self._needs = Needs(self.connections)
+        self.installed = InstalledChores(self.connections, self._chores, self._needs)
+        self.worker = Worker(store, self.connections, self.installed, self._needs)
         self.inbox = Inbox(store)
         self._authorisations = Authorisations()
 
@@ -121,6 +129,12 @@ class Dashboard:
             "data": self.collector.data(),
             "routines": [self.runner.public(routine) for routine in self.routines.all()],
             "templates": [template.to_dict() for template in TEMPLATES],
+            "installed": [self.worker.public(item) for item in self.installed.all()],
+            "chores": [
+                {**chore.manifest.to_dict(), "needs": self._needs.public(chore.manifest)}
+                for chore in self._chores.values()
+                if ids.issuperset(need.capability for need in chore.manifest.needs)
+            ],
         }
 
     def _public(self, connection: Connection) -> dict[str, Any]:
@@ -197,14 +211,24 @@ class Dashboard:
         others = [item for item in self.connections.config()["muted"] if item != ident]
         self.connections.change_config(muted=[*others, ident] if muted else others)
 
-    def authorise(self, ident: str) -> str:
-        """The address of the provider's site where the access is granted."""
+    def authorise(self, ident: str, chore: str = "") -> str:
+        """The address of the provider's site where the access is granted, for the screens and for the chores.
+
+        `chore` is the one being installed; those already there are counted, or renewing an access would stop them.
+        """
         connection = self.connections.get(ident)
         oauth = self.connections.manifest(connection).oauth
         if oauth is None:
             raise ProviderError("ce service ne demande pas d'autorisation")
+        users: list[tuple[ChoreManifest, dict[str, str]]] = [
+            (self.installed.chore(item).manifest, item.links) for item in self.installed.all()
+        ]
+        if chore in self._chores:
+            manifest = self._chores[chore].manifest
+            users.append((manifest, {need.key: ident for need in manifest.needs}))
+        scope = self.connections.scope(connection, self._needs.asked_of(connection, users))
         client = self.connections.client(connection)
-        return self._authorisations.start(ident, oauth, client, self._install.callback)
+        return self._authorisations.start(ident, oauth, client, self._install.callback, scope)
 
     def finish_authorisation(self, address: str) -> str:
         """Take the address the provider's site came back to; returns the connection's id."""
@@ -281,10 +305,13 @@ class Dashboard:
         self.connections.plan(idents, Schedule.from_payload(schedule) if schedule else None)
 
     def run(self, ident: str) -> None:
-        """Make one pass now, of a routine or of a connected service, whatever its rhythm."""
-        routine = self.routines.find(ident)
+        """Make one pass now, of a routine, a chore or a connected service, whatever its rhythm."""
+        routine, chore = self.routines.find(ident), self.installed.find(ident)
         if routine:
             self.runner.run(routine)
+            return
+        if chore:
+            self.worker.run(chore)
             return
         connection = self.connections.get(ident)
         self.collector.refresh(connection)
@@ -311,6 +338,24 @@ class Dashboard:
         self.connections.change_config(**places)
         self.runner.forget(ident)
 
+    def try_chore(self, payload: dict[str, Any]) -> list[dict[str, Any]]:
+        """What a chore would do with these settings: nothing is changed, saved nor sent."""
+        return self.worker.attempt(self.installed.draft(payload))
+
+    def save_chore(self, payload: dict[str, Any]) -> str:
+        """Install a chore, or change one; returns its id."""
+        draft = self.installed.draft(payload)
+        before = self.installed.find(draft.id)
+        saved = self.installed.save(draft)
+        if before and not saved.does_the_same_as(before):
+            self.worker.start_again(saved.id)
+        return saved.id
+
+    def delete_chore(self, ident: str) -> None:
+        """Uninstall a chore: its journal goes, what it did stays."""
+        self.installed.delete(ident)
+        self.worker.forget(ident)
+
     def is_paused(self) -> bool:
         """Whether the person stopped the passes."""
         return bool(self.connections.config()["paused"])
@@ -324,6 +369,7 @@ class Dashboard:
                     self.collector.refresh_due()
                     if config["ready"]:
                         self.runner.run_due()
+                        self.worker.run_due()
             except Exception:  # noqa: BLE001 - the loop must outlive an unforeseen failure (full disk…)
                 LOG.exception("background pass failed")
             stop.wait(LOOP_SECONDS)

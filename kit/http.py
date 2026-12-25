@@ -128,5 +128,5 @@ def web_link(value: object) -> str:
 
 
 def with_query(url: str, **values: object) -> str:
-    """The address with these query parameters."""
-    return f"{url}?{urllib.parse.urlencode(values)}"
+    """The address with these query parameters; a list repeats its own."""
+    return f"{url}?{urllib.parse.urlencode(values, doseq=True)}"

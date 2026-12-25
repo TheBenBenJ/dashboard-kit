@@ -11,7 +11,7 @@ import threading
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, Protocol
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from kit.brands import Brand, brand_of, lends, lent
@@ -98,10 +98,19 @@ def default_config() -> dict[str, Any]:
         "muted": [],  # connections turned off: neither read nor shown
         "writer": "",  # the AI that may read mails and figures by itself to write the page
         "routines": None,  # until the first change, the ones a new dashboard starts with
+        "chores": [],  # the routines that act, installed from `chores/` or from a plugin
         "schedules": {},  # the rhythm chosen for a connection, by id
         "connections": [],
         "prepared": [],  # services to complete
     }
+
+
+class HasFields(Protocol):
+    """What has a form: a provider or a chore."""
+
+    @property
+    def fields(self) -> tuple[Field, ...]:
+        """What is asked."""
 
 
 def _filled(item: Field, fields: tuple[Field, ...], values: dict[str, Any]) -> Any:
@@ -113,7 +122,7 @@ def _filled(item: Field, fields: tuple[Field, ...], values: dict[str, Any]) -> A
     return item.default
 
 
-def completed(manifest: Manifest, given: dict[str, Any]) -> dict[str, Any]:
+def completed(manifest: HasFields, given: dict[str, Any]) -> dict[str, Any]:
     """The declared fields only, with presets and defaults where nothing was given."""
     values: dict[str, Any] = {}
     for item in manifest.fields:
@@ -132,7 +141,7 @@ def usual_name(manifest: Manifest, values: dict[str, Any]) -> str:
     return chosen.label if chosen and chosen.value != "other" else manifest.name
 
 
-def missing(manifest: Manifest, values: dict[str, Any]) -> list[str]:
+def missing(manifest: HasFields, values: dict[str, Any]) -> list[str]:
     """The labels of the visible required fields that are empty."""
     return [
         item.label
@@ -141,7 +150,7 @@ def missing(manifest: Manifest, values: dict[str, Any]) -> list[str]:
     ]
 
 
-def check(manifest: Manifest, values: dict[str, Any]) -> None:
+def check(manifest: HasFields, values: dict[str, Any]) -> None:
     """ProviderError when a visible required field is empty."""
     empty = missing(manifest, values)
     if empty:
@@ -430,6 +439,24 @@ class Connections:
     def authorised(self, connection: Connection) -> bool:
         """Whether the provider's site granted the access, when it has to."""
         return self.manifest(connection).oauth is None or TOKEN_KEY in self.secrets(connection.id)
+
+    def may(self, connection: Connection, does: Iterable[str]) -> bool:
+        """Whether the access the person granted covers what a chore asks of a service."""
+        oauth = self.manifest(connection).oauth
+        return oauth is None or oauth.extra(does) <= self._granted(connection)
+
+    def _granted(self, connection: Connection) -> set[str]:
+        token = self.secrets(connection.id).get(TOKEN_KEY) or {}
+        return set(str(token.get("scope") or "").split())
+
+    def scope(self, connection: Connection, does: Iterable[str]) -> str:
+        """What to ask the site of a service: what the screens need, some abilities, and what was granted before."""
+        oauth = self.manifest(connection).oauth
+        if oauth is None:
+            raise ProviderError("ce service ne demande pas d'autorisation")
+        return " ".join(
+            [oauth.scope, *sorted(oauth.extra(does) | (oauth.extra(oauth.grants) & self._granted(connection)))]
+        )
 
     def grant(self, pending: PendingAuthorisation, code: str) -> Connection:
         """Keep the access the person has just granted."""

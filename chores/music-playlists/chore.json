@@ -1,0 +1,44 @@
+{
+  "id": "music-playlists",
+  "name": "Ranger mes titres aimés",
+  "summary": "Range les titres que tu aimes dans des playlists, par année, par décennie, par artiste ou par genre.",
+  "needs": [
+    {
+      "key": "music",
+      "label": "Un service de musique",
+      "capability": "music",
+      "does": ["liked", "own_playlists", "songs_of", "make_playlist", "fill_playlist"]
+    }
+  ],
+  "effects": [
+    "Crée des playlists privées dans ton compte et y ajoute tes titres aimés.",
+    "Ne supprime aucune playlist et n'en retire aucun titre : ceux que tu enlèves n'y reviennent pas.",
+    "Une playlist se retrouve à son nom : renomme-la et elle ne sera plus complétée."
+  ],
+  "schedule": { "mode": "at", "hours": ["06:00"] },
+  "fields": [
+    {
+      "key": "by",
+      "label": "Une playlist par",
+      "type": "select",
+      "default": "decade",
+      "options": [
+        { "value": "decade", "label": "décennie de sortie" },
+        { "value": "year", "label": "année où tu as aimé le titre" },
+        { "value": "artist", "label": "artiste" },
+        {
+          "value": "genre",
+          "label": "genre",
+          "caution": "Spotify ne donne plus le genre de ses titres, et interdit de le chercher ailleurs avec ses données : ce choix vaut pour un serveur de musique chez toi."
+        }
+      ]
+    },
+    {
+      "key": "minimum",
+      "label": "À partir de combien de titres",
+      "type": "number",
+      "default": 10,
+      "help": "En dessous, la playlist n'est pas créée."
+    }
+  ]
+}

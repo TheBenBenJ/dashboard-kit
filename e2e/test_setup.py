@@ -213,7 +213,7 @@ class Assistant(BrowserTest):
         self.see("À quelle fréquence les relire ?")
         self.page.get_by_label(re.compile("Fréquence de")).last.select_option("60")
         self.press("Continuer")
-        self.see("Que doit faire ton IA ?")
+        self.see("Que doit-il faire tout seul ?")
         self.press("Continuer")
         self.see("C'est prêt")
         self.press("Ouvrir mon Dashboard")

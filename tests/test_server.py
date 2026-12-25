@@ -215,6 +215,9 @@ class Strangers(ServerTest):
             "/api/routines/try",
             "/api/routines/save",
             "/api/routines/delete",
+            "/api/chores/try",
+            "/api/chores/save",
+            "/api/chores/delete",
             "/api/connections/mute",
         ]
         actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope", "/treatments", "/notes"]

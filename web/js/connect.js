@@ -45,15 +45,17 @@ function statusOf(connection) {
   return connection.collected ? `À jour, ${when(connection.collected)}` : 'Branché';
 }
 
+const isAuthorised = (id) => store.state.connections.find((item) => item.id === id)?.authorised;
+
 /** Waits for the access granted in the other window; stops when the panel leaves the screen. */
-function watchAuthorisation(node, id, onDone) {
+function watchAuthorisation(node, isGranted, onDone) {
   const timer = setInterval(async () => {
     if (!node.isConnected) {
       clearInterval(timer);
       return;
     }
-    const state = await reload().catch(() => store.state);
-    if (state.connections.find((item) => item.id === id)?.authorised) {
+    await reload().catch(() => {});
+    if (isGranted()) {
       clearInterval(timer);
       onDone();
       announce();
@@ -61,7 +63,15 @@ function watchAuthorisation(node, id, onDone) {
   }, AUTHORISATION_POLL_MS);
 }
 
-function authorisationView(connection, onDone) {
+/**
+ * Sends the person to the site of a service, then waits for its answer. A `chore` asks for more than the screens do:
+ * `isGranted` then says whether all of it was given.
+ */
+export function authorisationView(
+  connection,
+  onDone,
+  { chore = '', isGranted = () => isAuthorised(connection.id) } = {},
+) {
   const address = el('input', {
     type: 'url',
     id: 'oauth-address',
@@ -74,7 +84,7 @@ function authorisationView(connection, onDone) {
     async () => {
       const page = window.open('', '_blank'); // opened at once, or the browser would block it
       try {
-        const { url } = await post('/api/authorise', { id: connection.id });
+        const { url } = await post('/api/authorise', { id: connection.id, chore });
         if (page) {
           page.opener = null;
           page.location = url;
@@ -83,7 +93,7 @@ function authorisationView(connection, onDone) {
         page?.close();
         throw error;
       }
-      watchAuthorisation(node, connection.id, onDone);
+      watchAuthorisation(node, isGranted, onDone);
       return 'Accepte l’accès dans la page qui vient de s’ouvrir.';
     },
     { kind: 'main' },
@@ -132,9 +142,9 @@ function forgetFound(found) {
 
 /** The panel of one capability: its services, and the way to add, change or remove one. */
 export class CapabilityPanel {
-  constructor(id, onChange = () => {}) {
+  constructor(id, options = {}) {
     this.id = id;
-    this.onChange = onChange;
+    this.options = options; // `onChange`, called once something was plugged in or changed
     this.found = searched.get(id) ?? unsearched(id);
     this.node = el('div', { class: 'kit-stack' });
     this.show(this.rest());
@@ -156,8 +166,7 @@ export class CapabilityPanel {
     this.view = view;
     this.details = details;
     this.node.toggleAttribute('data-open', view !== this.rest());
-    const views = { list: () => this.list(), choose: () => this.choose(), form: () => this.form() };
-    this.node.replaceChildren(...views[view]().filter(Boolean));
+    this.node.replaceChildren(...this[view]().filter(Boolean));
   }
 
   /** Out of a form, without a change. */
@@ -172,7 +181,12 @@ export class CapabilityPanel {
     else searched.delete(this.id);
     if (text) notify(text);
     this.show(this.rest());
-    this.onChange();
+    this.options.onChange?.();
+  }
+
+  /** Whether a provider has its place in this panel. */
+  accepts() {
+    return true;
   }
 
   /** Asks what the machine already has, then draws again the view that waits for it: nobody asked, the page stays put. */
@@ -185,9 +199,10 @@ export class CapabilityPanel {
   /** What the machine already has: one touch tests it and plugs it in. */
   foundView() {
     if (this.found === undefined) this.search();
-    if (!this.found?.length) return null;
+    const offers = this.found?.filter((item) => this.accepts(item.provider)) ?? [];
+    if (!offers.length) return null;
     const messages = [];
-    const rows = this.found.map((found) => {
+    const rows = offers.map((found) => {
       const plug = found.caution
         ? { control: button('Régler', () => this.show('form', this.formOf(found))) }
         : actionButton('Brancher', () => this.plug(found), { busy: 'Essai en cours…' });
@@ -203,7 +218,9 @@ export class CapabilityPanel {
   }
 
   prepared() {
-    return store.state.prepared.filter((item) => item.capability === this.id);
+    return store.state.prepared.filter(
+      (item) => item.capability === this.id && this.accepts(item.provider),
+    );
   }
 
   /** What an agent began for the person: the form opens with what is known, and says what is missing. */
@@ -296,7 +313,7 @@ export class CapabilityPanel {
     const found = this.foundView();
     if (!this.found) return [el('p', { class: 'note' }, 'Recherche sur cette machine…')];
     const rows = store.state.providers
-      .filter((item) => item.capability === this.id)
+      .filter((item) => item.capability === this.id && this.accepts(item.id))
       .map((item) =>
         row({
           ...pictureOf(item),
@@ -305,11 +322,14 @@ export class CapabilityPanel {
           onOpen: () => this.show('form', { provider: item }),
         }),
       );
-    const back =
-      connectionsOf(this.id).length > 0 && actions(button('Retour', () => this.show('list')));
     const prepared = this.preparedView();
     const others = (prepared || found) && heading('Brancher autre chose');
-    return [prepared, found, others, list(rows), back];
+    return [prepared, found, others, list(rows), this.wayBack()];
+  }
+
+  /** Out of the choice of a service, when there is somewhere to go back to. */
+  wayBack() {
+    return connectionsOf(this.id).length > 0 && actions(button('Retour', () => this.show('list')));
   }
 
   form() {
@@ -401,8 +421,12 @@ export class CapabilityPanel {
       test.message,
       save.message,
       (remove || drop)?.message,
-      waiting && connection && authorisationView(connection, () => this.finished('Accès accordé.')),
+      waiting && connection && this.authorisation(connection),
     );
+  }
+
+  authorisation(connection) {
+    return authorisationView(connection, () => this.finished('Accès accordé.'));
   }
 
   async save(chosen, draft) {

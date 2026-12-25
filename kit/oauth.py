@@ -32,6 +32,7 @@ class Pending:
     verifier: str
     redirect: str
     created: float
+    scope: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,20 +54,21 @@ class Authorisations:
         self._pending: dict[str, Pending] = {}
         self._lock = threading.Lock()
 
-    def start(self, connection: str, oauth: OAuth, client: Client, redirect: str) -> str:
-        """The address to open to grant the access."""
+    def start(self, connection: str, oauth: OAuth, client: Client, redirect: str, scope: str = "") -> str:
+        """The address to open to grant the access; `scope` when more is asked than the screens need."""
+        scope = scope or oauth.scope
         state, verifier = secrets.token_urlsafe(24), secrets.token_urlsafe(48)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         with self._lock:
             now = time.time()
             self._pending = {k: v for k, v in self._pending.items() if now - v.created < STATE_LIFE_SECONDS}
-            self._pending[state] = Pending(connection, verifier, redirect, now)
+            self._pending[state] = Pending(connection, verifier, redirect, now, scope)
         return with_query(
             oauth.authorize_url,
             client_id=client.id,
             redirect_uri=redirect,
             response_type="code",
-            scope=oauth.scope,
+            scope=scope,
             state=state,
             code_challenge=challenge,
             code_challenge_method="S256",
@@ -117,7 +119,7 @@ def redeem(oauth: OAuth, client: Client, pending: Pending, code: str) -> dict[st
         raise
     if not token.get("refresh_token"):
         raise ProviderError("l'autorisation est incomplète : relance-la et accepte tous les accès demandés")
-    return token
+    return {"scope": pending.scope, **token}  # a site that grants all that was asked may leave it unsaid
 
 
 def refreshed(oauth: OAuth, client: Client, token: dict[str, Any]) -> dict[str, Any]:

@@ -243,6 +243,33 @@ def _freshrss(call: Call) -> Answer:
     return _json({"items": [{**article, "origin": {"title": "Un blog"}, "summary": {"content": "Texte"}}]})
 
 
+def _liked(rank: int) -> dict[str, Any]:
+    """One liked title of the nineties."""
+    song = {"uri": f"spotify:track:{rank}", "name": f"Tube {rank}", "artists": [{"name": "Un groupe"}]}
+    return {"added_at": "2026-02-01T10:00:00Z", "track": {**song, "album": {"release_date": f"{1990 + rank}"}}}
+
+
+class SpotifyLibrary:
+    """The playlists a chore creates: they last as long as the web that holds them."""
+
+    def __init__(self) -> None:
+        self.playlists: dict[str, list[str]] = {}
+
+    def __call__(self, call: Call) -> Answer:
+        """Answer about the library; the rest is what the screens read."""
+        request, (_, _, place) = call[2], call[0].partition("/v1/")
+        if request.get_method() == "POST":
+            sent = json.loads(request.data if isinstance(request.data, bytes) else b"{}")
+            if place == "me/playlists":
+                self.playlists[sent["name"]] = []
+                return _json({"id": sent["name"]})
+            self.playlists[urllib.parse.unquote(place.split("/")[1])] += sent["uris"]
+            return _json({"snapshot_id": "1"})
+        if place == "me/tracks":
+            return _json({"items": [_liked(rank) for rank in range(3)], "total": 3})
+        return _json({"id": "alice"}) if place == "me" else _spotify(call)
+
+
 def _spotify(call: Call) -> Answer:
     if call[2].get_header("Authorization") != "Bearer granted":
         return _refused()
@@ -367,7 +394,6 @@ SERVICES: dict[str, Callable[[Call], Answer]] = {
     "hn.algolia.com": _hacker_news,
     "mastodon.social": _mastodon,
     "reader.example": _freshrss,
-    "api.spotify.com": _spotify,
     "api.deezer.com": _deezer,
     "ws.audioscrobbler.com": _lastfm,
     "api.listenbrainz.org": _listenbrainz,
@@ -388,6 +414,8 @@ class Internet:
     def __init__(self) -> None:
         self.asked: list[str] = []
         self.down: set[str] = set()
+        self.spotify = SpotifyLibrary()
+        self._services = {**SERVICES, "api.spotify.com": self.spotify}
 
     def open(self, request: urllib.request.Request, timeout: float) -> io.BytesIO:
         """What `kit.http` calls. An unknown host is a newspaper; the machine itself has no service."""
@@ -397,7 +425,7 @@ class Internet:
         if host in self.down or host in ("localhost", "127.0.0.1"):
             raise urllib.error.URLError("refused")
         query = dict(urllib.parse.parse_qsl(address.query))
-        status, body = SERVICES.get(host, _rss)((address.path, query, request))
+        status, body = self._services.get(host, _rss)((address.path, query, request))
         content = io.BytesIO(body.encode())
         if status >= 400:
             raise urllib.error.HTTPError(request.full_url, status, "refused", Message(), content)

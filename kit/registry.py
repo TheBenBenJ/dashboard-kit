@@ -9,6 +9,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+from kit.abilities import ABILITIES
 from kit.capabilities import BY_ID
 from kit.contract import Manifest, ManifestError, ProviderError, load_manifest
 
@@ -59,6 +60,12 @@ class Provider:
         """Whether what plays can be driven from the page (`remote`, which is optional)."""
         return callable(getattr(self.module, "remote", None))
 
+    @property
+    def abilities(self) -> set[str]:
+        """What a chore may ask of it (`kit/abilities.py`): the functions it has, all optional."""
+        mine = (item.id for item in ABILITIES if item.capability == self.manifest.capability)
+        return {ident for ident in mine if callable(getattr(self.module, ident, None))}
+
     def call(self, name: str, *arguments: Any) -> Any:
         """Call a function of the provider; what it did not foresee is a readable failure, traced in the journal."""
         try:
@@ -70,9 +77,9 @@ class Provider:
             raise ProviderError(UNEXPECTED) from error
 
 
-def _load_module(folder: Path) -> ModuleType:
-    path = folder / "provider.py"
-    spec = importlib.util.spec_from_file_location(f"dashboard_provider_{folder.name.replace('-', '_')}", path)
+def load_module(path: Path, kind: str) -> ModuleType:
+    """Run the code of a provider or of a chore, under a name of its own."""
+    spec = importlib.util.spec_from_file_location(f"dashboard_{kind}_{path.parent.name.replace('-', '_')}", path)
     if spec is None or spec.loader is None:
         raise ManifestError(f"{path}: cannot be loaded")
     module = importlib.util.module_from_spec(spec)
@@ -85,7 +92,7 @@ def load_provider(folder: Path) -> Provider:
     manifest = load_manifest(folder / "provider.json")
     if manifest.capability not in BY_ID:
         raise ManifestError(f"{manifest.id}: unknown capability {manifest.capability}")
-    module = _load_module(folder)
+    module = load_module(folder / "provider.py", "provider")
     needed = ("test", *SERVES.get(manifest.capability, COLLECTS))
     missing = [name for name in needed if not callable(getattr(module, name, None))]
     if missing:

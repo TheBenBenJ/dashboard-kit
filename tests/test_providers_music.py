@@ -84,6 +84,56 @@ class Spotify(KitTest):
             self.module.collect(context())
 
 
+class SpotifyPlaylists(KitTest):
+    """What a chore asks of Spotify: the addresses and the bodies of its documentation, page after page."""
+
+    module = provider("music-spotify")
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.sent: list[tuple[str, dict[str, Any]]] = []
+        self.access = replace(context(), access_token=lambda: "abc")
+
+    def answer(self, request: urllib.request.Request) -> Answer:
+        path, query = asked(request)
+        if request.get_method() == "POST":
+            assert isinstance(request.data, bytes)
+            self.sent.append((path, json.loads(request.data)))
+            return json.dumps({"id": "new", "snapshot_id": "1"})
+        offset = int(query.get("offset", 0))
+        album = {"release_date": "1994-03"}
+        song = {"uri": f"spotify:track:{offset}", "name": "Titre", "artists": [{"name": "Une"}], "album": album}
+        mine = {"name": "Années 1990", "id": "p1", "owner": {"id": "me"}}
+        answers: dict[str, Any] = {
+            "/v1/me": {"id": "me"},
+            "/v1/me/tracks": {"items": [{"added_at": "2026-01-02T10:00:00Z", "track": song}], "total": 51},
+            "/v1/me/playlists": {"items": [None, mine, {**mine, "name": "Suivie", "owner": {"id": "x"}}], "total": 3},
+            "/v1/playlists/p1/items": {"items": [{"item": song}, {"item": None}], "total": 2},
+        }
+        return json.dumps(answers[path])
+
+    def test_the_liked_titles_come_page_after_page(self) -> None:
+        web = self.web(self.answer)
+        songs = self.module.liked(self.access)
+        self.assertEqual([song.id for song in songs], ["spotify:track:0", "spotify:track:50"])
+        self.assertEqual((songs[0].artist, songs[0].released, songs[0].liked[:4]), ("Une", "1994-03", "2026"))
+        self.assertEqual(len(web.requests), 2)
+
+    def test_only_the_playlists_of_the_person_can_be_filled(self) -> None:
+        self.web(self.answer)
+        self.assertEqual(self.module.own_playlists(self.access), {"Années 1990": "p1"})
+        self.assertEqual(self.module.songs_of(self.access, "p1"), ["spotify:track:0"])
+
+    def test_a_playlist_is_private_and_filled_by_hundreds(self) -> None:
+        self.web(self.answer)
+        self.assertEqual(self.module.make_playlist(self.access, "Années 1990", "Par toi"), "new")
+        self.module.fill_playlist(self.access, "new", [f"spotify:track:{rank}" for rank in range(150)])
+        (made, first, second) = self.sent
+        self.assertEqual(made, ("/v1/me/playlists", {"name": "Années 1990", "description": "Par toi", "public": False}))
+        self.assertEqual({first[0], second[0]}, {"/v1/playlists/new/items"})
+        self.assertEqual([len(first[1]["uris"]), len(second[1]["uris"])], [100, 50])
+
+
 class Deezer(KitTest):
     """`music-deezer`."""
 
@@ -244,6 +294,29 @@ class Subsonic(KitTest):
         self.assertEqual((data.playing.title, len(data.recent), len(data.top)), ("Titre", 1, 1))
         self.assertEqual((data.recent[0].played, data.recent[0].source), (NOON_HERE, "music.example.org"))
         self.assertEqual(data.playlists[0].tracks, 5)
+
+    def test_what_a_chore_asks(self) -> None:
+        song = {"id": "s1", "title": "Titre", "artist": "Une", "year": 1994, "starred": "2026-01-02T10:00:00Z"}
+        lists = [{"name": "Rock", "id": "p1", "owner": "alice"}, {"name": "À Bob", "id": "p2", "owner": "bob"}]
+        answers: dict[str, Any] = {
+            "/rest/getStarred2": {
+                "starred2": {"song": [{**song, "genres": [{"name": "Rock"}]}, {**song, "genre": "Jazz"}]}
+            },
+            "/rest/getPlaylists": {"playlists": {"playlist": lists}},
+            "/rest/getPlaylist": {"playlist": {"entry": [{"id": "s1"}]}},
+            "/rest/createPlaylist": {"playlist": {"id": "p9"}},
+            "/rest/updatePlaylist": {},
+        }
+        web = self.web(lambda r: json.dumps({"subsonic-response": {"status": "ok", **answers[asked(r)[0]]}}))
+        access = context(**self.settings)
+        self.assertEqual([item.genres for item in self.module.liked(access)], [("Rock",), ("Jazz",)])
+        self.assertEqual(self.module.own_playlists(access), {"Rock": "p1"})
+        self.assertEqual(self.module.songs_of(access, "p1"), ["s1"])
+        self.assertEqual(self.module.make_playlist(access, "Rock", "Par toi"), "p9")
+        self.assertEqual(asked(web.requests[-1])[1]["public"], "false")
+        self.module.fill_playlist(access, "p9", ["s1", "s2"])
+        sent = urllib.parse.parse_qs(urllib.parse.urlsplit(web.requests[-1].full_url).query)
+        self.assertEqual((sent["playlistId"], sent["songIdToAdd"]), (["p9"], ["s1", "s2"]))
 
     def test_a_refusal_is_explained(self) -> None:
         for error, text in (
