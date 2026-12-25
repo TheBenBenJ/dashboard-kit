@@ -174,6 +174,31 @@ def add_calendars(folder: Path, name: str) -> None:
         connections.save(Draft("calendar-link", name=f"{name} {index}", settings={"link": "https://example.org/a.ics"}))
 
 
+class Bringing(CommandTest):
+    """A dashboard that ran by itself moves in, or a copy of it does."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.former = self.folder / "former"
+        secret = "account/.config/dashboard/secrets/bank.json"
+        for name in ("data/stores/jour.json", "config/routine-config.json", secret):
+            path = self.former / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("{}")
+        installed = mock.patch("kit.command.is_installed", return_value=True)
+        installed.start()
+        self.addCleanup(installed.stop)
+
+    def bring(self, *options: str) -> tuple[dict[str, int], bool]:
+        """What was copied, and whether the readings are stopped."""
+        copied = self.answered("bring", str(self.former), "--home", str(self.former / "account"), *options)["copied"]
+        return copied, json.loads((self.folder / "config.json").read_text())["paused"]
+
+    def test_a_rehearsal_has_no_secret_and_reads_nothing_by_itself(self) -> None:
+        self.assertEqual(self.bring("--rehearse"), ({"data": 1, "config": 1}, True))
+        self.assertEqual(self.bring(), ({"data": 1, "config": 1, "home": 1}, False))
+
+
 class TwoPrograms(KitTest):
     """The page's server and `configure.py` change the same file at once."""
 

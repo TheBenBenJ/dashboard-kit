@@ -135,7 +135,8 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 - What the page of the program changes in a list the person writes (medicines, notes) is sent there too. The kit keeps
   the list; that of the medicines is given again before the answer, so that the next page already has the change.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
-  itself. The kit must be stopped; what it already had is set aside, never erased.
+  itself. The kit must be stopped; what it already had is set aside, never erased. With `--rehearse`, the former one goes
+  on: the copy has no secret and reads nothing by itself, so that both pages can be compared side by side.
 
 ## From a routine to its answer
 
@@ -166,7 +167,8 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 ## Settings of the process
 
 `KIT_HOST` (127.0.0.1), `KIT_PORT` (8787), `KIT_PUBLIC_PORT` and `KIT_PUBLIC_HOST` (what the
-browser uses, when they differ: the address shown), `KIT_DATA`, `KIT_INSTALL=docker`.
+browser uses, when they differ: the address shown), `KIT_DATA`, `KIT_PROGRAM` (the folder of the program of the page,
+when it is not `engine/`), `KIT_INSTALL=docker`.
 
 ## Who can do what
 

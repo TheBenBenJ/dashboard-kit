@@ -3,6 +3,7 @@
 `engine/` is a whole dashboard, exported as it is and never edited here. It runs in processes of its own: a server
 that answers the kit alone, and a pass that reads the public sources and builds the page again. Everything it writes,
 its home folder included, stays in the data folder of the kit; what makes it somebody's is there, never in the program.
+`KIT_PROGRAM` names another folder, for a machine that has the program elsewhere: it is only read.
 """
 
 from __future__ import annotations
@@ -19,12 +20,12 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 from kit.giving import OWNER, Giving
 
-PROGRAM = Path(__file__).resolve().parent.parent / "engine"
+PROGRAM = Path(os.environ.get("KIT_PROGRAM") or Path(__file__).resolve().parent.parent / "engine")
 GATE_HEADER = "X-Dashboard-Gate"
 PASS_SECONDS = 600  # between two passes, as on the dashboard the program comes from
 BUILD_SECONDS, STOP_SECONDS = 180, 5
@@ -78,6 +79,10 @@ class Engine:
     def has_page(self) -> bool:
         """Whether a first page was built."""
         return (self.data / "output" / "brief.html").is_file()
+
+    @property
+    def _has_day(self) -> bool:
+        return (self.data / "stores" / "jour.json").is_file()
 
     @property
     def is_answering(self) -> bool:
@@ -203,8 +208,8 @@ class Engine:
             else:
                 yield True
 
-    def _build(self, stop: threading.Event) -> None:
-        for script in PAGE:
+    def _build(self, stop: threading.Event, scripts: Iterable[str] = PAGE) -> None:
+        for script in scripts:
             self._run(script, stop)
 
     def run(self, stop: threading.Event, is_paused: Callable[[], bool]) -> None:
@@ -213,8 +218,8 @@ class Engine:
         due = 0.0
         while not stop.is_set():
             self._serve()
-            if not self.has_page:
-                self._build(stop)
+            if not self.has_page:  # the day of a dashboard that was moved in is written already
+                self._build(stop, PAGE[-1:] if self._has_day else PAGE)
             self._follow(stop)
             if time.monotonic() >= due and not is_paused():
                 due = time.monotonic() + PASS_SECONDS

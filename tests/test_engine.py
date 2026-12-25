@@ -6,8 +6,11 @@ import json
 import os
 import socket
 import stat
+import subprocess
+import sys
 import threading
 import time
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -114,6 +117,14 @@ class Environment(EngineTest):
         self.engine.prepare()
         self.assertEqual(json.loads(settings.read_text()), {"mine": True})
         self.assertEqual(stat.S_IMODE(self.engine.data.stat().st_mode), 0o700)
+
+    def test_the_program_may_be_elsewhere_on_the_machine(self) -> None:
+        asked = [sys.executable, "-c", "from kit.engine import PROGRAM, is_installed; print(PROGRAM, is_installed())"]
+        told = {**os.environ, "KIT_PROGRAM": str(self.program)}
+        answer = subprocess.run(
+            asked, cwd=Path(__file__).parent.parent, env=told, capture_output=True, text=True, check=True
+        )
+        self.assertEqual(answer.stdout.split(), [str(self.program), "True"])
 
     def test_without_the_program_the_kit_shows_its_own_page(self) -> None:
         self.assertTrue(is_installed(self.program))
@@ -287,6 +298,23 @@ class Moving(EngineTest):
         (self.engine.data / "mine.json").write_text("{}")
         self.bring()
         self.assertTrue((self.folder / "engine.20261224-220000" / "data" / "mine.json").is_file())
+
+    def test_a_rehearsal_leaves_the_secrets(self) -> None:
+        former = replace(Former.of(self.former, home=self.former / "account"), home=None)
+        self.assertEqual(
+            move_in(former, self.folder / "engine", datetime(2026, 12, 24, 22, 0)), {"data": 1, "config": 2}
+        )
+
+    def test_the_day_that_was_moved_in_is_not_written_again(self) -> None:
+        for name, scripts in (("agenda.json", ["write_brief.py", "build_site.py"]), ("jour.json", ["build_site.py"])):
+            with self.subTest(name), mock.patch.object(self.engine, "_run") as run:
+                self.engine.prepare()
+                (self.engine.data / "stores").mkdir(exist_ok=True)
+                (self.engine.data / "stores" / name).write_text("{}")
+                stop = mock.Mock(**{"is_set.side_effect": [False, True]})
+                with mock.patch.object(self.engine, "_serve"):
+                    self.engine.run(stop, lambda: True)
+                self.assertEqual([call.args[0] for call in run.call_args_list], scripts)
 
     def test_another_folder_is_refused(self) -> None:
         with self.assertRaises(ProviderError):
