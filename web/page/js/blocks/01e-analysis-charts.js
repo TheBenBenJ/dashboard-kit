@@ -78,7 +78,7 @@ function renderRouteSvg(encoded, width, height) {
   return root;
 }
 const SUMMARY_FIGURE_SOURCE =
-  '[+\\-−]?\\d[\\d  ]*(?:[,.]\\d+)?(?:\\s?(?:k€|€|%|km|kcal)(?![\\wé]))?';
+  '[+\\-−]?\\d[\\d \\u00a0\\u202f]*(?:[,.]\\d+)?(?:\\s?(?:k€|€|%|km|kcal)(?![\\wé]))?';
 const SUMMARY_NOT_DATE_SOURCE =
   '(?!(?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc|h\\b))';
 const SUMMARY_LINE_PATTERN = new RegExp(

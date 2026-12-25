@@ -55,6 +55,7 @@ from kit.shapes import (  # noqa: E402
 )
 from kit.store import Store  # noqa: E402
 from tools.demo_chores import write_chores  # noqa: E402
+from tools.demo_records import write_records  # noqa: E402
 
 DEFAULT_PORT = 8899
 PASSWORD = "demonstration"
@@ -424,6 +425,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
     _write_choices(store, now.date())
     _write_medicines(dashboard, now.date())
     _write_notes(dashboard, store.folder / "Carnet", now)
+    write_records(dashboard, now.date())
 
 
 def main() -> int:

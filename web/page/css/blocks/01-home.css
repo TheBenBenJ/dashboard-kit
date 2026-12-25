@@ -613,7 +613,7 @@ body.rk .journee.hero .sem {
 body.rk .journal-gauche > .journee.hero {
     flex: 0 0 auto;
   }
-body.rk .journal-gauche > .jour-agenda {
+body.rk :is(.journal-gauche, .journal-droite) > .jour-agenda {
     flex: 1 1 auto;
   }
 }

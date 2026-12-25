@@ -47,7 +47,7 @@ class BuiltInManifests(unittest.TestCase):
                 steps = [step for step in manifest.guide.steps if is_visible(step.when, values)]
                 with self.subTest(provider=manifest.id, values=values):
                     self.assertGreaterEqual(len(steps), 1)
-                    self.assertRegex(steps[-1].text, "Tester|Autoriser")
+                    self.assertRegex(steps[-1].text, "Importe" if manifest.records else "Tester|Autoriser")
 
     def test_conditions_name_real_choices(self) -> None:
         for manifest in self.providers.values():
@@ -104,10 +104,17 @@ class BuiltInManifests(unittest.TestCase):
         for ident in forbidding:
             self.assertIn("interdit de donner ses données à une IA", self.providers[ident].guide.limits[0])
 
+    def test_a_part_made_of_records_says_what_each_one_is(self) -> None:
+        """An AI chooses among them by these words, and the page draws a form of each."""
+        for manifest in self.providers.values():
+            for kind in manifest.records:
+                with self.subTest(provider=manifest.id, kind=kind.id):
+                    self.assertTrue(kind.about and kind.many and kind.fields[0].required)
+
     def test_private_capabilities_are_marked(self) -> None:
         self.assertEqual(
             {item.id for item in CAPABILITIES if item.private},
-            {"mail", "bank", "health", "treatment", "files", "notes", "home", "car"},
+            {"mail", "bank", "wealth", "health", "treatment", "files", "notes", "home", "car"},
         )
 
 

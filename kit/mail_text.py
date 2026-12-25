@@ -128,6 +128,14 @@ def _lines(text: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+def page_text(page: str) -> str:
+    """The words of a web page, without what it hides."""
+    words = _Text()
+    words.feed(page)
+    words.close()
+    return _lines("".join(words.words))
+
+
 def _content(message: EmailMessage, kind: str) -> str:
     part = message.get_body((kind,))
     try:
@@ -140,9 +148,8 @@ def read_mail(raw: bytes, zone: ZoneInfo) -> OpenedLetter:
     """Read a whole mail, in the person's zone. Many senders leave its plain text almost empty: the longer wins."""
     message = email.message_from_bytes(raw, policy=email.policy.default)
     page, plain = _content(message, "html"), _content(message, "plain")
-    words, scopes = _Text(), _Scopes()
-    for parser in (words, scopes):
-        parser.feed(page)
-        parser.close()
+    scopes = _Scopes()
+    scopes.feed(page)
+    scopes.close()
     found = read_bookings(_bookings([*_written_apart(page), *scopes.items]), zone)
-    return OpenedLetter(max(_lines("".join(words.words)), _lines(plain), key=len), tuple(found))
+    return OpenedLetter(max(page_text(page), _lines(plain), key=len), tuple(found))

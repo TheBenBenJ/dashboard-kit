@@ -95,6 +95,12 @@ def _home(parts: list[Data]) -> Data:
     return {key: _all(parts, key) for key in ("devices", "scenes")}
 
 
+def _records(parts: list[Data]) -> Data:
+    """The records of several lists, and what is said of each; the settings are those of the first one."""
+    about = "\n".join(filter(None, (part["about"] for part in parts)))
+    return {"records": _all(parts, "records"), "about": about, "settings": parts[0]["settings"]}
+
+
 def _alone(parts: list[Data]) -> Data:
     """What only one service can fill."""
     return parts[0]
@@ -113,6 +119,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "notes": _notes,
     "home": _home,
     "car": _alone,
+    "wealth": _records,
 }
 
 

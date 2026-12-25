@@ -1,10 +1,11 @@
-/** All the services as squares, by brand: those plugged in, those the machine has, and all that can be added. */
+/** All that fills the dashboard, as squares: the brands plugged in, the person's documents, then all that can be added. */
 
 import { store } from './api.js';
 import { BrandPanel, broughtBy, connectionsOfBrand, foundOf, preparedOf } from './brands.js';
 import { searchMachine } from './connect.js';
 import { card, el } from './dom.js';
 import { logoOf, lookOf } from './looks.js';
+import { holds, openPart, recordsOf } from './parts.js';
 import { ui } from './ui.js';
 
 /** What a square says of the services of a brand: what they bring, unless one of them needs the person. */
@@ -25,23 +26,46 @@ function openBrand(item) {
   });
 }
 
-function square(item, { isPlugged = false, text = broughtBy(item.ways) } = {}) {
-  const logo = el('span', { class: 'kit-carre-logo' }, logoOf(item, item.ways[0].capability));
-  if (!isPlugged) logo.append(el('i', { class: 'kit-carre-plus' }, '+'));
-  const label = `${isPlugged ? 'Ouvrir' : 'Brancher'} ${item.name}`;
+/** One square: a picture, a name, what it says, and a « + » when there is something to add. */
+function tile({ name, picture, text, verb, isNew, onOpen }) {
+  const logo = el('span', { class: 'kit-carre-logo' }, picture);
+  if (isNew) logo.append(el('i', { class: 'kit-carre-plus' }, '+'));
   return el(
     'button',
     {
       type: 'button',
       class: 'kit-carre',
-      'aria-label': label,
-      title: item.name,
-      onclick: () => openBrand(item),
+      'aria-label': `${verb} ${name}`,
+      title: name,
+      onclick: onOpen,
     },
     logo,
-    el('strong', {}, item.name),
+    el('strong', {}, name),
     el('small', {}, text),
   );
+}
+
+const square = (item, { isPlugged = false, text = broughtBy(item.ways) } = {}) =>
+  tile({
+    name: item.name,
+    picture: logoOf(item, item.ways[0].capability),
+    text,
+    verb: isPlugged ? 'Ouvrir' : 'Brancher',
+    isNew: !isPlugged,
+    onOpen: () => openBrand(item),
+  });
+
+/** A part the person fills with their documents: there is no service to plug in. */
+function partSquare({ id, label }) {
+  const isNew = !store.state.connections.some((item) => item.capability === id && item.records);
+  return tile({
+    name: label,
+    picture: logoOf({ name: label }, id),
+    text: holds(id),
+    verb: isNew ? 'Remplir' : 'Ouvrir',
+    isNew,
+    onOpen: () => openPart(id),
+  });
 }
 
 const squares = (items) => el('div', { class: 'kit-carres' }, items);
@@ -99,6 +123,15 @@ class Others {
 const part = (title, items, look, options = () => ({})) =>
   items.length > 0 && card(title, squares(items.map((item) => square(item, options(item)))), look);
 
+/** The parts made from what the person brings. */
+function filledByHand() {
+  const parts = store.state.capabilities.filter((item) => recordsOf(item.id));
+  const look = { halo: 'fichiers', mark: 'papiers' };
+  return (
+    parts.length > 0 && card('À partir de tes documents', squares(parts.map(partSquare)), look)
+  );
+}
+
 const pluggedIn = (item) => ({ isPlugged: true, text: stateOf(connectionsOfBrand(item.id)) });
 
 /** The gallery. What the machine has takes a moment to be known: its squares then move up, and what is typed stays. */
@@ -110,6 +143,7 @@ export function gallery() {
     const cards = [
       part('À compléter', begun, { halo: 'rappels', mark: 'rk-horloge' }),
       part('Branchés', plugged, { halo: 'agenda', mark: 'prise' }, pluggedIn),
+      filledByHand(),
       part('Déjà sur cette machine', found, { halo: 'lecture', mark: 'sparkles' }),
     ];
     above.replaceChildren(...cards.filter(Boolean));

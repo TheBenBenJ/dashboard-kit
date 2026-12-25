@@ -92,6 +92,16 @@ function homeStories(theme) {
     .sort((first, second) => /une/i.test(second.titre) - /une/i.test(first.titre))
     .flatMap((block) => block.items.filter((item) => safeUrl(item.image)));
 }
+function readingsOfRoutines(brief) {
+  return (brief.reponses || []).map((answer) => ({ ...answer, _section: 'livre' }));
+}
+function homeAnswers(brief) {
+  return readingsOfRoutines(brief).map((block) => {
+    const card = rkCardFrame(renderAnalysisBlock(block), { block, title: block.sur_titre });
+    rkPaintHalo(card, 'lecture');
+    return card;
+  });
+}
 function renderHomeView(brief) {
   const view = el('div', 'hs');
   if (!brief.sans_agenda && !(brief.semaine && brief.semaine.jours && brief.semaine.jours.length))
@@ -103,6 +113,7 @@ function renderHomeView(brief) {
     cards.forEach((card) => row.appendChild(card));
     view.appendChild(row);
   };
+  appendRow(homeAnswers(brief), 'photos');
   appendRow(homePictures(brief), 'photos');
   HOME_GROUPS.forEach(({ title, ids }) => {
     const cards = ids.map((id) => {

@@ -27,6 +27,7 @@ from kit.inbox import PREFIX
 from kit.page.assembly import HTML, Asset, assets, version_of
 from kit.page.service import PageService
 from kit.relay import answered, asked, comes_from_here
+from kit.shelf import PAPERS_PATH
 from kit.store import StoreError
 from kit.wording import sentence
 
@@ -39,7 +40,7 @@ CALLBACK = "/oauth/callback"
 NOTE_PATH = "/notes/"  # one whole note, asked for by a touch
 SETTINGS = "/reglages"  # the kit's own screens, when the program of the page (kit/engine.py) has the first place
 # What only the kit answers, wherever its screens are.
-OWN_PATHS = ("/api/", CALLBACK, PREFIX, FILES_PATH, "/logos/")
+OWN_PATHS = ("/api/", CALLBACK, PREFIX, FILES_PATH, PAPERS_PATH, "/logos/")
 WAITING = '<meta http-equiv="refresh" content="3">'
 SECURITY_HEADERS = {
     # The pictures of the news and the logos come from other sites; nothing else does.
@@ -108,6 +109,9 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/routines/try": lambda body: {"text": dashboard.try_routine(body)},
         "/api/routines/save": lambda body: {"id": dashboard.save_routine(body)},
         "/api/routines/delete": lambda body: done(dashboard.delete_routine(str(body.get("id")))),
+        "/api/records/read": lambda body: {"records": dashboard.parts.read(body)},
+        "/api/records/accept": lambda body: {"list": dashboard.parts.accept(body)},
+        "/api/records/change": lambda body: {"list": dashboard.parts.change(body)},
         "/api/chores/try": lambda body: {"changes": dashboard.try_chore(body)},
         "/api/chores/save": lambda body: {"id": dashboard.save_chore(body)},
         "/api/chores/delete": lambda body: done(dashboard.delete_chore(str(body.get("id")))),
@@ -150,7 +154,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == CALLBACK:
             self._finish_authorisation()
         elif path.startswith(FILES_PATH):
-            self._open_file(path)
+            self._open_file(path.removeprefix(FILES_PATH), self._listed)
+        elif path.startswith(PAPERS_PATH):
+            self._open_file(path.removeprefix(PAPERS_PATH), self.dashboard.parts.open)
         elif path in self.assets:
             self._asset(self.assets[path])
         elif path in self.files:
@@ -306,20 +312,23 @@ class Handler(BaseHTTPRequestHandler):
             title, text = "Accès non accordé", str(error)
         self._say(title, text)
 
-    def _open_file(self, path: str) -> None:
+    def _listed(self, connection: str, ident: str) -> tuple[str, Download]:
+        """A file of a connected service, with its name."""
+        return ident.rpartition("/")[2], self.dashboard.download(connection, ident)
+
+    def _open_file(self, path: str, find: Callable[[str, str], tuple[str, Download]]) -> None:
         """A file of the person, in a page of its own: what goes wrong is said there too."""
-        connection, _, ident = path.removeprefix(FILES_PATH).partition("/")
+        connection, _, ident = path.partition("/")
         if not self.auth.valid(self._token()):
             self._say("Session fermée", "Ouvre d'abord ton Dashboard.", HTTPStatus.UNAUTHORIZED)
             return
-        name = unquote(ident)
         try:
-            found = self.dashboard.download(connection, name)
+            name, found = find(connection, unquote(ident))
         except ProviderError as error:
             self._say("Fichier non ouvert", str(error), HTTPStatus.NOT_FOUND)
             return
         with found.content:
-            self._send_file(name.rpartition("/")[2], found)
+            self._send_file(name, found)
 
     def _send_file(self, name: str, found: Download) -> None:
         """Send a file as it is read, whatever its weight."""

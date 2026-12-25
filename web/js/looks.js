@@ -7,6 +7,7 @@ const LOOKS = {
   calendar: { halo: 'agenda', mark: 'agenda' },
   mail: { halo: 'rappels', mark: 'mail' },
   bank: { halo: 'budget', mark: 'budget' },
+  wealth: { halo: 'budget', mark: 'patrimoine' },
   weather: { halo: 'meteo', mark: 'meteo' },
   news: { halo: 'artistes', mark: 'actu' },
   health: { halo: 'sante', mark: 'sante' },

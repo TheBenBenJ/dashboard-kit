@@ -87,12 +87,10 @@ function buildBudgetBalances(reading, balances) {
 function buildBudgetAccountList(rows) {
   const list = el('ul', 'rk-liste');
   rows.forEach(([bank, account, kind, balance]) => {
-    const domain = rkResolveBrand(bank);
     const named = kind === BUDGET_DEBT_KIND || account.toLowerCase().includes(kind.toLowerCase());
     list.appendChild(
       rkListRow({
-        picture: domain ? rkImg(domain) : createIcon('euro'),
-        logo: !!domain,
+        ...rkRowPicture(rkResolveBrand(bank), 'euro'),
         title: bank,
         subtitle: [account, named ? '' : kind].filter(Boolean).join(' · '),
         trailing: el('b', null, balance),

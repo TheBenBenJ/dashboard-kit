@@ -18,6 +18,8 @@ const KIT = {
   /** The sheet of a medicine, and the form that adds or changes one. */
   openMedicine: () => {},
   editMedicine: () => {},
+  /** The sheet of a record (« fiche ») of a part made of them, by its id. */
+  openRecord: () => {},
   /** The sheet of a note written in the page, and the form that adds or changes one. */
   openNote: () => {},
   editNote: () => {},
@@ -47,6 +49,7 @@ const SCREENS_AHEAD = [
   'a-traiter',
   'actu',
   'budget',
+  'patrimoine',
   'sante',
   'traitement',
   'notes',
@@ -56,7 +59,7 @@ const SCREENS_AHEAD = [
 
 const RK_NAV_GROUPS = [
   { title: 'Aujourd’hui', ids: ['accueil', 'a-traiter', 'actu'] },
-  { title: 'Argent', ids: ['budget'] },
+  { title: 'Argent', ids: ['budget', 'patrimoine'] },
   { title: 'Santé', ids: ['sante', 'traitement'] },
   { title: 'Outils', ids: ['notes', 'fichiers', 'musique'] },
   { title: 'Réglages', ids: ['services', 'routines', 'affichage'] },
@@ -72,7 +75,7 @@ const RK_TAB_BAR_ITEMS = [
 const HOME_GROUPS = [
   {
     title: 'En un coup d’œil',
-    ids: ['budget', 'sante', 'traitement', 'notes', 'fichiers', 'musique'],
+    ids: ['budget', 'patrimoine', 'sante', 'traitement', 'notes', 'fichiers', 'musique'],
   },
 ];
 
@@ -81,6 +84,7 @@ const KIT_CAPABILITIES = {
   'a-traiter': 'mail',
   actu: 'news',
   budget: 'bank',
+  patrimoine: 'wealth',
   sante: 'health',
   traitement: 'treatment',
   notes: 'notes',
@@ -105,7 +109,7 @@ const INBOX_COLUMNS = [
   { title: 'Plus anciens', priority: 'basse', sky: 'rk-sky-aurora' },
 ];
 
-const MONEY_THEMES = ['budget'];
+const MONEY_THEMES = ['budget', 'patrimoine'];
 const MONEY_HALOS = [
   { title: /^(Ton mois|Ta semaine|Ton budget)/, main: '--rk-vert', second: '--rk-c-cyan' },
   { title: /^Par catégorie/, main: '--rk-c-violet', second: '--rk-c-rose' },
@@ -117,6 +121,7 @@ const MONEY_HALOS = [
 /** The two colours of the glow behind a card, by what it is about. */
 const RK_HALOS = {
   budget: { main: 'var(--rk-vert)', second: 'var(--rk-c-sarcelle)' },
+  patrimoine: { main: 'var(--rk-c-violet)', second: 'var(--rk-bleu)' },
   agenda: { main: 'var(--rk-bleu)', second: 'var(--rk-c-violet)' },
   rappels: { main: 'var(--rk-c-orange)', second: 'var(--rk-c-rose)' },
   taches: { main: 'var(--rk-c-sarcelle)', second: 'var(--rk-bleu)' },
@@ -148,6 +153,7 @@ const RK_SERIES_VISUAL_RULES = [];
 const RK_REAL_VISUAL_FAMILIES = [rkOwnDataVisual, rkBudgetVisual];
 const RK_FALLBACK_ICONS = {
   budget: ['budget', 'euro', 'rk-calcul', 'rk-tirelire', 'rk-carte', 'rk-pieces'],
+  patrimoine: ['patrimoine', 'emprunt', 'rk-tirelire', 'euro'],
   accueil: ['activite', 'agenda', 'mail', 'rk-cible', 'rk-horloge'],
   'a-traiter': ['mail', 'rk-colis', 'rk-carte', 'rk-alerte', 'agenda'],
   actu: ['actu', 'rk-info', 'rk-alerte', 'rk-bouclier'],

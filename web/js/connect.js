@@ -26,6 +26,7 @@ import {
 import { choicesView, field, fieldsView, guideView, startingValues } from './form.js';
 import { when } from './format.js';
 import { pictureOf } from './looks.js';
+import { openPart } from './parts.js';
 import { everyMinutes, rhythmSelect } from './schedule.js';
 import { ui } from './ui.js';
 
@@ -157,6 +158,7 @@ export class CapabilityPanel {
 
   /** A view the person asked for: its top comes under their eyes. */
   show(view, details = {}) {
+    if (details.provider?.records.length) return openPart(details.provider.capability);
     const isFirst = this.view === undefined;
     this.draw(view, details);
     if (!isFirst) reveal(this.node);

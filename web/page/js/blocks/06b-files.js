@@ -3,6 +3,13 @@ const FILES_LATEST = 6;
 const FILES_FILTER_FROM = 10;
 const FILES_MONTH_LENGTH = 7;
 const FILES_ALL = 'tout';
+const FILES_SOURCES = {
+  icloud: { name: 'iCloud Drive', short: 'iCloud' },
+  drive: { name: 'Google Drive', short: 'Google Drive' },
+};
+function filesSource(key) {
+  return FILES_SOURCES[key] || { name: key, short: key };
+}
 function renderFilesBlock() {
   return el('div', 'fi-source');
 }
@@ -67,7 +74,7 @@ function filesOpenFolder(folder) {
   const entries = filesEntries([folder]);
   rkOpenSheetModal({
     title: folder.name,
-    subtitle: folder.source + ' · ' + filesCount(entries.length),
+    subtitle: filesSource(folder.source).name + ' · ' + filesCount(entries.length),
     className: 'fi-fiche',
     fill: (body) => {
       const area = el('div');
@@ -115,8 +122,8 @@ function filesBuildPocket(folder, named) {
   const text = el('span');
   const count = folder.files.length;
   const note =
-    named
-      ? formatNumber(count) + ' · ' + folder.source
+    named && folder.source !== 'icloud'
+      ? formatNumber(count) + ' · ' + filesSource(folder.source).short.replace(/ /g, '\u00a0')
       : filesCount(count);
   text.append(el('b', null, folder.name), el('small', null, note));
   pocket.appendChild(text);
@@ -202,7 +209,7 @@ function layoutFiles(section, theme, wrappers) {
   if (sources.length > 1) {
     const choices = sources.map(({ block }) => {
       const value = block.source || 'icloud';
-      return { value, label: value };
+      return { value, label: filesSource(value).short };
     });
     const choose = (value) => {
       state.source = value;

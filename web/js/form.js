@@ -199,7 +199,7 @@ function selection(field, context, id) {
           { value: '', label: 'Une autre boîte' },
           ...connectionsOf(field.capability).map((c) => ({ value: c.id, label: c.name })),
         ]
-      : field.options;
+      : [...(context.values[field.key] || field.required ? [] : [UNSAID]), ...field.options];
   const onchange = (event) => {
     context.values[field.key] = event.target.value;
     const chosen = options.find((option) => option.value === event.target.value);
@@ -225,7 +225,9 @@ function fileInput(field, context, id) {
 }
 
 const [MIN_ROWS, MAX_ROWS] = [3, 8];
-const INPUT_TYPES = { secret: 'password', number: 'number', url: 'url' };
+const INPUT_TYPES = { secret: 'password', number: 'number', url: 'url', day: 'date' };
+const UNITS = { money: '€', percent: '%' };
+const UNSAID = { value: '', label: 'Non précisé' };
 
 function textInput(field, context, id) {
   const saved = context.connection?.secretsSet.includes(field.key);
@@ -243,7 +245,11 @@ function textInput(field, context, id) {
     const lines = shared.value.split('\n').length;
     return el('textarea', { ...shared, rows: Math.min(Math.max(lines, MIN_ROWS), MAX_ROWS) });
   }
-  const input = el('input', { ...shared, type: INPUT_TYPES[field.type] || 'text' });
+  const input = el('input', {
+    ...shared,
+    type: INPUT_TYPES[field.type] || 'text',
+    inputmode: field.type in UNITS && 'decimal', // the comma of a French keyboard is refused by a number field
+  });
   return field.type === 'secret' ? revealed(input) : input;
 }
 
@@ -301,10 +307,16 @@ function drawn(provider, context, fields) {
       .map((item) => {
         const id = `field-${provider.id}-${item.key}`;
         const kept = keepsFile(item) && 'Vide : le fichier déjà importé reste en place.';
-        return field(id, item.label, control(item, context, id), {
-          isOptional: !item.required,
-          help: [kept, item.help, cautionOf(item, context.values)],
-        });
+        const unit = UNITS[item.type] || item.unit;
+        return field(
+          id,
+          unit ? `${item.label} (${unit})` : item.label,
+          control(item, context, id),
+          {
+            isOptional: !item.required,
+            help: [kept, item.help, cautionOf(item, context.values)],
+          },
+        );
       }),
   );
 }

@@ -39,10 +39,15 @@
 :root body.rk .hs-row.cartes {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+@media (min-width: 1181px) {
+:root body.rk .hs-row.cartes:not(:has(> :nth-child(4))) {
+    grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+  }
+}
 :root body.rk .journal-gauche {
   gap: 18px;
 }
-:root body.rk .journal-gauche > .journee {
+:root body.rk :is(.journal-gauche, .journal-droite) > .journee {
   margin: 0;
 }
 :root body.rk .journal-gauche > .journee.hero {

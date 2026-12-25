@@ -52,6 +52,36 @@ assistant is drawn from the manifest.
 - `credit` (`name`, `link`) is the mention shown under the data whose `source` is this `name`. With `"logo": true`, the
   folder holds the official `logo.svg` (for a light page) and `logo-dark.svg`, unmodified.
 
+## `records`, instead of a service
+
+A part of the dashboard that no service gives (what one owns, a car, a file of papers) is a manifest alone, without
+`provider.py`: the person writes its records or imports documents, and an AI of their choice reads them
+(`providers/wealth-papers`).
+
+```json
+"records": [
+  {
+    "id": "account",
+    "name": "Compte ou épargne",
+    "many": "Comptes et épargne",
+    "about": "L'argent disponible : compte courant, livret, avec son solde.",
+    "figure": "value",
+    "notes": ["bank", "day"],
+    "fields": [
+      { "key": "name", "label": "Nom" },
+      { "key": "value", "label": "Solde", "type": "money", "required": true },
+      { "key": "months", "label": "Durée", "type": "number", "unit": "mois" }
+    ]
+  }
+]
+```
+
+- The first field names the record and is required; every other one may stay empty unless it says `required`. `figure` is
+  the value said first under its name, `notes` those after it.
+- Field types: `text`, `textarea`, `number` (with a `unit`), `money`, `percent`, `day`, `select`.
+- `about`, `label` and `help` are also what the AI chooses by: say what goes there, and what does not.
+- The screen is `kit/page/<part>.py`: it receives the records, and ends with `documents_block`.
+
 ## `provider.py`
 
 ```python
@@ -71,7 +101,8 @@ def test(context: Context) -> str:
     return f"{len(collect(context).articles)} articles."
 ```
 
-- An AI provider has `ask(context, question) -> str` instead of `collect`.
+- An AI provider has `ask(context, question) -> str` instead of `collect`. `SEES` lists the media types it can look at:
+  `question.papers` then holds the photos and scans of a document the person imports.
 - A notification provider has `send(context, message) -> None` instead: `message` has a `title` and a `text`, which it
   shortens to what the service accepts.
 - A provider of the home has `act(context, ident, is_on) -> None` besides `collect`: it turns on or off a device `collect`

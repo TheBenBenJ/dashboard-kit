@@ -36,6 +36,16 @@ function rkImg(domain) {
   });
   return image;
 }
+function rkRowPicture(domain, icon) {
+  if (!domain) return { picture: icon, logo: false };
+  const image = rkImg(domain);
+  image.onerror = () => {
+    const box = image.closest('.rk-a-logo');
+    if (box) box.classList.remove('rk-a-logo');
+    image.replaceWith(createIcon(icon));
+  };
+  return { picture: image, logo: true };
+}
 function rkLogo(domain, name, className, fallbackIcon) {
   const mark = el('span', 'rk-marque' + (className ? ' ' + className : ''));
   const image = rkImg(domain);

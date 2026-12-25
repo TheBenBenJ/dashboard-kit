@@ -1,0 +1,133 @@
+body.rk .rk-cadre > .carte.em-bloc,
+body.rk .carte.em-bloc {
+  container: em-bloc / inline-size;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.rk .em-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rk-bord-2);
+}
+body.rk .em-seg {
+  flex: none;
+}
+body.rk .em-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+body.rk .em-sel {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--rk-bord);
+  border-radius: var(--r-pill);
+  background-color: var(--rk-cadre);
+  color: var(--rk-t2);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  max-width: 240px;
+  min-width: 0;
+}
+body.rk .carte.em-bloc > table.t-echeancier {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: min(520px, 68vh);
+  min-height: 0;
+}
+body.rk .carte.em-bloc > table.t-echeancier > thead {
+  display: block;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--rk-bord-2);
+  scrollbar-gutter: stable;
+}
+body.rk .carte.em-bloc > table.t-echeancier > tbody {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+body.rk .carte.em-bloc > table.t-echeancier > tfoot {
+  display: block;
+  flex: 0 0 auto;
+  scrollbar-gutter: stable;
+}
+body.rk .carte.em-bloc > table.t-echeancier tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+}
+body.rk .carte.em-bloc > table.t-echeancier :is(th, td) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+body.rk .carte.em-bloc > table.t-echeancier :is(th.n, td.n) {
+  justify-content: flex-end;
+  text-align: right;
+}
+body.rk .carte.em-bloc > table.t-echeancier td.em-per {
+  gap: 8px;
+}
+body.rk .carte.em-bloc > table.t-echeancier td.em-per > .t-tx {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.rk .carte.em-bloc > table.t-echeancier td.em-per > .rk-etat {
+  flex: none;
+}
+body.rk .carte.em-bloc > table.t-echeancier > tfoot td {
+  border-bottom: 0 !important;
+}
+@container em-bloc (max-width: 760px) {
+body.rk .carte.em-bloc > table.t-echeancier .em-col-deb {
+    display: none;
+  }
+body.rk .carte.em-bloc > table.t-echeancier tr {
+    grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr));
+  }
+}
+@container em-bloc (max-width: 560px) {
+body.rk .em-barre {
+    padding: 10px 12px;
+  }
+body.rk .em-outils {
+    width: 100%;
+  }
+body.rk .em-sel {
+    flex: 1 1 130px;
+    max-width: none;
+  }
+body.rk .carte.em-bloc > table.t-echeancier :is(.em-col-cap, .em-col-int) {
+    display: none;
+  }
+body.rk .carte.em-bloc > table.t-echeancier tr {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+body.rk .carte.em-bloc > table.t-echeancier :is(th, td) {
+    padding: 10px 8px;
+    font-size: var(--fs-base);
+  }
+body.rk .carte.em-bloc > table.t-echeancier tr > :first-child {
+    padding-left: 12px;
+  }
+body.rk .carte.em-bloc > table.t-echeancier tr > :last-child {
+    padding-right: 12px;
+  }
+}

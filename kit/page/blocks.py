@@ -13,6 +13,11 @@ def _present(**values: Any) -> Wire:
     return {key: value for key, value in values.items() if value not in (None, "", False)}
 
 
+def documents_block(capability: str) -> Wire:
+    """The last card of a part made of records: the documents they come from, and the way to add some."""
+    return {"type": "ecran", "nom": "documents", "besoin": capability}
+
+
 @dataclass(frozen=True, slots=True)
 class Mark:
     """One line of a day: an appointment. `before` and `after` say that it also covers the day before or after."""

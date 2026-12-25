@@ -245,7 +245,7 @@ function renderEnvelopesBlock(block) {
   );
   header.appendChild(parts.segment);
   header.appendChild(parts.status);
-  if (location.port === '8765')
+  if (SYNC_ENABLED)
     header.appendChild(
       rkButton('Régler', {
         onClick: () => {

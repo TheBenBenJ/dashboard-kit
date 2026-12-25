@@ -18,6 +18,7 @@ from kit.shapes import (
     MusicData,
     NewsData,
     NotesData,
+    RecordsData,
     TreatmentData,
     WeatherData,
 )
@@ -61,6 +62,14 @@ CAPABILITIES = (
     Capability("calendar", "Agenda", "Où sont tes rendez-vous ?", CalendarData),
     Capability("mail", "Mails", "Quelle boîte mail veux-tu suivre ?", MailData, private=True),
     Capability("bank", "Banque", "D'où viennent tes comptes ?", BankData, private=True),
+    Capability(
+        "wealth",
+        "Patrimoine",
+        "Que possèdes-tu, et que te reste-t-il à rembourser ?",
+        RecordsData,
+        private=True,
+        usual=False,
+    ),
     Capability("weather", "Météo", "Quel temps veux-tu voir ?", WeatherData, multiple=False, tab=False),
     Capability("news", "Actu", "Quels journaux veux-tu lire ?", NewsData),
     Capability("music", "Musique", "Où écoutes-tu ta musique ?", MusicData),

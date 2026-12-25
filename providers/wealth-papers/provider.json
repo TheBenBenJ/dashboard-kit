@@ -1,0 +1,167 @@
+{
+  "id": "wealth-papers",
+  "name": "Mes documents",
+  "capability": "wealth",
+  "summary": "Ton patrimoine à partir de tes documents : relevés, offre de prêt, estimation. Ou écrit à la main.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Un relevé, une offre de prêt ou un tableau d'amortissement",
+    "limits": [
+      "Les montants sont ceux du jour du document : importe le suivant pour les mettre à jour.",
+      "Le Dashboard additionne et calcule ton échéancier. Il ne conseille aucun placement.",
+      "Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.",
+      "Débrancher cette rubrique efface ses fiches et ses documents."
+    ],
+    "steps": [
+      {
+        "text": "Importe un document ou écris une première fiche : la rubrique « Patrimoine » apparaît dans le menu."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "born",
+      "label": "Ton année de naissance",
+      "type": "number",
+      "required": false,
+      "placeholder": "1990",
+      "help": "Pour te situer parmi les ménages de ton âge, d'après l'INSEE."
+    }
+  ],
+  "records": [
+    {
+      "id": "account",
+      "name": "Compte ou épargne",
+      "many": "Comptes et épargne",
+      "about": "L'argent disponible : compte courant, livret, compte à terme, avec son solde.",
+      "figure": "value",
+      "notes": ["bank", "day"],
+      "fields": [
+        { "key": "name", "label": "Nom", "placeholder": "Livret A" },
+        { "key": "bank", "label": "Établissement" },
+        { "key": "value", "label": "Solde", "type": "money", "required": true },
+        { "key": "day", "label": "Relevé du", "type": "day" }
+      ]
+    },
+    {
+      "id": "holding",
+      "name": "Placement",
+      "many": "Placements",
+      "about": "Ce qui est investi : actions, fonds, assurance-vie, PEA, retraite, crypto, SCPI, avec sa valeur totale.",
+      "figure": "value",
+      "notes": ["type", "bank"],
+      "fields": [
+        { "key": "name", "label": "Nom", "placeholder": "ETF Monde" },
+        {
+          "key": "type",
+          "label": "Type",
+          "type": "select",
+          "options": [
+            { "value": "fund", "label": "Fonds ou ETF" },
+            { "value": "share", "label": "Action" },
+            { "value": "insurance", "label": "Assurance-vie" },
+            { "value": "retirement", "label": "Épargne retraite" },
+            { "value": "property", "label": "SCPI" },
+            { "value": "bond", "label": "Obligation" },
+            { "value": "crypto", "label": "Crypto" },
+            { "value": "other", "label": "Autre" }
+          ]
+        },
+        { "key": "bank", "label": "Établissement" },
+        { "key": "value", "label": "Valeur", "type": "money", "required": true },
+        {
+          "key": "paid",
+          "label": "Somme versée",
+          "type": "money",
+          "help": "Tout ce qui y a été mis, pour connaître le gain."
+        },
+        { "key": "monthly", "label": "Versement par mois", "type": "money" },
+        { "key": "day", "label": "Relevé du", "type": "day" }
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Bien immobilier",
+      "many": "Immobilier",
+      "about": "Un logement, un terrain ou un garage possédé, avec ce qu'il vaut.",
+      "figure": "value",
+      "notes": ["day"],
+      "fields": [
+        { "key": "name", "label": "Nom", "placeholder": "Appartement" },
+        { "key": "value", "label": "Valeur estimée", "type": "money", "required": true },
+        {
+          "key": "share",
+          "label": "Ta part",
+          "type": "percent",
+          "placeholder": "100",
+          "help": "Si tu le possèdes à plusieurs."
+        },
+        { "key": "price", "label": "Prix d'achat", "type": "money" },
+        { "key": "bought", "label": "Acheté le", "type": "day" },
+        { "key": "day", "label": "Estimé le", "type": "day" }
+      ]
+    },
+    {
+      "id": "good",
+      "name": "Autre bien",
+      "many": "Autres biens",
+      "about": "Un bien de valeur qui n'est ni un logement ni un placement : voiture, moto, bateau, bijou.",
+      "figure": "value",
+      "notes": ["day"],
+      "fields": [
+        { "key": "name", "label": "Nom", "placeholder": "Voiture" },
+        { "key": "value", "label": "Valeur estimée", "type": "money", "required": true },
+        { "key": "day", "label": "Estimé le", "type": "day" }
+      ]
+    },
+    {
+      "id": "loan",
+      "name": "Crédit",
+      "many": "Crédits",
+      "about": "Un emprunt à rembourser : immobilier, voiture, études, consommation. Un par ligne de prêt.",
+      "figure": "amount",
+      "notes": ["bank", "rate"],
+      "fields": [
+        { "key": "name", "label": "Nom", "placeholder": "Prêt de l'appartement" },
+        {
+          "key": "for",
+          "label": "Pour quel bien",
+          "placeholder": "Appartement",
+          "help": "Le nom de sa fiche : la dette en est retirée."
+        },
+        { "key": "bank", "label": "Prêteur" },
+        { "key": "amount", "label": "Montant emprunté", "type": "money", "required": true },
+        {
+          "key": "rate",
+          "label": "Taux par an",
+          "type": "percent",
+          "help": "Le taux débiteur, sans l'assurance."
+        },
+        { "key": "months", "label": "Durée", "type": "number", "unit": "mois" },
+        { "key": "start", "label": "Première échéance", "type": "day" },
+        {
+          "key": "deferred",
+          "label": "Différé",
+          "type": "number",
+          "unit": "mois",
+          "help": "Les premiers mois où seuls les intérêts sont payés."
+        },
+        {
+          "key": "last",
+          "label": "Dernier versement",
+          "type": "money",
+          "help": "Une grosse somme due à la fin, pour certains crédits auto."
+        },
+        { "key": "insurance", "label": "Assurance par mois", "type": "money" },
+        {
+          "key": "left",
+          "label": "Reste à rembourser",
+          "type": "money",
+          "help": "Si tu ne connais ni la durée ni le taux."
+        },
+        { "key": "day", "label": "Reste connu au", "type": "day" }
+      ]
+    }
+  ]
+}

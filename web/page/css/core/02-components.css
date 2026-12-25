@@ -634,6 +634,12 @@ table.t tr.total td.n {
   font-weight: 600;
   text-transform: capitalize;
 }
+.calendrier .bilan {
+  text-align: center;
+  color: var(--texte-2);
+  font-size: var(--fs-base);
+  margin-bottom: 8px;
+}
 .programme {
   padding: 18px 20px 16px;
 }

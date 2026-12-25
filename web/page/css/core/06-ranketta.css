@@ -572,6 +572,10 @@ body.rk .rk-sem i.fait {
 body.rk .rk-sem i.manque {
   background: var(--rk-rouge);
 }
+body.rk .rk-sem i.prevu {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--c, var(--t));
+}
 body.rk .rk-sem i.auj {
   outline: 2px solid var(--t);
   outline-offset: 2px;
@@ -923,6 +927,9 @@ body.rk .affiche.photo small {
 }body.rk .journal-droite #tuiles {
   padding: 0;
   margin: 0;
+}
+body.rk .journal-droite #tuiles:empty {
+  display: none;
 }
 body.rk .journal-droite {
   gap: 18px;

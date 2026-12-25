@@ -16,6 +16,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 FIELD_TYPES = ("text", "url", "secret", "number", "textarea", "select", "checks", "file", "connection")
+VALUE_TYPES = ("text", "textarea", "number", "money", "percent", "day", "select")  # what a record may hold
 PRESET_KEYS = ("service", "tool")
 FORBIDDEN_USES = ("ai", "disk")
 LOGOS = ("logo.svg", "logo-dark.svg")
@@ -65,6 +66,7 @@ class Field:
     capability: str = ""
     options: tuple[Option, ...] = ()
     when: dict[str, list[str]] = field(default_factory=dict)
+    unit: str = ""  # said after a number: « mois », « km »
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
@@ -79,6 +81,41 @@ class Field:
             "capability": self.capability,
             "options": [option.to_dict() for option in self.options],
             "when": self.when,
+            "unit": self.unit,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class Kind:
+    """One kind of record (« fiche ») a part of the dashboard is made of: a loan, a car, a consultation.
+
+    The person writes it, or an AI reads it in a document they import (`kit/records.py`). `about` tells that AI what it
+    is. The first field names the record; `figure` is the one said first, `notes` those said after it.
+    """
+
+    id: str
+    name: str
+    many: str
+    fields: tuple[Field, ...]
+    about: str = ""
+    figure: str = ""
+    notes: tuple[str, ...] = ()
+
+    @property
+    def title(self) -> str:
+        """The key of the field that names the record."""
+        return self.fields[0].key
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize for the page."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "many": self.many,
+            "fields": [item.to_dict() for item in self.fields],
+            "title": self.title,
+            "figure": self.figure,
+            "notes": list(self.notes),
         }
 
 
@@ -173,6 +210,7 @@ class Manifest:
     credit: Credit | None = None
     domain: str = ""  # the site of the service, for its logo
     brand: str = ""  # whose service it is (`kit/brands.py`), when it is not said by each choice of its form
+    records: tuple[Kind, ...] = ()  # what the person writes or imports there: no `provider.py` is needed then
 
     def secret_keys(self) -> set[str]:
         """The fields that never leave the server once saved: secrets, and imported files."""
@@ -197,6 +235,7 @@ class Manifest:
             "forbids": list(self.forbids),
             "credit": self.credit.to_dict() if self.credit else None,
             "domain": self.domain,
+            "records": [kind.to_dict() for kind in self.records],
         }
 
 
@@ -254,15 +293,27 @@ def is_visible(when: dict[str, list[str]], values: dict[str, Any]) -> bool:
     return all(str(values.get(key) or "") in accepted for key, accepted in when.items())
 
 
-def read_field(raw: dict[str, Any]) -> Field:
+def read_field(raw: dict[str, Any], types: tuple[str, ...] = FIELD_TYPES) -> Field:
     """One field of a manifest; ManifestError when it cannot be drawn."""
     options = tuple(Option(**option) for option in raw.get("options", []))
     item = Field(**{**raw, "options": options})
-    if item.type not in FIELD_TYPES:
+    if item.type not in types:
         raise ManifestError(f"field {item.key}: unknown type {item.type}")
     if item.type in ("select", "checks") and not options:
         raise ManifestError(f"field {item.key}: no options")
     return item
+
+
+def read_kind(raw: dict[str, Any]) -> Kind:
+    """One kind of record; what is not said of a field is that it may stay empty, except the one that names it."""
+    fields = tuple(
+        read_field({"required": rank == 0, **item}, VALUE_TYPES) for rank, item in enumerate(raw.get("fields", []))
+    )
+    kind = Kind(**{**raw, "fields": fields, "notes": tuple(raw.get("notes", []))})
+    keys = {item.key for item in fields}
+    if not fields or not {kind.figure, *kind.notes} <= {"", *keys}:
+        raise ManifestError(f"kind {kind.id}: it needs a field, and shows only its own")
+    return kind
 
 
 def _guide(raw: dict[str, Any]) -> Guide:
@@ -282,6 +333,7 @@ def load_manifest(path: Path) -> Manifest:
                 "oauth": OAuth(**raw["oauth"]) if raw.get("oauth") else None,
                 "forbids": tuple(raw.get("forbids", [])),
                 "credit": Credit(**raw["credit"]) if raw.get("credit") else None,
+                "records": tuple(read_kind(item) for item in raw.get("records", [])),
             }
         )
     except (OSError, ValueError, KeyError, TypeError) as error:

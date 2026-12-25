@@ -112,13 +112,14 @@ function noteRenderContent(note, whole) {
   return fragment;
 }
 function openNoteModal(note) {
+  if (note.saisie !== undefined) return openWrittenNote(note);
   const status = note.archive ? 'Archive' : note.epingle ? 'Épinglée' : note.dossier;
   const keepUrl = note.lien;
   rkOpenSheetModal({
     title: note.titre || 'Note',
     subtitle: status,
     footer: keepUrl
-      ? rkButton('Ouvrir dans ' + note.source, {
+      ? rkButton('Ouvrir dans ' + (note.source || 'Keep'), {
           href: keepUrl,
           target: '_blank',
         })
@@ -127,7 +128,8 @@ function openNoteModal(note) {
       panel.appendChild(noteRenderContent(note, true));
       rkSheetRows(panel, [
         { label: 'Modifiée le', value: formatDay(note.maj) },
-        { label: 'Créée le', value: formatDay(note.cree) },
+        { label: 'Créée le', value: note.cree && formatDay(note.cree) },
+        { label: 'Dossier', value: note.dossier },
       ]);
     },
   });
@@ -335,6 +337,8 @@ function renderNotesBlock(block) {
     noteDrawWall(state);
   };
   noteFillBar({ state, bar, readAt, draw });
+  if (block.listes?.length)
+    bar.appendChild(rkButton('Nouvelle note', { onClick: () => openNoteForm(null, block.listes) }));
   wrapper.appendChild(bar);
   wrapper.appendChild(body);
   function onResize() {
@@ -353,19 +357,27 @@ function renderNotesBlock(block) {
     key: 'notes',
     guess: [{ tiles: 2 }, { tiles: 8, perRow: 4 }],
   });
-  fetch('/notes', { cache: 'no-store' })
-    .then((response) => response.json())
-    .then((data) => {
-      settle(true);
-      state.notes = data.notes || [];
-      if (data.lu_a) readAt.textContent = 'Relevé le ' + formatMoment(data.lu_a);
-      noteSyncSegments(state, draw);
-      draw();
-    })
-    .catch(() => {
-      settle(false);
-      if (!state.notes.length)
-        body.replaceChildren(rkEmptyState('Les notes ne répondent pas pour l’instant.'));
-    });
+  const read = () =>
+    fetch('/notes', { cache: 'no-store' })
+      .then((response) => {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then((data) => {
+        settle(true);
+        state.notes = data.notes || [];
+        if (data.lu_a) readAt.textContent = 'Relevé le ' + formatMoment(data.lu_a);
+        noteSyncSegments(state, draw);
+        draw();
+        if (!state.notes.length && block.listes)
+          body.replaceChildren(rkEmptyState('Tu n’as pas encore de note.'));
+      })
+      .catch(() => {
+        settle(false);
+        if (!state.notes.length)
+          body.replaceChildren(rkEmptyState('Les notes ne répondent pas pour l’instant.'));
+      });
+  noteReadAgain = read;
+  read();
   return wrapper;
 }
