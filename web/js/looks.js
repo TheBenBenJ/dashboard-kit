@@ -14,6 +14,7 @@ const LOOKS = {
   notes: { halo: 'notes', mark: 'notes' },
   files: { halo: 'fichiers', mark: 'papiers' },
   home: { halo: 'reglages', mark: 'accueil' },
+  car: { halo: 'budget', mark: 'voiture' },
   music: { halo: 'musique', mark: 'musique' },
   notify: { halo: 'taches', mark: 'notifications' },
 };

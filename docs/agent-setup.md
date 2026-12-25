@@ -53,6 +53,7 @@ are enough, never the content:
 | `files` | whether a synchronised folder exists (iCloud Drive, OneDrive, Dropbox, Nextcloud): its presence only, never the names of what it holds | which one to show, and which folders to leave out |
 | `notes` | covered by `search` for Apple's Notes and Obsidian; whether Joplin is installed. Never open a note | where they write their notes, and which folders to leave out; without any, `notes-page` lets them write here |
 | `home` (only when `state` lists it) | whether Home Assistant or Homebridge runs on the machine or answers at its usual address | which one they use; the token or the password is typed in the page |
+| `car` (only when `state` lists it) | whether Home Assistant answers, and whether it follows a car | the name of the car when there are several, and whether the page may show where it is parked |
 | `notify` | whether ntfy, Telegram or Home Assistant is there | where they want to be told |
 
 `flatpak list --app`, `ls /Applications`, `systemctl --user list-units --type=service` and

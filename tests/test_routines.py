@@ -11,7 +11,7 @@ from kit.contract import Context, ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.question import Material, is_nothing
 from kit.routines import TEMPLATES
-from kit.shapes import Message, Question
+from kit.shapes import CarData, Message, Question, to_wire
 from tests.support import NOW, ZONE, KitTest
 
 DATA: dict[str, dict[str, Any]] = {
@@ -43,6 +43,13 @@ class WhatTheAiReceives(unittest.TestCase):
         self.assertEqual(
             json.loads(asked.data)["maison"],
             {"allumés": ["Lampe (Salon)"], "serrures ouvertes": ["Porte"], "sans réponse": ["Volet"]},
+        )
+
+    def test_the_car_says_how_far_it_goes_and_never_where_it_is(self) -> None:
+        car = to_wire(CarData(name="Zoé", battery=64, lat=47.2, lon=-1.55, locked=False))
+        asked = Material.of({"car": car}, NOW, 2).question("Résume.", NOW, quiet=False)
+        self.assertEqual(
+            json.loads(asked.data)["voiture"], {"voiture": "Zoé", "batterie (%)": 64, "verrouillée": False}
         )
 
     def test_the_instruction_is_apart_from_the_data(self) -> None:

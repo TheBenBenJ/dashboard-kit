@@ -21,9 +21,11 @@ from kit.registry import WRITTEN
 from kit.runner import Runner
 from kit.shapes import TreatmentData, to_wire
 
-GIVEN = ("calendar", "mail", "bank", "health", "news", "files")
+GIVEN = ("calendar", "mail", "bank", "health", "news", "files", "car")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
+# The page asks for it each time it opens: only its coming and going changes what is built.
+LIVE = ("car",)
 AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME = "ai", "music", "treatment", "notes", "weather", "home"
 ROUTINES = "routines"  # no capability: what the AI wrote for the home page
 OWNER = "owner.json"
@@ -130,7 +132,8 @@ class Giving:
     def _give(self, name: str, data: dict[str, Any] | None) -> bool:
         path = self._folder / f"{name}.json"
         if data is not None:
-            return _keep(path, _text(data))
+            was_there = path.is_file()
+            return _keep(path, _text(data)) and not (was_there and name in LIVE)
         if not path.is_file():
             return False
         if name in EMPTIED:

@@ -832,6 +832,27 @@ Durée : 3 minutes. Coût : Gratuit. Il te faut : Homebridge et son interface we
 - Seuls les accessoires passés par Homebridge sont là, pas ceux ajoutés directement dans l'app Maison. Les scènes et les pièces de l'app Maison restent chez Apple.
 - Les pièces sont celles de l'écran des accessoires de Homebridge.
 
+## Voiture
+
+Proposé seulement quand le Dashboard a son programme complet : sans lui, aucun écran ne montrerait ces données.
+
+### Home Assistant
+
+Batterie, autonomie, kilométrage, portes et position, pour les marques que Home Assistant sait lire.
+
+Durée : 5 minutes. Coût : Gratuit ; certaines marques font payer l'accès à leurs données. Il te faut : Un Home Assistant que la machine de ce Dashboard peut joindre, et le compte de l'appli de ta voiture.
+
+- Dans Home Assistant, ajoute l'intégration de ta marque (Renault, Tesla, Volvo…), si ce n'est pas déjà fait, et vérifie que ta voiture y apparaît avec son kilométrage. [Intégrations de Home Assistant](https://www.home-assistant.io/integrations/)
+- Touche ton nom en bas du menu pour ouvrir ton profil. Dans l'onglet « Sécurité », tout en bas, crée un « jeton d'accès longue durée » et nomme-le « Dashboard ». Si tu l'as déjà fait pour Maison, le même jeton marche ici.
+- Copie-le tout de suite, il n'est montré qu'une fois, et colle-le ci-dessous avec l'adresse de ton Home Assistant. Appuie sur « Tester » : le Dashboard dit ce qu'il lit de ta voiture.
+
+À savoir :
+
+- La voiture n'est jamais réveillée : le relevé est le dernier que Home Assistant a reçu, au rythme permis par la marque.
+- Rien n'est commandé d'ici : ni verrouillage, ni climatisation, ni charge.
+- Le fond de carte vient d'un service public : il voit le quartier affiché. Choisis « Non » à la position pour ne pas l'afficher.
+- Le jeton donne tous les droits de ton compte dans Home Assistant : il reste sur cette machine, et tu peux le supprimer là où tu l'as créé.
+
 ## Notifications
 
 ### ntfy, sur le téléphone
