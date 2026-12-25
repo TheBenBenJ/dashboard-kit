@@ -1,5 +1,6 @@
 """The program of the page, run by the kit: kept apart from the machine, reached only by the person."""
 
+import fcntl
 import http.client
 import json
 import os
@@ -15,7 +16,7 @@ from unittest import mock
 from kit.auth import Auth
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
-from kit.engine import GATE_HEADER, Engine, is_installed
+from kit.engine import GATE_HEADER, LOCK, Engine, is_installed
 from kit.moving import Former, move_in
 from kit.server import SETTINGS, build_server
 from tests.support import KitTest
@@ -146,6 +147,16 @@ class Told(EngineTest):
         page.parent.mkdir()
         page.write_text("page")
         self.assertEqual(self.ran("mail", "bank"), ["collectors/gmail.py", "write_brief.py", "build_site.py"])
+        self.assertEqual(self.ran(), [])
+
+    def test_what_came_during_another_pass_waits_for_its_end(self) -> None:
+        """The person asked for one from the page: two passes would write the same files."""
+        lock = self.engine.data / LOCK
+        lock.parent.mkdir(parents=True)
+        with lock.open("w") as held:
+            fcntl.flock(held, fcntl.LOCK_EX)
+            self.assertEqual(self.ran("mail"), [])
+        self.assertEqual(self.ran("news"), ["collectors/gmail.py", "collectors/web.py"])
         self.assertEqual(self.ran(), [])
 
     def test_the_server_starts_again_only_for_what_it_reads_once(self) -> None:

@@ -1,6 +1,7 @@
 """The AIs of the person as the program of the page asks them: one server of models, on this machine, behind a key."""
 
 import json
+import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -23,7 +24,7 @@ OPEN = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
 def gateway_of(dashboard: Dashboard, folder: Path) -> Gateway:
     """The gateway of a Dashboard that writes for the program in `folder`."""
-    giving = Giving(dashboard.collector, dashboard.connections, folder, folder)
+    giving = Giving(dashboard.collector, dashboard.connections, dashboard.runner, folder, folder)
     return Gateway(dashboard, giving)
 
 
@@ -92,6 +93,12 @@ class Asked(KitTest):
         base = self.gateway.url.rpartition("/")[0]
         for path in ("/health", "/v1/models", "/wrong/v1/models"):
             self.assertEqual(self.ask(path, base=base), (404, {}))
+
+    def test_the_services_are_read_again_when_the_page_asks(self) -> None:
+        is_read = threading.Event()
+        with mock.patch.object(self.dashboard.collector, "refresh_all", side_effect=is_read.set):
+            self.assertEqual(self.ask("/refresh", {}), (200, {"ok": True}))
+            self.assertTrue(is_read.wait(5))
 
     def test_only_text_can_be_asked(self) -> None:
         for messages in (None, ["text"], [{"role": "user", "content": [{"type": "image_url"}]}]):

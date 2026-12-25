@@ -8,7 +8,7 @@ from unittest import mock
 from kit.connections import TOKEN_KEY, Draft
 from kit.dashboard import Dashboard, Install
 from kit.giving import Giving
-from kit.shapes import Article, File, FilesData, NewsData
+from kit.shapes import Article, DayForecast, File, FilesData, NewsData, WeatherData
 from tests.support import KitTest
 
 
@@ -26,15 +26,20 @@ class Handed(KitTest):
         self.given, self.config = self.folder / "given", self.folder / "settings"
         self.given.mkdir()
         self.config.mkdir()
-        self.giving = Giving(self.dashboard.collector, self.dashboard.connections, self.given, self.config)
+        self.giving = self.new_giving()
 
-    def plug(self, provider: str, answer: Any) -> str:
+    def new_giving(self) -> Giving:
+        """What a dashboard that starts holds."""
+        board = self.dashboard
+        return Giving(board.collector, board.connections, board.runner, self.given, self.config)
+
+    def plug(self, provider: str, answer: Any, **settings: str) -> str:
         """Plug a service in, whose answer is chosen."""
         module = self.dashboard.connections.provider(provider).module
         patch = mock.patch.object(module, "collect", return_value=answer)
         self.collect = patch.start()
         self.addCleanup(patch.stop)
-        return self.dashboard.save(Draft(provider))
+        return self.dashboard.save(Draft(provider, settings=dict(settings)))
 
     def read(self, name: str) -> Any:
         """One of the files of the program."""
@@ -114,6 +119,52 @@ class Handed(KitTest):
         self.assertTrue(self.giving.introduce())
         self.assertEqual(json.loads(owner.read_text()), {"first_name": "Alice", "city": "Lyon"})
         self.assertFalse(self.giving.introduce())
+
+    def owner(self) -> dict[str, Any]:
+        """What the program knows of the person."""
+        known: dict[str, Any] = json.loads((self.config / "owner.json").read_text())
+        return known
+
+    def test_the_forecast_names_its_service_and_gives_the_town(self) -> None:
+        day = DayForecast("2026-12-24", 3, 1, 8)
+        self.plug("weather-open-meteo", WeatherData("Nantes", 5, 3, [day]), city="Nantes")
+        self.assertEqual(self.giving.refresh(), {"weather"})
+        told = self.read("weather")
+        self.assertEqual((told["place"], [credit["name"] for credit in told["credits"]]), ("Nantes", ["Open-Meteo"]))
+        self.assertTrue(self.giving.introduce())
+        self.assertEqual(self.owner(), {"city": "Nantes"})
+        self.assertFalse(self.new_giving().introduce())
+        self.collect.return_value = WeatherData("Brest", 5, 3, [day])
+        self.dashboard.collector.refresh_all()
+        self.giving.refresh()
+        self.assertTrue(self.giving.introduce())
+        self.assertEqual(self.owner()["city"], "Brest")
+
+    def test_a_town_the_person_wrote_stays(self) -> None:
+        (self.config / "owner.json").write_text('{"city": "Lyon"}')
+        self.plug("weather-open-meteo", WeatherData("Nantes", 5, 3, []), city="Nantes")
+        self.giving.refresh()
+        self.assertFalse(self.giving.introduce())
+        self.assertEqual(self.owner(), {"city": "Lyon"})
+
+    def test_a_refusal_of_the_logos_is_told_and_can_be_taken_back(self) -> None:
+        for wanted in (False, True):
+            self.dashboard.save_preferences({"logos": wanted})
+            self.assertTrue(self.giving.introduce())
+            self.assertEqual(self.owner(), {"logos": wanted})
+            self.assertFalse(self.giving.introduce())
+
+    def test_the_answers_kept_on_the_home_page_are_given_in_their_order(self) -> None:
+        routine = {"instruction": "Résume.", "reads": ["news"], "schedule": {"mode": "new"}}
+        first, second, _ = (self.dashboard.save_routine({**routine, "name": name}) for name in ("Une", "Deux", "Trois"))
+        others = [item.id for item in self.dashboard.routines.all() if item.id not in (first, second)]
+        self.assertEqual(self.giving.refresh(), set())
+        for ident, text in ((first, "Bonjour."), (second, "Bonsoir."), (others[-1], "Rien.")):
+            self.store.write(f"cache/{ident}.json", {"text": text})
+        self.dashboard.save_preferences({"home_order": [second, first], "home_hidden": others})
+        self.assertEqual(self.giving.refresh(), {"routines"})
+        told = [{"name": "Deux", "text": "Bonsoir."}, {"name": "Une", "text": "Bonjour."}]
+        self.assertEqual(self.read("routines"), {"answers": told})
 
     def test_a_damaged_file_is_said_and_left_alone(self) -> None:
         self.dashboard.connections.change_config(name="Alice")

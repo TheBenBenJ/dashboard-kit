@@ -9,28 +9,33 @@ export class SignedOut extends Error {}
 async function read(response) {
   const body = await response.json().catch(() => ({}));
   if (response.status === 401) throw new SignedOut('session fermée');
-  if (!response.ok) throw new Error(body.error || 'le Dashboard ne répond pas');
+  if (!response.ok) throw new Error(body.error || body.erreur || 'le Dashboard ne répond pas');
   return body;
 }
 
-async function call(path, options) {
+async function call(address, options) {
   let response;
   try {
-    response = await fetch(window.KIT_BASE + path, options);
+    response = await fetch(address, options);
   } catch {
     throw new Error('le Dashboard est injoignable');
   }
   return read(response);
 }
 
-export const get = (path) => call(path);
+export const get = (path) => call(window.KIT_BASE + path);
+
+const sent = (body, guard) => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', [guard]: '1' },
+  body: JSON.stringify(body),
+});
 
 export const post = (path, body = {}) =>
-  call(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Dashboard-Kit': '1' },
-    body: JSON.stringify(body),
-  });
+  call(window.KIT_BASE + path, sent(body, 'X-Dashboard-Kit'));
+
+/** The program that shows the day (`engine/`), at its own addresses: reads without a `body`, else changes. */
+export const askProgram = (path, body) => call(path, body && sent(body, 'X-Dashboard'));
 
 let asked = 0;
 let shown = 0;

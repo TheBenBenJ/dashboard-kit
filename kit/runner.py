@@ -42,6 +42,14 @@ class Runner:
         """The last answer of a routine and its last passes."""
         return self._store.read_cache(f"{ident}.json", {})
 
+    def answers(self) -> list[dict[str, str]]:
+        """The last answers the person keeps on the home page, in the order they chose."""
+        config = self._connections.config()
+        ranks = {ident: rank for rank, ident in enumerate(config["home_order"])}
+        kept = [item for item in self._routines.all() if item.id not in config["home_hidden"]]
+        kept.sort(key=lambda item: ranks.get(item.id, len(ranks)))
+        return [{"name": item.name, "text": self.entry(item.id).get("text", "")} for item in kept]
+
     def public(self, routine: Routine) -> dict[str, Any]:
         """The routine as the page shows it."""
         entry = self.entry(routine.id)

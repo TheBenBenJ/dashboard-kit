@@ -108,8 +108,12 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 - `kit/giving.py` hands it what the services of the kit answered: one file per capability in `data/engine/given/`, in the
   shapes of `kit/shapes.py`. When one changes, only the collectors that read it run (`READERS`), then the page is built
   again. A capability nobody plugged in has no file, and the program does what it does by itself. What a service forbids
-  to copy on the disk is never given. The first name and the time zone chosen in the kit are the
-  program's too.
+  to copy on the disk is never given. The first name, the time zone, the town of the weather and the refusal of the logos
+  are the program's too (`owner.json`, whose other lines stay the person's), and so are the answers of the routines kept
+  on the home page (`routines.json`).
+- « Actualiser » in the page of the program asks the kit to read the services again (`POST /refresh` of the gateway). What
+  they answer waits for the pass the program makes meanwhile: both hold the same lock (`Engine._turn`).
+- « Écrans du menu » in the settings are those of the program (`/screens`): it keeps the choice in its own settings.
 - `kit/gateway.py` is the server of models the program asks (`DASHBOARD_AI_URL`): each AI plugged in is a model, named by
   its connection, whatever its provider. It listens on loopback, behind a key drawn at each start. One talks with any of
   them; only the one chosen as `writer` in the preferences reads the mails and the figures by itself, and none does until
