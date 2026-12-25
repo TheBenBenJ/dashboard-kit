@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -11,6 +12,7 @@ from kit.shapes import (
     CapabilityData,
     FilesData,
     HealthData,
+    HomeData,
     MailData,
     MusicData,
     NewsData,
@@ -25,7 +27,8 @@ class Capability:
     """One thing the dashboard can do: `multiple` allows several connections, `private` is personal data.
 
     `tab` says that it has a screen, `usual` that a new dashboard has it in its menu, and `copied` that what a service
-    answers may be kept on the disk: a note can hold a password.
+    answers may be kept on the disk: a note can hold a password. `programmed`: only the program of the page (`engine/`)
+    has a screen for it, so it is not offered without it.
     """
 
     id: str
@@ -37,6 +40,7 @@ class Capability:
     tab: bool = True
     usual: bool = True
     copied: bool = True
+    programmed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
@@ -63,7 +67,18 @@ CAPABILITIES = (
     Capability("treatment", "Traitement", "Suis-tu un traitement ?", TreatmentData, private=True, usual=False),
     Capability("files", "Fichiers", "Où sont tes fichiers ?", FilesData, private=True),
     Capability("notes", "Notes", "Où sont tes notes ?", NotesData, private=True, copied=False),
+    Capability(
+        "home", "Maison", "Comment allumes-tu tes lampes ?", HomeData, private=True, usual=False, programmed=True
+    ),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
+
+
+def offered(*, has_program: bool, plugged: Iterable[str] = ()) -> list[Capability]:
+    """Those a dashboard can show, and those it already has a service for: its settings must still name them."""
+    kept = set(plugged)
+    return [item for item in CAPABILITIES if has_program or not item.programmed or item.id in kept]
+
+
 BY_ID = {capability.id: capability for capability in CAPABILITIES}
 TASKS_CARD = "tasks"  # the only card of the home page that no service feeds

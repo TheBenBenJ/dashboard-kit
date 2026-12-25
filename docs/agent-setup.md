@@ -52,6 +52,7 @@ are enough, never the content:
 | `treatment` | nothing, ever: do not look for it, do not deduce it from a mail or a file | nothing: say in the last message that « Traitement » exists in the services. They write their medicines themselves in the page |
 | `files` | whether a synchronised folder exists (iCloud Drive, OneDrive, Dropbox, Nextcloud): its presence only, never the names of what it holds | which one to show, and which folders to leave out |
 | `notes` | covered by `search` for Apple's Notes and Obsidian; whether Joplin is installed. Never open a note | where they write their notes, and which folders to leave out; without any, `notes-page` lets them write here |
+| `home` (only when `state` lists it) | whether Home Assistant or Homebridge runs on the machine or answers at its usual address | which one they use; the token or the password is typed in the page |
 | `notify` | whether ntfy, Telegram or Home Assistant is there | where they want to be told |
 
 `flatpak list --app`, `ls /Applications`, `systemctl --user list-units --type=service` and

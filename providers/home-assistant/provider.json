@@ -1,0 +1,57 @@
+{
+  "id": "home-assistant",
+  "name": "Home Assistant",
+  "capability": "home",
+  "rank": 10,
+  "refresh_minutes": 15,
+  "domain": "home-assistant.io",
+  "summary": "Tes lampes, tes prises, ta télé et tes scènes, pièce par pièce, avec l'état de chacune.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Un Home Assistant que la machine de ce Dashboard peut joindre",
+    "limits": [
+      "Le jeton donne tous les droits de ton compte dans Home Assistant : il reste sur cette machine, et tu peux le supprimer là où tu l'as créé.",
+      "Il faut un compte administrateur : Home Assistant ne dit dans quelle pièce est chaque accessoire qu'à un administrateur.",
+      "Sont repris : les lampes, les prises, les interrupteurs, les ventilateurs, les télés, les serrures, les scènes et les scripts."
+    ],
+    "steps": [
+      {
+        "text": "Ouvre Home Assistant avec un compte administrateur, et touche ton nom en bas du menu pour ouvrir ton profil."
+      },
+      {
+        "text": "Dans l'onglet « Sécurité », tout en bas, crée un « jeton d'accès longue durée » et nomme-le « Dashboard »."
+      },
+      {
+        "text": "Copie-le tout de suite, il n'est montré qu'une fois, et colle-le ci-dessous avec l'adresse de ton Home Assistant. Appuie sur « Tester »."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "url",
+      "label": "Adresse",
+      "type": "url",
+      "default": "http://homeassistant.local:8123",
+      "help": "Celle que tu ouvres dans ton navigateur. Si rien ne répond, écris l'adresse IP de la machine à la place de son nom."
+    },
+    { "key": "token", "label": "Jeton d'accès longue durée", "type": "secret" },
+    {
+      "key": "scope",
+      "label": "Accessoires montrés",
+      "type": "select",
+      "default": "rooms",
+      "options": [
+        { "value": "rooms", "label": "Ceux rangés dans une pièce" },
+        { "value": "all", "label": "Tous" }
+      ]
+    },
+    {
+      "key": "excluded",
+      "label": "Accessoires et scènes à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne."
+    }
+  ]
+}

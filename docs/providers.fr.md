@@ -795,6 +795,43 @@ Durée : 3 minutes. Coût : Gratuit. Il te faut : Un espace Notion dont tu es pr
 - Le jeton expire au bout d'un an au plus : il faudra en créer un autre.
 - Les 50 pages modifiées le plus récemment sont montrées : Notion limite le nombre de demandes.
 
+## Maison
+
+Proposé seulement quand le Dashboard a son programme complet : sans lui, aucun écran ne montrerait ces données.
+
+### Home Assistant
+
+Tes lampes, tes prises, ta télé et tes scènes, pièce par pièce, avec l'état de chacune.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Un Home Assistant que la machine de ce Dashboard peut joindre.
+
+- Ouvre Home Assistant avec un compte administrateur, et touche ton nom en bas du menu pour ouvrir ton profil.
+- Dans l'onglet « Sécurité », tout en bas, crée un « jeton d'accès longue durée » et nomme-le « Dashboard ».
+- Copie-le tout de suite, il n'est montré qu'une fois, et colle-le ci-dessous avec l'adresse de ton Home Assistant. Appuie sur « Tester ».
+
+À savoir :
+
+- Le jeton donne tous les droits de ton compte dans Home Assistant : il reste sur cette machine, et tu peux le supprimer là où tu l'as créé.
+- Il faut un compte administrateur : Home Assistant ne dit dans quelle pièce est chaque accessoire qu'à un administrateur.
+- Sont repris : les lampes, les prises, les interrupteurs, les ventilateurs, les télés, les serrures, les scènes et les scripts.
+
+### Homebridge
+
+Les lampes, prises et autres accessoires que Homebridge ajoute à l'app Maison d'Apple.
+
+Durée : 3 minutes. Coût : Gratuit. Il te faut : Homebridge et son interface web, joignables depuis la machine de ce Dashboard.
+
+- Dans l'interface de Homebridge, ouvre les réglages et vérifie que le mode « insecure » est activé, puis redémarre Homebridge s'il ne l'était pas.
+- Dans la gestion des utilisateurs, crée un compte réservé à ce Dashboard. Il n'a pas besoin d'être administrateur, mais doit rester sans double authentification.
+- Ouvre une fois l'interface avec ce compte et range tes accessoires en pièces : le Dashboard les reprendra.
+- Écris ci-dessous l'adresse, le nom et le mot de passe de ce compte, puis appuie sur « Tester ».
+
+À savoir :
+
+- Homebridge doit tourner en mode « insecure » : sans lui, il ne montre ses accessoires à personne. Les autres appareils de ton réseau qui parlent son langage peuvent alors les commander aussi.
+- Seuls les accessoires passés par Homebridge sont là, pas ceux ajoutés directement dans l'app Maison. Les scènes et les pièces de l'app Maison restent chez Apple.
+- Les pièces sont celles de l'écran des accessoires de Homebridge.
+
 ## Notifications
 
 ### ntfy, sur le téléphone

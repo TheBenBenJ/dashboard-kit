@@ -320,6 +320,39 @@ class NotesData:
     is_complete: bool = True
 
 
+@dataclass(frozen=True, slots=True)
+class Device:
+    """One thing of the home that turns on and off. A lock is « on » when it is locked.
+
+    `kind` is one of `DEVICE_KINDS`; `is_on` is None when it does not answer.
+    """
+
+    id: str
+    name: str
+    kind: str
+    room: str = ""
+    is_on: bool | None = None
+
+
+DEVICE_KINDS = ("light", "plug", "switch", "fan", "tv", "lock")
+
+
+@dataclass(frozen=True, slots=True)
+class Scene:
+    """Several gestures at once, prepared in the service of the home."""
+
+    id: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class HomeData:
+    """What can be driven at home. `kit.home.home_data` fills it."""
+
+    devices: list[Device] = field(default_factory=list)
+    scenes: list[Scene] = field(default_factory=list)
+
+
 CapabilityData = (
     CalendarData
     | WeatherData
@@ -328,6 +361,7 @@ CapabilityData = (
     | BankData
     | MusicData
     | HealthData
+    | HomeData
     | TreatmentData
     | FilesData
     | NotesData

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from kit.capabilities import BY_ID, CAPABILITIES, TASKS_CARD
+from kit.capabilities import BY_ID, CAPABILITIES, TASKS_CARD, Capability, offered
 from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import ProviderError
@@ -90,9 +90,15 @@ class Dashboard:
         self.inbox = Inbox(store)
         self._authorisations = Authorisations()
 
+    def capabilities(self) -> list[Capability]:
+        """What can be plugged in here."""
+        plugged = [self.connections.manifest(item).capability for item in self.connections.all()]
+        return offered(has_program=self.has_program, plugged=plugged)
+
     def state(self) -> dict[str, Any]:
         """Everything the page draws. No secret leaves: only the names of those that are set."""
-        config = self.connections.config()
+        config, capabilities = self.connections.config(), self.capabilities()
+        ids = {item.id for item in capabilities}
         kept = ("name", "timezone", "ready", "tabs", "paused", "logos", "home_order", "home_hidden", "writer")
         return {
             "install": self._install.kind,
@@ -102,10 +108,11 @@ class Dashboard:
             "inbox": self.inbox.path,
             "program": self.has_program,
             "preferences": {key: config[key] for key in kept},
-            "capabilities": [capability.to_dict() for capability in CAPABILITIES],
+            "capabilities": [capability.to_dict() for capability in capabilities],
             "providers": [
                 {**provider.manifest.to_dict(), "detects": provider.detects, "feed": provider.feed}
                 for provider in self.connections.providers.values()
+                if provider.manifest.capability in ids
             ],
             "connections": [self._public(connection) for connection in self.connections.all()],
             "prepared": self.prepared(),
@@ -214,6 +221,16 @@ class Dashboard:
         if not found:
             raise ProviderError("cette note n'existe plus")
         return dict(found[0])
+
+    def drive(self, ident: str, *, is_on: bool) -> None:
+        """Turn a device of the home on or off, or start a scene. Only what its service listed can be asked."""
+        plugged, _, name = ident.partition(".")
+        connection = self.connections.get(plugged)
+        data = self.collector.entry(connection.id).get("data") or {}
+        if all(item["id"] != ident for key in ("devices", "scenes") for item in data.get(key, [])):
+            raise ProviderError("cet accessoire n'est plus dans ta maison")
+        self.connections.provider(connection.provider).call("act", self.connections.context(connection), name, is_on)
+        self.collector.outdate(connection)
 
     def save_preferences(self, payload: dict[str, Any]) -> None:
         """Save the choices of the settings screen; an unknown or damaged one is left out."""

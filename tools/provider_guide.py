@@ -20,6 +20,9 @@ INTRODUCTION = """# Brancher chaque service
 Ces étapes sont celles que l'assistant affiche ; cette page les réunit pour les lire avant de commencer.
 Elle est écrite par `tools/provider_guide.py` : ne la modifie pas à la main.
 """
+PROGRAMMED = (
+    "Proposé seulement quand le Dashboard a son programme complet : sans lui, aucun écran ne montrerait ces données.\n"
+)
 CALLBACK = "http://127.0.0.1:8787/oauth/callback"  # the assistant shows the port really used
 INBOX = "http://nas.local:8787/in/ta-clé/"  # and the address of this dashboard, with its key
 INSTALLS = {"native": "installation directe", "docker": "installation avec Docker"}
@@ -62,6 +65,8 @@ def page() -> str:
     parts = [INTRODUCTION]
     for capability in CAPABILITIES:
         parts.append(f"## {capability.label}\n")
+        if capability.programmed:
+            parts.append(PROGRAMMED)
         parts += [_provider(manifest) + "\n" for manifest in manifests if manifest.capability == capability.id]
     return "\n".join(parts)
 

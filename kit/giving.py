@@ -24,7 +24,7 @@ from kit.shapes import TreatmentData, to_wire
 GIVEN = ("calendar", "mail", "bank", "health", "news", "files")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
-AI, MUSIC, TREATMENT, NOTES, WEATHER = "ai", "music", "treatment", "notes", "weather"
+AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME = "ai", "music", "treatment", "notes", "weather", "home"
 ROUTINES = "routines"  # no capability: what the AI wrote for the home page
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
@@ -60,6 +60,7 @@ class Giving:
             TREATMENT: self._treatment,
             NOTES: self._notes,
             WEATHER: self._weather,
+            HOME: self._home,
             ROUTINES: self._answers,
         }
         self._town = self._place()
@@ -106,6 +107,10 @@ class Giving:
         """Those the page may write in."""
         plugged = self._connections.usable(capability)
         return [{"id": item.id, "name": item.name} for item in plugged if self._connections.feed(item) == WRITTEN]
+
+    def _home(self) -> dict[str, Any] | None:
+        """That a home can be driven. What is on changes at any time: it is asked (see `kit/gateway.py`)."""
+        return {"driven": True} if self._connections.usable(HOME) else None
 
     def _music(self) -> dict[str, Any] | None:
         """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""

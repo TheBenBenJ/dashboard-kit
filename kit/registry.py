@@ -15,7 +15,8 @@ from kit.contract import Manifest, ManifestError, ProviderError, load_manifest
 BUILT_IN = Path(__file__).resolve().parent.parent / "providers"
 UNEXPECTED = "réponse inattendue du service"
 READ, SENT, WRITTEN = ("read", "sent", "written")
-SERVES = {"ai": "ask", "notify": "send"}  # the function of the capabilities that do not collect
+COLLECTS = ("collect",)
+SERVES = {"ai": ("ask",), "notify": ("send",), "home": (*COLLECTS, "act")}  # what the others need, besides `test`
 LOG = logging.getLogger(__name__)
 
 
@@ -85,7 +86,7 @@ def load_provider(folder: Path) -> Provider:
     if manifest.capability not in BY_ID:
         raise ManifestError(f"{manifest.id}: unknown capability {manifest.capability}")
     module = _load_module(folder)
-    needed = ("test", SERVES.get(manifest.capability, "collect"))
+    needed = ("test", *SERVES.get(manifest.capability, COLLECTS))
     missing = [name for name in needed if not callable(getattr(module, name, None))]
     if missing:
         raise ManifestError(f"{manifest.id}: provider.py lacks {', '.join(missing)}")
