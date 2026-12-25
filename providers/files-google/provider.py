@@ -1,16 +1,20 @@
-"""The files of a Google Drive, by name only: the access asked never opens what they contain."""
+"""The files of a Google Drive, by name only: the access asked never opens what they contain.
+
+To save a file, one more access is asked. It only reaches the folders and the files this dashboard made itself.
+"""
 
 from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
-from kit.contract import Context
+from kit.contract import Context, ProviderError
 from kit.files import described, files_data, stamp
-from kit.google import ask
+from kit.google import Content, ask, tell
 from kit.http import web_link
 from kit.shapes import File, FilesData
 
 API = "https://www.googleapis.com/drive/v3/files"
+UPLOAD = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart"
 API_NAME = "Google Drive API"
 PAGE_SIZE = 1000
 FOLDER_PAGES = 20
@@ -83,6 +87,30 @@ def collect(context: Context) -> FilesData:
     fields = "id,name,mimeType,modifiedTime,size,parents,webViewLink,starred"
     pages = _pages(context, fields, q=FILES, orderBy="modifiedTime desc")
     return files_data(context, (_file(item, tree.place(item)) for page in pages for item in page), newest_first=True)
+
+
+def _own_folder(context: Context, path: str) -> str:
+    """The id of a folder this dashboard made, made now when it is missing; « root » for the top of the Drive."""
+    parent = "root"
+    for name in filter(None, path.split("/")):
+        escaped = name.replace("\\", "\\\\").replace("'", "\\'")
+        query = f"{FOLDERS} and name = '{escaped}' and '{parent}' in parents"
+        found = ask(context, API, API_NAME, q=query, fields="files(id,isAppAuthorized)").get("files", [])
+        mine = next((item["id"] for item in found if item.get("isAppAuthorized")), "")
+        if found and not mine:
+            raise ProviderError(
+                f"« {name} » existe déjà dans ton Drive, et Google n'ouvre à ton Dashboard que les dossiers qu'il a "
+                "faits : choisis un autre nom"
+            )
+        facts = {"name": name, "mimeType": f"{KIND}folder", "parents": [parent]}
+        parent = str(mine or tell(context, API, API_NAME, Content.facts(facts))["id"])
+    return parent
+
+
+def save_file(context: Context, folder: str, name: str, content: bytes) -> None:
+    """Send a new file. Google keeps two files of the same name side by side: nothing is written over."""
+    facts = {"name": name, "parents": [_own_folder(context, folder)]}
+    tell(context, UPLOAD, API_NAME, Content.file(facts, content))
 
 
 def test(context: Context) -> str:

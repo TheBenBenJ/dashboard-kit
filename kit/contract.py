@@ -133,6 +133,7 @@ class OAuth:
     scope: str
     params: dict[str, str] = field(default_factory=dict)
     grants: dict[str, str] = field(default_factory=dict)  # what an ability asks for in addition, when a chore uses it
+    prepare: str = ""  # what the person does on the site of the service before that
 
     def extra(self, does: Iterable[str]) -> set[str]:
         """The accesses some abilities need, beyond those of the screens."""
@@ -192,6 +193,7 @@ class Manifest:
             "guide": self.guide.to_dict(),
             "refresh_minutes": self.refresh_minutes,
             "oauth": self.oauth is not None,
+            "prepare": self.oauth.prepare if self.oauth else "",
             "forbids": list(self.forbids),
             "credit": self.credit.to_dict() if self.credit else None,
             "domain": self.domain,

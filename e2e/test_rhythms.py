@@ -115,6 +115,17 @@ class Chores(BrowserTest):
         expect(line.get_by_text("Dernier")).to_be_visible()
         self.assertEqual((box.subjects("INBOX"), box.subjects("Voyages")), (["Samedi"], ["Vol de mai", "Vol de juin"]))
 
+    def test_what_to_do_first_on_the_site_is_said(self) -> None:
+        ident = self.dashboard.connections.save(Draft("files-dropbox", settings={"client_id": "app"})).id
+        token = {"access_token": "granted", "expires_at": 9e12, "scope": "files.metadata.read"}
+        self.dashboard.store.write(f"secrets/{ident}.json", {TOKEN_KEY: token})
+        self.screen("routines")
+        self.open_line("Ranger un dossier", self.card("À installer"))
+        self.see("Attend ton autorisation", self.sheet)
+        self.press("Autoriser")
+        self.see("coche « files.content.write »", self.sheet)
+        self.see("déplacer tes fichiers", self.sheet)
+
 
 class Rhythms(BrowserTest):
     """The card « Synchronisation » of the routines."""

@@ -24,7 +24,7 @@ FLAGS = re.compile(rb"\bFLAGS \(([^)]*)\)")
 CHANGED = "la boîte a changé pendant le tri : le prochain passage reprendra"
 
 
-def _batches(items: list[str]) -> Iterator[str]:
+def batches(items: list[str]) -> Iterator[str]:
     """The numbers of some mails as commands name them."""
     for start in range(0, len(items), BATCH):
         yield ",".join(items[start : start + BATCH])
@@ -105,7 +105,7 @@ class FilingMailbox(Mailbox):
         """The mails of the inbox since a day, each with the name `move` knows it by."""
         self._select(INBOX)
         stamp, numbers = self._stamp(), self._answer("SEARCH", f"(UNDELETED SINCE {imap_day(since)})")
-        for some in _batches((numbers[0] or b"").decode().split() if numbers else []):
+        for some in batches((numbers[0] or b"").decode().split() if numbers else []):
             for item in read_fetch(self._answer("FETCH", some, f"(UID FLAGS {part})")):
                 yield f"{stamp}-{item.uid}", item
 
@@ -129,7 +129,7 @@ class FilingMailbox(Mailbox):
         stamp = self._stamp()
         if any(ident.rpartition("-")[0] != stamp for ident in idents):
             raise ProviderError(CHANGED)
-        for some in _batches([ident.rpartition("-")[2] for ident in idents]):
+        for some in batches([ident.rpartition("-")[2] for ident in idents]):
             self._move_out(some, path)
 
     def _move_out(self, uids: str, path: str) -> None:

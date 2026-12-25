@@ -13,7 +13,12 @@
     "scope": "files.metadata.read",
     "params": {
       "token_access_type": "offline"
-    }
+    },
+    "grants": {
+      "save_file": "files.content.write",
+      "move_file": "files.content.write"
+    },
+    "prepare": "Sur le site de Dropbox, ouvre d'abord ton application, onglet « Permissions », coche « files.content.write », puis « Submit »."
   },
   "guide": {
     "duration": "5 minutes",
@@ -30,7 +35,7 @@
         "link_label": "Créer l'application Dropbox"
       },
       {
-        "text": "Dans l'onglet « Permissions », coche « files.metadata.read », puis « Submit »."
+        "text": "Dans l'onglet « Permissions », coche « files.metadata.read », et « files.content.write » si une routine doit y ranger des fichiers, puis « Submit »."
       },
       {
         "text": "Dans l'onglet « Settings », ajoute cette adresse sous « Redirect URIs ».",

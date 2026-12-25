@@ -14,6 +14,9 @@
     "params": {
       "access_type": "offline",
       "prompt": "consent"
+    },
+    "grants": {
+      "save_file": "https://www.googleapis.com/auth/drive.file"
     }
   },
   "guide": {
@@ -22,6 +25,7 @@
     "needs": "Un compte Google personnel",
     "limits": [
       "Seuls les noms, les dates et les dossiers sont lus : l'accès demandé ne permet pas d'ouvrir le contenu. Un appui sur un fichier l'ouvre chez Google.",
+      "Une routine peut y enregistrer des fichiers, dans des dossiers à elle : Google ne lui ouvre pas les tiens.",
       "Seul le compte Google qui a créé l'application peut s'en servir : chacun crée la sienne.",
       "Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre."
     ],

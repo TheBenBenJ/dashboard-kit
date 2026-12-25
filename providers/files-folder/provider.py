@@ -4,15 +4,18 @@ iCloud Drive opens to no other program than those of Apple: its folder on a Mac 
 the password of the Apple account.
 """
 
+import errno
 import logging
 import os
 from collections import deque
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
 from kit.contract import Context, Found, ProviderError
 from kit.files import Download, closed_folder, described, files_data, is_hidden, own_link, stamp
+from kit.naming import free
 from kit.shapes import File, FilesData
 
 ENTRIES_READ = 200_000
@@ -29,6 +32,9 @@ FILLED_BY_TOOLS = {"node_modules", "__pycache__", "$RECYCLE.BIN", "System Volume
 AWAY = ".icloud"  # « .Facture.pdf.icloud »: before macOS 14, a file of iCloud that is not on this Mac
 NOT_HERE = "ce fichier est dans le nuage, pas sur cette machine : ouvre-le une fois depuis son dossier"
 GONE = "ce fichier n'est plus à cet endroit : il a été déplacé ou supprimé"
+READ_ONLY = (
+    "ton Dashboard n'a pas le droit d'écrire dans ce dossier. Avec Docker, ajoute KIT_FILES_MODE=rw au fichier .env"
+)
 LOG = logging.getLogger(__name__)
 
 
@@ -128,6 +134,54 @@ def download(context: Context, ident: str) -> Download:
     except OSError as error:
         raise ProviderError(NOT_HERE) from error
     return Download(content, path.stat().st_size)
+
+
+def _place(context: Context, folder: str) -> Path:
+    """Something in the folder chosen, that no link takes elsewhere: only those of its top count, as for reading."""
+    root, levels = _root(context), Path(folder.strip("/")).parts
+    deeper = (root.joinpath(*levels[:depth]) for depth in range(2, len(levels) + 1))
+    if ".." in levels or any(place.is_symlink() for place in deeper):
+        raise ProviderError("ce dossier n'est pas dans celui que tu as choisi")
+    return root.joinpath(*levels)
+
+
+def folder_files(context: Context, folder: str) -> list[File]:
+    """The files right inside a folder, those of its own folders left out; none when it does not exist."""
+    place = _place(context, folder)
+    if not place.is_dir():
+        return []
+    inside = folder.strip("/")
+    kept = [item for item in _scan(place, is_root=True) if _shown_name(item.name) == item.name]
+    return [_file(context, item, inside, item.name) for item in kept if item.is_file(follow_symlinks=False)]
+
+
+@contextmanager
+def _written(context: Context, folder: str) -> Iterator[Path]:
+    """The folder to write in, made when it is missing."""
+    place = _place(context, folder)
+    try:
+        place.mkdir(parents=True, exist_ok=True)
+        yield place
+    except OSError as error:
+        LOG.warning("nothing could be written: %s", error.strerror)
+        if error.errno == errno.ENOSPC:
+            raise ProviderError("il n'y a plus de place sur ce disque") from error
+        raise ProviderError(READ_ONLY) from error
+
+
+def save_file(context: Context, folder: str, name: str, content: bytes) -> None:
+    """Write a new file, under a name that is free."""
+    with _written(context, folder) as place, (place / free(name, os.listdir(place))).open("xb") as file:
+        file.write(content)
+
+
+def move_file(context: Context, file: File, folder: str) -> None:
+    """Put a file in another folder, under its name or one that is free."""
+    source = _place(context, file.id)
+    if not source.is_file():
+        raise ProviderError(GONE)
+    with _written(context, folder) as place:
+        source.rename(place / free(source.name, os.listdir(place)))
 
 
 def available(context: Context) -> Found | None:

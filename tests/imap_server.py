@@ -9,7 +9,8 @@ import socketserver
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from email.message import EmailMessage
+from email import message_from_bytes
+from email.message import EmailMessage, Message
 from unittest import mock
 
 TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\([^()]*(?:\([^()]*\)[^()]*)*\)|\S+')
@@ -17,13 +18,33 @@ PASSWORD = "abcdefgh"
 READ, STARRED = "\\Seen", "\\Flagged"
 
 
-def written(subject: str, sender: str, day: str = "Thu, 24 Dec 2026 07:00:00 +0100") -> bytes:
-    """A mail as a server keeps it."""
+def written(
+    subject: str, sender: str, day: str = "Thu, 24 Dec 2026 07:00:00 +0100", files: dict[str, bytes] | None = None
+) -> bytes:
+    """A mail as a server keeps it, with the files attached to it."""
     message = EmailMessage()
     message["Subject"], message["From"], message["Date"] = subject, sender, day
     message["Message-ID"] = f"<{abs(hash((subject, sender)))}@example.org>"
     message.set_content("text")
+    for name, content in (files or {}).items():
+        message.add_attachment(content, maintype="application", subtype="octet-stream", filename=name)
     return message.as_bytes()
+
+
+def structure(message: Message) -> str:
+    """The parts of a mail as IMAP describes them."""
+    if message.is_multipart():
+        inside = "".join(structure(part) for part in message.get_payload())  # type: ignore[arg-type]
+        return f'({inside} "{message.get_content_subtype()}" ("BOUNDARY" "x") NIL NIL)'
+    sent = str(message.get_payload())
+    kind, encoding = message.get_content_maintype(), message.get("Content-Transfer-Encoding", "7bit")
+    lines = f" {len(sent.splitlines())}" if kind == "text" else ""
+    # The name as it was sent: coded, or cut in pieces.
+    found = re.findall(r"(filename[*\d]*)=\"?([^\";]+)", str(message.get("Content-Disposition", "")))
+    pairs = " ".join(f'"{name}" "{value}"' for name, value in found)
+    disposition = f'("attachment" ({pairs}))' if pairs else "NIL"
+    subtype = message.get_content_subtype()
+    return f'("{kind}" "{subtype}" ("CHARSET" "utf-8") NIL NIL "{encoding}" {len(sent)}{lines} NIL {disposition} NIL)'
 
 
 @dataclass
@@ -43,6 +64,7 @@ class ImapServer:
     namespace: str = '(("" "/")) NIL NIL'
     folders: dict[str, list[Kept]] = field(default_factory=lambda: {"INBOX": []})
     log: list[str] = field(default_factory=list)
+    uses: dict[str, str] = field(default_factory=dict)  # what the server says a folder is for
     validity: int = 7
     last: int = 0
 
@@ -116,7 +138,7 @@ class _Conversation(socketserver.StreamRequestHandler):
 
     def on_list(self, _: list[str]) -> None:
         for name in self.box.folders:
-            self.say(f'* LIST (\\HasNoChildren) "/" "{name}"')
+            self.say(f'* LIST ({self.box.uses.get(name, "")}) "/" "{name}"')
 
     def on_create(self, arguments: list[str]) -> str | None:
         if "[" in arguments[0]:
@@ -149,7 +171,7 @@ class _Conversation(socketserver.StreamRequestHandler):
             return None
         some = self.chosen(rest[0], by_uid=True)
         if command == "FETCH":
-            self.send(some)
+            self.give(some, " ".join(rest[1:]))
         elif command == "STORE":
             for item in some:
                 item.flags.add("\\Deleted")
@@ -175,6 +197,25 @@ class _Conversation(socketserver.StreamRequestHandler):
             first, _, last = part.partition(":")
             wanted |= set(range(int(first), int(last or first) + 1))
         return [item for rank, item in enumerate(kept, 1) if (item.uid if by_uid else rank) in wanted]
+
+    def give(self, some: list[Kept], wanted: str) -> None:
+        """What a command asks of mails: a part, their structures, or their headers."""
+        part = re.search(r"BODY\.PEEK\[([\d.]+)\]", wanted)
+        if not part and "BODYSTRUCTURE" not in wanted:
+            self.send(some)
+            return
+        for rank, item in enumerate(some, 1):
+            message = message_from_bytes(item.raw)
+            if part:
+                for number in map(int, part[1].split(".")):
+                    message = message.get_payload(number - 1) if message.is_multipart() else message  # type: ignore[assignment]
+                content, head = str(message.get_payload()).encode(), f"BODY[{part[1]}]"
+            else:
+                content = item.raw.partition(b"\n\n")[0] + b"\r\n\r\n"
+                head = f"BODYSTRUCTURE {structure(message)} BODY[HEADER.FIELDS (FROM SUBJECT)]"
+            self.say(f"* {rank} FETCH (UID {item.uid} {head} {{{len(content)}}}")
+            self.wfile.write(content)
+            self.say(")")
 
     def send(self, some: list[Kept]) -> None:
         """The headers of mails; one in two has its flags after them, as some servers do."""

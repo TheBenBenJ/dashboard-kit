@@ -6,7 +6,7 @@ write here. What is kept is the mark of the mails already decided, so that none 
 
 from collections import defaultdict
 
-from kit.choosing import choose
+from kit.choosing import choose, drawers
 from kit.chores import Change, Job
 from kit.contract import ProviderError
 from kit.shapes import Letter
@@ -16,7 +16,6 @@ DAYS = 30
 SENDERS_ASKED = 100  # in one pass: the rest waits for the next one
 SUBJECTS_TOLD = 3
 MARKS_KEPT = 5000
-MAX_FOLDERS = 40
 WILD = set('*%"\\')
 RULE = """Tu ranges les mails de quelqu'un. Pour chaque expéditeur, choisis le dossier où vont ses mails, d'après
 son nom, son adresse et les objets de ses derniers mails.
@@ -25,12 +24,7 @@ Une personne qui lui écrit, ou un mail qui attend une réponse ou une action de
 
 def _folders(job: Job) -> dict[str, str]:
     """The folders of the person and what each is for."""
-    lines = (line.partition(":") for line in job.text("folders").splitlines())
-    found = {name.strip().strip("/"): about.strip() for name, _, about in lines if name.strip()}
-    if not found:
-        raise ProviderError("écris au moins un dossier")
-    if len(found) > MAX_FOLDERS:
-        raise ProviderError(f"garde {MAX_FOLDERS} dossiers au plus")
+    found = drawers(job.text("folders"))
     for name in found:
         if WILD & set(name) or not name.isprintable() or name.upper() == "INBOX":
             raise ProviderError(f"« {name} » ne peut pas être le nom d'un dossier")

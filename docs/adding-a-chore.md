@@ -78,7 +78,10 @@ the service asks for one more access, it is in `oauth.grants` of `provider.json`
 "grants": { "make_playlist": "playlist-modify-private" }
 ```
 
-It is asked only when a chore needs it, and asked again with the others when the access is renewed.
+It is asked only when a chore needs it, and asked again with the others when the access is renewed. `oauth.prepare` is the
+sentence that says what to do on the site first, when there is something.
+
+An ability that writes a file or moves one never takes the place of another: `kit/naming.py` finds a name that is free.
 
 ## Check
 

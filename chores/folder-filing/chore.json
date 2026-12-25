@@ -1,0 +1,61 @@
+{
+  "id": "folder-filing",
+  "name": "Ranger un dossier",
+  "summary": "Range ce qui s'entasse dans un dossier, comme les téléchargements : par sorte, par mois, ou avec une IA.",
+  "needs": [
+    {
+      "key": "files",
+      "label": "Un service de fichiers",
+      "capability": "files",
+      "does": ["folder_files", "move_file"]
+    },
+    {
+      "key": "ai",
+      "label": "Une IA, pour choisir parmi tes dossiers",
+      "capability": "ai",
+      "does": ["ask"],
+      "optional": true
+    }
+  ],
+  "effects": [
+    "Déplace les fichiers de ce dossier vers des sous-dossiers, et crée ceux qui manquent.",
+    "Ne touche ni aux dossiers qui s'y trouvent déjà, ni à ce qu'ils contiennent.",
+    "Ne supprime rien, ne renomme rien et ne remplace aucun fichier : un nom déjà pris reçoit un numéro.",
+    "L'IA ne reçoit que les noms des fichiers, jamais leur contenu. Quand elle hésite, le fichier reste où il est."
+  ],
+  "schedule": { "mode": "at", "hours": ["04:00"] },
+  "fields": [
+    {
+      "key": "folder",
+      "label": "Dossier à ranger",
+      "required": false,
+      "placeholder": "Téléchargements",
+      "help": "Son chemin dans le service choisi. Vide : ce qui est posé tout en haut."
+    },
+    {
+      "key": "by",
+      "label": "Ranger par",
+      "type": "select",
+      "default": "kind",
+      "options": [
+        { "value": "kind", "label": "sorte : documents, images, vidéos…" },
+        { "value": "month", "label": "mois" },
+        { "value": "ai", "label": "sujet, avec une IA et tes dossiers" }
+      ]
+    },
+    {
+      "key": "folders",
+      "label": "Tes dossiers",
+      "type": "textarea",
+      "default": "Administratif : impôts, attestations, contrats, identité\nMaison : factures, notices, travaux\nSanté : ordonnances, résultats, mutuelle\nTravail : bulletins de paie, CV, projets\nVoyages : billets, réservations, plans",
+      "help": "Un par ligne, avec ce qu'il contient.",
+      "when": { "by": ["ai"] }
+    },
+    {
+      "key": "days",
+      "label": "Laisser tranquilles les fichiers de moins de combien de jours",
+      "type": "number",
+      "default": 7
+    }
+  ]
+}

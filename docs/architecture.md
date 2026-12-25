@@ -26,7 +26,8 @@ kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
 providers/<id>/    one folder per service
                    their shared doors: kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, and above them
-                   kit/filing.py (the mails moved to folders),
+                   kit/filing.py (the mails moved to folders), kit/attachments.py (the files they hold),
+                   kit/naming.py (names any disk accepts, and one still free),
                    kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
                    kit/sport.py (kinds of sessions), kit/files.py (the newest files, how one is opened),
                    kit/notes.py (Markdown as the page shows it, the newest notes, which ones hold a code),

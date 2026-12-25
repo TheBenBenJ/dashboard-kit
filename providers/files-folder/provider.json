@@ -11,7 +11,7 @@
     "needs": "Le dossier doit être sur la machine où tourne ce Dashboard",
     "limits": [
       "iCloud Drive : Apple n'ouvre ses fichiers à aucun autre programme. Il faut donc que ce Dashboard tourne sur ton Mac. Ton mot de passe Apple ne t'est jamais demandé ici.",
-      "Les fichiers sont lus sur place : rien n'est copié ni modifié.",
+      "Les fichiers sont lus sur place : rien n'est copié ni modifié, sauf par une routine que tu installes pour les ranger.",
       "Les 2000 fichiers modifiés le plus récemment sont gardés ici, pour chercher sans attendre."
     ],
     "steps": [
@@ -44,7 +44,7 @@
         }
       },
       {
-        "text": "Relance le Dashboard avec cette commande, puis écris /files comme chemin.",
+        "text": "Pour qu'une routine puisse y ranger des fichiers, ajoute aussi la ligne KIT_FILES_MODE=rw. Relance ensuite le Dashboard avec cette commande, puis écris /files comme chemin.",
         "copy": "docker compose up -d",
         "when": {
           "$install": ["docker"]

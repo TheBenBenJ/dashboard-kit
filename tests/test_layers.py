@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
-    {"shapes", "contract", "wording", "sport", "treatment"},
+    {"shapes", "contract", "wording", "naming", "sport", "treatment"},
     {
         "capabilities",
         "brands",
@@ -20,7 +20,7 @@ LAYERS = (
         "journal",
         "abilities",
     },
-    {"filing", "feeds", "forecast", "ofx", "files", "google", "notes", "home", "homeassistant"},
+    {"filing", "attachments", "feeds", "forecast", "ofx", "files", "google", "notes", "home", "homeassistant"},
     {"registry", "oauth", "merge", "question", "choosing"},
     {"connections", "auth", "inbox", "chores"},
     {"collector", "routines", "detection", "passes", "needs"},
@@ -35,6 +35,7 @@ DOORS = {
     "ics",
     "mailbox",
     "filing",
+    "attachments",
     "desktop",
     "feeds",
     "forecast",
@@ -45,7 +46,7 @@ DOORS = {
     "home",
     "homeassistant",
 }
-OPEN_TO_PROVIDERS = {"contract", "shapes", "wording", "sport", "treatment", *DOORS}
+OPEN_TO_PROVIDERS = {"contract", "naming", "shapes", "wording", "sport", "treatment", *DOORS}
 
 
 def imported(path: Path) -> set[str]:
@@ -75,7 +76,7 @@ class Layers(unittest.TestCase):
     def test_a_chore_imports_its_contract_only(self) -> None:
         for path in (ROOT / "chores").glob("*/chore.py"):
             with self.subTest(chore=path.parent.name):
-                self.assertLessEqual(imported(path), {"chores", "choosing", "contract", "shapes", "wording"})
+                self.assertLessEqual(imported(path), {"chores", "choosing", "naming", "contract", "shapes", "wording"})
 
 
 if __name__ == "__main__":
