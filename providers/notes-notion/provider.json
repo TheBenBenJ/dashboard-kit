@@ -2,6 +2,7 @@
   "id": "notes-notion",
   "name": "Notion",
   "capability": "notes",
+  "brand": "notion",
   "rank": 50,
   "refresh_minutes": 60,
   "summary": "Tes dernières pages Notion, avec leur texte et leurs cases à cocher.",

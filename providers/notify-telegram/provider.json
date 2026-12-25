@@ -2,6 +2,7 @@
   "id": "notify-telegram",
   "name": "Telegram",
   "capability": "notify",
+  "brand": "telegram",
   "domain": "telegram.org",
   "rank": 15,
   "summary": "Un message de ton propre bot dans l'application Telegram.",

@@ -37,13 +37,14 @@ class Option:
     """One choice of a `select` or `checks` field.
 
     `fill` gives values to other fields when it is picked. `caution` is what to know before choosing it: it is shown
-    under the field, and such a choice is never plugged in at one touch.
+    under the field, and such a choice is never plugged in at one touch. `brand` says whose service it is.
     """
 
     value: str
     label: str
     fill: dict[str, str] = field(default_factory=dict)
     caution: str = ""
+    brand: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
@@ -165,6 +166,7 @@ class Manifest:
     forbids: tuple[str, ...] = ()
     credit: Credit | None = None
     domain: str = ""  # the site of the service, for its logo
+    brand: str = ""  # whose service it is (`kit/brands.py`), when it is not said by each choice of its form
 
     def secret_keys(self) -> set[str]:
         """The fields that never leave the server once saved: secrets, and imported files."""

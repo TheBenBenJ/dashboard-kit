@@ -171,7 +171,7 @@ class ElsewhereToo(BrowserTest):
 
     def test_while_plugging_in_then_from_its_settings(self) -> None:
         self.install()
-        self.screen("services")
+        self.parts()
         card = self.card("Actu")
         self.open_line("Hacker News", card)
         self.field("Fréquence de synchronisation", card).select_option(label="Toutes les heures")

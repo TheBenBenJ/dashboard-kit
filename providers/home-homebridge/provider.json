@@ -2,6 +2,7 @@
   "id": "home-homebridge",
   "name": "Homebridge",
   "capability": "home",
+  "brand": "homebridge",
   "rank": 20,
   "refresh_minutes": 15,
   "domain": "homebridge.io",

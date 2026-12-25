@@ -35,6 +35,9 @@ assistant is drawn from the manifest.
   already plugged in; `capability` says which kind). `secret` and `file` values are stored apart and never sent back.
 - `options` may `fill` other fields: choosing « Gmail » writes its server. A `select` named `service` or `tool` also
   gives the connection its usual name.
+- `brand` says whose service it is: a line of `kit/brands.py`, which gives its name and its logo in the squares of the
+  settings. It goes at the root of the manifest, or on each option of `service` or `tool` when they are different brands.
+  In a plugin it can be left out: the plugin has its own square.
 - `caution`, on an option, is what to know before choosing it: shown under the field, and it takes the one-touch button away.
 - `when` shows a field or a step for some choices only: `{ "service": ["gmail"] }`. In a step, `$install` is `native` or
   `docker`. A choice the steps depend on is asked before them, the other fields after.

@@ -2,6 +2,7 @@
   "id": "notes-nextcloud",
   "name": "Nextcloud Notes",
   "capability": "notes",
+  "brand": "nextcloud",
   "rank": 30,
   "refresh_minutes": 30,
   "summary": "Les notes de l'application Notes de ton Nextcloud, favoris en tête.",

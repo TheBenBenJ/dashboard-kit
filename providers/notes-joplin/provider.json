@@ -2,6 +2,7 @@
   "id": "notes-joplin",
   "name": "Joplin",
   "capability": "notes",
+  "brand": "joplin",
   "rank": 40,
   "refresh_minutes": 30,
   "summary": "Les notes et les tâches de Joplin, ouvert sur la machine de ce Dashboard.",

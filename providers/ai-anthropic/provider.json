@@ -2,6 +2,7 @@
   "id": "ai-anthropic",
   "name": "Clé API Claude",
   "capability": "ai",
+  "brand": "claude",
   "domain": "claude.ai",
   "rank": 30,
   "summary": "Claude payé à l'usage, sans programme à installer.",

@@ -2,6 +2,7 @@
   "id": "home-assistant",
   "name": "Home Assistant",
   "capability": "home",
+  "brand": "home-assistant",
   "rank": 10,
   "refresh_minutes": 15,
   "domain": "home-assistant.io",

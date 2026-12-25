@@ -2,6 +2,7 @@
   "id": "health-intervals",
   "name": "Intervals.icu",
   "capability": "health",
+  "brand": "intervals",
   "domain": "intervals.icu",
   "rank": 30,
   "summary": "Séances, sommeil et cœur au repos : Polar, Suunto, Coros, Amazfit, Wahoo, Huawei…",

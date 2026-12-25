@@ -2,6 +2,7 @@
   "id": "calendar-google",
   "name": "Compte Google",
   "capability": "calendar",
+  "brand": "google",
   "domain": "calendar.google.com",
   "rank": 30,
   "summary": "Tous tes agendas Google d'un coup, à jour en quelques minutes. Demande une application Google.",

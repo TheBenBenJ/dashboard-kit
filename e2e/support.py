@@ -182,9 +182,9 @@ class BrowserTest(unittest.TestCase):
         return (area or self.page).get_by_label(named).first
 
     def card(self, title: str) -> Locator:
-        """A card of the page by its title."""
+        """A card of the page by its title; the screen just left stays there for the time of its animation."""
         named = self.page.locator(".rk-cadre-t").get_by_text(typeset(title), exact=True)
-        found = self.page.locator(".rk-cadre").filter(has=named)
+        found = self.page.locator(".rk-cadre:not(.diapo:not(.active) *)").filter(has=named)
         expect(found).to_be_visible()
         return found
 
@@ -205,6 +205,11 @@ class BrowserTest(unittest.TestCase):
         """Open the dashboard and wait until it is drawn."""
         self.page.goto(self.address)
         expect(self.page.locator("html.rk-pret")).to_be_visible()
+
+    def parts(self) -> None:
+        """Open the services with one card for each thing the dashboard shows."""
+        self.screen("services")
+        self.press("Par rubrique")
 
     def screen(self, name: str) -> None:
         """Open a screen of the settings."""

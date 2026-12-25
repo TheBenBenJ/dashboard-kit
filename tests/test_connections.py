@@ -46,6 +46,33 @@ class ConnectionsTest(KitTest):
         saved = self.connections.context(self.connections.get(ident))
         self.assertEqual((saved.text("user"), saved.text("password")), ("bob@example.org", "abcd efgh"))
 
+    def test_the_access_of_an_account_opens_what_else_it_has(self) -> None:
+        mails = self.save("mail-imap", **{**IMAP, "service": "icloud"})
+        draft = Draft("calendar-caldav", settings={"service": "icloud"}, like=mails)
+        saved = self.connections.context(self.connections.save(draft))
+        self.assertEqual((saved.text("user"), saved.text("password")), ("alice@example.org", "abcd efgh"))
+        self.assertEqual(saved.text("url"), "https://caldav.icloud.com")
+
+    def test_nextcloud_has_an_address_for_each_door(self) -> None:
+        access = {"user": "alice", "password": "secret"}
+        files = "https://cloud.example/remote.php/dav/files/alice/"
+        lender = self.save("files-webdav", service="nextcloud", url=files, **access)
+        for provider, settings, address in (
+            ("calendar-caldav", {"service": "nextcloud"}, "https://cloud.example/remote.php/dav"),
+            ("notes-nextcloud", {}, "https://cloud.example"),
+        ):
+            with self.subTest(provider=provider):
+                saved = self.connections.save(Draft(provider, settings=settings, like=lender))
+                self.assertEqual(saved.settings["url"], address)
+                back = self.connections.values(Draft("files-webdav", settings={"service": "nextcloud"}, like=saved.id))
+                self.assertEqual((back["url"], back["password"]), (files, "secret"))
+
+    def test_an_access_is_never_lent_to_another_brand(self) -> None:
+        mails = self.save("mail-imap", **IMAP)
+        for provider, service in (("calendar-caldav", "icloud"), ("calendar-caldav", "other")):
+            with self.subTest(service=service), self.assertRaisesRegex(ProviderError, "pas le même accès"):
+                self.connections.values(Draft(provider, settings={"service": service}, like=mails))
+
     def test_what_is_missing_is_named(self) -> None:
         with self.assertRaisesRegex(ProviderError, "Adresse mail, Mot de passe d'application"):
             self.save("mail-imap", service="gmail")

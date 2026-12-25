@@ -113,6 +113,23 @@ const unsearched = (id) =>
 /** What was found on the machine since the page opened, by capability: a screen drawn again does not search again. */
 const searched = new Map();
 
+/** Searches the machine for a capability, once. */
+export async function searchMachine(id) {
+  if (!searched.has(id) && unsearched(id) === undefined) {
+    const answer = await post('/api/detect', { capability: id }).catch(() => ({ found: [] }));
+    searched.set(id, answer.found);
+  }
+  return searched.get(id) ?? [];
+}
+
+/** All that was found so far. */
+export const foundOnMachine = () => [...searched.values()].flat();
+
+/** Takes out what has just been plugged in. */
+function forgetFound(found) {
+  for (const [id, items] of searched) if (items.includes(found)) searched.delete(id);
+}
+
 /** The panel of one capability: its services, and the way to add, change or remove one. */
 export class CapabilityPanel {
   constructor(id, onChange = () => {}) {
@@ -143,6 +160,11 @@ export class CapabilityPanel {
     this.node.replaceChildren(...views[view]().filter(Boolean));
   }
 
+  /** Out of a form, without a change. */
+  leave() {
+    this.show(this.rest());
+  }
+
   /** Back to the services. What the machine has is searched again, unless what is left of it is given. */
   finished(text, found = unsearched(this.id)) {
     this.found = found;
@@ -156,9 +178,7 @@ export class CapabilityPanel {
   /** Asks what the machine already has, then draws again the view that waits for it: nobody asked, the page stays put. */
   async search() {
     this.found = null;
-    const answer = await post('/api/detect', { capability: this.id }).catch(() => ({ found: [] }));
-    this.found = answer.found;
-    searched.set(this.id, answer.found);
+    this.found = await searchMachine(this.id);
     if (this.view !== 'form') this.draw(this.view);
   }
 
@@ -182,9 +202,13 @@ export class CapabilityPanel {
     return el('section', {}, heading('Déjà sur cette machine'), list(rows), messages);
   }
 
+  prepared() {
+    return store.state.prepared.filter((item) => item.capability === this.id);
+  }
+
   /** What an agent began for the person: the form opens with what is known, and says what is missing. */
   preparedView() {
-    const waiting = store.state.prepared.filter((item) => item.capability === this.id);
+    const waiting = this.prepared();
     if (!waiting.length) return null;
     const rows = waiting.map((item) => {
       const lacks = item.missing.length ? `Il manque : ${item.missing.join(', ')}.` : '';
@@ -213,7 +237,8 @@ export class CapabilityPanel {
    * A slow model takes minutes: a form opened meanwhile stays, and the result is only said.
    */
   async plug(found) {
-    const draft = { provider: found.provider, settings: found.settings };
+    const { like } = found;
+    const draft = { provider: found.provider, settings: found.settings, like };
     try {
       await post('/api/test', draft);
     } catch (error) {
@@ -223,6 +248,7 @@ export class CapabilityPanel {
       return;
     }
     await change('/api/connections/save', draft);
+    forgetFound(found);
     const left = this.found?.filter((item) => item !== found);
     const text = `${found.name} est branché.`;
     if (this.view === 'form') {
@@ -232,7 +258,7 @@ export class CapabilityPanel {
   }
 
   /** One service plugged in: a touch opens its settings, its switch leaves it out of the screens. */
-  serviceRow(connection) {
+  serviceRow(connection, { title = '', ...picture } = {}) {
     const chosen = provider(connection.provider);
     const toggle = ui().rkMiniSwitch({ on: !connection.muted, label: connection.name });
     toggle.onclick = async (event) => {
@@ -246,10 +272,11 @@ export class CapabilityPanel {
     };
     return row({
       ...pictureOf(chosen),
-      title: connection.name,
-      texts: [connection.name === chosen.name ? '' : chosen.name, statusOf(connection)],
+      ...picture,
+      title: title || connection.name,
+      texts: [!title && connection.name !== chosen.name && chosen.name, statusOf(connection)],
       failure: connection.error && !connection.muted ? sentence(connection.error) : '',
-      trailing: capability(this.id).data ? toggle : null,
+      trailing: capability(connection.capability).data ? toggle : null,
       onOpen: () => this.show('form', { provider: chosen, connection }),
     });
   }
@@ -327,15 +354,19 @@ export class CapabilityPanel {
     };
     draw();
     return [
-      heading(chosen.name),
+      this.formTitle(chosen),
       body,
-      capability(this.id).multiple &&
+      capability(chosen.capability).multiple &&
         field('connection-name', 'Nom de cette connexion', name, { isOptional: true }),
-      capability(this.id).data &&
+      capability(chosen.capability).data &&
         chosen.feed === 'read' &&
         field('connection-rhythm', 'Fréquence de synchronisation', rhythm),
       this.formActions(chosen, connection, draft),
     ];
+  }
+
+  formTitle(chosen) {
+    return heading(chosen.name);
   }
 
   formActions(chosen, connection, draft) {
@@ -361,7 +392,7 @@ export class CapabilityPanel {
         await change('/api/prepared/delete', { id: prepared.id });
         this.finished('Retiré.');
       });
-    const back = button('Retour', () => this.show(this.rest()));
+    const back = button('Retour', () => this.leave());
     const controls = [save.control, !waiting && test.control, (remove || drop)?.control, back];
     return el(
       'div',

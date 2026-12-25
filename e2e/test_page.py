@@ -80,7 +80,7 @@ class Following(BrowserTest):
         self.page.add_init_script(SLOW_FIRST_REDRAW)
         self.home()
         self.see("Déjeuner avec Bob")
-        self.screen("services")
+        self.parts()
         for name in ("Actu", "Agenda"):
             self.card(name).get_by_role("switch").first.click()
             self.page.wait_for_timeout(REDRAWN_MS)
@@ -90,7 +90,7 @@ class Following(BrowserTest):
 
     def test_what_is_typed_survives_new_data_and_an_absence(self) -> None:
         """A person fills a form, leaves for the site of the service, and meanwhile the data of the page changes."""
-        self.screen("services")
+        self.parts()
         card = self.card("Agenda")
         self.open_line("Compte Google", card)
         self.field("Client ID", card).fill("typed-before-leaving")
@@ -116,12 +116,12 @@ class Following(BrowserTest):
 
     def _change_elsewhere(self) -> None:
         """Plug a service in from another device while its screen is away."""
-        self.screen("services")
+        self.parts()
         self.page.wait_for_timeout(LATE_MS)
         self.screen("accueil")
         self.page.evaluate(FRAME)  # nobody leaves a screen and comes back before the next image
         self.dashboard.save(NEWS)
-        self.screen("services")
+        self.parts()
         self.see("À jour", self.card("Actu"))
 
 
@@ -171,7 +171,7 @@ class Display(BrowserTest):
         outside: list[str] = []
         self.page.on("request", lambda request: "localhost" in request.url or outside.append(request.url))
         self.home()
-        self.screen("services")
+        self.parts()
         self.see("Hacker News")
         self.assertEqual(outside, [])
 
@@ -238,7 +238,7 @@ class Routines(BrowserTest):
         self.see("Résumé du jour")
         expect(self.page.get_by_label("IA qui trie les mails")).to_have_count(0)
         self.dashboard.has_program = True
-        self.screen("services")
+        self.parts()
         self.page.wait_for_timeout(LATE_MS)
         self.screen("routines")
         chosen = self.page.get_by_label("IA qui trie les mails et résume la journée")
@@ -273,7 +273,7 @@ class Medicines(BrowserTest):
     def test_a_medicine_from_its_box_to_its_end(self) -> None:
         self.expected = [400]  # the form without a name
         self.install()
-        self.screen("services")
+        self.parts()
         card = self.card("Traitement")
         self.open_line("Liste de médicaments", card)
         self.field("Ta pharmacie", card).fill("Pharmacie du Marché")
@@ -332,7 +332,7 @@ class Files(BrowserTest):
         self.write("Papiers/Été/Mot du voisin.txt", "Merci pour les clés".encode())
         self.write("Photos/Jardin.jpg", b"jpg")
         self.install()
-        self.screen("services")
+        self.parts()
         card = self.card("Fichiers")
         self.see("Dossier de cette machine", card)
         card.get_by_role("button", name="Brancher").first.click()
@@ -372,7 +372,7 @@ class Notes(BrowserTest):
 
     def test_a_list_and_a_code(self) -> None:
         self.install()
-        self.screen("services")
+        self.parts()
         card = self.card("Notes")
         self.open_line("Notes écrites ici", card)
         card.get_by_role("button", name="Enregistrer").click()

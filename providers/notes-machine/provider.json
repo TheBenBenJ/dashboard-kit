@@ -98,19 +98,23 @@
       "options": [
         {
           "value": "apple",
-          "label": "Notes d'Apple"
+          "label": "Notes d'Apple",
+          "brand": "icloud"
         },
         {
           "value": "obsidian",
-          "label": "Obsidian"
+          "label": "Obsidian",
+          "brand": "obsidian"
         },
         {
           "value": "keep",
-          "label": "Google Keep"
+          "label": "Google Keep",
+          "brand": "google"
         },
         {
           "value": "folder",
-          "label": "Dossier de la machine"
+          "label": "Dossier de la machine",
+          "brand": "machine"
         }
       ]
     },

@@ -43,6 +43,7 @@ window.DashboardPage = {
     rkEmptyState,
     rkImg,
     rkListRow,
+    rkLogo,
     rkMiniSegments,
     rkMiniSwitch,
     rkMoreList,

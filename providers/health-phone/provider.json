@@ -128,22 +128,26 @@
       "options": [
         {
           "value": "xiaomi",
-          "label": "Xiaomi (Mi Fitness)"
+          "label": "Xiaomi (Mi Fitness)",
+          "brand": "xiaomi"
         },
         {
           "value": "garmin",
-          "label": "Garmin"
+          "label": "Garmin",
+          "brand": "garmin"
         },
         {
           "value": "apple",
           "label": "Apple Watch",
+          "brand": "apple-watch",
           "fill": {
             "phone": "iphone"
           }
         },
         {
           "value": "other",
-          "label": "Une autre montre"
+          "label": "Une autre montre",
+          "brand": "watch"
         }
       ]
     },

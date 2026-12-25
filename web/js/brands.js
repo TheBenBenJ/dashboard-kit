@@ -1,0 +1,143 @@
+/** One brand and all it can bring: iCloud holds mails, an agenda, files and notes. */
+
+import { capability, provider, store } from './api.js';
+import { CapabilityPanel, foundOnMachine } from './connect.js';
+import { actionButton, actions, button, heading, list, row } from './dom.js';
+import { lookOf } from './looks.js';
+
+export const brand = (id) => store.state.brands.find((item) => item.id === id);
+export const connectionsOfBrand = (id) => store.state.connections.filter((c) => c.brand === id);
+
+/** Whether a choice of a form is this way of a brand. */
+const matches = (way, { provider: id, settings }) =>
+  way.provider === id &&
+  Object.entries(way.settings).every(([key, value]) => settings[key] === value);
+
+/** What the machine has of a brand and the dashboard does not use. */
+export const foundOf = ({ ways }) =>
+  foundOnMachine().filter((found) => ways.some((way) => matches(way, found)));
+
+/** What a brand was begun with, by an agent or a search, and still misses. */
+export const preparedOf = ({ ways }) =>
+  store.state.prepared.filter((item) => ways.some((way) => matches(way, item)));
+
+const labelOf = (id) => capability(id).label;
+
+/** What some services or ways bring, each said once: « Mails, Agenda ». */
+export const broughtBy = (items) =>
+  [...new Set(items.map((item) => labelOf(item.capability)))].join(', ');
+
+/** The panel of a brand, in its sheet: its services, and what else the same account brings. */
+export class BrandPanel extends CapabilityPanel {
+  constructor(id, dismiss) {
+    super(id);
+    this.dismiss = dismiss;
+    this.show(this.rest(), this.first());
+  }
+
+  get brand() {
+    return brand(this.id);
+  }
+
+  /** A brand that does one thing opens on its form: there is nothing to choose. */
+  rest() {
+    const { ways } = this.brand;
+    const isSimple =
+      ways.length === 1 && !foundOf(this.brand).length && !preparedOf(this.brand).length;
+    return isSimple && !connectionsOfBrand(this.id).length ? 'form' : 'list';
+  }
+
+  first() {
+    const [way] = this.brand.ways;
+    return { provider: provider(way.provider), settings: way.settings };
+  }
+
+  show(view, details = view === 'form' ? this.first() : {}) {
+    super.show(view, details);
+  }
+
+  /** The sheet already says the name of the brand. */
+  formTitle(chosen) {
+    return chosen.name !== this.brand.name && super.formTitle(chosen);
+  }
+
+  leave() {
+    if (this.rest() === 'form') this.dismiss?.();
+    else this.show('list');
+  }
+
+  list() {
+    const plugged = connectionsOfBrand(this.id);
+    const isPlugged = (way) =>
+      plugged.some((item) => matches(way, { provider: item.provider, settings: item.settings }));
+    const others = this.brand.ways.filter((way) => !isPlugged(way));
+    this.found = foundOf(this.brand);
+    return [
+      this.preparedView(),
+      plugged.length > 0 && list(plugged.map((item) => this.pluggedRow(item))),
+      this.foundView(),
+      others.length > 0 && plugged.length > 0 && heading('À ajouter'),
+      others.length > 0 && list(others.map((way) => this.wayRow(way))),
+      plugged.length > 0 &&
+        others.length < this.brand.ways.length &&
+        actions(button('Brancher un autre compte', () => this.show('choose'))),
+    ];
+  }
+
+  /** Every way again, for a second account. */
+  choose() {
+    return [
+      list(this.brand.ways.map((way) => this.wayRow({ ...way, like: '' }))),
+      actions(button('Retour', () => this.show('list'))),
+    ];
+  }
+
+  prepared() {
+    return preparedOf(this.brand);
+  }
+
+  /** One of its services, named by what it brings: its brand is the title of the sheet. */
+  pluggedRow(connection) {
+    const label = labelOf(connection.capability);
+    const isNamed = ![this.brand.name, provider(connection.provider).name].includes(
+      connection.name,
+    );
+    return this.serviceRow(connection, {
+      picture: lookOf(connection.capability).mark,
+      logo: false,
+      title: isNamed ? `${label}, ${connection.name}` : label,
+    });
+  }
+
+  /** One thing the brand can bring. The access already given to a sister service serves again, in one touch. */
+  wayRow(way) {
+    const chosen = provider(way.provider);
+    const twins = this.brand.ways.filter((item) => item.capability === way.capability);
+    const { duration, cost } = chosen.guide;
+    const add =
+      way.like &&
+      actionButton('Ajouter', () => this.plug({ ...way, name: this.brand.name }), {
+        busy: 'Essai…',
+      });
+    if (add) keepToItself(add.control);
+    return row({
+      picture: lookOf(way.capability).mark,
+      title: labelOf(way.capability),
+      texts: [
+        twins.length > 1 && chosen.name,
+        add ? 'Avec l’accès que tu as déjà donné' : `${duration} · ${cost}`,
+      ],
+      trailing: add?.control,
+      onOpen: () => this.show('form', { provider: chosen, settings: way.settings }),
+    });
+  }
+}
+
+/** The button of a line that opens something else: a touch on it is not one on the line. */
+function keepToItself(control) {
+  const { onclick } = control;
+  control.onclick = (event) => {
+    event.stopPropagation();
+    onclick(event);
+  };
+}

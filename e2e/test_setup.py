@@ -246,7 +246,7 @@ class FromAnotherDevice(BrowserTest):
     def test_it_is_installed_and_an_address_is_copied(self) -> None:
         self.install()
         self.assertFalse(self.page.evaluate("window.isSecureContext"))
-        self.screen("services")
+        self.parts()
         card = self.card("Musique")
         self.open_line("Spotify", card)
         card.get_by_role("button", name="Copier").first.click()
@@ -261,7 +261,7 @@ class ThePhone(BrowserTest):
 
     def test_the_address_of_the_form_receives_the_steps(self) -> None:
         self.install()
-        self.screen("services")
+        self.parts()
         card = self.card("Santé")
         self.open_line("Montre et téléphone", card)
         address = card.get_by_text(re.compile("/in/.+/health-phone$"))
@@ -281,7 +281,7 @@ class ThePhone(BrowserTest):
         self.home()
         self.screen("sante")
         self.see("Pas par jour")
-        self.screen("services")
+        self.parts()
         self.see("Dernier envoi", self.card("Santé"))
 
 
@@ -347,7 +347,7 @@ class EveryService(BrowserTest):
     def sources(self, capability: str) -> Locator:
         """The card of a capability, on the screen of the services."""
         self.home()
-        self.screen("services")
+        self.parts()
         return self.card(BY_ID[capability].label)
 
     def plug(self, capability: str, plug: Plug) -> None:
@@ -392,13 +392,78 @@ class EveryService(BrowserTest):
         self.assertIn(connection.name, self.questions.pop())
 
 
+class Gallery(BrowserTest):
+    """The services as squares: a brand, and all its account brings."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        install_program(self.programs, "claude")
+        self.install()
+        self.screen("services")
+
+    def sheet(self, brand: str, *, plugged: bool = False) -> Locator:
+        """Touch the square of a brand."""
+        self.page.get_by_role("button", name=f"{'Ouvrir' if plugged else 'Brancher'} {brand}", exact=True).click()
+        sheet = self.page.get_by_role("dialog", name=brand)
+        expect(sheet).to_be_visible()
+        return sheet
+
+    def test_one_access_opens_the_mails_then_the_agenda_of_the_same_account(self) -> None:
+        sheet = self.sheet("iCloud")
+        self.open_line("Mails", sheet)
+        self.field("Adresse mail", sheet).fill("alice")
+        self.field("Mot de passe d'application", sheet).fill(PASSWORD)
+        sheet.get_by_role("button", name="Enregistrer").click()
+        self.see("À jour", sheet)
+        self.see("Avec l'accès que tu as déjà donné", sheet)
+        sheet.get_by_role("button", name="Ajouter", exact=True).click()
+        self.see("iCloud est branché.")
+        self.page.get_by_role("button", name="Fermer").click()
+        self.see("Mails, Agenda", self.card("Branchés"))
+        kept = [self.dashboard.connections.context(item) for item in self.dashboard.connections.all()]
+        self.assertEqual([(item.text("user"), item.text("password")) for item in kept], [("alice", PASSWORD)] * 2)
+
+    def test_what_the_machine_has_is_plugged_in_at_one_touch(self) -> None:
+        self.see("Claude", self.card("Déjà sur cette machine"))
+        sheet = self.sheet("Claude")
+        sheet.get_by_role("button", name="Brancher", exact=True).click()
+        self.see("Claude est branché.")
+        self.page.get_by_role("button", name="Fermer").click()
+        self.see("Claude", self.card("Branchés"))
+
+    def test_a_brand_is_found_by_its_name_or_by_what_it_brings(self) -> None:
+        card = self.card("À brancher")
+        squares = card.locator(".kit-carre")
+        search = card.get_by_role("searchbox", name="Chercher un service")
+        search.fill("spot")
+        expect(squares).to_have_count(1)
+        search.fill("meteo")
+        self.see("Open-Meteo", card)
+        expect(card.get_by_text("Spotify", exact=True)).to_have_count(0)
+        search.fill("introuvable")
+        self.see("Aucun service à ce nom.", card)
+
+    def test_a_brand_that_does_one_thing_opens_on_its_form(self) -> None:
+        sheet = self.sheet("Open-Meteo")
+        self.field("Ville", sheet).fill("Lyon")
+        sheet.get_by_role("button", name="Enregistrer").click()
+        self.see("À jour", sheet)
+        self.page.get_by_role("button", name="Fermer").click()
+        sheet = self.sheet("Open-Meteo", plugged=True)
+        self.open_line("Météo", sheet.locator(".rk-liste"))
+        sheet.get_by_role("button", name="Débrancher").click()
+        self.see("Débranché.")
+        self.page.get_by_role("button", name="Fermer").click()
+        expect(self.page.get_by_role("button", name="Brancher Open-Meteo", exact=True)).to_be_visible()
+
+
 class Mishaps(BrowserTest):
     """What goes wrong while a service is plugged in is said where the person looks, and nothing typed is lost."""
 
     def setUp(self) -> None:
         super().setUp()
         self.install()
-        self.screen("services")
+        self.parts()
 
     def fill(self, card: Locator, values: dict[str, str]) -> None:
         for label, value in values.items():
@@ -436,7 +501,7 @@ class Mishaps(BrowserTest):
         self.internet.down.clear()
         self.screen("routines")
         self.press("Tout synchroniser")
-        self.screen("services")
+        self.parts()
         self.see("À jour", self.card("Actu"))
 
     def test_the_mailbox_already_plugged_serves_the_bank(self) -> None:

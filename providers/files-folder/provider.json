@@ -73,23 +73,28 @@
       "options": [
         {
           "value": "icloud",
-          "label": "iCloud Drive"
+          "label": "iCloud Drive",
+          "brand": "icloud"
         },
         {
           "value": "onedrive",
-          "label": "OneDrive"
+          "label": "OneDrive",
+          "brand": "microsoft"
         },
         {
           "value": "dropbox",
-          "label": "Dropbox"
+          "label": "Dropbox",
+          "brand": "dropbox"
         },
         {
           "value": "nextcloud",
-          "label": "Nextcloud"
+          "label": "Nextcloud",
+          "brand": "nextcloud"
         },
         {
           "value": "folder",
-          "label": "Dossier de la machine"
+          "label": "Dossier de la machine",
+          "brand": "machine"
         }
       ]
     },

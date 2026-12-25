@@ -2,6 +2,7 @@
   "id": "news-mastodon",
   "name": "Mastodon",
   "capability": "news",
+  "brand": "mastodon",
   "domain": "joinmastodon.org",
   "rank": 50,
   "summary": "Les articles les plus partagés sur un serveur Mastodon, et les messages des hashtags que tu suis. Sans compte.",
