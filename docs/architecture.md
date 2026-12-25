@@ -24,7 +24,8 @@ providers/<id>/    one folder per service
                    kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
                    kit/sport.py (kinds of sessions), kit/files.py (the newest files, how one is opened),
                    kit/notes.py (Markdown as the page shows it, the newest notes, which ones hold a code),
-                   kit/google.py (its interfaces, and why one refuses), kit/home.py (the devices, those left out)
+                   kit/google.py (its interfaces, and why one refuses), kit/home.py (the devices, those left out),
+                   kit/homeassistant.py (the question asked to a Home Assistant, by the home and by the car)
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
@@ -129,6 +130,8 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   when they were read more than 15 seconds ago or when a switch was just turned; `POST /home` (`id`, `on`) turns one,
   among those its service listed. A service that no longer answers leaves its devices without a state: the last one known
   would be a guess. The capability is `programmed`: it is offered only when the program is there to show it.
+- `car.json` is the last reading of one car. The page asks for it each time its screen opens, so a new reading does not
+  build the page again: only plugging the car in or out does (`giving.LIVE`). This capability is `programmed` as well.
 - What the page of the program changes in a list the person writes (medicines, notes) is sent there too. The kit keeps
   the list; that of the medicines is given again before the answer, so that the next page already has the change.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by

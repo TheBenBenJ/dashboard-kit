@@ -353,6 +353,28 @@ class HomeData:
     scenes: list[Scene] = field(default_factory=list)
 
 
+@dataclass(frozen=True, slots=True)
+class CarData:
+    """One car, as last read. Levels in percent, distances in kilometres; None for what its service does not say."""
+
+    name: str = ""
+    battery: int | None = None
+    electric_range: int | None = None
+    fuel: int | None = None
+    fuel_range: int | None = None
+    mileage: int | None = None
+    plugged: bool | None = None
+    charging: bool | None = None
+    charge_minutes: int | None = None
+    locked: bool | None = None
+    climate: bool | None = None
+    temperature: int | None = None
+    battery_health: int | None = None
+    lat: float | None = None
+    lon: float | None = None
+    read_at: str = ""
+
+
 CapabilityData = (
     CalendarData
     | WeatherData
@@ -362,6 +384,7 @@ CapabilityData = (
     | MusicData
     | HealthData
     | HomeData
+    | CarData
     | TreatmentData
     | FilesData
     | NotesData

@@ -130,3 +130,7 @@ Each one with its reason. Change it here when it changes.
     the rooms and the scenes; speaking to each brand would mean one provider and one account per brand, and a second place
     to pair everything. Apple's Home opens to no program but the shortcuts of a Mac. A switch only reaches what the service
     listed, and what a silent service said last is not shown as the state of a lamp, nor of a lock.
+39. **A car is read through Home Assistant, never through its maker.** Each brand has its own account, its own rhythm and
+    interfaces that close without warning; Home Assistant follows them for many brands at once. Its readings have no
+    common name, so they are recognised by their kind, their unit and a few words of French and English, and what is not
+    found is left out. The car is never woken up nor driven from here. An AI is told its levels, never where it is.

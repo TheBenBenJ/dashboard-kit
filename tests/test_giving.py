@@ -8,7 +8,7 @@ from unittest import mock
 from kit.connections import TOKEN_KEY, Draft
 from kit.dashboard import Dashboard, Install
 from kit.giving import Giving
-from kit.shapes import Article, DayForecast, File, FilesData, NewsData, WeatherData
+from kit.shapes import Article, CarData, DayForecast, File, FilesData, NewsData, WeatherData
 from tests.support import KitTest
 
 
@@ -66,6 +66,15 @@ class Handed(KitTest):
         self.dashboard.connections.delete(ident)
         self.assertEqual(self.giving.refresh(), {"news"})
         self.assertFalse((self.given / "news.json").exists())
+
+    def test_a_new_reading_of_the_car_is_given_without_building_the_page_again(self) -> None:
+        ident = self.plug("car-home-assistant", CarData(name="Zoé", battery=64), token="t")
+        self.assertEqual(self.giving.refresh(), {"car"})
+        self.collect.return_value = CarData(name="Zoé", battery=60)
+        self.dashboard.collector.refresh_all()
+        self.assertEqual((self.giving.refresh(), self.read("car")["battery"]), (set(), 60))
+        self.dashboard.connections.delete(ident)
+        self.assertEqual(self.giving.refresh(), {"car"})
 
     def test_the_mails_of_an_unplugged_mailbox_are_emptied(self) -> None:
         """Without a file, the program would keep the last mails it saw."""

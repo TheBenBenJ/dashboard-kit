@@ -152,6 +152,23 @@ def _home(data: Data, _now: datetime, _days: int) -> Part:
     return Part([], {key: value for key, value in facts.items() if value or key == "allumés"} if named else {})
 
 
+def _car(data: Data, _now: datetime, _days: int) -> Part:
+    """How far it can go and what it is doing, never where it is."""
+    named = (
+        ("name", "voiture"),
+        ("battery", "batterie (%)"),
+        ("electric_range", "autonomie électrique (km)"),
+        ("fuel", "carburant (%)"),
+        ("fuel_range", "autonomie carburant (km)"),
+        ("mileage", "compteur (km)"),
+        ("charging", "en charge"),
+        ("locked", "verrouillée"),
+        ("read_at", "relevé"),
+    )
+    facts = {label: data[key] for key, label in named if data.get(key) not in (None, "")}
+    return Part([], facts)
+
+
 _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "calendar": ("agenda", _calendar),
     "weather": ("météo", _weather),
@@ -164,6 +181,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "files": ("fichiers", _files),
     "notes": ("notes", _notes),
     "home": ("maison", _home),
+    "car": ("voiture", _car),
 }
 
 

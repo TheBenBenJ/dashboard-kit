@@ -10,6 +10,7 @@ from kit.shapes import (
     BankData,
     CalendarData,
     CapabilityData,
+    CarData,
     FilesData,
     HealthData,
     HomeData,
@@ -69,6 +70,16 @@ CAPABILITIES = (
     Capability("notes", "Notes", "Où sont tes notes ?", NotesData, private=True, copied=False),
     Capability(
         "home", "Maison", "Comment allumes-tu tes lampes ?", HomeData, private=True, usual=False, programmed=True
+    ),
+    Capability(
+        "car",
+        "Voiture",
+        "Qui sait lire ta voiture ?",
+        CarData,
+        multiple=False,
+        private=True,
+        usual=False,
+        programmed=True,
     ),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )

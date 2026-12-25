@@ -95,7 +95,8 @@ def _home(parts: list[Data]) -> Data:
     return {key: _all(parts, key) for key in ("devices", "scenes")}
 
 
-def _weather(parts: list[Data]) -> Data:
+def _alone(parts: list[Data]) -> Data:
+    """What only one service can fill."""
     return parts[0]
 
 
@@ -105,12 +106,13 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "news": _news,
     "bank": _bank,
     "music": _music,
-    "weather": _weather,
+    "weather": _alone,
     "health": _health,
     "treatment": _treatment,
     "files": _files,
     "notes": _notes,
     "home": _home,
+    "car": _alone,
 }
 
 

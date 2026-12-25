@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
     {"shapes", "contract", "wording", "sport", "treatment"},
     {"capabilities", "store", "http", "recurrence", "ics", "mailbox", "desktop", "schedule", "journal"},
-    {"feeds", "forecast", "ofx", "files", "google", "notes", "home"},
+    {"feeds", "forecast", "ofx", "files", "google", "notes", "home", "homeassistant"},
     {"registry", "oauth", "merge", "question"},
     {"connections", "auth", "inbox"},
     {"collector", "routines", "detection"},
@@ -17,7 +17,20 @@ LAYERS = (
     {"page", "relay", "moving", "gateway"},
     {"server", "command"},
 )
-DOORS = {"http", "ics", "mailbox", "desktop", "feeds", "forecast", "ofx", "files", "google", "notes", "home"}
+DOORS = {
+    "http",
+    "ics",
+    "mailbox",
+    "desktop",
+    "feeds",
+    "forecast",
+    "ofx",
+    "files",
+    "google",
+    "notes",
+    "home",
+    "homeassistant",
+}
 OPEN_TO_PROVIDERS = {"contract", "shapes", "wording", "sport", "treatment", *DOORS}
 
 
