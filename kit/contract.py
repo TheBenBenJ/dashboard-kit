@@ -16,7 +16,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 FIELD_TYPES = ("text", "url", "secret", "number", "textarea", "select", "checks", "file", "connection")
-VALUE_TYPES = ("text", "textarea", "number", "money", "percent", "day", "select")  # what a record may hold
+VALUE_TYPES = ("text", "textarea", "number", "money", "percent", "day", "time", "select")  # what a record may hold
 PRESET_KEYS = ("service", "tool")
 FORBIDDEN_USES = ("ai", "disk")
 LOGOS = ("logo.svg", "logo-dark.svg")
@@ -67,6 +67,7 @@ class Field:
     options: tuple[Option, ...] = ()
     when: dict[str, list[str]] = field(default_factory=dict)
     unit: str = ""  # said after a number: « mois », « km »
+    asked: bool = False  # of the AI only: no form shows it, `settle` of the provider makes other fields of it
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the page."""
@@ -82,6 +83,7 @@ class Field:
             "options": [option.to_dict() for option in self.options],
             "when": self.when,
             "unit": self.unit,
+            "asked": self.asked,
         }
 
 
@@ -90,7 +92,8 @@ class Kind:
     """One kind of record (« fiche ») a part of the dashboard is made of: a loan, a car, a consultation.
 
     The person writes it, or an AI reads it in a document they import (`kit/records.py`). `about` tells that AI what it
-    is. The first field names the record; `figure` is the one said first, `notes` those said after it.
+    is. The first field names the record; `figure` is the one said first, `notes` those said after it. A new paper
+    corrects the record of the same name, unless one of the fields `apart` differs: two blood tests are two results.
     """
 
     id: str
@@ -100,6 +103,7 @@ class Kind:
     about: str = ""
     figure: str = ""
     notes: tuple[str, ...] = ()
+    apart: tuple[str, ...] = ()
 
     @property
     def title(self) -> str:
@@ -309,9 +313,9 @@ def read_kind(raw: dict[str, Any]) -> Kind:
     fields = tuple(
         read_field({"required": rank == 0, **item}, VALUE_TYPES) for rank, item in enumerate(raw.get("fields", []))
     )
-    kind = Kind(**{**raw, "fields": fields, "notes": tuple(raw.get("notes", []))})
+    kind = Kind(**{**raw, "fields": fields, **{key: tuple(raw.get(key, [])) for key in ("notes", "apart")}})
     keys = {item.key for item in fields}
-    if not fields or not {kind.figure, *kind.notes} <= {"", *keys}:
+    if not fields or not {kind.figure, *kind.notes, *kind.apart} <= {"", *keys}:
         raise ManifestError(f"kind {kind.id}: it needs a field, and shows only its own")
     return kind
 

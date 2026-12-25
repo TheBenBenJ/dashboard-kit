@@ -611,19 +611,38 @@ Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte Intervals.icu relié
 
 ## Traitement
 
-### Liste de médicaments
+### Mes ordonnances
 
-Tes médicaments, écrits ici : ce qu'il en reste, quand racheter, quelle ordonnance renouveler.
+Tes médicaments, lus sur tes ordonnances ou écrits ici : ce qu'il en reste, quand racheter, quoi renouveler.
 
-Durée : 2 minutes. Coût : Gratuit. Il te faut : Tes boîtes et tes ordonnances.
+Durée : 2 minutes. Coût : Gratuit. Il te faut : Tes ordonnances et tes boîtes.
 
-- Appuie sur « Tester », puis sur « Enregistrer ». Tu ajoutes ensuite chaque médicament dans l'écran « Traitement ».
+- Importe une ordonnance, en photo ou en PDF, ou écris un premier médicament.
+- Écris ensuite ce qu'il te reste de chaque boîte dans l'écran « Traitement ». Importe l'ordonnance suivante quand tu l'as : elle met la liste à jour.
 
 À savoir :
 
+- Vérifie chaque médicament avec ton ordonnance avant de l'ajouter : une IA peut mal lire une photo.
 - Le Dashboard compte ce qui reste. Pour une dose ou un oubli, demande à ton médecin ou à ton pharmacien.
-- La liste reste sur cette machine. Une IA ne la lit que si tu l'ajoutes toi-même à une routine.
-- Débrancher ce service efface la liste.
+- La liste reste sur cette machine. Seule l'IA que tu choisis lit l'ordonnance que tu importes.
+- Débrancher ce service efface la liste et les ordonnances.
+
+## Dossier santé
+
+### Ton dossier
+
+Ton dossier pour le médecin : consultations, résultats, antécédents, vaccins, soignants. Lu dans tes documents.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte rendu, une analyse, un carnet de vaccination ou une convocation.
+
+- Importe un document ou écris une première fiche : la rubrique « Dossier santé » apparaît dans le menu. Avant un rendez-vous, écris dans sa fiche ce que tu veux aborder : « Dossier complet » rassemble tout sur une page à montrer.
+
+À savoir :
+
+- Le Dashboard range ce que disent tes documents. Il n'interprète aucun résultat : c'est le rôle de ton médecin.
+- Vérifie chaque fiche avec le document avant de l'ajouter : une IA peut mal lire un chiffre.
+- Tes documents restent sur cette machine. Seule l'IA que tu choisis lit ceux que tu importes : une IA installée chez toi les garde chez toi.
+- Débrancher cette rubrique efface ses fiches et ses documents.
 
 ## Fichiers
 

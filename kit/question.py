@@ -188,6 +188,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "files": ("fichiers", _files),
     "notes": ("notes", _notes),
     "wealth": ("patrimoine", _records),
+    "medical": ("dossier santé", _records),
     "home": ("maison", _home),
     "car": ("voiture", _car),
 }

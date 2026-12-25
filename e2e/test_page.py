@@ -272,26 +272,26 @@ class Medicines(BrowserTest):
     def test_a_medicine_from_its_box_to_its_end(self) -> None:
         self.expected = [400]  # the form without a name
         self.install()
-        self.parts()
-        card = self.card("Traitement")
-        self.open_line("Liste de médicaments", card)
-        self.field("Ta pharmacie", card).fill("Pharmacie du Marché")
-        self.field("Son téléphone", card).fill("02 00 00 00 00")
-        card.get_by_role("button", name="Enregistrer").click()
-        self.see("Écrit dans l’écran", card)
-
-        self.page.get_by_role("tab", name="Traitement").first.click()  # new in the menu
-        self.see("Aucun traitement")
-        self.page.get_by_role("button", name="Options de Pharmacie").click()
-        self.see("Choisir les sources", self.card("Pharmacie"))
-        expect(self.card("Pharmacie").get_by_text("Régler la fréquence")).to_have_count(0)  # nothing is read
-        self.page.keyboard.press("Escape")
+        self.screen("services")
+        self.press("Remplir Traitement")
         self.press("Ajouter un médicament")
         self.press("Enregistrer")
-        self.see("Écris d'abord le nom du médicament.", self.sheet())
+        self.see("Écris d'abord le nom du médicament.", self.sheet().last)
         self.fill(name="Vitamine C", amount="0,5", left="2", box="20")
         self.save()
+        self.press("Ouvrir Traitement")
+        self.field("Ta pharmacie", self.sheet()).fill("Pharmacie du Marché")
+        self.field("Son téléphone", self.sheet()).fill("02 00 00 00 00")
+        self.press("Enregistrer")
+        self.see("Enregistré.", self.sheet())
+        self.page.keyboard.press("Escape")
+
+        self.page.get_by_role("tab", name="Traitement").first.click()  # new in the menu
+        self.page.get_by_role("button", name="Options de Pharmacie").click()
         card = self.card("Pharmacie")
+        self.see("Choisir les sources", card)
+        expect(card.get_by_text("Régler la fréquence")).to_have_count(0)  # nothing is read
+        self.page.keyboard.press("Escape")
         self.see("4 jours", card)
         self.see("Avant le", card)
         stock = card.locator(".tr-stock")
@@ -418,10 +418,23 @@ class EveryScreen(BrowserTest):
         self.dashboard.save(Draft("files-folder", settings={"service": "folder", "path": "~"}))
         self.dashboard.save(Draft("treatment-list"))
         self.dashboard.edit("treatment", {"action": "save", "medicine": {"name": "Vitamine D", "until": "2026-12-31"}})
+        visit = {"who": "Dr Martin", "day": "2099-12-24", "time": "10:30", "ask": "Une question " + "très longue " * 9}
+        self.dashboard.parts.accept({"capability": "medical", "records": [{"kind": "visit", "values": visit}]})
         self.dashboard.save(Draft("notes-page"))
         self.dashboard.edit("notes", {"action": "save", "note": {"title": "Courses", "text": "- Pain\n" + "x" * 90}})
         self.home()
-        fed = ["accueil", "a-traiter", "actu", "budget", "sante", "traitement", "notes", "fichiers", "musique"]
+        fed = [
+            "accueil",
+            "a-traiter",
+            "actu",
+            "budget",
+            "sante",
+            "traitement",
+            "dossier",
+            "notes",
+            "fichiers",
+            "musique",
+        ]
         return [*fed, "services", "routines", "affichage"]
 
     def check(self) -> None:

@@ -13,11 +13,11 @@ from typing import Any
 from kit.capabilities import BY_ID
 from kit.collector import Collector
 from kit.connections import Connection, Connections, Draft
-from kit.contract import Kind, ProviderError
+from kit.contract import ProviderError
 from kit.files import Download
 from kit.intake import Import, Reader, propose
 from kit.papers import kind_of as media_type
-from kit.records import ABOUT_CHARS, MAX_PAPERS, changed, cleaned, kind_of
+from kit.records import ABOUT_CHARS, MAX_PAPERS, cleaned, kind_of
 from kit.registry import Provider
 from kit.shapes import Paper, Question
 from kit.shelf import Shelf, tidy
@@ -73,15 +73,16 @@ class Parts:
         if connection is None:
             raise ProviderError("choisis l'IA qui lira le document")
         provider, context = self._connections.provider(connection.provider), self._connections.context(connection)
-        return Reader(lambda question: _asked(provider, context, question), provider.sees)
+        return Reader(lambda question: _asked(provider, context, question), provider.sees(connection.settings))
 
     def read(self, body: Data) -> list[Data]:
         """The records an AI finds in a document, or in what the person says: nothing is written."""
         capability = str(body.get("capability"))
         provider = self.provider(capability)
-        kept = [self._connections.received(item.id) for item in self.lists(capability)]
-        known = [record for part in kept for record in part.get("records", [])]
-        said = [*(part.get("about", "") for part in kept), str(body.get("about") or "")[:ABOUT_CHARS]]
+        wanted = [item for item in self.lists(capability) if item.id == body.get("list")] or self.lists(capability)
+        lists = [self.public(item) for item in wanted]
+        known = [record for part in lists for record in part["records"]]
+        said = [*(part["about"] for part in lists), str(body.get("about") or "")[:ABOUT_CHARS]]
         paper = _paper(body.get("paper"))
         if not paper and not said[-1].strip():
             raise ProviderError("choisis un document, ou écris ce que tu sais")
@@ -90,6 +91,7 @@ class Parts:
             provider.manifest.records,
             (paper,) if paper else (),
             "\n".join(filter(None, (text.strip() for text in said))),
+            getattr(provider.module, "settle", dict),
         )
         return [item.to_dict() for item in propose(brought, self._reader(body.get("ai")), known)]
 
@@ -105,22 +107,28 @@ class Parts:
         paper = _paper(body.get("paper"))
         with self._connections.guard:
             connection = self._list(capability, body.get("list"))
-            self._add(connection, kinds, body, paper)
+            self._add(connection, body, paper)
         self._collector.refresh_brought(connection)
         return connection.id
 
-    def _add(self, connection: Connection, kinds: tuple[Kind, ...], body: Data, paper: Paper | None) -> None:
+    def _add(self, connection: Connection, body: Data, paper: Paper | None) -> None:
         kept = self._connections.received(connection.id)
         name = self._shelf.keep(connection.id, paper) if paper else ""
         try:
             for record in body["records"]:
-                kept = changed(kinds, kept, {**record, "action": "save", "paper": name}) or kept
+                saved = {**record, "action": "save", "paper": name}
+                after = self._connections.edited(connection, kept, saved)
+                # a record of another list, or gone since it was read, is a new one here
+                kept = after or self._edited(connection, kept, {**saved, "id": ""})
             if paper:
                 kept = {**kept, "papers": [*kept.get("papers", []), self._line(name, paper, body)][-MAX_PAPERS:]}
         except ProviderError:
             self._shelf.remove(connection.id, name)
             raise
         self._connections.keep(connection, kept)
+
+    def _edited(self, connection: Connection, kept: Data, change: Data) -> Data:
+        return self._connections.edited(connection, kept, change) or kept
 
     def _line(self, name: str, paper: Paper, body: Data) -> Data:
         """What is said of a document in the list of those kept."""
@@ -136,11 +144,14 @@ class Parts:
         if body.get("id"):
             self._collector.refresh_brought(self._connections.edit(capability, body))
             return ""
-        kinds = self.provider(capability).manifest.records
         with self._connections.guard:
             connection = self._list(capability, body.get("list"))
             kept = self._connections.received(connection.id)
-            self._connections.keep(connection, changed(kinds, kept, body) or kept)
+            if body.get("action") == "about":
+                kept = {**kept, "about": str(body.get("about") or "").strip()[:ABOUT_CHARS]}
+            else:
+                kept = self._edited(connection, kept, body)
+            self._connections.keep(connection, kept)
         self._collector.refresh_brought(connection)
         return connection.id
 
@@ -150,8 +161,7 @@ class Parts:
             kept = self._connections.received(connection.id)
             papers = [item for item in kept.get("papers", []) if item["id"] != name]
             if len(papers) != len(kept.get("papers", [])):
-                records = [{**item, "paper": ""} if item["paper"] == name else item for item in kept["records"]]
-                self._connections.keep(connection, {**kept, "papers": papers, "records": records})
+                self._connections.keep(connection, {**kept, "papers": papers})
                 self._shelf.remove(connection.id, name)
                 return connection.id
         raise ProviderError("ce document n'est plus là")
@@ -168,8 +178,14 @@ class Parts:
         """The records of a list with its documents, for the page; nothing for another service."""
         if not self._connections.manifest(connection).records:
             return {}
-        kept = self._connections.received(connection.id)
-        return {"records": kept.get("records", []), "papers": kept.get("papers", []), "about": kept.get("about", "")}
+        provider, kept = self._connections.provider(connection.provider), self._connections.received(connection.id)
+        papers = kept.get("papers", [])
+        there = {item["id"] for item in papers}
+        records = [
+            {**item, "paper": item["paper"] if item["paper"] in there else ""}
+            for item in provider.call("records", kept)
+        ]
+        return {"records": records, "papers": papers, "about": kept.get("about", "")}
 
 
 def _asked(provider: Provider, context: Any, question: Question) -> str:

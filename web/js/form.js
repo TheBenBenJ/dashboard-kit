@@ -225,7 +225,7 @@ function fileInput(field, context, id) {
 }
 
 const [MIN_ROWS, MAX_ROWS] = [3, 8];
-const INPUT_TYPES = { secret: 'password', number: 'number', url: 'url', day: 'date' };
+const INPUT_TYPES = { secret: 'password', number: 'number', url: 'url', day: 'date', time: 'time' };
 const UNITS = { money: '€', percent: '%' };
 const UNSAID = { value: '', label: 'Non précisé' };
 

@@ -137,6 +137,36 @@ class Writing(KitTest):
         self.assertRegex(self.module.test(told), r"^1\smédicament")
         self.assertIn("prête", self.module.test(context()))
 
+    def test_a_prescription_updates_a_medicine_without_losing_its_count(self) -> None:
+        ident = self.add(usage="Le matin")
+        self.now = NOW + timedelta(days=4)
+        self.edit("save", id=ident, values={"until": "2027-06-24", "prescriber": "Dr Martin"}, paper="p1.pdf")
+        found = self.medicine()
+        self.assertEqual((found.usage, found.until, found.paper), ("Le matin", "2027-06-24", "p1.pdf"))
+        self.assertEqual((found.left, found.left_day), (10, "2026-12-24"))
+        self.edit("save", id=ident, values={"amount": 2, "period": "7"})
+        self.assertEqual((self.medicine().amount, self.medicine().period, self.medicine().paper), (2, 7, "p1.pdf"))
+
+    def test_the_list_as_records(self) -> None:
+        self.edit("save", values={"name": "Paracétamol 1 g", "period": "0", "unit": "comprimé"}, paper="p1.pdf")
+        [record] = self.module.records(self.kept)
+        self.assertEqual((record["kind"], record["paper"]), ("medicine", "p1.pdf"))
+        self.assertEqual(record["values"], {"name": "Paracétamol 1 g", "unit": "comprimé", "period": "0"})
+
+    def test_how_long_a_prescription_goes_is_worked_out_here(self) -> None:
+        for lasts, renewals, until, stops in (
+            ("3 mois", 1, "2027-04-30", None),
+            ("1 mois", 0, "2026-11-30", None),
+            ("6 jours", 0, "2026-11-06", "2026-11-06"),
+            ("2 semaines", 1, "2026-11-28", None),
+            ("1 an", 0, "2027-10-31", None),
+            ("longtemps", 0, None, None),
+        ):
+            with self.subTest(lasts=lasts):
+                found = self.module.settle({"written": "2026-10-31", "lasts": lasts, "renewals": renewals})
+                self.assertEqual((found.get("until"), found.get("stops")), (until, stops))
+        self.assertEqual(self.module.settle({"name": "A", "lasts": "3 mois"}), {"name": "A", "lasts": "3 mois"})
+
 
 if __name__ == "__main__":
     unittest.main()

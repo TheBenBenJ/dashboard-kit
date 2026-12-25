@@ -78,9 +78,19 @@ A part of the dashboard that no service gives (what one owns, a car, a file of p
 
 - The first field names the record and is required; every other one may stay empty unless it says `required`. `figure` is
   the value said first under its name, `notes` those after it.
-- Field types: `text`, `textarea`, `number` (with a `unit`), `money`, `percent`, `day`, `select`.
+- Field types: `text`, `textarea`, `number` (with a `unit`), `money`, `percent`, `day`, `time`, `select`.
+- A new paper corrects the record of the same name. When the same name may come back (a blood test each year), `apart`
+  lists the fields that make another record of it: `"apart": ["day"]`.
 - `about`, `label` and `help` are also what the AI chooses by: say what goes there, and what does not.
 - The screen is `kit/page/<part>.py`: it receives the records, and ends with `documents_block`.
+
+A part that keeps its lines in a form of its own (`providers/treatment-list`) has `records` **and** a `provider.py`:
+
+- `edit(context, kept, change)` also takes a record: `change["values"]` holds what the paper says, `change["paper"]` the
+  document kept, and what is not said stays as it was;
+- `records(kept) -> list[dict]` gives its lines back as records (`id`, `kind`, `values`, `paper`);
+- a field `"asked": true` is asked of the AI and never shown: `settle(values) -> dict` makes of it the fields of the form.
+  A model copies « 3 mois, à renouveler une fois » well and adds dates badly: the sum is done in Python.
 
 ## `provider.py`
 
@@ -101,8 +111,8 @@ def test(context: Context) -> str:
     return f"{len(collect(context).articles)} articles."
 ```
 
-- An AI provider has `ask(context, question) -> str` instead of `collect`. `SEES` lists the media types it can look at:
-  `question.papers` then holds the photos and scans of a document the person imports.
+- An AI provider has `ask(context, question) -> str` instead of `collect`. `SEES` lists the media types it can look at
+  (by `tool`, when it has several): `question.papers` then holds the photos and scans the person imports.
 - A notification provider has `send(context, message) -> None` instead: `message` has a `title` and a `text`, which it
   shortens to what the service accepts.
 - A provider of the home has `act(context, ident, is_on) -> None` besides `collect`: it turns on or off a device `collect`
@@ -113,8 +123,8 @@ def test(context: Context) -> str:
   or the documentation of what sends: the same thing often comes twice, under another key or as a total and its parts, and
   its « test » button may send invented values.
 - `edit(context, kept, change) -> dict | None` is optional, for what the person writes in the page itself
-  (`providers/treatment-list`, `providers/notes-page`): `change` is one gesture of a screen, sent by `POST` to the address of that screen
-  (`kit/page/service.py`). It returns what to keep, or `None` when the gesture is about another list; `collect` finds it in
+  (`providers/treatment-list`, `providers/notes-page`): `change` is one gesture of a screen, sent by `POST` to the
+  address of that screen (`kit/page/service.py`). It returns what to keep, or `None` when the gesture is about another list; `collect` finds it in
   `context.received`. Such a service is never read again: it is collected after each gesture.
 - `download(context, ident) -> kit.files.Download` is optional, for files whose service has no page to open them: their
   `link` is `own_link(context, ident)`, and the core asks for the content only of a file `collect` has listed. Check again

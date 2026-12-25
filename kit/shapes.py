@@ -304,6 +304,7 @@ class Medicine:
     until: str = ""  # last day of the prescription
     stops: str = ""  # last day of the treatment, when it has one
     who: str = ""
+    paper: str = ""  # the document it was read in
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,0 +1,220 @@
+{
+  "id": "medical-papers",
+  "name": "Ton dossier",
+  "capability": "medical",
+  "summary": "Ton dossier pour le médecin : consultations, résultats, antécédents, vaccins, soignants. Lu dans tes documents.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Un compte rendu, une analyse, un carnet de vaccination ou une convocation",
+    "limits": [
+      "Le Dashboard range ce que disent tes documents. Il n'interprète aucun résultat : c'est le rôle de ton médecin.",
+      "Vérifie chaque fiche avec le document avant de l'ajouter : une IA peut mal lire un chiffre.",
+      "Tes documents restent sur cette machine. Seule l'IA que tu choisis lit ceux que tu importes : une IA installée chez toi les garde chez toi.",
+      "Débrancher cette rubrique efface ses fiches et ses documents."
+    ],
+    "steps": [
+      {
+        "text": "Importe un document ou écris une première fiche : la rubrique « Dossier santé » apparaît dans le menu. Avant un rendez-vous, écris dans sa fiche ce que tu veux aborder : « Dossier complet » rassemble tout sur une page à montrer."
+      }
+    ]
+  },
+  "fields": [],
+  "records": [
+    {
+      "id": "visit",
+      "name": "Consultation",
+      "many": "Consultations",
+      "about": "Un rendez-vous de santé, passé ou à venir : médecin, dentiste, examen, hospitalisation. Un compte rendu en est une.",
+      "figure": "day",
+      "notes": ["role", "reason"],
+      "apart": ["day"],
+      "fields": [
+        {
+          "key": "who",
+          "label": "Avec qui",
+          "placeholder": "Dr Martin"
+        },
+        {
+          "key": "role",
+          "label": "Spécialité",
+          "placeholder": "Médecin généraliste"
+        },
+        {
+          "key": "day",
+          "label": "Date",
+          "type": "day",
+          "required": true
+        },
+        {
+          "key": "time",
+          "label": "Heure",
+          "type": "time"
+        },
+        {
+          "key": "place",
+          "label": "Lieu"
+        },
+        {
+          "key": "reason",
+          "label": "Motif"
+        },
+        {
+          "key": "ask",
+          "label": "À aborder",
+          "type": "textarea",
+          "help": "Une question par ligne."
+        },
+        {
+          "key": "summary",
+          "label": "Ce qui a été dit",
+          "type": "textarea",
+          "help": "En quelques phrases : diagnostic, décisions, suite prévue."
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "name": "Résultat",
+      "many": "Résultats",
+      "about": "Une mesure d'une analyse ou d'un examen. Une fiche par mesure, avec sa valeur telle qu'elle est écrite.",
+      "figure": "value",
+      "notes": ["range", "day"],
+      "apart": ["day"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Mesure",
+          "placeholder": "Ferritine"
+        },
+        {
+          "key": "value",
+          "label": "Valeur",
+          "required": true,
+          "placeholder": "48 µg/L",
+          "help": "Avec son unité."
+        },
+        {
+          "key": "range",
+          "label": "Valeurs de référence",
+          "placeholder": "30 à 300",
+          "help": "Celles que le laboratoire écrit à côté."
+        },
+        {
+          "key": "day",
+          "label": "Date",
+          "type": "day"
+        },
+        {
+          "key": "lab",
+          "label": "Laboratoire"
+        },
+        {
+          "key": "note",
+          "label": "Remarque",
+          "help": "Seulement ce que le document écrit."
+        }
+      ]
+    },
+    {
+      "id": "condition",
+      "name": "Antécédent ou allergie",
+      "many": "Antécédents et allergies",
+      "about": "Une maladie, une allergie, une opération : ce qu'un médecin doit savoir.",
+      "figure": "type",
+      "notes": ["since"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Nom",
+          "placeholder": "Allergie à la pénicilline"
+        },
+        {
+          "key": "type",
+          "label": "Type",
+          "type": "select",
+          "options": [
+            {
+              "value": "allergy",
+              "label": "Allergie"
+            },
+            {
+              "value": "illness",
+              "label": "Maladie"
+            },
+            {
+              "value": "surgery",
+              "label": "Opération"
+            },
+            {
+              "value": "other",
+              "label": "Autre"
+            }
+          ]
+        },
+        {
+          "key": "since",
+          "label": "Depuis",
+          "placeholder": "2019"
+        },
+        {
+          "key": "note",
+          "label": "À savoir",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "vaccine",
+      "name": "Vaccin",
+      "many": "Vaccins",
+      "about": "Une injection faite, avec la date du prochain rappel si le document la dit.",
+      "figure": "day",
+      "notes": ["next"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Vaccin",
+          "placeholder": "DTP"
+        },
+        {
+          "key": "day",
+          "label": "Fait le",
+          "type": "day"
+        },
+        {
+          "key": "next",
+          "label": "Prochain rappel",
+          "type": "day"
+        }
+      ]
+    },
+    {
+      "id": "carer",
+      "name": "Soignant",
+      "many": "Soignants",
+      "about": "Un professionnel de santé qui suit la personne, avec ses coordonnées.",
+      "figure": "role",
+      "notes": ["phone", "place"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Nom",
+          "placeholder": "Dr Martin"
+        },
+        {
+          "key": "role",
+          "label": "Spécialité"
+        },
+        {
+          "key": "phone",
+          "label": "Téléphone"
+        },
+        {
+          "key": "place",
+          "label": "Adresse"
+        }
+      ]
+    }
+  ]
+}

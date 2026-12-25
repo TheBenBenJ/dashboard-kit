@@ -1,5 +1,7 @@
 const BUTTON_CONFIRM_LABEL = 'Confirmer ?';
 const BUTTON_CONFIRM_WINDOW_MS = 4000;
+const DATE_LEAF_NOON = 'T12:00:00';
+const DATE_LEAF_ISO_DAY_CHARS = 10;
 function rkButtonRunClick(button, options, event) {
   if (!options.onClick) return;
   const result = options.onClick(button, event);
@@ -90,6 +92,14 @@ function rkPaintBackdrop(element, url, options = {}) {
     return request;
   };
 })();
+function rkDateLeaf(isoDate, className) {
+  const date = new Date(String(isoDate).slice(0, DATE_LEAF_ISO_DAY_CHARS) + DATE_LEAF_NOON);
+  const leaf = el('div', 'ds-date' + (className ? ' ' + className : ''));
+  leaf.appendChild(el('small', null, RK_DAYS_SHORT[date.getDay()]));
+  leaf.appendChild(el('b', null, String(date.getDate())));
+  leaf.appendChild(el('small', null, RK_MONTHS_SHORT[date.getMonth()]));
+  return leaf;
+}
 function rkGapText(text) {
   return el('span', 'rk-ecart', text);
 }

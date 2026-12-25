@@ -332,9 +332,6 @@ class EveryService(BrowserTest):
     def test_health(self) -> None:
         self.check("health")
 
-    def test_treatment(self) -> None:
-        self.check("treatment")
-
     def test_files(self) -> None:
         self.check("files")
 

@@ -120,6 +120,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "home": _home,
     "car": _alone,
     "wealth": _records,
+    "medical": _records,
 }
 
 

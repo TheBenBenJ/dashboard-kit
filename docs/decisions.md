@@ -170,3 +170,7 @@ Each one with its reason. Change it here when it changes.
 47. **The dashboard counts, it does not advise.** « Patrimoine » adds up what the records say on the day they say it, works
     out a loan from its offer, and places the total among households of the same age with the public figures of INSEE. It
     recommends no placement, and shows no price it was not given.
+48. **The medical file arranges, it does not interpret.** A result is shown as the laboratory wrote it, with its reference
+    next to it and the value before: no colour, no arrow, no word says whether it is good. The person writes what they want
+    to raise, and one page holds what a doctor asks first. A dose is copied from the prescription, checked by the person,
+    and the dashboard only counts boxes and days.

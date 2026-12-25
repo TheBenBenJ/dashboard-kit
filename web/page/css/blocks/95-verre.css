@@ -510,13 +510,13 @@
   font-weight: 600;
   letter-spacing: -0.035em;
 }
-:root body.rk :is(.rk-btn:not(.bleu)) {
+:root body.rk :is(.rk-btn:not(.bleu), .rk-docs a, .rk-docs button) {
   background: var(--v-glass-2) !important;
   border: 1px solid var(--v-rim) !important;
   border-radius: var(--r-pill) !important;
   color: var(--rk-texte);
 }
-:root body.rk :is(.rk-btn:not(.bleu)) {
+:root body.rk :is(.rk-btn:not(.bleu), .rk-docs a, .rk-docs button) {
   box-shadow: var(--v-pill-shadow) !important;
 }
 :root body.rk :is(.rk-badge, .compte) {

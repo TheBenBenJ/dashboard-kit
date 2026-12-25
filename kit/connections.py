@@ -19,7 +19,7 @@ from kit.capabilities import BY_ID, CAPABILITIES
 from kit.contract import Context, Field, Manifest, ProviderError, is_visible
 from kit.oauth import AccessLost, Client, redeem, refreshed
 from kit.oauth import Pending as PendingAuthorisation
-from kit.records import changed
+from kit.records import Written, changed
 from kit.registry import READ, SENT, WRITTEN, Provider
 from kit.schedule import MIN_MINUTES, Schedule
 from kit.store import Guard, Store
@@ -422,19 +422,19 @@ class Connections:
         lists = [item for item in written if item.id == change.get("list")] or written
         with self._lock:
             for item in lists:
-                kept = self._edited(item, change)
+                kept = self.edited(item, self.received(item.id), change)
                 if kept is not None:
                     self.keep(item, kept)
                     return item
         raise ProviderError("cette ligne n'existe plus" if lists else "branche d'abord une liste dans Services")
 
-    def _edited(self, connection: Connection, change: dict[str, Any]) -> dict[str, Any] | None:
-        """What a list becomes; None when the change is about another one."""
-        provider, kept = self.providers[connection.provider], self.received(connection.id)
-        if provider.manifest.records:
+    def edited(self, connection: Connection, kept: dict[str, Any], change: dict[str, Any]) -> dict[str, Any] | None:
+        """What a list becomes after one gesture; None when it is about another list."""
+        provider = self.providers[connection.provider]
+        if isinstance(provider.module, Written):
             return changed(provider.manifest.records, kept, change)
         after: dict[str, Any] | None = provider.call("edit", self.context(connection), kept, change)
-        return after
+        return None if after is None else {**kept, **after}
 
     def _linked(self, manifest: Manifest, values: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """The settings of the other connection a field points to (the mailbox Bankin' writes to)."""

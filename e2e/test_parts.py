@@ -40,8 +40,11 @@ READ = {
 }
 
 
-class Filling(BrowserTest):
-    """« Patrimoine », from nothing to its screen."""
+class Import(BrowserTest):
+    """A new dashboard, whose AI answers what the test says."""
+
+    part = "Patrimoine"
+    verb = "Importer un document"
 
     def setUp(self) -> None:
         super().setUp()
@@ -61,15 +64,19 @@ class Filling(BrowserTest):
         patch.start()
         self.addCleanup(patch.stop)
         self.screen("services")
-        self.press("Remplir Patrimoine")
+        self.press(f"Remplir {self.part}")
         self.see("Il te faut")
-        self.press("Importer un document")
+        self.press(self.verb)
 
     def give(self, name: str, content: bytes) -> None:
         """Choose a file of the machine, and have it read."""
         self.field("Documents").set_input_files({"name": name, "mimeType": "", "buffer": content})
         self.field("Ce qu'il faut savoir").fill("Mes comptes")
         self.press("Lire")
+
+
+class Filling(Import):
+    """« Patrimoine », from nothing to its screen."""
 
     def test_a_document_is_read_checked_then_shown(self) -> None:
         self.fill_with(READ)
@@ -128,6 +135,84 @@ class Filling(BrowserTest):
         self.press("Tout effacer")
         self.see("À remplir")
         self.assertIn("ses fiches et ses documents", self.questions[-1])
+
+
+def read(kind: str, **values: str) -> dict[str, Any]:
+    """One record, as an AI writes it."""
+    return {
+        "type": kind,
+        "champs": [{"nom": key, "valeur": value} for key, value in values.items()],
+        "extrait": "",
+    }
+
+
+class Prescription(Import):
+    """« Traitement »: the medicines of a prescription, then the document kept with each of them."""
+
+    part = "Traitement"
+    verb = "Importer une ordonnance"
+
+    def test_the_medicines_of_a_prescription(self) -> None:
+        said = read("medicine", name="Vitamine D", amount="4", period="1", unit="goutte", written="2099-01-31")
+        said["champs"] += [{"nom": "lasts", "valeur": "3 mois"}, {"nom": "renewals", "valeur": "1"}]
+        self.fill_with({"fiches": [said]})
+        self.give("ordonnance.txt", b"Vitamine D, 4 gouttes par jour, 3 mois, a renouveler une fois")
+        self.press("Corriger")
+        expect(self.field("Ordonnance valable jusqu'au")).to_have_value("2099-07-31")
+        expect(self.field("Durée prescrite")).to_have_count(0)  # asked of the AI only
+        self.press("Valider")
+        self.press("Ajouter")
+        self.see("1 fiche ajoutée.")
+        self.page.get_by_role("tab", name="Traitement").first.click()
+        self.see("ordonnance.txt", self.card("Tes ordonnances"))
+        self.open_line("Vitamine D", self.card("Pharmacie"))
+        sheet = self.page.locator(".rk-fiche")
+        self.see("4 gouttes par jour", sheet)
+        self.see("ordonnance.txt", sheet)
+
+    def test_a_second_person_has_a_list_of_their_own(self) -> None:
+        self.fill_with({"fiches": [read("medicine", name="Fluor")]})
+        self.give("premiere.txt", b"Fluor")
+        self.press("Ajouter")
+        self.see("1 fiche ajoutée.")
+        self.press("Ouvrir Traitement")
+        self.open_line("Suivre une autre personne")
+        self.field("Son prénom").fill("Louise")
+        self.press("Ajouter")
+        self.see("Ajouté. Choisis sa liste")
+        self.press("Importer une ordonnance")
+        self.field("Dans la liste").select_option(label="Louise")
+        self.give("seconde.txt", b"Fluor")
+        self.press("Ajouter")
+        self.see("1 fiche ajoutée.")
+        medicines = self.dashboard.collector.data()["treatment"]["medicines"]
+        self.assertEqual([(item["name"], item["who"]) for item in medicines], [("Fluor", ""), ("Fluor", "Louise")])
+
+
+class MedicalFile(Import):
+    """« Dossier santé »: from a letter to what is shown to the doctor."""
+
+    part = "Dossier santé"
+
+    def test_what_is_shown_in_a_consultation(self) -> None:
+        visit = read("visit", who="Dr Martin", day="2099-01-14", time="9h45", ask="Le bilan\nLe vaccin")
+        allergy = read("condition", name="Pénicilline", type="allergy")
+        self.fill_with({"fiches": [visit, allergy]})
+        self.give("lettre.txt", b"Rendez-vous le 14 janvier 2099")
+        self.press("Ajouter")
+        self.see("2 fiches ajoutées.")
+        self.page.get_by_role("tab", name="Dossier santé").first.click()
+        card = self.card("À montrer en consultation")
+        self.see("Dr Martin", card)
+        self.press("Dossier complet")
+        sheet = self.page.locator(".rk-fiche")
+        for text in ("Le vaccin", "Pénicilline (Allergie)"):
+            self.see(text, sheet)
+        self.page.keyboard.press("Escape")
+        self.open_line("Consultations", card)
+        self.open_line("Dr Martin", sheet)
+        self.press("Modifier")
+        expect(self.field("Heure")).to_have_value("09:45")
 
 
 class OnAPhone(Filling):

@@ -29,14 +29,3 @@ function treatmentReminderCheckbox() {
 
 /** The form of the exported page: the kit has its own (`web/js/treatment.js`). */
 function medicineAddRow() {}
-
-BLOCK_RENDERERS.traitements = (block) => {
-  const card = renderTreatmentsBlock(block);
-  const add = el('div', 'kit-actions');
-  const isFirst = !block.meds.length;
-  add.append(
-    rkButton('Ajouter un médicament', { primary: isFirst, onClick: () => KIT.editMedicine() }),
-  );
-  card.append(add);
-  return card;
-};

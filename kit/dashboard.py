@@ -126,7 +126,6 @@ class Dashboard:
                     **provider.manifest.to_dict(),
                     "detects": provider.detects,
                     "feed": provider.feed,
-                    "sees": sorted(provider.sees),
                 }
                 for provider in self.connections.providers.values()
                 if provider.manifest.capability in ids
@@ -154,6 +153,7 @@ class Dashboard:
             **self.parts.public(connection),
             "capability": manifest.capability,
             "brand": self.connections.brand(connection).id,
+            "sees": sorted(self.connections.providers[connection.provider].sees(connection.settings)),
             "secretsSet": sorted(key for key in manifest.secret_keys() if hidden.get(key)),
             "authorised": self.connections.authorised(connection),
             "muted": connection.id in self.connections.config()["muted"],
