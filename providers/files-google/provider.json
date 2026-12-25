@@ -2,6 +2,7 @@
   "id": "files-google",
   "name": "Google Drive",
   "capability": "files",
+  "brand": "google",
   "domain": "drive.google.com",
   "rank": 20,
   "summary": "Tous les dossiers de ton Drive, et ce qu'on a partagé avec toi. Demande une application Google.",

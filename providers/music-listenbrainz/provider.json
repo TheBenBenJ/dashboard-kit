@@ -2,6 +2,7 @@
   "id": "music-listenbrainz",
   "name": "ListenBrainz",
   "capability": "music",
+  "brand": "listenbrainz",
   "domain": "listenbrainz.org",
   "rank": 40,
   "summary": "L'équivalent libre de Last.fm : ton nom d'utilisateur suffit, sans clé. L'IA peut le lire.",

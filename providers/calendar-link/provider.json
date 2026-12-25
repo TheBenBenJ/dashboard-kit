@@ -52,9 +52,9 @@
       "type": "select",
       "default": "google",
       "options": [
-        { "value": "google", "label": "Google Agenda" },
-        { "value": "outlook", "label": "Outlook.com" },
-        { "value": "other", "label": "Autre" }
+        { "value": "google", "label": "Google Agenda", "brand": "google" },
+        { "value": "outlook", "label": "Outlook.com", "brand": "microsoft" },
+        { "value": "other", "label": "Autre", "brand": "caldav" }
       ]
     },
     {

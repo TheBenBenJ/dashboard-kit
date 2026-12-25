@@ -69,17 +69,43 @@
       "type": "select",
       "default": "ollama",
       "options": [
-        { "value": "ollama", "label": "Ollama", "fill": { "url": "http://{local}:11434/v1" } },
-        { "value": "lmstudio", "label": "LM Studio", "fill": { "url": "http://{local}:1234/v1" } },
-        { "value": "llamacpp", "label": "llama.cpp", "fill": { "url": "http://{local}:8080/v1" } },
-        { "value": "openai", "label": "OpenAI", "fill": { "url": "https://api.openai.com/v1" } },
-        { "value": "mistral", "label": "Mistral", "fill": { "url": "https://api.mistral.ai/v1" } },
+        {
+          "value": "ollama",
+          "label": "Ollama",
+          "brand": "ollama",
+          "fill": { "url": "http://{local}:11434/v1" }
+        },
+        {
+          "value": "lmstudio",
+          "label": "LM Studio",
+          "brand": "lmstudio",
+          "fill": { "url": "http://{local}:1234/v1" }
+        },
+        {
+          "value": "llamacpp",
+          "label": "llama.cpp",
+          "brand": "llamacpp",
+          "fill": { "url": "http://{local}:8080/v1" }
+        },
+        {
+          "value": "openai",
+          "label": "OpenAI",
+          "brand": "openai",
+          "fill": { "url": "https://api.openai.com/v1" }
+        },
+        {
+          "value": "mistral",
+          "label": "Mistral",
+          "brand": "mistral",
+          "fill": { "url": "https://api.mistral.ai/v1" }
+        },
         {
           "value": "openrouter",
           "label": "OpenRouter",
+          "brand": "openrouter",
           "fill": { "url": "https://openrouter.ai/api/v1" }
         },
-        { "value": "other", "label": "Autre adresse", "fill": { "url": "" } }
+        { "value": "other", "label": "Autre adresse", "brand": "model", "fill": { "url": "" } }
       ]
     },
     { "key": "url", "label": "Adresse", "type": "url", "default": "http://{local}:11434/v1" },

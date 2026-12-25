@@ -51,10 +51,10 @@
       "type": "select",
       "default": "discord",
       "options": [
-        { "value": "discord", "label": "Discord" },
-        { "value": "slack", "label": "Slack" },
-        { "value": "home-assistant", "label": "Home Assistant" },
-        { "value": "other", "label": "Autre adresse" }
+        { "value": "discord", "label": "Discord", "brand": "discord" },
+        { "value": "slack", "label": "Slack", "brand": "slack" },
+        { "value": "home-assistant", "label": "Home Assistant", "brand": "home-assistant" },
+        { "value": "other", "label": "Autre adresse", "brand": "webhook" }
       ]
     },
     { "key": "url", "label": "Adresse du webhook", "type": "secret", "placeholder": "https://…" }

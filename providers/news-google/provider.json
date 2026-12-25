@@ -2,6 +2,7 @@
   "id": "news-google",
   "name": "Google Actualités",
   "capability": "news",
+  "brand": "google",
   "domain": "news.google.com",
   "rank": 20,
   "summary": "Les rubriques de Google Actualités, et une liste par sujet qui t'intéresse. Sans compte.",

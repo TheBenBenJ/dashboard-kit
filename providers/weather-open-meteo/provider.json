@@ -2,6 +2,7 @@
   "id": "weather-open-meteo",
   "name": "Open-Meteo",
   "capability": "weather",
+  "brand": "open-meteo",
   "domain": "open-meteo.com",
   "rank": 10,
   "summary": "La météo d'une ville, avec le modèle de Météo-France ou d'un autre service météo. Sans compte ni clé.",

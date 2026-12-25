@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from kit.brands import Way, lends, ordered, ways
 from kit.capabilities import BY_ID, CAPABILITIES, TASKS_CARD, Capability, offered
 from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
@@ -114,6 +115,7 @@ class Dashboard:
                 for provider in self.connections.providers.values()
                 if provider.manifest.capability in ids
             ],
+            "brands": self._brands(ids),
             "connections": [self._public(connection) for connection in self.connections.all()],
             "prepared": self.prepared(),
             "data": self.collector.data(),
@@ -128,10 +130,29 @@ class Dashboard:
             **connection.to_dict(),
             **self.collector.public(connection),
             "capability": manifest.capability,
+            "brand": self.connections.brand(connection).id,
             "secretsSet": sorted(key for key in manifest.secret_keys() if hidden.get(key)),
             "authorised": self.connections.authorised(connection),
             "muted": connection.id in self.connections.config()["muted"],
         }
+
+    def _brands(self, capabilities: set[str]) -> list[dict[str, Any]]:
+        """The squares of the settings. `like` is the service whose access also opens this one, when there is one."""
+        manifests = [provider.manifest for provider in self.connections.providers.values()]
+        offered = [way for manifest in manifests if manifest.capability in capabilities for way in ways(manifest)]
+        return [
+            {
+                "id": brand.id,
+                "name": brand.name,
+                "domain": brand.domain,
+                "ways": [{**way.to_dict(), "like": self._lender(way)} for way in group],
+            }
+            for brand, group in ordered(offered)
+        ]
+
+    def _lender(self, way: Way) -> str:
+        same = (item for item in self.connections.all() if self.connections.brand(item) == way.brand)
+        return next((item.id for item in same if lends(way.brand, item.provider, way.provider)), "")
 
     def test(self, draft: Draft) -> str:
         """Try a draft without saving it; returns what the service answered."""

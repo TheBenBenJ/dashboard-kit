@@ -49,6 +49,8 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 
 ## What can be customized
 
+- **Services**: one square per brand, with its logo: those plugged in, what the machine already has, and all the others with
+  a « + ». An account that opens several things (iCloud, Nextcloud) is asked for its password once.
 - **Routines**: a name, an instruction in your words, what the AI reads, which AI answers, and where the answer goes. Seven
   templates to start from: the day, tomorrow, mails to answer, the press, the week, the budget, or a blank one.
 - **Synchronisation**: how often each service is read, chosen on its line, the same for all, or the one advised for each.

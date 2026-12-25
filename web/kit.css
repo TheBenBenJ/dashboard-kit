@@ -479,6 +479,113 @@ html.kit-gate .rk-cote {
   }
 }
 
+/* The services as squares, like the applications of a phone: the logo in its square, its name, what it brings. */
+.kit-carres {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 20px 10px;
+}
+
+:root body.rk .kit-carre {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rk-texte);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.kit-carre strong {
+  margin-top: 8px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.kit-carre small {
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  color: var(--rk-t3);
+}
+
+.kit-carre-logo {
+  position: relative;
+  display: block;
+}
+
+:root body.rk .kit-carre-logo .kit-logo {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--rk-bord);
+}
+
+:root body.rk .kit-carre-logo .kit-logo:not(.sans) {
+  background: #ffffff;
+}
+
+:root body.rk .kit-carre-logo .kit-logo img {
+  width: 56px;
+  height: 56px;
+  border-radius: 13px;
+}
+
+:root body.rk .kit-carre-logo .kit-logo svg {
+  width: 42px;
+  height: 42px;
+}
+
+:root body.rk .kit-fiche-logo .kit-logo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+:root body.rk .kit-fiche-logo .kit-logo :is(img, svg) {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+:root body.rk .kit-carre-plus {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--rk-bleu);
+  color: #ffffff;
+  font-size: 20px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1;
+}
+
+@media (max-width: 480px) {
+  .kit-carres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  :root body.rk .kit-carre-logo .kit-logo {
+    width: 76px;
+    height: 76px;
+  }
+}
+
 /* The settings beside a program that shows the day: one group of screens and nothing to read, so neither the view switch
    nor the bar of the phone. The way back is in the menu, or in the header where the menu is folded. */
 :root body.rk.kit-reglages :is(.rk-bascule, .rk-tabbar) {

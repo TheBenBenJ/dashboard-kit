@@ -2,6 +2,7 @@
   "id": "weather-openweather",
   "name": "OpenWeather",
   "capability": "weather",
+  "brand": "openweather",
   "domain": "openweathermap.org",
   "rank": 30,
   "summary": "La météo d'une ville sur cinq jours, avec la clé gratuite d'un compte OpenWeather.",

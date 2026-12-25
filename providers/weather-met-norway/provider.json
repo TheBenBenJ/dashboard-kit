@@ -2,6 +2,7 @@
   "id": "weather-met-norway",
   "name": "MET Norway (yr.no)",
   "capability": "weather",
+  "brand": "met-norway",
   "domain": "yr.no",
   "rank": 20,
   "summary": "La météo d'une ville sur neuf jours, par le service météo norvégien. Sans compte ni clé.",

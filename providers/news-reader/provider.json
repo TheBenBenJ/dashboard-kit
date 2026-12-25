@@ -53,15 +53,18 @@
       "options": [
         {
           "value": "freshrss",
-          "label": "FreshRSS"
+          "label": "FreshRSS",
+          "brand": "freshrss"
         },
         {
           "value": "miniflux",
-          "label": "Miniflux"
+          "label": "Miniflux",
+          "brand": "miniflux"
         },
         {
           "value": "other",
-          "label": "Autre (API Google Reader)"
+          "label": "Autre (API Google Reader)",
+          "brand": "reader"
         }
       ]
     },

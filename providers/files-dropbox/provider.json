@@ -2,6 +2,7 @@
   "id": "files-dropbox",
   "name": "Dropbox",
   "capability": "files",
+  "brand": "dropbox",
   "domain": "dropbox.com",
   "rank": 40,
   "summary": "Tous les dossiers de ton Dropbox, sans rien installer. Demande une application Dropbox.",

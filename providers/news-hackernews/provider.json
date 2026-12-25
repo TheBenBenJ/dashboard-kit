@@ -2,6 +2,7 @@
   "id": "news-hackernews",
   "name": "Hacker News",
   "capability": "news",
+  "brand": "hackernews",
   "domain": "news.ycombinator.com",
   "rank": 60,
   "summary": "La première page du site d'actualité des développeurs, en anglais. Sans compte.",

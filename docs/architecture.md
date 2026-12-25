@@ -15,6 +15,7 @@ kit/giving.py      tells that program what the services answered, and who the pe
 kit/runner.py      makes the passes of the routines · kit/routines.py, what a routine is, and the templates
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
 kit/detection.py   what the machine already has and is not plugged in: programs, servers, accounts of other programs
+kit/brands.py      whose service each one is: the squares of the settings, and what one account opens
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/inbox.py       the address a phone sends its measures to
 kit/schedule.py    when something passes · kit/journal.py, its last passes
@@ -35,6 +36,10 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
 - **Capability** (`kit/capabilities.py`): what a screen needs — an agenda, a bank, an AI. A screen never names a service.
 - **Provider** (`providers/<id>/`): one way to serve a capability. `provider.json` declares its form, its guide and its
   OAuth endpoints; `provider.py` has `test` and `collect` (`ask` for an AI, `send` for a notification service).
+- **Brand** (`kit/brands.py`): what a person recognises, whatever it brings. iCloud is one square of the settings, and four
+  providers: mails, agenda, files, notes. A manifest or a choice of its form names its brand; a provider that names none
+  is a brand by itself. When the same access opens several of them (`Account`), the page sends `like`, the connection
+  whose answers serve again: the password stays on the server.
 - **Connection**: a provider the person plugged in, with their settings. Two calendars are two connections.
 - **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
   chosen days, between two hours, with its new tries after a failure. Every connection that is read has one, and every

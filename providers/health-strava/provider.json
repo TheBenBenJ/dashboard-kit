@@ -2,6 +2,7 @@
   "id": "health-strava",
   "name": "Strava",
   "capability": "health",
+  "brand": "strava",
   "domain": "strava.com",
   "rank": 20,
   "summary": "Tes séances des deux derniers mois : durée, distance, cœur. Demande un abonnement Strava.",

@@ -2,6 +2,7 @@
   "id": "music-lastfm",
   "name": "Last.fm",
   "capability": "music",
+  "brand": "lastfm",
   "domain": "last.fm",
   "rank": 30,
   "summary": "Tes écoutes de tous tes lecteurs réunies : Spotify, Deezer et beaucoup d'autres s'y relient. L'IA peut les lire.",

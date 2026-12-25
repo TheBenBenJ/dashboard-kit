@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from kit.brands import Brand, brand_of, lends, lent
 from kit.capabilities import BY_ID, CAPABILITIES
 from kit.contract import Context, Field, Manifest, ProviderError, is_visible
 from kit.oauth import AccessLost, Client, redeem, refreshed
@@ -44,12 +45,16 @@ class Connection:
 
 @dataclass(frozen=True, slots=True)
 class Draft:
-    """What the form sends: a new connection when `id` is empty. An empty secret keeps the one already saved."""
+    """What the form sends: a new connection when `id` is empty. An empty secret keeps the one already saved.
+
+    `like` is another connection of the same account: what the form does not say is taken from it.
+    """
 
     provider: str
     id: str = ""
     name: str = ""
     settings: dict[str, Any] = field(default_factory=dict)
+    like: str = ""
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> Draft:
@@ -60,6 +65,7 @@ class Draft:
             id=str(payload.get("id") or ""),
             name=str(payload.get("name") or "").strip()[:NAME_CHARS],
             settings=settings if isinstance(settings, dict) else {},
+            like=str(payload.get("like") or ""),
         )
 
 
@@ -232,7 +238,7 @@ class Connections:
         """The full settings of a draft, for the server only: an empty secret takes the saved one."""
         manifest = self.provider(draft.provider).manifest
         saved = self.secrets(self.get(draft.id).id) if draft.id else {}
-        given = dict(draft.settings)
+        given = {**self._lent(draft, manifest), **draft.settings}
         for key in manifest.secret_keys():
             given[key] = given.get(key) or saved.get(key, "")
         values = completed(manifest, given)
@@ -240,6 +246,21 @@ class Connections:
             key: value.replace("{local}", self._local_host) if isinstance(value, str) else value
             for key, value in values.items()
         }
+
+    def _lent(self, draft: Draft, manifest: Manifest) -> dict[str, Any]:
+        """What another service of the same account already knows: never that of another brand."""
+        if not draft.like:
+            return {}
+        lender = self.get(draft.like)
+        known = {**lender.settings, **self.secrets(lender.id)}
+        brand = brand_of(manifest, draft.settings)
+        if brand != self.brand(lender) or not lends(brand, lender.provider, manifest.id):
+            raise ProviderError("ces deux services n'ont pas le même accès")
+        return lent(brand, known, manifest.id)
+
+    def brand(self, connection: Connection) -> Brand:
+        """Whose service a connection is."""
+        return brand_of(self.manifest(connection), connection.settings)
 
     def save(self, draft: Draft) -> Connection:
         """Save a draft; the secrets go to their own file. A changed application loses its former access."""

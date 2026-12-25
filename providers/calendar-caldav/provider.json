@@ -51,18 +51,25 @@
       "type": "select",
       "default": "icloud",
       "options": [
-        { "value": "icloud", "label": "iCloud", "fill": { "url": "https://caldav.icloud.com" } },
+        {
+          "value": "icloud",
+          "label": "iCloud",
+          "brand": "icloud",
+          "fill": { "url": "https://caldav.icloud.com" }
+        },
         {
           "value": "nextcloud",
           "label": "Nextcloud",
+          "brand": "nextcloud",
           "fill": { "url": "https://mon-serveur/remote.php/dav" }
         },
         {
           "value": "fastmail",
           "label": "Fastmail",
+          "brand": "fastmail",
           "fill": { "url": "https://caldav.fastmail.com/dav/" }
         },
-        { "value": "other", "label": "Autre", "fill": { "url": "" } }
+        { "value": "other", "label": "Autre", "brand": "caldav", "fill": { "url": "" } }
       ]
     },
     {

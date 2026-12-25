@@ -91,6 +91,7 @@
         {
           "value": "gmail",
           "label": "Gmail",
+          "brand": "google",
           "fill": {
             "host": "imap.gmail.com"
           }
@@ -98,6 +99,7 @@
         {
           "value": "icloud",
           "label": "iCloud",
+          "brand": "icloud",
           "fill": {
             "host": "imap.mail.me.com"
           }
@@ -105,6 +107,7 @@
         {
           "value": "yahoo",
           "label": "Yahoo",
+          "brand": "yahoo",
           "fill": {
             "host": "imap.mail.yahoo.com"
           }
@@ -112,6 +115,7 @@
         {
           "value": "orange",
           "label": "Orange",
+          "brand": "orange",
           "fill": {
             "host": "imap.orange.fr"
           }
@@ -119,6 +123,7 @@
         {
           "value": "free",
           "label": "Free",
+          "brand": "free",
           "fill": {
             "host": "imap.free.fr"
           }
@@ -126,6 +131,7 @@
         {
           "value": "sfr",
           "label": "SFR",
+          "brand": "sfr",
           "fill": {
             "host": "imap.sfr.fr"
           }
@@ -133,6 +139,7 @@
         {
           "value": "laposte",
           "label": "La Poste",
+          "brand": "laposte",
           "fill": {
             "host": "imap.laposte.net"
           }
@@ -140,6 +147,7 @@
         {
           "value": "bouygues",
           "label": "Bouygues Telecom",
+          "brand": "bouygues",
           "fill": {
             "host": "imap.bbox.fr"
           }
@@ -147,6 +155,7 @@
         {
           "value": "infomaniak",
           "label": "Infomaniak",
+          "brand": "infomaniak",
           "fill": {
             "host": "mail.infomaniak.com"
           }
@@ -154,6 +163,7 @@
         {
           "value": "ovh",
           "label": "OVHcloud",
+          "brand": "ovh",
           "fill": {
             "host": "imap.mail.ovh.net"
           }
@@ -161,6 +171,7 @@
         {
           "value": "other",
           "label": "Autre",
+          "brand": "mailbox",
           "fill": {
             "host": ""
           }

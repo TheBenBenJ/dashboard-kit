@@ -134,3 +134,9 @@ Each one with its reason. Change it here when it changes.
     interfaces that close without warning; Home Assistant follows them for many brands at once. Its readings have no
     common name, so they are recognised by their kind, their unit and a few words of French and English, and what is not
     found is left out. The car is never woken up nor driven from here. An AI is told its levels, never where it is.
+40. **The services are shown as squares, by brand.** A person thinks « I have an iCloud account », not « I need a CalDAV
+    provider »: the settings show the logos, those plugged in first, then what the machine has, then all the others with
+    a « + ». One card for each thing the dashboard shows remains one touch away. The same access is asked once: iCloud's
+    password opens the mails and the agenda, Nextcloud's the files, the agenda and the notes. It is lent inside a brand
+    only, between the providers its line names. The logos come from the same place as those of the page, and a brand
+    without a sharp one names another of its own sites.

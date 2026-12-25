@@ -239,6 +239,7 @@
         {
           "value": "claude",
           "label": "Claude",
+          "brand": "claude",
           "fill": {
             "command": "claude -p --tools \"\" --strict-mcp-config --setting-sources \"\" --disable-slash-commands --no-session-persistence"
           }
@@ -246,6 +247,7 @@
         {
           "value": "codex",
           "label": "Codex",
+          "brand": "openai",
           "fill": {
             "command": "codex exec --sandbox read-only --skip-git-repo-check --ephemeral --ignore-user-config --ignore-rules --no-subagents --web-search disabled --disable shell_tool --disable view_image --disable apps --disable plugins -"
           }
@@ -253,6 +255,7 @@
         {
           "value": "opencode",
           "label": "OpenCode",
+          "brand": "opencode",
           "fill": {
             "command": "opencode run --standalone"
           }
@@ -260,6 +263,7 @@
         {
           "value": "grok",
           "label": "Grok",
+          "brand": "grok",
           "fill": {
             "command": "grok -p --tools todo_write --disallowed-tools \"todo_write,CallMcpTool,GetMcpTools,FetchMcpResource,ListMcpResources\" --no-subagents --no-plan --no-memory --disable-web-search"
           }
@@ -267,6 +271,7 @@
         {
           "value": "copilot",
           "label": "GitHub Copilot",
+          "brand": "copilot",
           "fill": {
             "command": "copilot -s"
           },
@@ -275,6 +280,7 @@
         {
           "value": "vibe",
           "label": "Mistral Vibe",
+          "brand": "mistral",
           "fill": {
             "command": "vibe -p"
           },
@@ -283,6 +289,7 @@
         {
           "value": "qwen",
           "label": "Qwen Code",
+          "brand": "qwen",
           "fill": {
             "command": "qwen"
           },
@@ -291,6 +298,7 @@
         {
           "value": "other",
           "label": "Autre commande",
+          "brand": "model",
           "fill": {
             "command": ""
           },

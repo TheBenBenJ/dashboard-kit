@@ -29,6 +29,12 @@ export function pictureOf(item) {
   return { picture: lookOf(item.capability).mark };
 }
 
+/** The logo of a brand alone, for a square or the top of a sheet; the pictogram of what it brings when it has none. */
+export function logoOf(brand, capability) {
+  const { mark } = lookOf(capability);
+  return ui().rkLogo(brand.domain || 'data:,', brand.name, 'kit-logo', mark);
+}
+
 /** The pictogram at the top of a sheet, in the round frame of the lists. */
 export function sheetPicture(capability) {
   const frame = document.createElement('i');

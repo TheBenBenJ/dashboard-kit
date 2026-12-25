@@ -2,6 +2,7 @@
   "id": "music-spotify",
   "name": "Spotify",
   "capability": "music",
+  "brand": "spotify",
   "domain": "spotify.com",
   "rank": 10,
   "summary": "Tes dernières écoutes, tes préférés, tes playlists et une télécommande. Demande un compte Premium.",

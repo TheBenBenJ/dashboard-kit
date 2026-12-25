@@ -60,15 +60,18 @@
       "options": [
         {
           "value": "nextcloud",
-          "label": "Nextcloud"
+          "label": "Nextcloud",
+          "brand": "nextcloud"
         },
         {
           "value": "kdrive",
-          "label": "kDrive"
+          "label": "kDrive",
+          "brand": "infomaniak"
         },
         {
           "value": "webdav",
-          "label": "Serveur WebDAV"
+          "label": "Serveur WebDAV",
+          "brand": "webdav"
         }
       ]
     },
