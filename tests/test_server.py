@@ -5,6 +5,7 @@ import gzip
 import http.client
 import io
 import json
+import re
 import socket
 import struct
 import threading
@@ -17,6 +18,7 @@ from urllib.parse import quote
 from kit.auth import FAILURES_ALLOWED, Auth
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
+from kit.page.assembly import page_style
 from kit.server import COOKIE, GUARD_HEADER, KEPT, NOT_KEPT, build_server
 from tests.support import ZONE, KitTest
 
@@ -459,6 +461,11 @@ class ThePage(ServerTest):
             with self.subTest(path=path):
                 self.assertEqual(self.request("GET", f"{path}?v=1")[0], 200)
                 self.assertEqual(self.answered["Cache-Control"], KEPT)
+
+    def test_its_styles_ask_for_nothing_the_browser_refuses(self) -> None:
+        style = page_style()
+        self.assertIn("url('/fonts/geist-latin.woff2')", style)
+        self.assertEqual(re.findall(r"data:font|__[A-Z_]+__", style), [])
 
 
 if __name__ == "__main__":

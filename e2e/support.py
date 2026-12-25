@@ -20,6 +20,7 @@ from e2e.stand_ins import PIXEL, Internet, MailServer
 from kit.auth import Auth
 from kit.collector import Collector
 from kit.dashboard import Dashboard, Install
+from kit.engine import Engine
 from kit.server import build_server
 from kit.store import Store
 
@@ -59,6 +60,7 @@ class BrowserTest(unittest.TestCase):
 
     size = WIDE
     host = "localhost"  # the name the browser knows this machine by
+    engine: Engine | None = None  # the program that shows the day, when there is one
     playwright: Playwright
     browser: Browser
 
@@ -101,7 +103,7 @@ class BrowserTest(unittest.TestCase):
         self.code = auth.setup_code
         self.dashboard = Dashboard(store, Install("native", 0))
         self.dashboard.connections.providers["ai-command"].module.USUAL_FOLDERS = ()
-        server = build_server(self.dashboard, auth, ("127.0.0.1", 0))
+        server = build_server(self.dashboard, auth, ("127.0.0.1", 0), engine=self.engine)
         self.port = server.server_address[1]
         self.dashboard._install = Install("native", self.port)  # the port is known once it listens
         stop = threading.Event()

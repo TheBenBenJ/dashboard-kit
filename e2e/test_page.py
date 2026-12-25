@@ -2,12 +2,15 @@
 
 import re
 import unittest
+from unittest import mock
 
 from playwright.sync_api import Locator
 
 from e2e.stand_ins import PASSWORD, SUMMARY, install_program
 from e2e.support import PHONE, SECRET, BrowserTest, expect, typeset
 from kit.connections import Draft
+from kit.engine import Engine
+from kit.server import SETTINGS
 
 AWAY = """() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -447,6 +450,41 @@ class Small(EveryScreen):
 
     def test_every_screen(self) -> None:
         self.check()
+
+
+class Beside(BrowserTest):
+    """The settings alone, when a whole program shows the day."""
+
+    engine = mock.Mock(spec=Engine, has_page=True)
+
+    @property
+    def address(self) -> str:
+        """The screens of the kit, beside the page of the program."""
+        return f"{super().address}{SETTINGS.strip('/')}/"
+
+    def check(self, way_back: str) -> None:
+        self.install()
+        self.page.wait_for_load_state("networkidle")  # the services of this machine were looked for
+        self.assertEqual(self.page.evaluate("() => window.scrollY"), 0)
+        ways = self.page.get_by_role("button", name=re.compile("^(Retour|Revenir au Dashboard)$"))
+        expect(ways.filter(visible=True)).to_have_text([way_back])
+        expect(self.page.get_by_text("Lecture", exact=True).filter(visible=True)).to_have_count(0)
+
+
+class BesideOnAComputer(Beside):
+    """The menu is there."""
+
+    def test_they_open_at_their_top_with_one_way_back(self) -> None:
+        self.check("Revenir au Dashboard")
+
+
+class BesideOnAPhone(Beside):
+    """The menu is folded: the header has the way back."""
+
+    size = PHONE
+
+    def test_they_open_at_their_top_with_one_way_back(self) -> None:
+        self.check("Retour")
 
 
 if __name__ == "__main__":
