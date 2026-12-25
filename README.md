@@ -53,8 +53,9 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
   a « + ». An account that opens several things (iCloud, Nextcloud) is asked for its password once.
 - **Routines**: a name, an instruction in your words, what the AI reads, which AI answers, and where the answer goes. Seven
   templates to start from: the day, tomorrow, mails to answer, the press, the week, the budget, or a blank one.
-- **Routines that act**: « Ranger mes titres aimés » files what you like in playlists. Each says which services it depends
-  on, plugs in the missing one, and shows what it would do before doing it. A folder of your own can add one:
+- **Routines that act**: « Ranger mes titres aimés » files what you like in playlists, « Trier mes mails » empties your
+  inbox into your folders, from your habits and, if you want, with an AI, one at home included. Each says which services
+  it depends on, plugs in the missing one, and shows what it would do before doing it. A folder of your own can add one:
   [adding a chore](docs/adding-a-chore.md).
 - **Synchronisation**: how often each service is read, chosen on its line, the same for all, or the one advised for each.
   Every so often, at chosen hours, on chosen days, between two hours, or only on demand; the routines too, and when

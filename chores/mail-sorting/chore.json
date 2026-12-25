@@ -1,0 +1,58 @@
+{
+  "id": "mail-sorting",
+  "name": "Trier mes mails",
+  "summary": "Range les mails de ta boîte de réception dans tes dossiers, d'après tes habitudes et, si tu veux, avec une IA.",
+  "needs": [
+    {
+      "key": "mail",
+      "label": "Une boîte mail",
+      "capability": "mail",
+      "does": ["inbox", "filed_senders", "file_mails"]
+    },
+    {
+      "key": "ai",
+      "label": "Une IA, pour les expéditeurs nouveaux",
+      "capability": "ai",
+      "does": ["ask"],
+      "optional": true
+    }
+  ],
+  "effects": [
+    "Déplace des mails de ta boîte de réception vers les dossiers que tu nommes, et crée ceux qui manquent.",
+    "Un expéditeur dont tu as déjà rangé un mail suit le même dossier. Déplace un mail toi-même : les suivants iront là.",
+    "L'IA n'est interrogée que pour les autres. Elle reçoit le nom, l'adresse et les objets, jamais le texte des mails.",
+    "Ne supprime rien, ne marque rien comme lu, et laisse à leur place les mails suivis d'une étoile.",
+    "Un mail que tu remets dans la boîte de réception y reste."
+  ],
+  "schedule": { "mode": "every", "minutes": 30 },
+  "fields": [
+    {
+      "key": "folders",
+      "label": "Tes dossiers",
+      "type": "textarea",
+      "default": "Achats : commandes, livraisons, factures de magasins\nBanque : relevés, virements, assurances, impôts\nVoyages : billets, réservations, locations\nMaison : loyer, énergie, eau, téléphone, internet\nPromos : publicités, offres, lettres d'information",
+      "help": "Un par ligne, avec ce qu'il contient. Dans Gmail, ce sont des libellés. Pour un sous-dossier : Achats/Billets."
+    },
+    {
+      "key": "when",
+      "label": "Quels mails ranger",
+      "type": "select",
+      "default": "read",
+      "options": [
+        { "value": "read", "label": "ceux que tu as lus" },
+        {
+          "value": "all",
+          "label": "tous, même non lus",
+          "caution": "Un mail non lu quittera ta boîte de réception avant que tu l'aies vu."
+        }
+      ]
+    },
+    {
+      "key": "days",
+      "label": "Reçus depuis combien de jours au plus",
+      "type": "number",
+      "default": 30,
+      "help": "Les plus anciens restent où ils sont."
+    }
+  ]
+}

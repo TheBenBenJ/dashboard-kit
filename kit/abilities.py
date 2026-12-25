@@ -21,6 +21,9 @@ class Ability:
 
 ABILITIES = (
     Ability("ask", "ai", "répondre à une question"),
+    Ability("inbox", "mail", "lire ta boîte de réception"),
+    Ability("filed_senders", "mail", "voir ce que tu ranges dans tes dossiers"),
+    Ability("file_mails", "mail", "déplacer tes mails", writes=True),
     Ability("liked", "music", "lire tes titres aimés"),
     Ability("own_playlists", "music", "lire tes playlists"),
     Ability("songs_of", "music", "lire le contenu d'une playlist"),

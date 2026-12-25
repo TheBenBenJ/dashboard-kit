@@ -30,7 +30,8 @@ Each one with its reason. Change it here when it changes.
 9. **Google Agenda: the secret link first, the Google application second.** The link takes two minutes. For every calendar
    at once, the guide uses Google's « Personal mode »: no review by Google, no access that expires after 7 days.
 10. **Bankin' through its mails.** No access to the bank and no key to ask for: its daily mail gives the balances and its
-    alerts the operations. The mailbox is read only, and nothing is marked as read.
+    alerts the operations. To show the mails and the bank, the mailbox is read only, and nothing is
+    marked as read.
 11. **Left out of the first version**: Outlook.com mails (Microsoft refuses passwords over IMAP: it needs an application of
     its own); home automation. Strava and the watches came later (32).
 12. **Everything that passes has a rhythm of its own, with one form.** Reading a service and asking the AI use the same
@@ -148,3 +149,7 @@ Each one with its reason. Change it here when it changes.
 42. **Spotify's titles are sorted without their genre.** It no longer gives genres, forbids an AI from reading its data, and
     forbids handing them to another service, where a genre could be looked up. Its liked titles are sorted by decade, year
     or artist; a music server at home, which knows its genres and forbids nothing, can sort by genre too.
+43. **The mailbox holds the rules of its own sorting.** A sender goes where the person last put one of its mails: moving a
+    mail by hand is the correction, in any mail program, and there is no list of rules to keep up to date. An AI is asked
+    for new senders only, with their name and subjects, and may only name one of the person's folders. By default a mail
+    moves once it was read, never twice, and nothing is deleted: a server that cannot move a mail safely is left alone.

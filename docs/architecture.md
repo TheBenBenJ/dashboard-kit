@@ -21,11 +21,12 @@ kit/brands.py      whose service each one is: the squares of the settings, and w
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/inbox.py       the address a phone sends its measures to
 kit/chores.py      what a chore declares and receives · chores/<id>/, one folder per chore
-kit/abilities.py   what a chore may ask of a service
+kit/abilities.py   what a chore may ask of a service · kit/choosing.py, how an AI puts things in drawers for it
 kit/schedule.py    when something passes · kit/journal.py, its last passes
 kit/contract.py    what a provider declares and receives · kit/shapes.py, what it returns · kit/capabilities.py
 providers/<id>/    one folder per service
                    their shared doors: kit/http.py, kit/ics.py, kit/mailbox.py, kit/desktop.py, and above them
+                   kit/filing.py (the mails moved to folders),
                    kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
                    kit/sport.py (kinds of sessions), kit/files.py (the newest files, how one is opened),
                    kit/notes.py (Markdown as the page shows it, the newest notes, which ones hold a code),

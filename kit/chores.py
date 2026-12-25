@@ -105,13 +105,18 @@ class Service:
 
 @dataclass(frozen=True, slots=True)
 class Job:
-    """What a chore receives. `succeeded` is its last pass that went to its end, None before the first."""
+    """What a chore receives.
+
+    `succeeded` is its last pass that went to its end, None before the first. `memory` is its own, to fill: it is given
+    back at the next pass, and stays empty when a service forbids a copy.
+    """
 
     settings: dict[str, Any]
     now: datetime
     timezone: ZoneInfo
     services: dict[str, Service]
     succeeded: datetime | None = None
+    memory: dict[str, Any] = field(default_factory=dict)
 
     def text(self, key: str) -> str:
         """A setting as stripped text, empty when it is missing."""

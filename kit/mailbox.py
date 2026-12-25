@@ -1,4 +1,4 @@
-"""An IMAP mailbox opened for reading only, shared by the mail and Bankin' providers."""
+"""An IMAP mailbox opened for reading only, shared by the mail and Bankin' providers; `kit/filing.py` moves mails."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import re
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from datetime import date, datetime
-from typing import Any
+from typing import Any, TypeVar
 from zoneinfo import ZoneInfo
 
 from kit.contract import ProviderError
@@ -77,9 +77,12 @@ def _sign_in(connection: imaplib.IMAP4, host: str, settings: dict[str, Any]) -> 
         raise ProviderError(f"{host} refuse l'adresse ou le mot de passe (mot de passe d'application ?)") from error
 
 
+Kind = TypeVar("Kind", bound=Mailbox)
+
+
 @contextmanager
-def open_mailbox(settings: dict[str, Any]) -> Iterator[Mailbox]:
-    """A signed-in mailbox from `host`, `user` and `password`, closed at the end."""
+def open_mailbox(settings: dict[str, Any], kind: type[Kind]) -> Iterator[Kind]:
+    """A signed-in mailbox from `host`, `user` and `password`, closed at the end; `kind` says what it can do."""
     host = str(settings.get("host") or "").strip()
     if not host:
         raise ProviderError("il manque l'adresse du serveur de mails")
@@ -89,7 +92,7 @@ def open_mailbox(settings: dict[str, Any]) -> Iterator[Mailbox]:
         raise ProviderError(f"{host} est injoignable") from error
     _sign_in(connection, host, settings)
     try:
-        yield Mailbox(connection)
+        yield kind(connection)
     except (OSError, imaplib.IMAP4.error) as error:
         raise ProviderError(f"{host} a coupé la lecture") from error
     finally:

@@ -13,7 +13,6 @@ import threading
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -22,7 +21,6 @@ sys.path.insert(0, str(ROOT))
 
 from kit.auth import Auth  # noqa: E402
 from kit.connections import TOKEN_KEY, Draft  # noqa: E402
-from kit.contract import Context  # noqa: E402
 from kit.dashboard import Dashboard, Install  # noqa: E402
 from kit.files import stamp  # noqa: E402
 from kit.journal import DONE, FAILED, recorded  # noqa: E402
@@ -49,7 +47,6 @@ from kit.shapes import (  # noqa: E402
     MusicData,
     NewsData,
     Playlist,
-    Song,
     Track,
     Transaction,
     WeatherData,
@@ -57,6 +54,7 @@ from kit.shapes import (  # noqa: E402
     to_wire,
 )
 from kit.store import Store  # noqa: E402
+from tools.demo_chores import write_chores  # noqa: E402
 
 DEFAULT_PORT = 8899
 PASSWORD = "demonstration"
@@ -277,56 +275,6 @@ def _write_routines(dashboard: Dashboard, store: Store, now: datetime, phone: st
         store.write(f"cache/{ident}.json", entry)
 
 
-def _liked(now: datetime) -> list[Song]:
-    """Two years of liked titles, over three decades."""
-    singers = ("Marée Basse", "Ondine Velours", "Les Voisins du Dessus", "Colette & Sons")
-    words = (
-        "Granit",
-        "Dernier tram",
-        "Papier buvard",
-        "Sous la verrière",
-        "Les heures claires",
-        "Marelle",
-        "Sémaphore",
-    )
-    genres = ("Chanson", "Folk", "Électro")
-    return [
-        Song(
-            id=f"{index}",
-            title=words[index % len(words)],
-            artist=singers[index % len(singers)],
-            liked=(now - timedelta(days=13 * index)).isoformat(),
-            released=f"{1994 + 7 * (index % 5)}",
-            genres=(genres[index % len(genres)],),
-        )
-        for index in range(56)
-    ]
-
-
-def _shelve(module: ModuleType, now: datetime) -> None:
-    """Have the functions of a music service answer from memory, so that its chore can be tried."""
-    playlists: dict[str, list[str]] = {}
-
-    def make_playlist(_: Context, name: str, _about: str) -> str:
-        playlists[name] = []
-        return name
-
-    module.liked = lambda _: _liked(now)  # type: ignore[attr-defined]
-    module.own_playlists = lambda _: {name: name for name in playlists}  # type: ignore[attr-defined]
-    module.songs_of = lambda _, playlist: playlists[playlist]  # type: ignore[attr-defined]
-    module.make_playlist = make_playlist  # type: ignore[attr-defined]
-    module.fill_playlist = lambda _, playlist, songs: playlists[playlist].extend(songs)  # type: ignore[attr-defined]
-
-
-def _write_chores(dashboard: Dashboard, now: datetime) -> None:
-    """A chore at work since this morning, on a music server that lives in memory."""
-    _shelve(dashboard.connections.provider("music-subsonic").module, now)
-    ident = dashboard.save_chore({"chore": "music-playlists", "settings": {"by": "decade"}})
-    chore = dashboard.installed.find(ident)
-    if chore:
-        dashboard.worker.run(chore)
-
-
 def _write_medicines(dashboard: Dashboard, today: date) -> None:
     """A box that ends soon, a prescription to renew, one taken as needed and one that is over in some days."""
 
@@ -471,7 +419,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
             entry = {**_passes(now, DONE), "collected": now.isoformat(), "data": to_wire(data)}
             store.write(f"cache/{connection.id}.json", entry)
     _write_routines(dashboard, store, now, plugged["notify-ntfy"])
-    _write_chores(dashboard, now)
+    write_chores(dashboard, now)
     dashboard.save_preferences({"name": "Alice", "ready": True, "timezone": ZONE.key, "logos": False})
     _write_choices(store, now.date())
     _write_medicines(dashboard, now.date())

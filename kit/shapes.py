@@ -104,6 +104,24 @@ class MailData:
 
 
 @dataclass(frozen=True, slots=True)
+class Letter:
+    """One mail of the inbox, headers only, for a chore: never collected nor kept.
+
+    `id` holds as long as the mail stays in the inbox, `mark` wherever it goes: it tells a mail that was filed, then put
+    back by the person.
+    """
+
+    id: str
+    mark: str
+    sender: str
+    address: str
+    subject: str
+    received: str = ""
+    is_read: bool = False
+    is_starred: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Account:
     """The balance of one bank account; `kind` is current, savings or debt."""
 

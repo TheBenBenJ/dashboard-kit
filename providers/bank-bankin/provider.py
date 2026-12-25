@@ -162,7 +162,7 @@ def _transactions(context: Context, mailbox: Mailbox) -> list[Transaction]:
 
 def collect(context: Context) -> BankData:
     """The latest balances and the operations of the period."""
-    with open_mailbox(_settings(context)) as mailbox:
+    with open_mailbox(_settings(context), Mailbox) as mailbox:
         mailbox.open_everything()
         accounts, day = _balances(context, mailbox)
         transactions = _transactions(context, mailbox)

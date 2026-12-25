@@ -224,6 +224,7 @@ function fileInput(field, context, id) {
   return el('input', { id, type: 'file', accept: '.csv,.txt,.ofx,.qfx,text/csv', onchange });
 }
 
+const [MIN_ROWS, MAX_ROWS] = [3, 8];
 const INPUT_TYPES = { secret: 'password', number: 'number', url: 'url' };
 
 function textInput(field, context, id) {
@@ -238,7 +239,10 @@ function textInput(field, context, id) {
       context.values[field.key] = event.target.value;
     },
   };
-  if (field.type === 'textarea') return el('textarea', { ...shared, rows: 3 });
+  if (field.type === 'textarea') {
+    const lines = shared.value.split('\n').length;
+    return el('textarea', { ...shared, rows: Math.min(Math.max(lines, MIN_ROWS), MAX_ROWS) });
+  }
   const input = el('input', { ...shared, type: INPUT_TYPES[field.type] || 'text' });
   return field.type === 'secret' ? revealed(input) : input;
 }
