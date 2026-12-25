@@ -13,6 +13,7 @@ const LOOKS = {
   treatment: { halo: 'traitement', mark: 'rk-pilule' },
   notes: { halo: 'notes', mark: 'notes' },
   files: { halo: 'fichiers', mark: 'papiers' },
+  home: { halo: 'reglages', mark: 'accueil' },
   music: { halo: 'musique', mark: 'musique' },
   notify: { halo: 'taches', mark: 'notifications' },
 };

@@ -36,6 +36,15 @@ class WhatTheAiReceives(unittest.TestCase):
             titles = [item["title"] for item in json.loads(asked.data)["agenda"]["liste"]]
             self.assertEqual(titles, expected)
 
+    def test_the_home_says_what_is_on_and_a_lock_left_open(self) -> None:
+        kinds = (("Lampe", "light", "Salon", True), ("Porte", "lock", "", False), ("Volet", "switch", "", None))
+        devices = [{"name": name, "kind": kind, "room": room, "is_on": on} for name, kind, room, on in kinds]
+        asked = Material.of({"home": {"devices": devices, "scenes": []}}, NOW, 2).question("Résume.", NOW, quiet=False)
+        self.assertEqual(
+            json.loads(asked.data)["maison"],
+            {"allumés": ["Lampe (Salon)"], "serrures ouvertes": ["Porte"], "sans réponse": ["Volet"]},
+        )
+
     def test_the_instruction_is_apart_from_the_data(self) -> None:
         asked = Material.of(DATA, NOW, 2).question("Parle de Noël.", NOW, quiet=True)
         self.assertIn("Parle de Noël.", asked.instruction)

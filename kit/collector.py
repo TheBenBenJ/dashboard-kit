@@ -36,6 +36,7 @@ class Collector:
         self._connections = connections
         self._locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._memory: dict[str, Any] = {}  # by connection, the data that must not be written
+        self._outdated: set[str] = set()  # those something was changed in since they were read
         self._pool = ThreadPoolExecutor(WORKERS, thread_name_prefix="collect")
 
     def entry(self, ident: str) -> dict[str, Any]:
@@ -149,6 +150,19 @@ class Collector:
         asked = [item for item in self._read_by(reads) if not self._is_brought(item)]
         old = [item for item in asked if last_pass(self.entry(item.id))[0] < limit]
         list(self._pool.map(self.refresh, old))
+
+    def outdate(self, connection: Connection) -> None:
+        """What was read is no longer true: something was just changed there."""
+        self._outdated.add(connection.id)
+
+    def current(self, capability: str, seconds: float) -> dict[str, Any]:
+        """The merged data of a capability whose state changes by itself: read again when it is older than this."""
+        limit = time.time() - seconds
+        plugged = [item for item in self._read() if self._connections.manifest(item).capability == capability]
+        old = [item for item in plugged if last_pass(self.entry(item.id))[0] < limit or item.id in self._outdated]
+        self._outdated.difference_update(item.id for item in old)  # before: a change made meanwhile is still to be read
+        list(self._pool.map(self.refresh_brought, old))
+        return self._merged(plugged).get(capability, {})
 
     def refresh_all(self) -> None:
         """Collect everything now and wait for the end."""

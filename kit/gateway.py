@@ -2,6 +2,7 @@
 
 - The AIs the person plugged in, whatever they are, in the chat format of the servers of models.
 - What was heard, which some services forbid to write on the disk, and the remote control of what plays.
+- What is on at home, which changes at any time, and the switches of its page.
 - The notes, which may hold a password and never leave the memory either.
 - A change of a list the person writes (medicines, notes), made in its page.
 
@@ -26,15 +27,16 @@ from urllib.parse import unquote
 from kit.connections import Connection
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard
-from kit.giving import MUSIC, NOTES, TREATMENT, Giving
+from kit.giving import HOME, MUSIC, NOTES, TREATMENT, Giving
 from kit.http import HttpFailure
-from kit.shapes import MusicData, NotesData, Question, to_wire
+from kit.shapes import HomeData, MusicData, NotesData, Question, to_wire
 
 AI = "ai"
 PLAYER = "/spotify"  # the program speaks to a player in the words of Spotify, the only service that has one
 BODY_LIMIT = 2_000_000  # bytes: a day of mails and figures is far below
 IN_JSON = "Réponds par un seul objet JSON, sans rien autour, conforme à ce schéma :"
 POLL_SECONDS = 0.2
+HOME_SECONDS = 15  # what is on at home is asked again when it was read longer ago
 
 
 def _only_json(text: str) -> str:
@@ -141,6 +143,28 @@ class Gateway:
         """Every note; what one that seems to hold a code says is left out, and asked for by a touch."""
         return self._collector.data().get(NOTES) or to_wire(NotesData())
 
+    def home(self) -> dict[str, Any]:
+        """The devices as they were last read, and the scenes: a page opens without waiting."""
+        return self._collector.data().get(HOME) or to_wire(HomeData())
+
+    def home_now(self) -> dict[str, Any]:
+        """The same at this moment. What a silent service said before is not shown as if it were true."""
+        found = self._collector.current(HOME, HOME_SECONDS) or to_wire(HomeData())
+        silent = {item.id for item in self._connections.usable(HOME) if self._collector.entry(item.id).get("error")}
+        devices = [
+            {**item, "is_on": None} if item["id"].partition(".")[0] in silent else item for item in found["devices"]
+        ]
+        return {**found, "devices": devices}
+
+    def drive(self, body: bytes) -> dict[str, Any]:
+        """Turn something on or off at home, for a switch the person touched."""
+        asked = _read_object(body)
+        ident, is_on = asked.get("id"), asked.get("on")
+        if not isinstance(ident, str) or not isinstance(is_on, bool):
+            raise ValueError("an id and a state are expected")
+        self._dashboard.drive(ident, is_on=is_on)
+        return {"ok": True}
+
     def play(self, method: str, path: str, body: bytes) -> bytes:
         """Pass on a request of the remote control, with the access the person gave to the kit."""
         connection = self._connections.player()
@@ -177,6 +201,9 @@ class Gateway:
             ("GET", "/music"): self.heard,
             ("POST", "/refresh"): self.read_again,
             ("GET", f"/{NOTES}"): self.notes,
+            ("GET", f"/{HOME}"): self.home,
+            ("GET", f"/{HOME}/now"): self.home_now,
+            ("POST", f"/{HOME}"): lambda: self.drive(body),
             **{("POST", f"/{name}"): partial(self.change, name, body) for name in (TREATMENT, NOTES)},
         }
         read = places.get((method, wanted))

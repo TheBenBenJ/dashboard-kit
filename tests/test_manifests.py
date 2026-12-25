@@ -107,7 +107,7 @@ class BuiltInManifests(unittest.TestCase):
     def test_private_capabilities_are_marked(self) -> None:
         self.assertEqual(
             {item.id for item in CAPABILITIES if item.private},
-            {"mail", "bank", "health", "treatment", "files", "notes"},
+            {"mail", "bank", "health", "treatment", "files", "notes", "home"},
         )
 
 

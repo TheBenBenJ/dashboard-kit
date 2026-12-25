@@ -318,5 +318,28 @@ class Preferences(KitTest):
         self.assertEqual(dashboard.connections.zone().key, "Europe/Paris")
 
 
+class Offered(KitTest):
+    """What can be plugged in depends on the screens there are."""
+
+    def offered(self, dashboard: Dashboard) -> tuple[set[str], set[str]]:
+        """The capabilities of the page, and those of the services it proposes."""
+        state = dashboard.state()
+        return {item["id"] for item in state["capabilities"]}, {item["capability"] for item in state["providers"]}
+
+    def test_the_home_waits_for_the_program_that_shows_it(self) -> None:
+        dashboard = Dashboard(self.store, Install("native", 8787))
+        capabilities, served = self.offered(dashboard)
+        self.assertNotIn("home", capabilities | served)
+        dashboard.has_program = True
+        capabilities, served = self.offered(dashboard)
+        self.assertIn("home", capabilities & served)
+
+    def test_a_service_already_plugged_in_keeps_its_name(self) -> None:
+        dashboard = Dashboard(self.store, Install("native", 8787))
+        with mock.patch.object(dashboard.connections.provider("home-assistant").module, "collect"):
+            dashboard.save(Draft("home-assistant", settings={"token": "t"}))
+        self.assertIn("home", self.offered(dashboard)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

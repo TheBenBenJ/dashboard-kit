@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 from kit.auth import Auth
-from kit.capabilities import CAPABILITIES
 from kit.connections import Connection, Draft
 from kit.contract import Field, Manifest, ProviderError
 from kit.dashboard import Dashboard, Install
@@ -39,6 +38,7 @@ class Commands:
         self._store = store
         self._install = install
         self._dashboard = Dashboard(store, install)
+        self._dashboard.has_program = is_installed()
         self._connections = self._dashboard.connections
 
     # ---- what there is ----
@@ -55,7 +55,7 @@ class Commands:
             "password_chosen": auth.claimed(),
             "installed_with": self._install.kind,
             "preferences": page["preferences"],
-            "capabilities": [self._capability(item.id, item.question) for item in CAPABILITIES],
+            "capabilities": [self._capability(item.id, item.question) for item in self._dashboard.capabilities()],
             "routines": [{key: routine[key] for key in kept} for routine in page["routines"]],
         }
 
@@ -91,7 +91,10 @@ class Commands:
 
     def providers(self, options: argparse.Namespace) -> JsonObject:
         """What can be plugged in: a line each, or the whole form and guide of those asked."""
-        manifests = [item.manifest for item in self._connections.providers.values()]
+        known = {item.id for item in self._dashboard.capabilities()}
+        manifests = [
+            item.manifest for item in self._connections.providers.values() if item.manifest.capability in known
+        ]
         if not options.which:
             return {"providers": [self._summary(manifest) for manifest in manifests]}
         asked = [item for item in manifests if options.which in (item.id, item.capability)]

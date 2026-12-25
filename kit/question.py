@@ -16,6 +16,7 @@ EVENTS_SENT, MAILS_SENT, ARTICLES_SENT, OPERATIONS_SENT, TRACKS_SENT = 60, 25, 3
 FILES_SENT = 40
 NOTES_SENT, NOTE_CHARS_SENT = 20, 600
 HEALTH_DAYS_SENT = 14
+LOCK = "lock"
 KEY_CHARS = 12
 NOTHING_WORD = "RIEN"
 RULES = """Tu écris pour le tableau de bord personnel de quelqu'un, en français, en le tutoyant.
@@ -140,6 +141,17 @@ def _notes(data: Data, _now: datetime, _days: int) -> Part:
     return Part(lines)
 
 
+def _home(data: Data, _now: datetime, _days: int) -> Part:
+    """What is on at this moment, and what does not answer."""
+    named = [(f"{item['name']} ({item['room']})" if item["room"] else item["name"], item) for item in data["devices"]]
+    # A lock is « on » when it is locked: said as it is, the AI would take it for a lamp left on.
+    lit = [name for name, item in named if item["is_on"] and item["kind"] != LOCK]
+    unlocked = [name for name, item in named if item["is_on"] is False and item["kind"] == LOCK]
+    silent = [name for name, item in named if item["is_on"] is None]
+    facts = {"allumés": lit, "serrures ouvertes": unlocked, "sans réponse": silent}
+    return Part([], {key: value for key, value in facts.items() if value or key == "allumés"} if named else {})
+
+
 _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "calendar": ("agenda", _calendar),
     "weather": ("météo", _weather),
@@ -151,6 +163,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "treatment": ("traitement", _treatment),
     "files": ("fichiers", _files),
     "notes": ("notes", _notes),
+    "home": ("maison", _home),
 }
 
 

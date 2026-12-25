@@ -13,7 +13,7 @@ from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.gateway import IN_JSON, Gateway, read_question
 from kit.giving import Giving
-from kit.shapes import MusicData, Question, Track
+from kit.shapes import Device, HomeData, MusicData, Question, Scene, Track
 from tests.support import KitTest
 
 API = "https://api.spotify.com/v1"
@@ -239,3 +239,59 @@ class Notes(Lists):
         ident = self.dashboard.save(Draft("notes-page"))
         status, told = self.ask(f"/notes/{ident}.x")
         self.assertEqual((status, told["error"]["message"]), (502, "cette note n'existe plus"))
+
+
+class Home(Lists):
+    """The switches of the home: read again when the page asks, and turned by the service that listed them."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        module = self.dashboard.connections.provider("home-assistant").module
+        self.act, self.collect = mock.Mock(), mock.Mock(side_effect=self.home)
+        for name, stand_in in (("act", self.act), ("collect", self.collect)):
+            patch = mock.patch.object(module, name, stand_in)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.ident = self.dashboard.save(Draft("home-assistant", settings={"token": "t"}))
+
+    def home(self, context: Any) -> HomeData:
+        """A lamp and a scene; the lamp is lit once somebody turned something."""
+        start = f"{context.connection}."
+        lamp = Device(f"{start}light.a", "Lampe", "light", "Salon", self.act.called)
+        return HomeData([lamp], [Scene(f"{start}scene.b", "Film")])
+
+    def ask(self, path: str, change: dict[str, Any] | None = None) -> tuple[int, Any]:
+        """What one address answers."""
+        method, body = ("GET", b"") if change is None else ("POST", json.dumps(change).encode())
+        return self.gateway.answer(method, f"/{self.gateway.url.rpartition('/')[2]}{path}", body)
+
+    def test_a_switch_is_turned_and_the_home_is_read_again_only_then(self) -> None:
+        ident = f"{self.ident}.light.a"
+        self.assertEqual(self.ask("/home/now")[1]["devices"][0]["is_on"], False)
+        self.assertEqual(self.collect.call_count, 1)
+        self.assertEqual(self.ask("/home", {"id": ident, "on": True}), (200, {"ok": True}))
+        self.assertEqual(self.act.call_args.args[1:], ("light.a", True))
+        self.assertEqual(self.ask("/home")[1]["devices"][0]["is_on"], False)
+        self.assertEqual(self.ask("/home/now")[1]["devices"][0]["is_on"], True)
+        self.ask("/home/now")
+        self.assertEqual(self.collect.call_count, 2)
+
+    def test_only_what_was_listed_is_turned(self) -> None:
+        status, told = self.ask("/home", {"id": f"{self.ident}.lock.door", "on": False})
+        self.assertEqual((status, told["error"]["message"]), (502, "cet accessoire n'est plus dans ta maison"))
+        self.assertEqual(self.ask("/home", {"id": f"{self.ident}.light.a"})[0], 400)
+        self.act.assert_not_called()
+
+    def test_a_home_that_no_longer_answers_says_nothing_of_its_lamps(self) -> None:
+        self.collect.side_effect = ProviderError("injoignable")
+        self.dashboard.collector.refresh_all()
+        [lamp] = self.ask("/home/now")[1]["devices"]
+        self.assertEqual((lamp["name"], lamp["is_on"]), ("Lampe", None))
+
+    def test_the_program_is_told_that_a_home_is_there_and_nothing_else(self) -> None:
+        self.assertIn("home", self.gateway._giving.refresh())
+        self.assertEqual(json.loads((self.given / "home.json").read_text()), {"driven": True})
+        self.dashboard.mute(self.ident, muted=True)
+        self.gateway._giving.refresh()
+        self.assertFalse((self.given / "home.json").exists())
+        self.assertEqual(self.ask("/home")[1], {"devices": [], "scenes": []})

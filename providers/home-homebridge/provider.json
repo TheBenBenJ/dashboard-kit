@@ -1,0 +1,43 @@
+{
+  "id": "home-homebridge",
+  "name": "Homebridge",
+  "capability": "home",
+  "rank": 20,
+  "refresh_minutes": 15,
+  "domain": "homebridge.io",
+  "summary": "Les lampes, prises et autres accessoires que Homebridge ajoute à l'app Maison d'Apple.",
+  "guide": {
+    "duration": "3 minutes",
+    "cost": "Gratuit",
+    "needs": "Homebridge et son interface web, joignables depuis la machine de ce Dashboard",
+    "limits": [
+      "Homebridge doit tourner en mode « insecure » : sans lui, il ne montre ses accessoires à personne. Les autres appareils de ton réseau qui parlent son langage peuvent alors les commander aussi.",
+      "Seuls les accessoires passés par Homebridge sont là, pas ceux ajoutés directement dans l'app Maison. Les scènes et les pièces de l'app Maison restent chez Apple.",
+      "Les pièces sont celles de l'écran des accessoires de Homebridge."
+    ],
+    "steps": [
+      { "text": "Dans l'interface de Homebridge, ouvre les réglages et vérifie que le mode « insecure » est activé, puis redémarre Homebridge s'il ne l'était pas." },
+      { "text": "Dans la gestion des utilisateurs, crée un compte réservé à ce Dashboard. Il n'a pas besoin d'être administrateur, mais doit rester sans double authentification." },
+      { "text": "Ouvre une fois l'interface avec ce compte et range tes accessoires en pièces : le Dashboard les reprendra." },
+      { "text": "Écris ci-dessous l'adresse, le nom et le mot de passe de ce compte, puis appuie sur « Tester »." }
+    ]
+  },
+  "fields": [
+    {
+      "key": "url",
+      "label": "Adresse",
+      "type": "url",
+      "default": "http://homebridge.local:8581",
+      "help": "Celle que tu ouvres dans ton navigateur. Si rien ne répond, écris l'adresse IP de la machine à la place de son nom."
+    },
+    { "key": "user", "label": "Nom d'utilisateur" },
+    { "key": "password", "label": "Mot de passe", "type": "secret" },
+    {
+      "key": "excluded",
+      "label": "Accessoires à ignorer",
+      "type": "textarea",
+      "required": false,
+      "help": "Un nom par ligne."
+    }
+  ]
+}

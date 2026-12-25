@@ -91,6 +91,10 @@ def _notes(parts: list[Data]) -> Data:
     }
 
 
+def _home(parts: list[Data]) -> Data:
+    return {key: _all(parts, key) for key in ("devices", "scenes")}
+
+
 def _weather(parts: list[Data]) -> Data:
     return parts[0]
 
@@ -106,6 +110,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "treatment": _treatment,
     "files": _files,
     "notes": _notes,
+    "home": _home,
 }
 
 
