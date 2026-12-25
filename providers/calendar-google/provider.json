@@ -11,7 +11,14 @@
     "authorize_url": "https://accounts.google.com/o/oauth2/v2/auth",
     "token_url": "https://oauth2.googleapis.com/token",
     "scope": "https://www.googleapis.com/auth/calendar.readonly",
-    "params": { "access_type": "offline", "prompt": "consent" }
+    "params": {
+      "access_type": "offline",
+      "prompt": "consent"
+    },
+    "grants": {
+      "write_event": "https://www.googleapis.com/auth/calendar.events",
+      "erase_event": "https://www.googleapis.com/auth/calendar.events"
+    }
   },
   "guide": {
     "duration": "10 minutes",
@@ -30,8 +37,12 @@
       {
         "text": "Laisse Google créer un nouveau projet, ou choisis un projet déjà en « Personal mode »."
       },
-      { "text": "Dans « Application type », choisis « Desktop app »." },
-      { "text": "Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue »." },
+      {
+        "text": "Dans « Application type », choisis « Desktop app »."
+      },
+      {
+        "text": "Ne coche pas la case de l'agent IA, accepte les conditions, puis « Continue »."
+      },
       {
         "text": "Copie « Client ID » et « Client secret » dans les champs ci-dessous : le secret ne s'affiche qu'une fois."
       },
@@ -46,8 +57,16 @@
     ]
   },
   "fields": [
-    { "key": "client_id", "label": "Client ID", "placeholder": "….apps.googleusercontent.com" },
-    { "key": "client_secret", "label": "Client secret", "type": "secret" },
+    {
+      "key": "client_id",
+      "label": "Client ID",
+      "placeholder": "….apps.googleusercontent.com"
+    },
+    {
+      "key": "client_secret",
+      "label": "Client secret",
+      "type": "secret"
+    },
     {
       "key": "excluded",
       "label": "Agendas à ignorer",

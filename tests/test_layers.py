@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LAYERS = (
-    {"shapes", "contract", "wording", "naming", "sport", "treatment"},
+    {"shapes", "contract", "wording", "naming", "bookings", "mail_text", "sport", "treatment"},
     {
         "capabilities",
         "brands",
@@ -46,7 +46,8 @@ DOORS = {
     "home",
     "homeassistant",
 }
-OPEN_TO_PROVIDERS = {"contract", "naming", "shapes", "wording", "sport", "treatment", *DOORS}
+CHORES_USE = {"chores", "choosing", "naming", "bookings", "contract", "shapes", "wording"}
+OPEN_TO_PROVIDERS = {"contract", "naming", "mail_text", "shapes", "wording", "sport", "treatment", *DOORS}
 
 
 def imported(path: Path) -> set[str]:
@@ -76,7 +77,7 @@ class Layers(unittest.TestCase):
     def test_a_chore_imports_its_contract_only(self) -> None:
         for path in (ROOT / "chores").glob("*/chore.py"):
             with self.subTest(chore=path.parent.name):
-                self.assertLessEqual(imported(path), {"chores", "choosing", "naming", "contract", "shapes", "wording"})
+                self.assertLessEqual(imported(path), CHORES_USE)
 
 
 if __name__ == "__main__":

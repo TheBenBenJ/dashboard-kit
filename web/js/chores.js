@@ -167,7 +167,7 @@ class ChoreForm {
     const name = el('input', {
       id: 'chore-name',
       value: draft.name,
-      placeholder: chore.name,
+      placeholder: typeset(chore.name),
       autocomplete: 'off',
       oninput: (event) => {
         draft.name = event.target.value;
@@ -340,7 +340,7 @@ class ChoreForm {
 export function openChore(chore, installed) {
   const [{ capability }] = chore.needs;
   ui().rkOpenSheetModal({
-    title: installed?.name ?? chore.name,
+    title: typeset(installed?.name ?? chore.name),
     subtitle: typeset(chore.summary),
     picture: sheetPicture(capability),
     halo: lookOf(capability).halo,

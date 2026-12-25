@@ -1,6 +1,7 @@
 """Reads iCalendar text (RFC 5545) and unfolds repeated appointments over a window.
 
-Shared by the calendar link and CalDAV providers. Pure: it receives the text, the window and the time zone.
+Shared by the calendar link and CalDAV providers. Pure: it receives the text, the window and the time zone. It also
+writes one appointment, for a chore.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ WINDOWS_ZONES = {
 }
 DURATION = re.compile(r"^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
 DAY_CHARS = 8  # YYYYMMDD
+LINE_BYTES = 74
 Moment = datetime | date
 
 
@@ -224,3 +226,44 @@ def read_events(text: str, window: Window, calendar: str = "") -> list[Event]:
             if event:
                 found.append(event)
     return sorted(found, key=lambda event: (event.start, event.title))
+
+
+def _folded(line: str) -> str:
+    """A line cut every 75 bytes at most, without breaking a letter."""
+    pieces, piece = [], ""
+    for letter in line:
+        if len((piece + letter).encode()) > LINE_BYTES:
+            pieces.append(piece)
+            piece = " "
+        piece += letter
+    return "\r\n".join([*pieces, piece])
+
+
+def _escaped(text: str) -> str:
+    return re.sub(r"([\\,;])", r"\\\1", text).replace("\n", "\\n")
+
+
+def written_event(event: Event, ident: str, notes: str, now: datetime) -> str:
+    """One appointment as a calendar file. Its hours are in universal time, which every program knows."""
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//dashboard-kit//FR",
+        "BEGIN:VEVENT",
+        f"UID:{ident}",
+        f"DTSTAMP:{now.astimezone(UTC):%Y%m%dT%H%M%SZ}",
+        f"DTSTART{_when(event, event.start)}",
+        f"DTEND{_when(event, event.end)}",
+        f"SUMMARY:{_escaped(event.title)}",
+        f"LOCATION:{_escaped(event.place)}",
+        f"DESCRIPTION:{_escaped(notes)}",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return "".join(f"{_folded(line)}\r\n" for line in lines)
+
+
+def _when(event: Event, moment: str) -> str:
+    if event.all_day:
+        return f";VALUE=DATE:{moment.replace('-', '')}"
+    return f":{datetime.fromisoformat(moment).astimezone(UTC):%Y%m%dT%H%M%SZ}"

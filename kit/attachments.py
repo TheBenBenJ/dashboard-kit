@@ -13,7 +13,7 @@ from datetime import date
 from typing import Any
 
 from kit.contract import ProviderError
-from kit.filing import FilingMailbox, batches
+from kit.filing import Fetched, FilingMailbox, batches, read_fetch
 from kit.mailbox import imap_day, plain
 
 TYPE, SUBTYPE, PARAMETERS, IDENT, _, ENCODING, SIZE = range(7)  # the first fields of a part
@@ -192,7 +192,7 @@ def _messages(answer: list[Any]) -> Iterator[list[Any]]:
         yield pieces
 
 
-class AttachmentMailbox(FilingMailbox):
+class WholeMailbox(FilingMailbox):
     """Finds the files attached to the mails received: in every folder but the bin, the junk and the sent mails."""
 
     def folders(self) -> list[str]:
@@ -205,20 +205,31 @@ class AttachmentMailbox(FilingMailbox):
         names = [(match["name"].decode("ascii", "replace"), match["flags"]) for match in found]
         return [name for name, flags in names if not ASIDE.search(flags) and not ASIDE_NAME.search(name.strip('"'))]
 
-    def attached(self, since: date, part: str) -> Iterator[Attached]:
-        """The mails received since a day that hold files."""
+    def _received(self, since: date, wanted: str) -> Iterator[tuple[str, str, list[Any]]]:
+        """What a command asks of the mails received since a day: their folder, its stamp and the answer."""
         for folder in self.folders():
             if not self._opens(folder):
                 continue
             stamp, numbers = self._stamp(), self._answer("SEARCH", f"(UNDELETED SINCE {imap_day(since)})")
             for some in batches((numbers[0] or b"").decode().split() if numbers else []):
-                for pieces in _messages(self._answer("FETCH", some, f"(UID BODYSTRUCTURE {part})")):
-                    found = _read(folder, stamp, pieces)
-                    if found and found.files:
-                        yield found
+                yield folder, stamp, self._answer("FETCH", some, f"(UID {wanted})")
 
-    def content(self, place: tuple[str, str, str], number: str, encoding: str) -> bytes:
-        """One file of a mail, as it was before it was sent; `place` is its folder, the stamp of it and its number."""
+    def received(self, since: date, part: str) -> Iterator[tuple[str, str, Fetched]]:
+        """The mails received since a day, each with its folder and the stamp of it."""
+        for folder, stamp, answer in self._received(since, f"FLAGS {part}"):
+            for item in read_fetch(answer):
+                yield folder, stamp, item
+
+    def attached(self, since: date, part: str) -> Iterator[Attached]:
+        """The mails received since a day that hold files."""
+        for folder, stamp, answer in self._received(since, f"BODYSTRUCTURE {part}"):
+            for pieces in _messages(answer):
+                found = _read(folder, stamp, pieces)
+                if found and found.files:
+                    yield found
+
+    def content(self, place: tuple[str, str, str], number: str = "", encoding: str = "") -> bytes:
+        """A mail, or one of its files, as it was before it was sent; `place`: its folder, its stamp, its number."""
         folder, stamp, uid = place
         if not self._opens(folder) or self._stamp() != stamp:
             raise ProviderError("la boîte a changé entre-temps : le prochain passage reprendra")

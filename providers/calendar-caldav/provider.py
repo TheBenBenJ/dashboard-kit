@@ -2,13 +2,14 @@
 
 import urllib.parse
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from datetime import UTC, timedelta
 from pathlib import Path
 
 from kit.contract import Context, Lead, ProviderError
 from kit.desktop import calendars
 from kit.http import HttpFailure, Request, basic_auth, host_of, send
-from kit.ics import Window, read_events
+from kit.ics import Window, read_events, written_event
 from kit.shapes import CalendarData, Event
 
 DAYS_AHEAD = 60
@@ -19,8 +20,10 @@ PRINCIPAL = '<propfind xmlns="DAV:"><prop><current-user-principal/></prop></prop
 HOME = '<propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><c:calendar-home-set/></prop></propfind>'
 CALENDARS = (
     '<propfind xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><displayname/><resourcetype/>'
-    "<c:supported-calendar-component-set/></prop></propfind>"
+    "<c:supported-calendar-component-set/><current-user-privilege-set/></prop></propfind>"
 )
+WRITING = {f"{DAV}all", f"{DAV}write", f"{DAV}write-content", f"{DAV}bind"}  # any of these rights lets add an event
+MISSING = 404
 EVENTS = (
     '<c:calendar-query xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><prop><c:calendar-data/></prop><c:filter>'
     '<c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="{start}" end="{end}"/>'
@@ -36,6 +39,15 @@ def _same_service(address: str, base: str) -> bool:
     return same_host and (found.scheme == "https" or found.scheme == known.scheme)
 
 
+@dataclass(frozen=True, slots=True)
+class _Calendar:
+    """One calendar of the account. A server that says nothing of the rights is believed to give them."""
+
+    name: str
+    address: str
+    may_write: bool
+
+
 class _Account:
     """The few CalDAV requests needed, with the account's credentials."""
 
@@ -43,17 +55,18 @@ class _Account:
         self._base = context.text("url")
         self._authorization = basic_auth(context.text("user"), context.text("password").replace(" ", ""))
 
-    def query(self, method: str, url: str, body: str, depth: int) -> ET.Element:
-        """Send one request and read the XML answer."""
+    def do(self, method: str, url: str, body: str = "", **headers: str) -> bytes:
+        """Send one request."""
         if not _same_service(url, self._base):
             raise ProviderError("le serveur renvoie vers une autre adresse : vérifie l'adresse CalDAV")
-        headers = {
-            "Authorization": self._authorization,
-            "Content-Type": "application/xml; charset=utf-8",
-            "Depth": str(depth),
-        }
+        known = {"Authorization": self._authorization, **{name.replace("_", "-"): headers[name] for name in headers}}
+        return send(Request(url, method, known, body.encode() if body else None))
+
+    def query(self, method: str, url: str, body: str, depth: int) -> ET.Element:
+        """Ask something and read the XML answer."""
         try:
-            return ET.fromstring(send(Request(url, method=method, headers=headers, body=body.encode())))
+            answer = self.do(method, url, body, Content_Type="application/xml; charset=utf-8", Depth=str(depth))
+            return ET.fromstring(answer)
         except HttpFailure as error:
             if error.status not in REFUSED:
                 raise
@@ -69,8 +82,8 @@ class _Account:
             raise ProviderError("le serveur ne donne pas les agendas de ce compte : vérifie l'adresse CalDAV")
         return urllib.parse.urljoin(url, found.text.strip())
 
-    def calendars(self) -> list[tuple[str, str]]:
-        """The name and address of every calendar that holds appointments."""
+    def calendars(self) -> list[_Calendar]:
+        """Every calendar that holds appointments."""
         principal = self.follow(self._base, PRINCIPAL, f"{DAV}current-user-principal")
         home = self.follow(principal, HOME, f"{CAL}calendar-home-set")
         found = []
@@ -83,33 +96,75 @@ class _Account:
                 and (not kinds or "VEVENT" in kinds)
             ):
                 name = item.findtext(f".//{DAV}displayname") or "Agenda"
-                found.append((name.strip(), urllib.parse.urljoin(home, href.strip())))
+                rights = {right.tag for given in item.iter(f"{DAV}privilege") for right in given}
+                may_write = not rights or bool(rights & WRITING)
+                found.append(_Calendar(name.strip(), urllib.parse.urljoin(home, href.strip()), may_write))
         return found
 
+    def place(self, name: str, ident: str) -> str:
+        """The address of an event in the calendar of this name, else in the first one that can be changed."""
+        found = [item for item in self.calendars() if item.may_write]
+        chosen = next((item for item in found if item.name.lower() == name.strip().lower()), None)
+        if name and chosen is None:
+            raise ProviderError(f"aucun agenda « {name} » ne se laisse modifier : vérifie son nom")
+        if not found:
+            raise ProviderError("aucun agenda de ce compte ne se laisse modifier")
+        return urllib.parse.urljoin((chosen or found[0]).address.rstrip("/") + "/", f"{ident}.ics")
 
-def _read(context: Context) -> tuple[list[str], list[Event]]:
+
+def _read(context: Context, days: int = DAYS_AHEAD) -> tuple[list[str], list[Event]]:
     """The names of the calendars read, and their appointments."""
     account = _Account(context)
     ignored = {name.strip().lower() for name in context.text("excluded").splitlines()}
     today = context.now.replace(hour=0, minute=0, second=0, microsecond=0)
-    window = Window(today, today + timedelta(days=DAYS_AHEAD), context.timezone)
+    window = Window(today, today + timedelta(days=days), context.timezone)
     bounds = {
         "start": window.start.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ"),
         "end": window.end.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ"),
     }
     names, events = [], []
-    for name, address in account.calendars():
-        if name.lower() in ignored:
+    for calendar in account.calendars():
+        if calendar.name.lower() in ignored:
             continue
-        names.append(name)
-        for data in account.query("REPORT", address, EVENTS.format(**bounds), 1).iter(f"{CAL}calendar-data"):
-            events += read_events(data.text or "", window, name)
+        names.append(calendar.name)
+        for data in account.query("REPORT", calendar.address, EVENTS.format(**bounds), 1).iter(f"{CAL}calendar-data"):
+            events += read_events(data.text or "", window, calendar.name)
     return names, sorted(events, key=lambda event: (event.start, event.title))
 
 
 def collect(context: Context) -> CalendarData:
     """The appointments of every calendar, from today on."""
     return CalendarData(_read(context)[1])
+
+
+def agenda(context: Context, days: int) -> list[Event]:
+    """The appointments of the coming days."""
+    return _read(context, days)[1]
+
+
+def has_event(context: Context, calendar: str, ident: str) -> bool:
+    """Whether an event a chore wrote is still there: the person may have deleted it."""
+    account = _Account(context)
+    try:
+        account.do("GET", account.place(calendar, ident))
+    except HttpFailure as error:
+        if error.status != MISSING:
+            raise
+        return False
+    return True
+
+
+def write_event(context: Context, calendar: str, ident: str, event: Event, notes: str) -> None:
+    """Add an event, or correct the one of this name."""
+    account = _Account(context)
+    text = written_event(event, ident, notes, context.now)
+    account.do("PUT", account.place(calendar, ident), text, Content_Type="text/calendar; charset=utf-8")
+
+
+def erase_event(context: Context, calendar: str, ident: str) -> None:
+    """Take out an event a chore wrote."""
+    account = _Account(context)
+    account.do("DELETE", account.place(calendar, ident))
 
 
 def search(home: Path) -> list[Lead]:

@@ -122,6 +122,23 @@ class Letter:
 
 
 @dataclass(frozen=True, slots=True)
+class Booking:
+    """One thing booked, as a mail says it. Without an event, it only tells that a booking was cancelled."""
+
+    event: Event | None
+    reference: str = ""
+    is_cancelled: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class OpenedLetter:
+    """What a mail says, for a chore: never collected nor kept. `bookings`: those written for programs (schema.org)."""
+
+    text: str
+    bookings: tuple[Booking, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class Attachment:
     """One file attached to a mail, for a chore: never collected nor kept.
 

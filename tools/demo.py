@@ -396,7 +396,7 @@ def fill(dashboard: Dashboard, store: Store) -> None:
     services: tuple[tuple[str, str, dict[str, Any], CapabilityData | None], ...] = (
         ("ai-openai-url", "Modèle local", {}, None),
         ("calendar-link", "Perso", {"link": "https://example.org/demo.ics"}, _calendar(now)),
-        ("calendar-link", "Famille", {"link": "https://example.org/family.ics"}, None),
+        ("calendar-caldav", "Famille", {"service": "icloud", **mailbox}, None),
         ("mail-imap", "Gmail", mailbox, _mail(now)),
         ("bank-bankin", "Bankin'", mailbox, _bank(now)),
         ("weather-open-meteo", "Nantes", {"city": "Nantes"}, _weather(now)),

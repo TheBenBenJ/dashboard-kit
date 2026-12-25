@@ -157,3 +157,8 @@ Each one with its reason. Change it here when it changes.
     name already taken gets a number. It keeps a mark of what it filed: what the person puts back, throws away or files
     elsewhere is their decision, and is left as it is. Google Drive opens to it only the folders it made itself: the
     access that would open the others also reads every document.
+45. **A booking is read from what the mail says to programs, and by an AI only as a last resort.** Carriers and hotels often
+    write their bookings in the mail itself (schema.org): exact, free, and no one else reads them. Other mails go to an AI
+    only if the person chose one, and only when their subject speaks of a booking; a day the mail does not name is refused.
+    The routine changes only the events it wrote, under a name of its own: one the person deletes never comes back, and
+    what the calendar already holds is not written twice.
