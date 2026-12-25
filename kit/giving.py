@@ -18,12 +18,14 @@ from typing import Any
 from kit.collector import Collector
 from kit.connections import Connections
 from kit.registry import WRITTEN
+from kit.runner import Runner
 from kit.shapes import TreatmentData, to_wire
 
-GIVEN = ("calendar", "mail", "bank", "health", "weather", "news", "files")
+GIVEN = ("calendar", "mail", "bank", "health", "news", "files")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
-AI, MUSIC, TREATMENT, NOTES = "ai", "music", "treatment", "notes"
+AI, MUSIC, TREATMENT, NOTES, WEATHER = "ai", "music", "treatment", "notes", "weather"
+ROUTINES = "routines"  # no capability: what the AI wrote for the home page
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
 LOG = logging.getLogger(__name__)
@@ -47,15 +49,20 @@ def _keep(path: Path, text: str) -> bool:
 class Giving:
     """What the kit tells the program: `folder` is where it looks for the data, `config` where its settings are."""
 
-    def __init__(self, collector: Collector, connections: Connections, folder: Path, config: Path) -> None:
-        self._collector, self._connections = collector, connections
+    def __init__(
+        self, collector: Collector, connections: Connections, runner: Runner, folder: Path, config: Path
+    ) -> None:
+        self._collector, self._connections, self._runner = collector, connections, runner
         self._folder, self._config = folder, config
         self._made: dict[str, Callable[[], dict[str, Any] | None]] = {
             AI: self._models,
             MUSIC: self._music,
             TREATMENT: self._treatment,
             NOTES: self._notes,
+            WEATHER: self._weather,
+            ROUTINES: self._answers,
         }
+        self._town = self._place()
         self._lock = threading.Lock()  # a change made in the page is told at once, beside the passes
 
     @property
@@ -73,6 +80,16 @@ class Giving:
         """Write one list again, just after the page changed it."""
         with self._lock:
             self._give(capability, self._made[capability]())
+
+    def _weather(self) -> dict[str, Any] | None:
+        """The forecast, and the services that ask to be named beside it."""
+        read = self._collector.copied((WEATHER,)).get(WEATHER)
+        return {**read, "credits": self._connections.credits(WEATHER)} if read else None
+
+    def _answers(self) -> dict[str, Any] | None:
+        """What the routines wrote for the home page, when one of them wrote something."""
+        answers = [answer for answer in self._runner.answers() if answer["text"]]
+        return {"answers": answers} if answers else None
 
     def _treatment(self) -> dict[str, Any] | None:
         """The medicines, and the lists the page of the program may write in."""
@@ -116,14 +133,33 @@ class Giving:
         path.unlink()
         return True
 
+    def _place(self) -> str:
+        """The town whose weather the program was last given."""
+        try:
+            given = json.loads((self._folder / f"{WEATHER}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return ""
+        return str(given.get("place") or "")
+
+    def _said(self, known: dict[str, Any]) -> dict[str, Any]:
+        """What the person chose here, among what the program knows of them (`known`).
+
+        Their town is the one of the weather, unless they wrote another one in the file.
+        """
+        config, town = self._connections.config(), self._place()
+        said = {"first_name": config["name"]} if config["name"] else {}
+        if town and known.get("city", "") in ("", self._town):
+            said["city"] = town
+        self._town = town
+        return said if config["logos"] == known.get("logos", True) else {**said, "logos": config["logos"]}
+
     def introduce(self) -> bool:
-        """Give the first name the person wrote here; whether it changed. The rest of that file stays theirs."""
-        name, path = self._connections.config()["name"], self._config / OWNER
+        """Tell who the person is and what they refuse; whether it changed. The rest of that file stays theirs."""
+        path = self._config / OWNER
         try:
             known = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
         except ValueError as error:
             LOG.warning("%s is unreadable: %s", path, error)
             return False
-        if not name or known.get("first_name") == name:
-            return False
-        return _keep(path, _text({**known, "first_name": name}))
+        told = {**known, **self._said(known)}
+        return told != known and _keep(path, _text(told))

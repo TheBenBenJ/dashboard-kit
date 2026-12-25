@@ -134,13 +134,8 @@ class Gateway:
 
     def heard(self) -> dict[str, Any]:
         """What the music services said last, and how they ask to be named next to it."""
-        named = [self._connections.manifest(item) for item in self._connections.usable(MUSIC)]
-        credits = [
-            {"provider": item.id, "name": item.credit.name, "link": item.credit.link, "logo": item.credit.logo}
-            for item in named
-            if item.credit
-        ]
-        return {"music": self._collector.data().get(MUSIC) or to_wire(MusicData()), "credits": credits}
+        music = self._collector.data().get(MUSIC) or to_wire(MusicData())
+        return {"music": music, "credits": self._connections.credits(MUSIC)}
 
     def notes(self) -> dict[str, Any]:
         """Every note; what one that seems to hold a code says is left out, and asked for by a touch."""
@@ -153,6 +148,11 @@ class Gateway:
             raise ProviderError("aucun lecteur n'est branché")
         provider = self._connections.provider(connection.provider)
         return bytes(provider.call("remote", self._connections.context(connection), method, path, body))
+
+    def read_again(self) -> dict[str, Any]:
+        """Read every service now, without having the page wait: what they answer is given as it comes."""
+        threading.Thread(target=self._collector.refresh_all, daemon=True).start()
+        return {"ok": True}
 
     def change(self, capability: str, body: bytes) -> dict[str, Any]:
         """Write in a list of the kit what the person changed in the page of the program, which then reads it again."""
@@ -175,6 +175,7 @@ class Gateway:
             ("GET", "/v1/models"): lambda: {"data": [{"id": item.id} for item in self._connections.usable(AI)]},
             ("POST", "/v1/chat/completions"): lambda: self._talk(body),
             ("GET", "/music"): self.heard,
+            ("POST", "/refresh"): self.read_again,
             ("GET", f"/{NOTES}"): self.notes,
             **{("POST", f"/{name}"): partial(self.change, name, body) for name in (TREATMENT, NOTES)},
         }

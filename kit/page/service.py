@@ -41,7 +41,7 @@ class PageService:
             choices=self._book.read(),
             now=self._now(),
             capabilities=frozenset(manifest.capability for manifest in manifests),
-            readings=self._readings(hidden, config["home_order"]),
+            readings=dashboard.runner.answers(),
             prepared=dashboard.prepared(),
             credits=self._credits(),
             hidden=hidden,
@@ -55,13 +55,6 @@ class PageService:
         """The services that ask to be named next to their data."""
         asked = [item.manifest for item in self._dashboard.connections.providers.values() if item.manifest.credit]
         return [Credit(item.id, item.credit.name, item.credit.link, item.credit.logo) for item in asked]
-
-    def _readings(self, hidden: frozenset[str], order: list[str]) -> list[Payload]:
-        """The last answers of the routines kept on the home page, in the order the person chose."""
-        routines = [item for item in self._dashboard.routines.all() if item.id not in hidden]
-        ranks = {ident: rank for rank, ident in enumerate(order)}
-        routines.sort(key=lambda item: ranks.get(item.id, len(ranks)))
-        return [{"name": item.name, "text": self._dashboard.runner.entry(item.id).get("text", "")} for item in routines]
 
     def notes(self) -> Payload:
         """The notes of every service, apart from the rest of the page: they weigh more than all of it."""

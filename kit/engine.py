@@ -19,10 +19,10 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from kit.giving import Giving
+from kit.giving import OWNER, Giving
 
 PROGRAM = Path(__file__).resolve().parent.parent / "engine"
 GATE_HEADER = "X-Dashboard-Gate"
@@ -40,6 +40,7 @@ READERS = {
     "weather": ("collectors/web.py",),
     "news": ("collectors/web.py",),
 }
+LOCK = "logs/.actualiser.verrou"  # held by whoever reads the sources of the program, its own passes included
 ENVIRONMENT = "environment.json"
 OWN_VARIABLES = ("DASHBOARD_", "TICKET", "HOME_SERVER_", "NOTIFICATIONS_", "AI_PROVIDER_")
 LOG = logging.getLogger(__name__)
@@ -71,6 +72,7 @@ class Engine:
         self.giving: Giving | None = None  # what tells it the data and the settings of the kit
         self.gateway_url = ""  # where it asks the kit what is not a file: the AIs, what was heard
         self._told = ""  # the time zone the server was started with
+        self._unread: set[str] = set()  # what was given and is not on the page yet
 
     @property
     def has_page(self) -> bool:
@@ -162,6 +164,8 @@ class Engine:
         """Keep the server up; it is started again when the person changed what it reads once, name or time zone."""
         told = self.giving.zone if self.giving else ""
         is_renamed = self.giving is not None and self.giving.introduce()
+        if is_renamed:
+            self._unread.add(OWNER)  # the page says it too
         if self._server and self.is_answering and (is_renamed or told != self._told):
             _end(self._server)
         if not self.is_answering:
@@ -171,13 +175,33 @@ class Engine:
 
     def _follow(self, stop: threading.Event) -> None:
         """Bring what the services of the kit just answered to the page, without waiting for the next pass."""
-        changed = self.giving.refresh() if self.giving else set()
-        for script in dict.fromkeys(
-            script for name, scripts in READERS.items() if name in changed for script in scripts
-        ):
-            self._run(script, stop)
-        if changed and self.has_page:
-            self._build(stop)
+        self._unread |= self.giving.refresh() if self.giving else set()
+        if not self._unread:
+            return
+        with self._turn() as is_free:
+            if not is_free:
+                return
+            changed, self._unread = self._unread, set()
+            scripts = (script for name, scripts in READERS.items() if name in changed for script in scripts)
+            for script in dict.fromkeys(scripts):
+                self._run(script, stop)
+            if self.has_page:
+                self._build(stop)
+
+    @contextlib.contextmanager
+    def _turn(self) -> Iterator[bool]:
+        """Hold the lock of the passes; False when a pass the person started from the page holds it."""
+        import fcntl  # noqa: PLC0415 - missing on Windows, where the program runs in Docker
+
+        path = self.data / LOCK
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                yield False
+            else:
+                yield True
 
     def _build(self, stop: threading.Event) -> None:
         for script in PAGE:

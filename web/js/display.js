@@ -1,8 +1,8 @@
 /** What the person sees, and who they are: the look, the home page, the menu, the account. */
 
-import { change, post, store } from './api.js';
+import { askProgram, change, post, store } from './api.js';
 import { arrangeList, ordered } from './arrange.js';
-import { actionButton, actions, button, card, columns, el, list, notify } from './dom.js';
+import { actionButton, actions, button, card, columns, el, list, notify, sentence } from './dom.js';
 import { checkRow, field } from './form.js';
 import { refreshProfile } from './screens.js';
 import { kit } from './ui.js';
@@ -52,13 +52,37 @@ function homeCard(save) {
   const arranged = arrangeList(answers, (shown, off) =>
     save({ home_order: [...shown, ...off], home_hidden: [...others, ...off] }),
   );
-  return card('Accueil', [list(parts), answers.length > 0 && arranged], {
+  if (store.state.program && !answers.length) return null; // the program has its own home page
+  return card('Accueil', [!store.state.program && list(parts), answers.length > 0 && arranged], {
     halo: 'agenda',
     mark: 'accueil',
   });
 }
 
+/** The screens of the program that shows the day: it says which ones it has, and draws its page again. */
+function programMenuCard() {
+  const content = el('div');
+  const draw = (screens) =>
+    content.replaceChildren(
+      list(screens.map((screen) => checkRow(screen.titre, screen.montre, show(screen, screens)))),
+    );
+  const show = (screen, screens) => async (isOn) => {
+    try {
+      await askProgram('/screens', { id: screen.id, montre: isOn });
+      draw(screens.map((item) => (item === screen ? { ...item, montre: isOn } : item)));
+    } catch (error) {
+      notify(error.message);
+      draw(screens);
+    }
+  };
+  askProgram('/screens')
+    .then(({ ecrans }) => draw(ecrans))
+    .catch((error) => content.replaceChildren(sentence(error.message)));
+  return card('Écrans du menu', content, { halo: 'meteo', mark: 'rk-bouclier' });
+}
+
 function menuCard(save) {
+  if (store.state.program) return programMenuCard();
   const { tabs } = preferences();
   const items = store.state.capabilities
     .filter((item) => item.tab && item.id !== 'calendar')

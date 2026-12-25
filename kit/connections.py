@@ -285,6 +285,11 @@ class Connections:
         tabs = self.config()["tabs"]
         return {"tabs": [*tabs, capability]} if BY_ID[capability].tab and capability not in tabs else {}
 
+    def credits(self, capability: str) -> list[dict[str, Any]]:
+        """How the services plugged in for a capability ask to be named next to their data."""
+        manifests = {item.id: item for item in map(self.manifest, self.usable(capability))}
+        return [{"provider": item.id, **item.credit.to_dict()} for item in manifests.values() if item.credit]
+
     def schedule(self, connection: Connection) -> Schedule:
         """The rhythm of a connection: the one chosen, else the one its provider suggests."""
         chosen = self.config()["schedules"].get(connection.id)
