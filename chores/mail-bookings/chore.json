@@ -1,0 +1,49 @@
+{
+  "id": "mail-bookings",
+  "name": "Mettre mes réservations dans l'agenda",
+  "summary": "Trains, vols, hôtels, spectacles, restaurants : ce que tu réserves par mail arrive dans ton agenda, et suit les changements.",
+  "needs": [
+    {
+      "key": "calendar",
+      "label": "Un agenda",
+      "capability": "calendar",
+      "does": ["agenda", "has_event", "write_event", "erase_event"]
+    },
+    {
+      "key": "mail",
+      "label": "Une boîte mail",
+      "capability": "mail",
+      "does": ["received_lately", "open_letter"]
+    },
+    {
+      "key": "ai",
+      "label": "Une IA, pour lire les autres mails",
+      "capability": "ai",
+      "does": ["ask"],
+      "optional": true
+    }
+  ],
+  "effects": [
+    "Ajoute un rendez-vous pour chaque réservation à venir, le corrige quand un mail l'annonce et le retire si tu annules.",
+    "Ne touche qu'aux rendez-vous qu'elle a ajoutés. Celui que tu supprimes ne revient pas.",
+    "Une réservation déjà dans ton agenda, par toi ou par un autre programme, n'est pas ajoutée.",
+    "Sans IA, seuls les mails qui portent leur réservation sous une forme lisible sont compris : beaucoup de compagnies et d'hôtels.",
+    "L'IA reçoit le texte des mails dont l'objet parle de réservation, et d'aucun autre."
+  ],
+  "schedule": { "mode": "every", "minutes": 60 },
+  "fields": [
+    {
+      "key": "calendar",
+      "label": "Agenda",
+      "required": false,
+      "placeholder": "Perso",
+      "help": "Son nom exact. Vide : le principal, ou le premier de ton compte."
+    },
+    {
+      "key": "days",
+      "label": "Mails reçus depuis combien de jours au plus",
+      "type": "number",
+      "default": 30
+    }
+  ]
+}

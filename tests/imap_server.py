@@ -19,13 +19,19 @@ READ, STARRED = "\\Seen", "\\Flagged"
 
 
 def written(
-    subject: str, sender: str, day: str = "Thu, 24 Dec 2026 07:00:00 +0100", files: dict[str, bytes] | None = None
+    subject: str,
+    sender: str,
+    day: str = "Thu, 24 Dec 2026 07:00:00 +0100",
+    files: dict[str, bytes] | None = None,
+    page: str = "",
 ) -> bytes:
-    """A mail as a server keeps it, with the files attached to it."""
+    """A mail as a server keeps it, with its page and the files attached to it."""
     message = EmailMessage()
     message["Subject"], message["From"], message["Date"] = subject, sender, day
     message["Message-ID"] = f"<{abs(hash((subject, sender)))}@example.org>"
     message.set_content("text")
+    if page:
+        message.add_alternative(page, subtype="html")
     for name, content in (files or {}).items():
         message.add_attachment(content, maintype="application", subtype="octet-stream", filename=name)
     return message.as_bytes()
@@ -200,13 +206,15 @@ class _Conversation(socketserver.StreamRequestHandler):
 
     def give(self, some: list[Kept], wanted: str) -> None:
         """What a command asks of mails: a part, their structures, or their headers."""
-        part = re.search(r"BODY\.PEEK\[([\d.]+)\]", wanted)
+        part = re.search(r"BODY\.PEEK\[([\d.]*)\]", wanted)
         if not part and "BODYSTRUCTURE" not in wanted:
             self.send(some)
             return
         for rank, item in enumerate(some, 1):
             message = message_from_bytes(item.raw)
-            if part:
+            if part and not part[1]:
+                content, head = item.raw, "BODY[]"
+            elif part:
                 for number in map(int, part[1].split(".")):
                     message = message.get_payload(number - 1) if message.is_multipart() else message  # type: ignore[assignment]
                 content, head = str(message.get_payload()).encode(), f"BODY[{part[1]}]"

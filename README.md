@@ -55,7 +55,8 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
   templates to start from: the day, tomorrow, mails to answer, the press, the week, the budget, or a blank one.
 - **Routines that act**, each installed in one touch: « Ranger mes titres aimés » (playlists), « Trier mes mails » (into
   your folders, from your habits and, if you want, with an AI, one at home included), « Garder les pièces jointes » (into
-  a folder or a drive) and « Ranger un dossier » (downloads that pile up). Each says which services it depends on, plugs in
+  a folder or a drive), « Ranger un dossier » (downloads that pile up) and « Mettre mes réservations dans l'agenda »
+  (trains, hotels, tables booked by mail, corrected or taken out when a mail says so). Each says which services it depends on, plugs in
   the missing one, and shows what it would do before doing it. A folder of your own can add one:
   [adding a chore](docs/adding-a-chore.md).
 - **Synchronisation**: how often each service is read, chosen on its line, the same for all, or the one advised for each.

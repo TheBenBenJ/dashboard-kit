@@ -42,9 +42,9 @@ def ask(context: Context, url: str, api: str, **query: object) -> dict[str, Any]
     return _answer(context, api, Request(with_query(url, **query)))
 
 
-def tell(context: Context, url: str, api: str, content: Content) -> dict[str, Any]:
+def tell(context: Context, url: str, api: str, content: Content, method: str = "POST") -> dict[str, Any]:
     """Send something to an API, which answers with what it made of it."""
-    request = Request(url, "POST", {"Content-Type": content.kind}, content.body, SENDING_SECONDS)
+    request = Request(url, method, {"Content-Type": content.kind}, content.body or None, SENDING_SECONDS)
     return _answer(context, api, request)
 
 
@@ -53,7 +53,7 @@ def _answer(context: Context, api: str, request: Request) -> dict[str, Any]:
         raise ProviderError("appuie d'abord sur « Autoriser »")
     headers = {**request.headers, "Authorization": f"Bearer {context.access_token()}"}
     try:
-        answer: dict[str, Any] = send_json(replace(request, headers=headers))
+        answer: dict[str, Any] = send_json(replace(request, headers=headers), may_be_empty=True)
     except HttpFailure as error:
         if error.status == FORBIDDEN and NOT_ENABLED in error.body:
             raise ProviderError(f"il reste à activer « {api} » dans ton projet Google") from error

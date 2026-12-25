@@ -4,7 +4,7 @@ import unittest
 from datetime import UTC, date, datetime, timedelta
 from itertools import islice
 
-from kit.ics import Window, read_events
+from kit.ics import Window, read_events, written_event
 from kit.recurrence import occurrences, parse_rule
 from kit.shapes import Event
 from tests.support import NOW, ZONE
@@ -17,6 +17,21 @@ def read(*lines: str, days: int = 60) -> list[Event]:
     body = "\r\n".join(lines).replace("---", "END:VEVENT\r\nBEGIN:VEVENT")
     text = f"BEGIN:VCALENDAR\r\nX-WR-CALNAME:Perso\r\nBEGIN:VEVENT\r\n{body}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
     return read_events(text, Window(START, START + timedelta(days=days), ZONE))
+
+
+class Writing(unittest.TestCase):
+    """The event a chore writes, read back."""
+
+    def test_what_is_written_is_read_back(self) -> None:
+        title = "Train, Nantes → Paris ; voiture 12, " + "à l'étage " * 12
+        for event in (
+            Event(title.strip(), "2027-01-15T08:12:00+01:00", "2027-01-15T10:20:00+01:00", False, "Quai 2; voie A"),
+            Event("Auberge", "2027-01-15", "2027-01-18", True, "Brest"),
+        ):
+            text = written_event(event, "kit1", "Une ligne\nUne autre", NOW)
+            with self.subTest(event=event.title):
+                self.assertTrue(all(len(line.encode()) <= 75 for line in text.split("\r\n")))
+                self.assertEqual(read_events(text, Window(START, START + timedelta(days=60), ZONE)), [event])
 
 
 class SimpleEvents(unittest.TestCase):

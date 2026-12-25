@@ -8,13 +8,14 @@ import urllib.parse
 from datetime import timedelta
 from pathlib import Path
 
-from kit.attachments import AttachmentMailbox
+from kit.attachments import WholeMailbox
 from kit.contract import Context, Lead
 from kit.desktop import mail_accounts
-from kit.filing import FilingMailbox
+from kit.filing import Fetched, FilingMailbox
 from kit.http import with_query
+from kit.mail_text import read_mail
 from kit.mailbox import Mailbox, header, imap_day, open_mailbox, received, sender
-from kit.shapes import Attachment, Letter, Mail, MailData
+from kit.shapes import Attachment, Letter, Mail, MailData, OpenedLetter
 from kit.wording import counted
 
 DEFAULT_DAYS = 7
@@ -61,20 +62,37 @@ def _mark(message: email.message.Message) -> str:
     return hashlib.sha256(said.encode()).hexdigest()[:16]
 
 
+def _letter(context: Context, ident: str, item: Fetched) -> Letter:
+    message = email.message_from_bytes(item.headers)
+    mail, mark = _mail(context, message), _mark(message)
+    is_read, is_starred = READ in item.flags, STARRED in item.flags
+    return Letter(ident, mark, mail.sender, mail.address, mail.subject, mail.received, is_read, is_starred)
+
+
 def inbox(context: Context, days: int) -> list[Letter]:
     """The mails of the inbox received these last days, the oldest first."""
-    found = []
+    since = context.now.date() - timedelta(days=days)
     with open_mailbox(context.settings, FilingMailbox) as mailbox:
-        for ident, item in mailbox.arrived(context.now.date() - timedelta(days=days), HEADERS):
-            message = email.message_from_bytes(item.headers)
-            mail = _mail(context, message)
-            is_read, is_starred = READ in item.flags, STARRED in item.flags
-            found.append(
-                Letter(
-                    ident, _mark(message), mail.sender, mail.address, mail.subject, mail.received, is_read, is_starred
-                )
-            )
-    return found
+        return [_letter(context, ident, item) for ident, item in mailbox.arrived(since, HEADERS)]
+
+
+def received_lately(context: Context, days: int) -> list[Letter]:
+    """The mails received these last days, wherever they were filed, the oldest first."""
+    since = context.now.date() - timedelta(days=days)
+    with open_mailbox(context.settings, WholeMailbox) as mailbox:
+        found = [
+            _letter(context, json.dumps([folder, stamp, item.uid]), item)
+            for folder, stamp, item in mailbox.received(since, HEADERS)
+        ]
+    theirs = (letter for letter in found if letter.address.lower() != context.text("user").lower())
+    return sorted(theirs, key=lambda letter: letter.received)
+
+
+def open_letter(context: Context, ident: str) -> OpenedLetter:
+    """What a mail says. It is not marked as read."""
+    folder, stamp, uid = json.loads(ident)
+    with open_mailbox(context.settings, WholeMailbox) as mailbox:
+        return read_mail(mailbox.content((folder, stamp, uid)), context.timezone)
 
 
 def filed_senders(context: Context, folders: list[str]) -> dict[str, str]:
@@ -98,7 +116,7 @@ def file_mails(context: Context, folder: str, idents: list[str]) -> None:
 def attached(context: Context, days: int) -> list[Attachment]:
     """The files attached to the mails received these last days, the oldest first; none of those the person sent."""
     found = []
-    with open_mailbox(context.settings, AttachmentMailbox) as mailbox:
+    with open_mailbox(context.settings, WholeMailbox) as mailbox:
         for item in mailbox.attached(context.now.date() - timedelta(days=days), HEADERS):
             message = email.message_from_bytes(item.headers)
             mail = _mail(context, message)
@@ -118,7 +136,7 @@ def attached(context: Context, days: int) -> list[Attachment]:
 def attachment(context: Context, ident: str) -> bytes:
     """The content of a file attached to a mail; empty when it cannot be read."""
     folder, stamp, uid, number, encoding = json.loads(ident)
-    with open_mailbox(context.settings, AttachmentMailbox) as mailbox:
+    with open_mailbox(context.settings, WholeMailbox) as mailbox:
         return mailbox.content((folder, stamp, uid), number, encoding)
 
 

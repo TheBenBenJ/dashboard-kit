@@ -65,6 +65,7 @@ def apply(job: Job, change: Change) -> None:
   of what it read. It stays empty when a service forbids a copy.
 - To have an AI put things in drawers, `kit/choosing.py`: it asks by groups, checks the answer, and only gives back a
   drawer that was offered. An AI that hesitates leaves the thing where it is.
+- To make an event of what a text says, `kit/bookings.py`: `read_moment` and `as_event` accept a day without its hour.
 - Do not remove what the person put there, and do not put back what they took out.
 - `ProviderError` with a sentence the person can act on, in French; anything else is logged, and said to be unexpected.
 

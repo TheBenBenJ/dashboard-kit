@@ -5,6 +5,8 @@ import unittest
 import urllib.request
 
 from kit.contract import Context, ProviderError
+from kit.http import HttpFailure
+from kit.shapes import Event
 from tests.support import NOW, ZONE, KitTest, context, provider
 
 EVENT = (
@@ -12,6 +14,7 @@ EVENT = (
     "DTEND:20261225T100000Z\r\nSUMMARY:Repas &amp; jeux\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
 )
 HOME = "https://p42-caldav.example.org/123/calendars/"
+TRIP = Event("Train, Nantes → Paris", "2027-01-15T08:12:00+01:00", "2027-01-15T10:20:00+01:00", False, "Quai 2; voie A")
 
 
 def multistatus(content: str) -> str:
@@ -19,13 +22,16 @@ def multistatus(content: str) -> str:
     return f'<multistatus xmlns="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">{content}</multistatus>'
 
 
-def collection(href: str, name: str, kind: str = "VEVENT", calendar: bool = True) -> str:
-    """One folder of the account."""
+def collection(href: str, name: str, kind: str = "VEVENT", calendar: bool = True, right: str = "") -> str:
+    """One folder of the account; `right` is the only thing the person may do in it, when the server says it."""
+    rights = (
+        f"<current-user-privilege-set><privilege><{right}/></privilege></current-user-privilege-set>" if right else ""
+    )
     mark = "<c:calendar/>" if calendar else ""
     return (
         f"<response><href>{href}</href><propstat><prop><displayname>{name}</displayname>"
         f"<resourcetype><collection/>{mark}</resourcetype><c:supported-calendar-component-set>"
-        f'<c:comp name="{kind}"/></c:supported-calendar-component-set></prop></propstat></response>'
+        f'<c:comp name="{kind}"/></c:supported-calendar-component-set>{rights}</prop></propstat></response>'
     )
 
 
@@ -79,6 +85,41 @@ class CalDav(KitTest):
         reports = [request.full_url for request in fake.requests if request.get_method() == "REPORT"]
         self.assertEqual(reports, [f"{HOME}home/"])
 
+    def write(self, request: urllib.request.Request) -> str | tuple[int, str]:
+        """The account, with a calendar the person only reads and events it keeps."""
+        method, address = request.get_method(), request.full_url
+        if method == "PROPFIND" and b"resourcetype" in (request.data or b""):  # type: ignore[operator]
+            shared = collection("/123/calendars/shared/", "Partagé", right="read")
+            return multistatus(shared + collection("/123/calendars/home/", "Maison", right="write"))
+        if method == "PUT":
+            self.kept[address] = request.data.decode()  # type: ignore[union-attr]
+        if method in ("GET", "DELETE") and address not in self.kept:
+            return 404, ""
+        if method == "DELETE":
+            del self.kept[address]
+        return self.answer(request) if method == "PROPFIND" else ""
+
+    def test_a_chore_writes_finds_and_erases_its_event(self) -> None:
+        self.home, self.kept = HOME, {}
+        self.web(self.write)
+        known = (self.read(), "maison", "kit1")
+        self.assertFalse(self.module.has_event(*known))
+        self.module.write_event(self.read(), "", "kit1", TRIP, "Réservation AB12")
+        self.assertEqual(list(self.kept), [f"{HOME}home/kit1.ics"])  # the first one that can be changed
+        self.assertIn("UID:kit1\r\n", self.kept[f"{HOME}home/kit1.ics"])
+        self.assertTrue(self.module.has_event(*known))
+        self.module.erase_event(*known)
+        self.assertEqual(self.kept, {})
+
+    def test_a_calendar_that_cannot_be_changed_is_named(self) -> None:
+        self.home, self.kept = HOME, {}
+        self.web(self.write)
+        with self.assertRaisesRegex(ProviderError, "« Partagé » ne se laisse modifier"):
+            self.module.write_event(self.read(), "Partagé", "kit1", TRIP, "")
+        self.web(lambda request: (500, "") if request.get_method() == "GET" else self.write(request))
+        with self.assertRaises(HttpFailure):  # a server that fails does not say that the event is gone
+            self.module.has_event(self.read(), "", "kit1")
+
     def test_a_wrong_password_is_explained(self) -> None:
         for status in (401, 403):
             self.web(lambda _, status=status: (status, ""))
@@ -115,6 +156,48 @@ class Google(KitTest):
         found = [(event.title, event.start, event.all_day) for event in events]
         self.assertEqual(found, [("Sans titre", "2026-12-24T14:00:00+01:00", False), ("Noël", "2026-12-25", True)])
         self.assertIn("/calendars/me%40x/events", fake.requests[1].full_url)
+
+    def write(self, request: urllib.request.Request) -> str | tuple[int, str]:
+        """An account whose events answer by their name."""
+        method, (events, _, ident) = request.get_method(), request.full_url.rpartition("/")
+        if "calendarList" in request.full_url:
+            roles = (("holidays", "Fériés", "reader"), ("team@x", "Équipe", "writer"))
+            return json.dumps({"items": [{"id": i, "summary": n, "accessRole": role} for i, n, role in roles]})
+        self.places.add(events)
+        if method == "POST":
+            sent = json.loads(request.data)  # type: ignore[arg-type]
+            self.kept[sent["id"]] = sent
+        elif ident not in self.kept:
+            return 404, ""
+        elif method == "PUT":
+            self.kept[ident] = json.loads(request.data)  # type: ignore[arg-type]
+        elif method == "DELETE":
+            self.kept[ident] = {"status": "cancelled"}  # Google keeps the name of what was deleted
+            return ""
+        return json.dumps(self.kept[ident]) if method == "GET" else "{}"
+
+    def test_a_chore_writes_finds_and_erases_its_event(self) -> None:
+        self.kept, self.places = {}, set()
+        self.web(self.write)
+        self.assertFalse(self.module.has_event(self.authorised, "", "kit1"))
+        self.module.write_event(self.authorised, "", "kit1", TRIP, "Réservation AB12")
+        self.assertEqual(self.kept["kit1"]["start"], {"dateTime": TRIP.start})
+        self.module.write_event(self.authorised, "", "kit1", Event("Hôtel", "2027-01-15", "2027-01-17", True), "")
+        self.assertEqual((self.kept["kit1"]["summary"], self.kept["kit1"]["end"]), ("Hôtel", {"date": "2027-01-17"}))
+        self.assertTrue(self.module.has_event(self.authorised, "", "kit1"))
+        self.module.erase_event(self.authorised, "", "kit1")
+        self.assertFalse(self.module.has_event(self.authorised, "", "kit1"))
+        self.assertEqual(
+            {place.rpartition("/v3/")[2] for place in self.places} - {"calendars/primary"}, {"calendars/primary/events"}
+        )
+
+    def test_another_calendar_is_found_by_its_name(self) -> None:
+        self.kept, self.places = {}, set()
+        self.web(self.write)
+        self.assertFalse(self.module.has_event(self.authorised, "équipe", "kit1"))
+        self.assertTrue(all("/calendars/team%40x/events" in place for place in self.places))
+        with self.assertRaisesRegex(ProviderError, "« Fériés » ne se laisse modifier"):
+            self.module.write_event(self.authorised, "Fériés", "kit1", TRIP, "")
 
     def test_the_forgotten_step_is_named(self) -> None:
         self.web(lambda _: (403, '{"error": {"errors": [{"reason": "accessNotConfigured"}]}}'))
