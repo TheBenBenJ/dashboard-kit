@@ -1109,7 +1109,7 @@ function lineComputeAxis(values) {
   return { floor, ticks: chartCompactTicks(rawTicks, false), top };
 }
 function lineX(layout, index) {
-  return LINE_MARGIN_LEFT_PX + (index / (layout.points.length - 1)) * layout.plotWidth;
+  return LINE_MARGIN_LEFT_PX + (index / Math.max(1, layout.points.length - 1)) * layout.plotWidth;
 }
 function lineY(layout, value) {
   const { marginTop, plotHeight, floor, top } = layout;

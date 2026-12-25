@@ -14,6 +14,7 @@ from kit.treatment import last_dose, left_on
 
 EVENTS_SENT, MAILS_SENT, ARTICLES_SENT, OPERATIONS_SENT, TRACKS_SENT = 60, 25, 30, 40, 40
 FILES_SENT = 40
+RECORDS_SENT = 100
 NOTES_SENT, NOTE_CHARS_SENT = 20, 600
 HEALTH_DAYS_SENT = 14
 LOCK = "lock"
@@ -152,6 +153,12 @@ def _home(data: Data, _now: datetime, _days: int) -> Part:
     return Part([], {key: value for key, value in facts.items() if value or key == "allumés"} if named else {})
 
 
+def _records(data: Data, _now: datetime, _days: int) -> Part:
+    """What the person wrote or imported, under the names they give it."""
+    about = {"ce que la personne en dit": data["about"]} if data["about"] else {}
+    return Part([item["said"] for item in data["records"][:RECORDS_SENT]], about)
+
+
 def _car(data: Data, _now: datetime, _days: int) -> Part:
     """How far it can go and what it is doing, never where it is."""
     named = (
@@ -180,6 +187,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "treatment": ("traitement", _treatment),
     "files": ("fichiers", _files),
     "notes": ("notes", _notes),
+    "wealth": ("patrimoine", _records),
     "home": ("maison", _home),
     "car": ("voiture", _car),
 }

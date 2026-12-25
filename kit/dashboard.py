@@ -22,10 +22,12 @@ from kit.inbox import Inbox
 from kit.installed import InstalledChores
 from kit.needs import Needs
 from kit.oauth import Authorisations
+from kit.parts import Parts
 from kit.registry import discover
 from kit.routines import TEMPLATES, Routines
 from kit.runner import Runner
 from kit.schedule import Schedule
+from kit.shelf import Shelf
 from kit.store import Store
 from kit.worker import Worker
 
@@ -96,6 +98,7 @@ class Dashboard:
         self._needs = Needs(self.connections)
         self.installed = InstalledChores(self.connections, self._chores, self._needs)
         self.worker = Worker(store, self.connections, self.installed, self._needs)
+        self.parts = Parts(self.connections, self.collector, Shelf(store))
         self.inbox = Inbox(store)
         self._authorisations = Authorisations()
 
@@ -119,7 +122,12 @@ class Dashboard:
             "preferences": {key: config[key] for key in kept},
             "capabilities": [capability.to_dict() for capability in capabilities],
             "providers": [
-                {**provider.manifest.to_dict(), "detects": provider.detects, "feed": provider.feed}
+                {
+                    **provider.manifest.to_dict(),
+                    "detects": provider.detects,
+                    "feed": provider.feed,
+                    "sees": sorted(provider.sees),
+                }
                 for provider in self.connections.providers.values()
                 if provider.manifest.capability in ids
             ],
@@ -143,6 +151,7 @@ class Dashboard:
         return {
             **connection.to_dict(),
             **self.collector.public(connection),
+            **self.parts.public(connection),
             "capability": manifest.capability,
             "brand": self.connections.brand(connection).id,
             "secretsSet": sorted(key for key in manifest.secret_keys() if hidden.get(key)),
@@ -151,8 +160,11 @@ class Dashboard:
         }
 
     def _brands(self, capabilities: set[str]) -> list[dict[str, Any]]:
-        """The squares of the settings. `like` is the service whose access also opens this one, when there is one."""
-        manifests = [provider.manifest for provider in self.connections.providers.values()]
+        """The squares of the settings. `like` is the service whose access also opens this one, when there is one.
+
+        A part filled by the person belongs to no brand.
+        """
+        manifests = [item.manifest for item in self.connections.providers.values() if not item.manifest.records]
         offered = [way for manifest in manifests if manifest.capability in capabilities for way in ways(manifest)]
         return [
             {

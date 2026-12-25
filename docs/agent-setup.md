@@ -85,6 +85,9 @@ When a test fails, read the reason and correct once. Never try a password again 
 When no provider serves what they use, say so. If the service has a documented access, offer to write one in
 `data/plugins/<id>/`: [adding a provider](adding-a-provider.md). It is code that runs with their rights: show it first.
 
+A part made of records (`wealth`) has nothing to plug: the person imports their documents in the page, in « Services », « À
+partir de tes documents ». Never read those documents yourself unless they ask.
+
 ## 5. Make it theirs
 
 ```bash

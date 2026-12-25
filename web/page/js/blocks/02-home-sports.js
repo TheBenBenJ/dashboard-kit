@@ -43,7 +43,8 @@ function agendaRainBar(hour, x) {
           : 'var(--trait)',
   });
   const tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-  tooltip.textContent = hour.h + ' h : ' + hour.t + '°, pluie ' + hour.p + ' %';
+  const chance = Number.isFinite(hour.p) ? ', pluie ' + hour.p + ' %' : '';
+  tooltip.textContent = hour.h + ' h : ' + hour.t + '°' + chance;
   bar.appendChild(tooltip);
   return bar;
 }
@@ -72,7 +73,7 @@ function agendaRainChart(hours) {
   return chart;
 }
 function agendaWeatherBand(weather) {
-  const today = weather.aujourdhui;
+  const { aujourdhui: today, demain: tomorrow } = weather;
   const band = el('div', 'meteo-bande');
   const temperatures = el('div', 'mg');
   temperatures.appendChild(el('b', null, today.tmax + '°'));
@@ -84,20 +85,13 @@ function agendaWeatherBand(weather) {
     el(
       'span',
       null,
-      'pluie ' +
-        today.pluie_pct +
-        ' % · soleil ' +
-        today.lever +
-        ' à ' +
-        today.coucher +
-        (weather.demain
-          ? ' · demain ' +
-            weather.demain.tmin +
-            '° à ' +
-            weather.demain.tmax +
-            '°, ' +
-            weather.demain.libelle
-          : '')
+      [
+        Number.isFinite(today.pluie_pct) && 'pluie ' + today.pluie_pct + ' %',
+        today.lever && 'soleil ' + today.lever + ' à ' + today.coucher,
+        tomorrow && `demain ${tomorrow.tmin}° à ${tomorrow.tmax}°, ${tomorrow.libelle}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
     )
   );
   band.appendChild(text);

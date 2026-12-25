@@ -19,6 +19,7 @@ from kit.capabilities import BY_ID, CAPABILITIES
 from kit.contract import Context, Field, Manifest, ProviderError, is_visible
 from kit.oauth import AccessLost, Client, redeem, refreshed
 from kit.oauth import Pending as PendingAuthorisation
+from kit.records import changed
 from kit.registry import READ, SENT, WRITTEN, Provider
 from kit.schedule import MIN_MINUTES, Schedule
 from kit.store import Guard, Store
@@ -345,6 +346,7 @@ class Connections:
         self._store.delete(f"secrets/{ident}.json")
         self._store.delete(f"cache/{ident}.json")
         self._store.delete(f"received/{ident}.json")
+        self._store.delete_folder(f"papers/{ident}")
 
     def delete(self, ident: str) -> None:
         """Unplug a service and erase its secrets and its data."""
@@ -406,10 +408,11 @@ class Connections:
             raise ProviderError("ce service n'est pas branché : enregistre-le d'abord dans ton Dashboard")
         with self._lock:
             kept = self.providers[provider].call("receive", self.context(found), self.received(found.id), sent)
-            self._keep(found, kept)
+            self.keep(found, kept)
         return found
 
-    def _keep(self, connection: Connection, kept: dict[str, Any]) -> None:
+    def keep(self, connection: Connection, kept: dict[str, Any]) -> None:
+        """Replace what is kept of what was sent to a connection, or written in it."""
         moment = datetime.now(self.zone()).isoformat()
         self._store.write(f"received/{connection.id}.json", {"at": moment, "kept": kept})
 
@@ -419,11 +422,19 @@ class Connections:
         lists = [item for item in written if item.id == change.get("list")] or written
         with self._lock:
             for item in lists:
-                kept = self.providers[item.provider].call("edit", self.context(item), self.received(item.id), change)
+                kept = self._edited(item, change)
                 if kept is not None:
-                    self._keep(item, kept)
+                    self.keep(item, kept)
                     return item
         raise ProviderError("cette ligne n'existe plus" if lists else "branche d'abord une liste dans Services")
+
+    def _edited(self, connection: Connection, change: dict[str, Any]) -> dict[str, Any] | None:
+        """What a list becomes; None when the change is about another one."""
+        provider, kept = self.providers[connection.provider], self.received(connection.id)
+        if provider.manifest.records:
+            return changed(provider.manifest.records, kept, change)
+        after: dict[str, Any] | None = provider.call("edit", self.context(connection), kept, change)
+        return after
 
     def _linked(self, manifest: Manifest, values: dict[str, Any]) -> dict[str, dict[str, Any]]:
         """The settings of the other connection a field points to (the mailbox Bankin' writes to)."""

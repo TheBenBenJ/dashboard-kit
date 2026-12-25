@@ -162,3 +162,11 @@ Each one with its reason. Change it here when it changes.
     only if the person chose one, and only when their subject speaks of a booking; a day the mail does not name is refused.
     The routine changes only the events it wrote, under a name of its own: one the person deletes never comes back, and
     what the calendar already holds is not written twice.
+46. **What no service gives comes from the person's documents.** Banks, lenders and insurers have no access a person may
+    use, but they all send papers. A document and a word of context are read by the AI the person names for it, which
+    proposes records; the person checks each one, with the words that prove it, and nothing is written before. By hand
+    works as well, without any AI. The words of a PDF are read by the kit itself: what a machine at home can read never
+    has to leave it as a picture, and there is still no package to install.
+47. **The dashboard counts, it does not advise.** « Patrimoine » adds up what the records say on the day they say it, works
+    out a loan from its offer, and places the total among households of the same age with the public figures of INSEE. It
+    recommends no placement, and shows no price it was not given.

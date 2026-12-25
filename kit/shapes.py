@@ -443,6 +443,40 @@ class CarData:
     read_at: str = ""
 
 
+@dataclass(frozen=True, slots=True)
+class Record:
+    """One record (« fiche ») of a part made of them; `kind` and the keys of `values` are those of its manifest.
+
+    `said` is the same with the names a person gives to the fields: what an AI reads.
+    """
+
+    id: str
+    kind: str
+    values: dict[str, Any]
+    said: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class RecordsData:
+    """What a person wrote or imported for a part of the dashboard; `about` is what they say of it in their words.
+
+    `settings` are those of the list itself, for what its screen needs besides the records.
+    """
+
+    records: list[Record] = field(default_factory=list)
+    about: str = ""
+    settings: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class Paper:
+    """A document the person imports: `kind` is its media type."""
+
+    name: str
+    kind: str
+    content: bytes
+
+
 CapabilityData = (
     CalendarData
     | WeatherData
@@ -456,6 +490,7 @@ CapabilityData = (
     | TreatmentData
     | FilesData
     | NotesData
+    | RecordsData
 )
 
 
@@ -464,12 +499,14 @@ class Question:
     """What an AI provider answers: the instruction and the data are apart, since the data is never an instruction.
 
     `schema` is the JSON schema the answer must follow, when there is one. The instruction says it too: a provider only
-    needs it when its service can enforce it.
+    needs it when its service can enforce it. `papers` are to be looked at (a photo, a scan): only the providers whose
+    `sees` names their media type receive some.
     """
 
     instruction: str
     data: str
     schema: dict[str, Any] | None = None
+    papers: tuple[Paper, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

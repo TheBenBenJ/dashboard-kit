@@ -11,10 +11,21 @@ from unittest import mock
 
 from kit.contract import ProviderError
 from kit.registry import discover
-from kit.shapes import Question
-from tests.support import KitTest, context, provider
+from kit.shapes import Paper, Question
+from tests.support import FakeWeb, KitTest, context, provider
 
 QUESTION = Question("Résume.", "Rendez-vous à 9 h")
+JPEG = "image/jpeg"
+LOOKED_AT = Question(
+    "Lis.", "Deux documents", papers=(Paper("a.jpg", JPEG, b"\xff\xfe"), Paper("b.pdf", "application/pdf", b"%PDF"))
+)
+
+
+def content_sent(fake: FakeWeb) -> Any:
+    """What the person's message was made of, in the first request."""
+    body = fake.requests[0].data
+    assert isinstance(body, bytes)
+    return json.loads(body)["messages"][-1]["content"]
 
 
 class Program(KitTest):
@@ -143,6 +154,17 @@ class Address(KitTest):
             with self.subTest(text=text), self.assertRaisesRegex(ProviderError, text):
                 self.module.ask(context(url="http://localhost/v1", model="m"), QUESTION)
 
+    def test_a_photo_goes_with_the_words_and_a_blind_model_is_named(self) -> None:
+        photo = Question("Lis.", "Ordonnance", papers=LOOKED_AT.papers[:1])
+        fake = self.web(self.answer)
+        self.module.ask(context(url="http://localhost/v1", model="m"), photo)
+        looked_at, words = content_sent(fake)
+        self.assertEqual(looked_at["image_url"]["url"], "data:image/jpeg;base64,//4=")
+        self.assertEqual(words, {"type": "text", "text": "Ordonnance"})
+        self.web(lambda _: (400, "{}"))
+        with self.assertRaisesRegex(ProviderError, "« m » ne lit pas les photos"):
+            self.module.ask(context(url="http://localhost/v1", model="m"), photo)
+
 
 class ClaudeKey(KitTest):
     """`ai-anthropic`: the Messages API."""
@@ -156,7 +178,18 @@ class ClaudeKey(KitTest):
         assert isinstance(request.data, bytes)
         sent = json.loads(request.data)
         self.assertEqual((request.get_header("X-api-key"), sent["model"]), ("sk-ant", "claude-opus-5-6"))
-        self.assertEqual((sent["system"], sent["messages"][0]["content"]), (QUESTION.instruction, QUESTION.data))
+        self.assertEqual(sent["system"], QUESTION.instruction)
+        self.assertEqual(sent["messages"][0]["content"], [{"type": "text", "text": QUESTION.data}])
+
+    def test_a_photo_and_a_scan_are_looked_at(self) -> None:
+        fake = self.web(lambda _: json.dumps({"content": [{"type": "text", "text": "Lu."}]}))
+        self.module.ask(context(key="k", model="m"), LOOKED_AT)
+        photo, scan, words = content_sent(fake)
+        self.assertEqual(
+            (photo["type"], photo["source"]["media_type"], photo["source"]["data"]), ("image", JPEG, "//4=")
+        )
+        self.assertEqual((scan["type"], scan["source"]["media_type"]), ("document", "application/pdf"))
+        self.assertEqual(words["text"], LOOKED_AT.data)
 
     def test_the_reason_given_by_the_api_is_shown(self) -> None:
         self.web(lambda _: (400, json.dumps({"error": {"message": "Your credit balance is too low"}})))

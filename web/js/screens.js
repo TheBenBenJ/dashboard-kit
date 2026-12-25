@@ -6,6 +6,7 @@ import { displayScreen } from './display.js';
 import { el, notify } from './dom.js';
 import { lookOf, sheetPicture } from './looks.js';
 import { editNote, openNote } from './notes.js';
+import { openRecord, papersCard, recordsOf, waysToFill } from './parts.js';
 import { routinesScreen } from './routines.js';
 import { servicesScreen } from './services.js';
 import { SyncPanel } from './sync.js';
@@ -66,6 +67,7 @@ async function openRhythm(id) {
 function emptyScreen({ besoin: id, attente: isWaiting }) {
   const { label } = capability(id);
   const isPlugged = connectionsOf(id).length > 0;
+  if (recordsOf(id)) return emptyPart(id, label);
   const text = isWaiting
     ? 'Tes services sont branchés, mais ils n’ont encore rien donné.'
     : 'Aucun service branché pour l’instant.';
@@ -78,6 +80,23 @@ function emptyScreen({ besoin: id, attente: isWaiting }) {
     halo: lookOf(id).halo,
     mark: lookOf(id).mark,
     content: [ui().rkEmptyState(text), el('div', { class: 'kit-actions' }, plug)],
+  });
+}
+
+/** The same for a part made of records: a document or a few words fill it. */
+function emptyPart(id, label) {
+  const others = store.state.providers.some(
+    (item) => item.capability === id && !item.records.length,
+  );
+  const plug = others && ui().rkButton('Brancher un service', { onClick: () => openSources(id) });
+  return ui().rkCard({
+    title: label,
+    halo: lookOf(id).halo,
+    mark: lookOf(id).mark,
+    content: [
+      ui().rkEmptyState('Importe un document, ou écris une première fiche.'),
+      el('div', { class: 'kit-actions' }, ...waysToFill(id, { isFirst: true }), plug || ''),
+    ],
   });
 }
 
@@ -169,12 +188,14 @@ export function plugScreens() {
     isWritten,
     openMedicine,
     openNote,
+    openRecord,
     openRhythm,
     openSources,
     signOut,
   });
   Object.assign(kit().screens, {
     vide: emptyScreen,
+    documents: papersCard,
     services: kept(servicesScreen),
     routines: kept(routinesScreen),
     affichage: kept(displayScreen),

@@ -332,6 +332,23 @@ Durée : 3 minutes. Coût : Gratuit.
 
 - Rien ne se met à jour tout seul : importe un nouveau fichier quand tu veux.
 
+## Patrimoine
+
+### Mes documents
+
+Ton patrimoine à partir de tes documents : relevés, offre de prêt, estimation. Ou écrit à la main.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : Un relevé, une offre de prêt ou un tableau d'amortissement.
+
+- Importe un document ou écris une première fiche : la rubrique « Patrimoine » apparaît dans le menu.
+
+À savoir :
+
+- Les montants sont ceux du jour du document : importe le suivant pour les mettre à jour.
+- Le Dashboard additionne et calcule ton échéancier. Il ne conseille aucun placement.
+- Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.
+- Débrancher cette rubrique efface ses fiches et ses documents.
+
 ## Météo
 
 ### Open-Meteo

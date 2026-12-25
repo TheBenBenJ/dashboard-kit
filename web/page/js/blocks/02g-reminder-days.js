@@ -1,7 +1,10 @@
 const REMINDER_POSTPONED_PREFIX = 'perso:report:';
 const REMINDER_DAYS_PER_WEEK = 7;
+function reminderWeekDays(brief) {
+  return (brief.semaine || {}).jours || [];
+}
 function reminderDays(brief, current) {
-  return ((brief.semaine || {}).jours || []).map((day) => ({
+  return reminderWeekDays(brief).map((day) => ({
     date: day.date,
     day: day.jour,
     num: String(day.num),
@@ -36,7 +39,7 @@ function reminderSetDay(brief, task, date) {
     echeance: date,
     sous: date ? 'pour le ' + rkShortDate(date, 'court') : '',
   };
-  brief.semaine.jours.forEach((day) => {
+  reminderWeekDays(brief).forEach((day) => {
     day.marques = day.marques.filter((mark) => mark.tache?.cle !== task.cle);
     if (day.date === date) day.marques.push(reminderTaskMark(moved));
   });
@@ -102,12 +105,13 @@ function reminderIsPostponed(brief, tile) {
   return date && date > brief.date ? date : null;
 }
 function reminderMarkPostponed(brief) {
-  brief.semaine.jours.forEach((day) => {
+  const days = reminderWeekDays(brief);
+  days.forEach((day) => {
     day.marques = day.marques.filter((mark) => !mark.reporte);
   });
   (brief.tuiles || []).forEach((tile) => {
     const date = reminderIsPostponed(brief, tile);
-    const day = brief.semaine.jours.find((entry) => entry.date === date);
+    const day = days.find((entry) => entry.date === date);
     if (!day) return;
     day.marques.push({
       cat: 'tache',

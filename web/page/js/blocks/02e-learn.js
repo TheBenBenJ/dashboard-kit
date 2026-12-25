@@ -100,6 +100,7 @@ function learnReading(item, dismiss) {
   const body = el('div', 'lr-text');
   const foot = el('div', 'lr-source lr-open');
   body.appendChild(renderAnalysisText(item.lecture));
+  if (!item.ouvrir) return [body];
   const onClick = () => {
     dismiss();
     item.ouvrir();

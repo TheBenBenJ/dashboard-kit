@@ -79,6 +79,15 @@ export function euros(amount, { sign = false } = {}) {
   return new Intl.NumberFormat(LOCALE, options).format(amount);
 }
 
+/** « 1 234,50 € », without cents when there are none. */
+export const money = (amount) => {
+  const options = { style: 'currency', currency: 'EUR', trailingZeroDisplay: 'stripIfInteger' };
+  return new Intl.NumberFormat(LOCALE, options).format(amount);
+};
+
+/** « 3 mars 2024 ». */
+export const longDay = (day) => inUtc(day, { day: 'numeric', month: 'long', year: 'numeric' });
+
 export const degrees = (value) => `${Math.round(value)}°`;
 
 export const plural = (count, one, many) => `${count}\u00a0${count > 1 ? many : one}`;

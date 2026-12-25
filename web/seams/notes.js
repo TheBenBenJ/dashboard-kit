@@ -16,3 +16,7 @@ BLOCK_RENDERERS.notes = (block) => {
   if (block.vide) screen.append(rkEmptyState('Tu n’as pas encore de note.'));
   return screen;
 };
+
+/** The forms of the exported page: the kit has its own (`web/js/notes.js`). */
+function openWrittenNote() {}
+function openNoteForm() {}

@@ -3,16 +3,20 @@
 Plain HTTP on purpose: the dashboard installs no Python package (docs/decisions.md).
 """
 
+import base64
 import json
+from typing import Any
 
 from kit.contract import Context, ProviderError
 from kit.http import HttpFailure, Request, send_json
-from kit.shapes import Question
+from kit.shapes import Paper, Question
 
 MESSAGES_URL = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2023-06-01"
 MAX_TOKENS = 16_000  # the model's own reflection counts in it
 ANSWER_TIMEOUT_SECONDS = 180
+PDF = "application/pdf"
+SEES = (PDF, "image/jpeg", "image/png", "image/webp", "image/gif")
 
 
 def _failure(error: HttpFailure) -> ProviderError:
@@ -24,6 +28,12 @@ def _failure(error: HttpFailure) -> ProviderError:
     return error if error.status == 401 else ProviderError(f"Claude refuse la demande : {detail}")
 
 
+def _block(paper: Paper) -> dict[str, Any]:
+    """A document Claude looks at: a PDF, or a photo."""
+    source = {"type": "base64", "media_type": paper.kind, "data": base64.b64encode(paper.content).decode()}
+    return {"type": "document" if paper.kind == PDF else "image", "source": source}
+
+
 def ask(context: Context, question: Question) -> str:
     """Claude's answer to one question; a short summary needs little effort."""
     payload = {
@@ -31,7 +41,9 @@ def ask(context: Context, question: Question) -> str:
         "max_tokens": MAX_TOKENS,
         "output_config": {"effort": "low"},
         "system": question.instruction,
-        "messages": [{"role": "user", "content": question.data}],
+        "messages": [
+            {"role": "user", "content": [*map(_block, question.papers), {"type": "text", "text": question.data}]}
+        ],
     }
     request = Request(
         MESSAGES_URL,

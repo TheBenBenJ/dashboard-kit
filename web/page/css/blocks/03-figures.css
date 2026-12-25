@@ -152,6 +152,9 @@ body.rk .rk-pc-palier .anneau {
   height: 84px;
   flex: none;
 }
+body.rk .rk-pc-palier .anneau .fond {
+  stroke: var(--surface-2);
+}
 body.rk .rk-pc-palier .anneau .v {
   font-size: var(--fs-2xl);
   font-weight: 700;
@@ -771,7 +774,7 @@ body.rk .jour-agenda .sem-jour .ja-suite .pt > div > span:not(.itin) {
   text-overflow: ellipsis;
 }
 @media (min-width: 1101px) {
-body.rk .journal-gauche > .jour-agenda {
+body.rk :is(.journal-gauche, .journal-droite) > .jour-agenda {
     display: flex;
     flex-direction: column;
   }

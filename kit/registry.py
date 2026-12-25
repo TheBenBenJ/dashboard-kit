@@ -12,6 +12,7 @@ from typing import Any
 from kit.abilities import ABILITIES
 from kit.capabilities import BY_ID
 from kit.contract import Manifest, ManifestError, ProviderError, load_manifest
+from kit.records import Written
 
 BUILT_IN = Path(__file__).resolve().parent.parent / "providers"
 UNEXPECTED = "réponse inattendue du service"
@@ -23,15 +24,11 @@ LOG = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class Provider:
-    """A provider ready to use: its manifest and its loaded module."""
+    """A provider ready to use: its manifest, its loaded module and the folder it lives in."""
 
     manifest: Manifest
-    module: ModuleType
-
-    @property
-    def folder(self) -> Path:
-        """Where the provider lives."""
-        return Path(str(self.module.__file__)).parent
+    module: ModuleType | Written
+    folder: Path
 
     @property
     def detects(self) -> bool:
@@ -48,7 +45,13 @@ class Provider:
         """How its data comes: read at its rhythm, sent by a phone (`receive`) or written in the page (`edit`)."""
         if callable(getattr(self.module, "receive", None)):
             return SENT
-        return WRITTEN if callable(getattr(self.module, "edit", None)) else READ
+        is_written = self.manifest.records or callable(getattr(self.module, "edit", None))
+        return WRITTEN if is_written else READ
+
+    @property
+    def sees(self) -> frozenset[str]:
+        """The media types an AI can look at (`SEES`), when it reads more than words."""
+        return frozenset(getattr(self.module, "SEES", ()))
 
     @property
     def sends_files(self) -> bool:
@@ -92,12 +95,12 @@ def load_provider(folder: Path) -> Provider:
     manifest = load_manifest(folder / "provider.json")
     if manifest.capability not in BY_ID:
         raise ManifestError(f"{manifest.id}: unknown capability {manifest.capability}")
-    module = load_module(folder / "provider.py", "provider")
+    module = Written(manifest.records) if manifest.records else load_module(folder / "provider.py", "provider")
     needed = ("test", *SERVES.get(manifest.capability, COLLECTS))
     missing = [name for name in needed if not callable(getattr(module, name, None))]
     if missing:
         raise ManifestError(f"{manifest.id}: provider.py lacks {', '.join(missing)}")
-    return Provider(manifest, module)
+    return Provider(manifest, module, folder)
 
 
 def discover(*extra: Path) -> dict[str, Provider]:

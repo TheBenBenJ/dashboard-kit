@@ -572,5 +572,6 @@ function renderTreatmentsBlock(block) {
   } else if (!block.tete && !block.alertes?.length) {
     card.appendChild(rkEmptyState('Aucun traitement'));
   }
+  if (block.listes && onServer) card.appendChild(medicineAddRow(block));
   return card;
 }

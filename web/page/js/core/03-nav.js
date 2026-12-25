@@ -355,13 +355,15 @@ function navRenderJournal(brief, tiles) {
   navShowDay(week, selected);
   const left = el('div', 'journal-gauche');
   left.appendChild(column);
-  left.appendChild(agenda);
   journal.appendChild(left);
   const right = el('div', 'journal-droite');
-  right.appendChild(tilesEl || tiles);
+  const tileList = tilesEl || tiles;
+  right.appendChild(tileList);
   const weekTasks = brief.taches_semaine;
   if (!weekTasks.masquees)
     right.appendChild(navBuildWeeklyTasks(brief, weekTasks));
+  const hasTasks = right.childElementCount > 1 || tileList.childElementCount > 0;
+  (hasTasks ? left : right).appendChild(agenda);
   journal.appendChild(right);
 }
 function navDayContext(brief, weekData) {
@@ -391,7 +393,7 @@ function navDayContext(brief, weekData) {
 function navSkyOf(weather, { current, isNight, isToday }) {
   if (!weather) return 'nuage';
   if (isNight && isToday) return 'nuit';
-  if (current)
+  if (Number.isFinite(current?.p))
     return current.p >= NAV_SKY_RAIN_PERCENT
       ? 'pluie'
       : current.p >= NAV_SKY_CLOUD_PERCENT
@@ -455,6 +457,10 @@ function navBuildPlaceLine(weather) {
   line.appendChild(el('span', 'hm-min', weather.tmin + '°')).title = 'Minimum du jour';
   if (weather.mm)
     line.appendChild(el('span', null, String(weather.mm).replace('.', ',') + ' mm attendus'));
+  (weather.mentions || []).forEach(({ nom, lien }) => {
+    const source = line.appendChild(el('a', null, nom));
+    Object.assign(source, { href: safeUrl(lien), target: '_blank', rel: 'noopener' });
+  });
   return line;
 }
 function navWeatherChip(glyph, label, value) {
@@ -1251,7 +1257,7 @@ function currentTabId() {
 }
 function initLiveSync() {
   navRestoreSavedScroll();
-  navStartLiveRefresh();
+  if (SYNC_ENABLED) navStartLiveRefresh();
 }
 function navRestoreSavedScroll() {
   try {

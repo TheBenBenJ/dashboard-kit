@@ -16,6 +16,19 @@ function readingsPhoto(theme) {
   const story = newsLead(blocks.filter((block) => block.type === 'liens'));
   return match?.image || story?.image || null;
 }
+function readingsAnswers(brief) {
+  return readingsOfRoutines(brief).map((block) => ({
+    id: 'reponse',
+    domaine: block.sur_titre,
+    titre: block.titre,
+    texte: readingsTeaser(block),
+    image: null,
+    halo: 'lecture',
+    icon: 'livre',
+    lecture: block,
+    rubrique: '',
+  }));
+}
 function readingsCollect(brief, open) {
   const cards = [];
   brief.themes.forEach((theme, position) => {
@@ -38,7 +51,7 @@ function readingsCollect(brief, open) {
       });
     });
   });
-  return cards;
+  return [...cards, ...readingsAnswers(brief)];
 }
 function readingsLayout(cards) {
   const [lead = null, second = null] = READINGS_LEAD_IDS.map((id) =>

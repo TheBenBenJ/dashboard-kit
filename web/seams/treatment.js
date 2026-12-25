@@ -27,6 +27,9 @@ function treatmentReminderCheckbox() {
   return null;
 }
 
+/** The form of the exported page: the kit has its own (`web/js/treatment.js`). */
+function medicineAddRow() {}
+
 BLOCK_RENDERERS.traitements = (block) => {
   const card = renderTreatmentsBlock(block);
   const add = el('div', 'kit-actions');

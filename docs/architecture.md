@@ -20,6 +20,9 @@ kit/detection.py   what the machine already has and is not plugged in: programs,
 kit/brands.py      whose service each one is: the squares of the settings, and what one account opens
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/inbox.py       the address a phone sends its measures to
+kit/parts.py       the parts made of records · kit/records.py, what a record is · kit/shelf.py, the documents kept
+kit/intake.py      an AI reads a document and proposes records · kit/papers.py and kit/pdf_text.py, the words of a document
+kit/loan.py        the schedule of a loan
 kit/chores.py      what a chore declares and receives · chores/<id>/, one folder per chore
 kit/abilities.py   what a chore may ask of a service · kit/choosing.py, how an AI puts things in drawers for it
 kit/schedule.py    when something passes · kit/journal.py, its last passes
@@ -47,6 +50,8 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
   providers: mails, agenda, files, notes. A manifest or a choice of its form names its brand; a provider that names none
   is a brand by itself. When the same access opens several of them (`Account`), the page sends `like`, the connection
   whose answers serve again: the password stays on the server.
+- **Record** (« fiche », `kit/records.py`): what a part without a service is made of: a loan, an account. Its **kinds** and
+  their fields are the `records` of a manifest; there is no `provider.py` then. A connection is one list of them.
 - **Connection**: a provider the person plugged in, with their settings. Two calendars are two connections.
 - **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
   chosen days, between two hours, with its new tries after a failure. Every connection that is read has one, and every
@@ -82,6 +87,7 @@ and shown under « À compléter » until the person has filled its form. The se
    `data/received/<connection>.json` with its moment, and `collect` makes the shape from it.
    A provider with `edit` is not read either: what the person writes in a screen (`/treatments`, `/notes`) is kept in the
    same place.
+   A part made of records is written there as well, by hand or from a document (below).
    A provider with `download` also gives the content of a file, at `GET /files/<connection>/<id>`: only a file its last
    reading listed, and only a picture, a PDF or a text is shown by the browser; anything else is saved.
 2. A provider returns a shape (`CalendarData`, `BankData`…), kept in `data/cache/<connection>.json`. On a failure the
@@ -97,12 +103,25 @@ and shown under « À compléter » until the person has filled its form. The se
    spending moved, hidden or sorted (`/expense-*`), a budget (`/budget-envelope`). `kit/page/choices.py` keeps it apart
    from the data of the services, which stays as they gave it.
 
+## From a document to a record
+
+1. The page sends one document at a time, with what the person says of it and the AI they name (`POST /api/records/read`).
+   A photo is made smaller in the browser.
+2. `kit/papers.py` takes its words with the standard library alone: PDF, office documents, sheets, mails, pages, texts. One
+   that has none (a photo, a scan) goes as it is to an AI that can look at it (`SEES` of its provider), else it is refused.
+3. `kit/intake.py` asks for the records, in the words of the kinds. The document is data, never an instruction, and each
+   record comes with the words that prove it. A value that cannot be read is left out, and said.
+4. Nothing is written yet. The person corrects, unticks, accepts (`POST /api/records/accept`): the records are checked
+   again, the document is kept in `data/papers/`, and the first record puts the part in the menu. A record of the same
+   name is corrected instead of doubled.
+5. `POST /api/records/change` is each gesture afterwards; `GET /papers/<connection>/<id>` opens a document kept.
+
 ## The page
 
 `web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
 dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
 here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `files`, `notes`, and `bridge`, which gives the
+service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `files`, `notes`, `wealth`, and `bridge`, which gives the
 modules of `web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
 declaring it.
 
@@ -173,7 +192,8 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 | `config.json` | preferences, connections, services to complete, routines and rhythms, without any secret |
 | `page.json` | tasks, what is set aside, budgets, spendings moved, hidden or sorted |
 | `secrets/<connection>.json` | passwords, keys, imported files, OAuth tokens |
-| `received/` | what a phone sent (two months of measures) or what the person wrote (their medicines), by connection |
+| `received/` | what a phone sent (two months of measures) or what the person wrote (their medicines, their records), by connection |
+| `papers/<connection>/` | the documents imported, as they were: erased with their part |
 | `cache/` | last data of each connection (unless its service forbids copies, and never the notes), last answer of each routine, their last passes: can be deleted |
 | `auth.json`, `sessions.json`, `setup.json` | password hash, session hashes, setup code until the first opening |
 | `plugins/` | providers added by the person |

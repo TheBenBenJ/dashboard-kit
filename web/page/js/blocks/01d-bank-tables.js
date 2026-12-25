@@ -29,9 +29,13 @@ function bankTxIcon(movement) {
       ? envelopeIcon(envelope.poste || envelope.nom)
       : 'euro';
 }
+function bankTxServiceText(before) {
+  const { service } = RK_OWNER.banques;
+  return service ? before + service.replace("'", '’') : '';
+}
 function bankTxClassify(movement) {
   return movement.a_ranger === 'categorie'
-    ? 'Sans catégorie'
+    ? 'Sans catégorie : à classer' + bankTxServiceText(' dans ')
     : (movement.categorie || 'Sa catégorie') + ' : à ajouter au Budget';
 }
 function bankTxBuildAccount(movement) {
@@ -58,7 +62,7 @@ function bankTxAppendSheetRows(sheet, movement, outside) {
     { label: 'Compte', value: bankTxBuildAccount(movement) },
     { label: 'Libellé de la banque', value: movement.libelle },
     {
-      label: 'Catégorie de la banque',
+      label: 'Catégorie' + bankTxServiceText(' '),
       value: movement.a_ranger === 'categorie' ? 'Aucune (« à catégoriser »)' : movement.categorie,
     },
     {

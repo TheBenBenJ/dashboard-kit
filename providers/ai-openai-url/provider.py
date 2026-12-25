@@ -1,5 +1,6 @@
 """Any model behind an address that speaks the OpenAI chat format: local servers and most online services."""
 
+import base64
 import json
 import re
 from typing import Any
@@ -13,6 +14,8 @@ DETECTION_SECONDS = 2  # a server of this machine answers at once, or is not the
 THIS_MACHINE = ("localhost", "127.0.0.1", "host.docker.internal")
 NAMED_MODELS = 3
 FORM_REFUSED = (400, 422)
+BLIND_REFUSED = (400, 404, 415, 422, 500)  # what servers answer for a model that has no eyes
+SEES = ("image/jpeg", "image/png", "image/webp")
 WRONG_FORMAT = "cette adresse ne répond pas au format OpenAI"
 
 
@@ -81,18 +84,33 @@ def _asked(context: Context, payload: dict[str, Any], schema: dict[str, Any] | N
         return _complete(context, payload)
 
 
+def _content(question: Question) -> str | list[dict[str, Any]]:
+    """The data, after the photos when there are some: a server of text models only knows plain words."""
+    if not question.papers:
+        return question.data
+    photos = (f"data:{paper.kind};base64,{base64.b64encode(paper.content).decode()}" for paper in question.papers)
+    return [
+        *({"type": "image_url", "image_url": {"url": photo}} for photo in photos),
+        {"type": "text", "text": question.data},
+    ]
+
+
 def ask(context: Context, question: Question) -> str:
     """The model's answer, without the reasoning some models write before it."""
     payload = {
         "model": _model(context),
         "messages": [
             {"role": "system", "content": question.instruction},
-            {"role": "user", "content": question.data},
+            {"role": "user", "content": _content(question)},
         ],
     }
     try:
         text = _asked(context, payload, question.schema)["choices"][0]["message"]["content"] or ""
     except HttpFailure as error:
+        if question.papers and error.status in BLIND_REFUSED:
+            raise ProviderError(
+                f"le modèle « {payload['model']} » ne lit pas les photos : choisis-en un autre"
+            ) from error
         if error.status == 404:
             raise ProviderError(f"le modèle « {payload['model']} » n'existe pas à cette adresse") from error
         raise

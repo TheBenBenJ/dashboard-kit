@@ -14,7 +14,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent.parent / "web"
 # The first one comes before the page.
-SEAMS = ("tables", "cards", "menus", "music", "health", "treatment", "files", "notes", "bridge")
+SEAMS = ("tables", "cards", "menus", "music", "health", "treatment", "files", "notes", "wealth", "bridge")
 OWN_FONTS = "00-fonts.css"  # the page carries its fonts in itself: here they are files (`web/fonts.css`)
 HTML, SCRIPT, STYLE = ("text/html", "text/javascript", "text/css")
 VERSION_CHARS = 12

@@ -122,6 +122,9 @@
   content: '';
   border: 3.5px solid transparent;
 }
+.hero .hm-txt > small a {
+  color: inherit;
+}
 .hero .hm-txt .hm-max::before {
   border-bottom: 5px solid var(--mt-chaud);
   border-top-width: 0;

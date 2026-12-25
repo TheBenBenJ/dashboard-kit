@@ -1,5 +1,6 @@
 """The web server as a browser meets it: the setup code, the password, and what a stranger is refused."""
 
+import base64
 import contextlib
 import gzip
 import http.client
@@ -106,6 +107,23 @@ class Files(ServerTest):
         self.cookie = ""
         self.assertEqual(self.open("Mot é.txt"), 401)
         self.assertNotIn("Bonjour", self.text)
+
+    def test_an_imported_document_is_opened_like_a_file(self) -> None:
+        paper = {"name": "relevé.html", "content": base64.b64encode(b"<script>1</script>").decode()}
+        record = {"kind": "account", "values": {"name": "Livret A", "value": 5}}
+        body = {"capability": "wealth", "records": [record], "paper": paper}
+        status, answer = self.request("POST", "/api/records/accept", body)
+        self.assertEqual(status, 200)
+        found = next(
+            item for item in self.request("GET", "/api/state")[1]["connections"] if item["id"] == answer["list"]
+        )
+        path = f"/papers/{answer['list']}/{found['papers'][0]['id']}"
+        self.assertEqual(self.request("GET", path)[0], 200)
+        self.assertEqual(self.answered["Content-Type"], "application/octet-stream")
+        self.assertIn("relev%C3%A9.html", self.answered["Content-Disposition"])
+        self.assertEqual(self.request("GET", f"{path}/../../config.json")[0], 404)
+        self.cookie = ""
+        self.assertEqual(self.request("GET", path)[0], 401)
 
     def test_a_long_answer_is_packed_when_the_browser_knows_how(self) -> None:
         plain = self.request("GET", "/api/state")[1]
@@ -219,6 +237,9 @@ class Strangers(ServerTest):
             "/api/chores/save",
             "/api/chores/delete",
             "/api/connections/mute",
+            "/api/records/read",
+            "/api/records/accept",
+            "/api/records/change",
         ]
         actions += ["/ticks", "/tick", "/tasks", "/refresh", "/budget-envelope", "/treatments", "/notes"]
         actions += ["/expense-visibility", "/expense-deferral", "/expense-category"]
