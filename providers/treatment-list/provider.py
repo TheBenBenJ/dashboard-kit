@@ -9,7 +9,7 @@ from typing import Any
 
 from kit.contract import Context, ProviderError
 from kit.shapes import USUAL_UNIT, Medicine, TreatmentData
-from kit.treatment import left_on
+from kit.treatment import end_of, left_on
 from kit.wording import counted
 
 MAX_MEDICINES, TEXT_CHARS = 60, 80
@@ -17,6 +17,10 @@ MOST_UNITS, MOST_TAKEN, LEAST_TAKEN = 2000, 50, 0.25
 PERIODS = (1, 7, 30)  # days: a dose each day, each week or each month
 WARNING_DAYS = (1, 90)
 REFILL_DAYS, RENEWAL_DAYS = 10, 21
+SHORT_DAYS = 28  # a prescription this short, not renewed, is a treatment that ends with it
+MOST_RENEWALS = 12
+AS_NEEDED = "0"
+FORM = ("name", "usage", "unit", "amount", "box", "prescriber", "until", "stops")
 Data = dict[str, Any]
 
 
@@ -89,8 +93,27 @@ def _with_a_box(_: Data, known: Medicine, today: date) -> Medicine:
     return _counted(known, min((left_on(known, today) or 0) + known.box, MOST_UNITS), today)
 
 
+def _from_record(values: Data, known: Medicine | None, today: date) -> Data:
+    """What was read in a prescription, in the words of the form; what it does not say stays as it was."""
+    given: Data = {"period": 1}
+    if known:
+        given = {**asdict(known), "left": left_on(known, today), "period": known.period if known.amount else None}
+    given |= values
+    if "period" in values:
+        given["period"] = int(values["period"]) or None
+    return given
+
+
+def _saved(change: Data, known: Medicine | None, today: date) -> Medicine:
+    """The medicine of the form of the page, or the one of a record."""
+    values = change.get("values")
+    given = _from_record(values, known, today) if isinstance(values, dict) else change.get("medicine") or {}
+    medicine, paper = _written(given, known, today), str(change.get("paper") or "")
+    return replace(medicine, paper=paper) if paper else medicine
+
+
 CHANGES: dict[str, Callable[[Data, Medicine, date], Medicine | None]] = {
-    "save": lambda change, known, today: _written(change.get("medicine") or {}, known, today),
+    "save": _saved,
     "count": _recounted,
     "box": _with_a_box,
     "remove": lambda *_: None,
@@ -112,13 +135,35 @@ def edit(context: Context, kept: Data, change: Data) -> Data | None:
             return None
         if len(medicines) >= MAX_MEDICINES:
             raise ProviderError(f"la liste est pleine : {MAX_MEDICINES} médicaments au plus")
-        medicines.append(_written(change.get("medicine") or {}, None, today))
+        medicines.append(_saved(change, None, today))
     elif all(item.id != ident for item in medicines):
         return None
     else:
         changed = [action(change, item, today) if item.id == ident else item for item in medicines]
         medicines = [item for item in changed if item]
     return {"medicines": [asdict(item) for item in medicines]}
+
+
+def records(kept: Data) -> list[Data]:
+    """The list as records (`provider.json`), for the settings and to know the medicines a prescription renews."""
+    found = []
+    for item in _medicines(kept):
+        values = {key: value for key, value in asdict(item).items() if key in FORM and value not in (None, "")}
+        period = str(item.period) if item.amount else AS_NEEDED
+        found.append({"id": item.id, "kind": "medicine", "values": {**values, "period": period}, "paper": item.paper})
+    return found
+
+
+def settle(values: Data) -> Data:
+    """How long a prescription goes: worked out here from its date, its length and its renewals, not by the AI."""
+    if not values.get("written") or not values.get("lasts"):
+        return values
+    day, renewals = date.fromisoformat(values["written"]), min(int(values.get("renewals", 0)), MOST_RENEWALS)
+    until = end_of(day, values["lasts"], 1 + max(renewals, 0))
+    if until is None:
+        return values
+    is_short = renewals == 0 and (until - day).days < SHORT_DAYS
+    return {**values, "until": until.isoformat(), **({"stops": until.isoformat()} if is_short else {})}
 
 
 def _warning(context: Context, key: str, default: int) -> int:

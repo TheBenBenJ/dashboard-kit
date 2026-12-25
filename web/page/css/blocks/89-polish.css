@@ -265,6 +265,16 @@ body.rk .rk-filtres :is(.rk-meteo, .rk-maj) {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+body.rk :is(.rk-docs :is(a, button)) {
+  background: var(--rk-relief) !important;
+  border: 1px solid var(--rk-relief-bord) !important;
+  box-shadow: var(--rk-relief-ombre-s) !important;
+  color: var(--rk-texte) !important;
+  text-decoration: none;
+}
+body.rk :is(.rk-docs :is(a, button)):hover {
+  border-color: var(--rk-t4) !important;
+}
 body.rk :is(.afaire input[type='checkbox']) {
   -webkit-appearance: none !important;
   appearance: none;
@@ -370,12 +380,12 @@ body.rk nav.themes .onglet[aria-selected='true'] {
     var(--rk-ombre-s) !important;
 }
 body.rk
-  :is(.rk-btn:not(.bleu), .rk-pil, .rk-seg button[aria-pressed='true']):hover {
+  :is(.rk-btn:not(.bleu), .rk-pil, .rk-docs :is(a, button), .rk-seg button[aria-pressed='true']):hover {
   box-shadow: var(--rk-ombre-s) !important;
 }
 :root[data-theme='dark']
   body.rk
-  :is(.rk-btn:not(.bleu), .rk-pil, .rk-seg button[aria-pressed='true']):hover {
+  :is(.rk-btn:not(.bleu), .rk-pil, .rk-docs :is(a, button), .rk-seg button[aria-pressed='true']):hover {
   box-shadow: var(--rk-ombre-s) !important;
 }
 .rk-g-reflet {

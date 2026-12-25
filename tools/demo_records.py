@@ -8,9 +8,12 @@ from typing import Any
 
 from kit.connections import Draft
 from kit.dashboard import Dashboard
+from kit.shapes import Paper
 
 Values = dict[str, Any]
 STATEMENT = "Relevé de situation\n\nLivret A : 11 240,00 €\nCompte courant : 1 862,40 €\n"
+ANALYSIS = "Laboratoire du Port\n\nFerritine : 48 µg/L (30 à 300)\nVitamine D : 24 ng/mL (30 à 60)\n"
+QUESTIONS = "Le bilan de novembre\nLe rappel du vaccin\nUne ordonnance pour les lunettes"
 
 
 def _wealth(today: date) -> list[tuple[str, Values]]:
@@ -64,10 +67,29 @@ def _wealth(today: date) -> list[tuple[str, Values]]:
     ]
 
 
-def _write(dashboard: Dashboard, capability: str, records: list[tuple[str, Values]], paper: str, about: str) -> None:
-    content = base64.b64encode(STATEMENT.encode()).decode()
+def _medical(today: date) -> list[tuple[str, Values]]:
+    """What a person brings to their doctor."""
+    analysis = {"day": f"{today - timedelta(34)}", "lab": "Laboratoire du Port"}
+    visit = {"who": "Dr Martin", "role": "Médecin généraliste", "place": "3 rue des Lices"}
+    dentist = {"who": "Dr Leroy", "role": "Dentiste", "day": f"{today - timedelta(96)}", "summary": "Rien à signaler."}
+    return [
+        ("result", {"name": "Ferritine", "value": "48 µg/L", "range": "30 à 300", **analysis}),
+        ("result", {"name": "Vitamine D", "value": "24 ng/mL", "range": "30 à 60", **analysis}),
+        ("result", {"name": "Ferritine", "value": "35 µg/L", "range": "30 à 300", "day": f"{today - timedelta(380)}"}),
+        ("visit", {**visit, "day": f"{today + timedelta(2)}", "time": "10:30", "ask": QUESTIONS}),
+        ("visit", dentist),
+        ("condition", {"name": "Allergie au pollen", "type": "allergy", "since": "2014"}),
+        ("condition", {"name": "Appendicite", "type": "surgery", "since": "2009"}),
+        ("vaccine", {"name": "DTP", "day": f"{today.year - 10}-01-18", "next": f"{today + timedelta(24)}"}),
+        ("carer", {"name": "Dr Martin", "role": "Médecin généraliste", "phone": "02 00 00 00 01"}),
+        ("carer", {"name": "Cabinet des Lilas", "role": "Kinésithérapeute", "phone": "02 00 00 00 02"}),
+    ]
+
+
+def _write(dashboard: Dashboard, capability: str, records: list[tuple[str, Values]], paper: Paper, about: str) -> None:
+    content = base64.b64encode(paper.content).decode()
     lines = [{"kind": kind, "values": values} for kind, values in records]
-    papers = {"paper": {"name": paper, "content": content}, "about": about}
+    papers = {"paper": {"name": paper.name, "content": content}, "about": about}
     dashboard.parts.accept({"capability": capability, "records": lines[:2], **papers})
     dashboard.parts.accept({"capability": capability, "records": lines[2:]})
 
@@ -75,4 +97,7 @@ def _write(dashboard: Dashboard, capability: str, records: list[tuple[str, Value
 def write_records(dashboard: Dashboard, today: date) -> None:
     """Fill each part as a person would."""
     dashboard.save(Draft("wealth-papers", settings={"born": str(today.year - 34)}))
-    _write(dashboard, "wealth", _wealth(today), "Relevé de décembre.txt", "Mes comptes au 31 décembre")
+    statement = Paper("Relevé de décembre.txt", "", STATEMENT.encode())
+    _write(dashboard, "wealth", _wealth(today), statement, "Mes comptes au 31 décembre")
+    analysis = Paper("Bilan de novembre.txt", "", ANALYSIS.encode())
+    _write(dashboard, "medical", _medical(today), analysis, "Mon bilan annuel")

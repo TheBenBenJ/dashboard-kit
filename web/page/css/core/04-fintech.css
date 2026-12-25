@@ -164,6 +164,14 @@ nav.themes .marque span {
   background: color-mix(in srgb, var(--serie-3) 16%, transparent);
   color: var(--serie-3);
 }
+.journee .pt.trajet .pic {
+  background: color-mix(in srgb, var(--serie-3) 9%, transparent);
+  color: var(--serie-3);
+}
+.journee .pt.trajet b {
+  font-weight: 500;
+  color: var(--texte-2);
+}
 .journee .pt .itin {
   display: inline-flex;
   align-items: center;

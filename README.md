@@ -43,7 +43,8 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 | News | About 90 feeds of newspapers sorted by section, and any RSS or Atom address · Google News, by section or subject · FreshRSS or Miniflux · Mastodon · Hacker News |
 | Music | Spotify · Deezer · Last.fm · ListenBrainz · a server at home (Navidrome, Gonic, Airsonic: anything that speaks Subsonic) |
 | Health | Any watch that writes to Health Connect (Android) or Apple Health (iPhone): Xiaomi, Garmin, Apple, Samsung…, sent by the phone itself · Strava · Intervals.icu |
-| Treatment | A list written in the page: what is left of each box, when to go to the pharmacy, which prescription to renew |
+| Treatment | Your prescriptions, imported as a photo or a PDF, or a list written by hand: what is left of each box, when to go to the pharmacy, which prescription to renew. One list per person you look after |
+| Medical file | Your own papers (test results, letters, vaccination record, invitations) or records written by hand: the next consultation with what you want to raise, and one page to show the doctor |
 | Files | iCloud Drive (on a Mac), or any folder of the machine, OneDrive included · Google Drive · Nextcloud, kDrive or any WebDAV server · Dropbox |
 | Notes | Written in the page, with boxes to tick · Apple's Notes (on a Mac), Obsidian, an export of Google Keep, or any folder of texts · Joplin · Notion · Nextcloud Notes |
 | Notifications | ntfy (iPhone, Android) · Telegram · Discord, Slack, Home Assistant or any address that takes a JSON message |

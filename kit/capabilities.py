@@ -75,6 +75,14 @@ CAPABILITIES = (
     Capability("music", "Musique", "Où écoutes-tu ta musique ?", MusicData),
     Capability("health", "Santé", "D'où viennent tes mesures et tes séances ?", HealthData, private=True),
     Capability("treatment", "Traitement", "Suis-tu un traitement ?", TreatmentData, private=True, usual=False),
+    Capability(
+        "medical",
+        "Dossier santé",
+        "Que montres-tu en consultation ?",
+        RecordsData,
+        private=True,
+        usual=False,
+    ),
     Capability("files", "Fichiers", "Où sont tes fichiers ?", FilesData, private=True),
     Capability("notes", "Notes", "Où sont tes notes ?", NotesData, private=True, copied=False),
     Capability(

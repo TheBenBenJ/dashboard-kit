@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from kit.page.blocks import Point, Reading, Tile, Wire
+from kit.page.blocks import Point, Reading, Tile, Wire, documents_block
 from kit.page.french import SPACE, long_day, short_day
 from kit.shapes import Medicine
 from kit.treatment import last_dose, left_on
@@ -23,7 +23,7 @@ SUMMARY_POINTS = 3
 FAR_DAYS = 300
 NAMES_SHOWN = 3
 EVERY = {1: "par jour", 7: "par semaine", 30: "par mois"}
-SAVED = ("name", "usage", "unit", "amount", "period", "box", "prescriber", "until", "stops")
+SAVED = ("name", "usage", "unit", "amount", "period", "box", "prescriber", "until", "stops", "paper")
 Data = dict[str, Any]
 
 
@@ -37,6 +37,11 @@ def units(count: float, unit: str) -> str:
     """« 1 comprimé », « 2,5 gélules »."""
     text = f"{count:g}".replace(".", ",")
     return f"{text}{SPACE}{unit}{'s' if count >= 2 and not unit.endswith('s') else ''}"
+
+
+def rhythm_of(medicine: Medicine) -> str:
+    """« 1 gélule par jour », or that it is taken as needed."""
+    return f"{units(medicine.amount, medicine.unit)} {EVERY[medicine.period]}" if medicine.amount else "au besoin"
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,13 +126,12 @@ class Stock:
 
     def _facts(self) -> list[tuple[str, str]]:
         medicine, left, deadline = self.medicine, self.left, self.deadline
-        rhythm = f"{units(medicine.amount, medicine.unit)} {EVERY[medicine.period]}" if medicine.amount else "au besoin"
         stock = ", ".join(filter(None, (units(left, medicine.unit), self.until()))) if left else ""
         until = f"valable jusqu'au {far_day(date.fromisoformat(medicine.until), self.today)}" if medicine.until else ""
         return [
             ("Pour", medicine.who),
             ("Comment", medicine.usage),
-            ("Rythme", rhythm),
+            ("Rythme", rhythm_of(medicine)),
             ("Stock", "plus rien" if left == 0 else stock),
             ("Racheter", f"avant le {far_day(deadline, self.today)}" if deadline and self.is_to_buy and left else ""),
             ("Ordonnance", ", ".join(filter(None, (medicine.prescriber, until)))),
@@ -280,9 +284,9 @@ def _names(stocks: Iterable[Stock]) -> str:
 
 
 def treatment_blocks(treatment: Data, now: datetime) -> list[Wire]:
-    """The summary, when there is something to sum up, then the card."""
+    """The summary, when there is something to sum up, the card, then the prescriptions."""
     cabinet = Cabinet(treatment, now.date())
-    return [*([cabinet.summary()] if cabinet.stocks else []), cabinet.block()]
+    return [*([cabinet.summary()] if cabinet.stocks else []), cabinet.block(), documents_block("treatment")]
 
 
 def treatment_tiles(treatment: Data | None, now: datetime) -> list[Tile]:

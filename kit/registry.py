@@ -48,10 +48,10 @@ class Provider:
         is_written = self.manifest.records or callable(getattr(self.module, "edit", None))
         return WRITTEN if is_written else READ
 
-    @property
-    def sees(self) -> frozenset[str]:
-        """The media types an AI can look at (`SEES`), when it reads more than words."""
-        return frozenset(getattr(self.module, "SEES", ()))
+    def sees(self, settings: dict[str, Any]) -> frozenset[str]:
+        """The media types an AI can look at (`SEES`, by tool when it starts several); nothing if it only reads."""
+        found = getattr(self.module, "SEES", ())
+        return frozenset(found.get(settings.get("tool"), ()) if isinstance(found, dict) else found)
 
     @property
     def sends_files(self) -> bool:
@@ -95,8 +95,9 @@ def load_provider(folder: Path) -> Provider:
     manifest = load_manifest(folder / "provider.json")
     if manifest.capability not in BY_ID:
         raise ManifestError(f"{manifest.id}: unknown capability {manifest.capability}")
-    module = Written(manifest.records) if manifest.records else load_module(folder / "provider.py", "provider")
-    needed = ("test", *SERVES.get(manifest.capability, COLLECTS))
+    is_alone = manifest.records and not (folder / "provider.py").exists()
+    module = Written(manifest.records) if is_alone else load_module(folder / "provider.py", "provider")
+    needed = ("test", *SERVES.get(manifest.capability, COLLECTS), *(["records"] if manifest.records else []))
     missing = [name for name in needed if not callable(getattr(module, name, None))]
     if missing:
         raise ManifestError(f"{manifest.id}: provider.py lacks {', '.join(missing)}")

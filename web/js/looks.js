@@ -12,6 +12,7 @@ const LOOKS = {
   news: { halo: 'artistes', mark: 'actu' },
   health: { halo: 'sante', mark: 'sante' },
   treatment: { halo: 'traitement', mark: 'rk-pilule' },
+  medical: { halo: 'dossier', mark: 'rk-stetho' },
   notes: { halo: 'notes', mark: 'notes' },
   files: { halo: 'fichiers', mark: 'papiers' },
   home: { halo: 'reglages', mark: 'accueil' },

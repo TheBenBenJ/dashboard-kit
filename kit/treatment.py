@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import re
+from calendar import monthrange
 from datetime import date, timedelta
 
 from kit.shapes import Medicine
 
+LENGTH = re.compile(r"(\d+)\s*(jour|semaine|mois|an)", re.IGNORECASE)  # « 3 mois », as a prescription says it
+MONTHS = {"mois": 1, "an": 12}
+DAYS = {"jour": 1, "semaine": 7}
 ROUNDING = 1e-9  # a third of a tablet is not exact in binary
 
 
@@ -26,3 +31,16 @@ def last_dose(medicine: Medicine) -> date | None:
         return None
     doses = int(medicine.left / medicine.amount + ROUNDING)
     return date.fromisoformat(medicine.left_day) + timedelta(days=doses * medicine.period)
+
+
+def end_of(day: date, length: str, times: int = 1) -> date | None:
+    """The day some lengths of time end, « 3 mois » twice for a prescription renewed once; None when it is not said."""
+    found = LENGTH.search(length)
+    if not found:
+        return None
+    count, unit = int(found[1]) * times, found[2].lower()
+    if unit in DAYS:
+        return day + timedelta(days=count * DAYS[unit])
+    month = day.month - 1 + count * MONTHS[unit]
+    year, month = day.year + month // 12, month % 12 + 1
+    return date(year, month, min(day.day, monthrange(year, month)[1]))

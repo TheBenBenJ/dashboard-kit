@@ -10,7 +10,7 @@ import { openRecord, papersCard, recordsOf, waysToFill } from './parts.js';
 import { routinesScreen } from './routines.js';
 import { servicesScreen } from './services.js';
 import { SyncPanel } from './sync.js';
-import { editMedicine, openMedicine } from './treatment.js';
+import { openMedicine } from './treatment.js';
 import { kit, openScreen, ui } from './ui.js';
 
 /** The page keeps its own copy of what it says about the person. */
@@ -183,7 +183,6 @@ export function plugScreens() {
   refreshProfile();
   Object.assign(kit(), {
     creditsOf,
-    editMedicine,
     editNote,
     isWritten,
     openMedicine,

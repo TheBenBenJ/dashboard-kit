@@ -1,37 +1,24 @@
 /** The parts made of records (« fiches »): written by hand, or read by an AI in the documents the person imports. */
 
-import { capability, change, connectionsOf, post, provider, reload, store } from './api.js';
-import {
-  actionButton,
-  actions,
-  button,
-  el,
-  folded,
-  heading,
-  list,
-  notify,
-  row,
-  sentence,
-} from './dom.js';
+import { capability, change, connectionsOf, post, reload, store } from './api.js';
+import { actionButton, actions, button, el, folded, heading, list, notify, row } from './dom.js';
 import { field, fieldsView, guideView, startingValues } from './form.js';
 import { longDay, money, plural, typeset } from './format.js';
 import { lookOf, sheetPicture } from './looks.js';
+import { forget, listsOf, packed, paperRow } from './papers.js';
+import { editMedicine } from './treatment.js';
 import { ui } from './ui.js';
 
 const ABOUT_ROWS = 3;
-const PHOTO_PX = 2000; // the longest side: enough to read a page, light enough to send
-const PHOTO_QUALITY = 0.85;
-const BASE64_CHUNK = 0x8000;
 const ACCEPT = '.pdf,.txt,.md,.csv,.tsv,.docx,.xlsx,.odt,.ods,.html,.eml,image/*';
+const WHO = 'who'; // the setting of a list that says whom it is for
 const NO_AI =
   'Branche une IA dans Services pour lire tes documents. Sans elle, écris tes fiches à la main.';
-const PHOTO_UNREAD = 'cette photo ne s’ouvre pas ici : enregistre-la en JPEG';
 
 /** What declares the kinds of records of a part; undefined for a part that only services feed. */
 export const recordsOf = (id) =>
   store.state.providers.find((item) => item.capability === id && item.records.length);
 
-const listsOf = (id) => connectionsOf(id).filter((item) => item.records);
 const kindOf = (id, name) => recordsOf(id).records.find((kind) => kind.id === name);
 
 /** A record by the name the page gives it (`<list>.<record>`), with the part and the list it belongs to. */
@@ -52,6 +39,9 @@ function shown(item, value) {
   const text = typeof value === 'number' ? value.toLocaleString('fr-FR') : value;
   return unit ? `${text}\u00a0${unit}` : text;
 }
+
+/** What a form shows of a kind: some fields are only asked of the AI. */
+const formOf = (kind) => ({ ...kind, fields: kind.fields.filter((item) => !item.asked) });
 
 const known = (kind, values) => kind.fields.filter((item) => values[item.key] !== undefined);
 const factsOf = (kind, values) =>
@@ -87,13 +77,15 @@ const written = (value) => (typeof value === 'number' ? String(value).replace('.
 
 /** What the form of a record starts with: a number is written with the comma of a French keyboard. */
 const startingFrom = (kind, values) =>
-  Object.fromEntries(kind.fields.map((item) => [item.key, written(values[item.key]) ?? '']));
+  Object.fromEntries(
+    formOf(kind).fields.map((item) => [item.key, written(values[item.key]) ?? '']),
+  );
 
 /** The fields of a record; `values` changes as they are typed. */
 function recordFields(kind, values) {
   const area = el('div');
   const draw = (focused) => {
-    area.replaceChildren(fieldsView(kind, { values, redraw: draw }));
+    area.replaceChildren(fieldsView(formOf(kind), { values, redraw: draw }));
     if (focused) document.getElementById(focused)?.focus();
   };
   draw();
@@ -162,7 +154,7 @@ export function openRecord(ident) {
     ui().rkSheetRows(facts, factsOf(kind, record.values).slice(1));
     area.append(
       facts,
-      ...[paper && el('div', {}, list([paperRow(holder, paper)]))].filter(Boolean),
+      ...(paper ? [list([paperRow(holder, paper)])] : []),
       actions(
         button('Modifier', () => fillForm(area, close, { id, kind, record, holder }), {
           kind: 'main',
@@ -170,55 +162,6 @@ export function openRecord(ident) {
       ),
     );
   });
-}
-
-const addressOf = (holder, paper) => `${window.KIT_BASE}/papers/${holder.id}/${paper.id}`;
-
-/** A document kept; it opens in a page of its own. */
-function paperRow(holder, paper, trailing) {
-  return row({
-    picture: 'papiers',
-    title: paper.name,
-    texts: [`Importé le ${longDay(paper.day)}`, paper.about],
-    trailing,
-    onOpen: () => window.open(addressOf(holder, paper), '_blank', 'noopener'),
-  });
-}
-
-async function forget(id, paper) {
-  const question = `Supprimer « ${paper.name} » ? Les fiches qu’il a données restent.`;
-  if (!window.confirm(typeset(question))) return;
-  await change('/api/records/change', { action: 'forget', capability: id, paper: paper.id })
-    .then(() => notify('Supprimé.'))
-    .catch((error) => notify(sentence(error.message)));
-}
-
-/** A photo at the size of a page to read, in the one format every AI knows. */
-async function reducedPhoto(file) {
-  const picture = await createImageBitmap(file).catch(() => {
-    throw new Error(PHOTO_UNREAD);
-  });
-  const scale = Math.min(1, PHOTO_PX / Math.max(picture.width, picture.height));
-  const canvas = el('canvas', {
-    width: Math.round(picture.width * scale),
-    height: Math.round(picture.height * scale),
-  });
-  canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
-  const made = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', PHOTO_QUALITY));
-  return { name: `${file.name.replace(/\.\w+$/, '')}.jpg`, bytes: await made.arrayBuffer() };
-}
-
-/** A document as the server takes it. */
-async function packed(file) {
-  const isPhoto = file.type.startsWith('image/');
-  const { name, bytes } = isPhoto
-    ? await reducedPhoto(file)
-    : { name: file.name, bytes: await file.arrayBuffer() };
-  const all = new Uint8Array(bytes);
-  let text = '';
-  for (let at = 0; at < all.length; at += BASE64_CHUNK)
-    text += String.fromCharCode(...all.subarray(at, at + BASE64_CHUNK));
-  return { name, content: btoa(text) };
 }
 
 /** Imports documents: what they are, which AI reads them, then the records found, to accept or correct. */
@@ -233,13 +176,15 @@ class ImportForm {
     const { writer } = store.state.preferences;
     this.ais = ais;
     this.ai = (ais.find((item) => item.id === writer) ?? ais[0])?.id;
+    this.list = listsOf(id)[0]?.id;
     this.node = el('div', { class: 'kit-stack' });
     this.ask();
   }
 
   ask() {
     if (!this.ais.length) {
-      const byHand = button('Écrire une fiche', () => this.leaveTo(() => writeRecord(this.id)));
+      const { record, write } = waysOf(this.id);
+      const byHand = button(record, () => this.leaveTo(() => write(this.id)));
       this.node.replaceChildren(el('p', { class: 'note' }, NO_AI), actions(byHand));
       return;
     }
@@ -273,6 +218,7 @@ class ImportForm {
           isOptional: true,
           help: 'Dis ce que c’est, ou ce que le document ne dit pas. Tu peux aussi tout écrire ici, sans document.',
         }),
+        ...(listsOf(this.id).length > 1 ? [this.listField()] : []),
         this.aiField(),
       ),
       actions(read.control),
@@ -280,11 +226,20 @@ class ImportForm {
     );
   }
 
+  /** Whose list the records go to, when several people are followed. */
+  listField() {
+    const lists = listsOf(this.id).map(({ id, name }) => el('option', { value: id }, name));
+    const choice = el('select', { id: 'import-list' }, lists);
+    choice.value = this.list;
+    choice.addEventListener('change', () => {
+      this.list = choice.value;
+    });
+    return field(choice.id, 'Dans la liste', choice);
+  }
+
   aiField() {
-    const label = ({ id, name }) => {
-      const { sees } = provider(this.ais.find((item) => item.id === id).provider);
-      return el('option', { value: id }, sees.length ? `${name} (texte et photos)` : name);
-    };
+    const label = ({ id, name, sees }) =>
+      el('option', { value: id }, sees.length ? `${name} (texte et photos)` : name);
     const choice = el('select', { id: 'import-ai' }, this.ais.map(label));
     choice.value = this.ai;
     choice.addEventListener('change', () => {
@@ -297,11 +252,17 @@ class ImportForm {
 
   /** One question per document: a small model reads them better, and each record keeps its own. */
   async read() {
-    const { id, about, ai } = this;
+    const { id, about, ai, list } = this;
     const papers = this.files.length ? await Promise.all(this.files.map(packed)) : [null];
     this.found = [];
     for (const paper of papers) {
-      const { records } = await post('/api/records/read', { capability: id, about, ai, paper });
+      const { records } = await post('/api/records/read', {
+        capability: id,
+        list,
+        about,
+        ai,
+        paper,
+      });
       const kept = records.map((record) => ({ ...record, isKept: true }));
       this.found.push({ paper, records: kept });
     }
@@ -377,7 +338,7 @@ class ImportForm {
   }
 
   async accept() {
-    const { id, about } = this;
+    const { id, about, list } = this;
     const wanted = this.found.map(({ paper, records }) => ({
       paper,
       records: records.filter((record) => record.isKept),
@@ -386,7 +347,7 @@ class ImportForm {
     if (!kept.length) return 'Garde au moins une fiche.';
     for (const { paper, records } of kept) {
       const facts = records.map(({ kind, values, same }) => ({ kind, values, id: same }));
-      await change('/api/records/accept', { capability: id, about, paper, records: facts });
+      await change('/api/records/accept', { capability: id, list, about, paper, records: facts });
     }
     const count = kept.reduce((sum, { records }) => sum + records.length, 0);
     this.close();
@@ -402,16 +363,34 @@ class ImportForm {
 
 export async function importPapers(id) {
   await reload().catch((error) => notify(error.message));
-  openSheet(id, 'Importer un document', (area, close) =>
-    area.append(new ImportForm(id, close).node),
-  );
+  openSheet(id, waysOf(id).paper, (area, close) => area.append(new ImportForm(id, close).node));
 }
 
+const USUAL_WAYS = {
+  paper: 'Importer un document',
+  record: 'Écrire une fiche',
+  papers: 'Tes documents',
+  write: writeRecord,
+};
+/** The parts that say it in words of their own, or that have a form of their own. */
+const OWN_WAYS = {
+  treatment: {
+    paper: 'Importer une ordonnance',
+    record: 'Ajouter un médicament',
+    papers: 'Tes ordonnances',
+    write: () => editMedicine(),
+  },
+};
+const waysOf = (id) => ({ ...USUAL_WAYS, ...OWN_WAYS[id] });
+
 /** The two ways to fill a part, the import first. */
-export const waysToFill = (id, { isFirst = false } = {}) => [
-  button('Importer un document', () => importPapers(id), { kind: isFirst ? 'main' : 'plain' }),
-  button('Écrire une fiche', () => writeRecord(id)),
-];
+export function waysToFill(id, { isFirst = false } = {}) {
+  const { paper, record, write } = waysOf(id);
+  return [
+    button(paper, () => importPapers(id), { kind: isFirst ? 'main' : 'plain' }),
+    button(record, () => write(id)),
+  ];
+}
 
 const recordsKept = (id) =>
   listsOf(id).flatMap((holder) => holder.records.map((record) => ({ holder, record })));
@@ -460,6 +439,30 @@ function erasure(id, holder, close) {
   return [actions(erase.control), erase.message];
 }
 
+/** What is set and erased list by list; each one under its name when several people are followed. */
+function listForms(id, chosen, close) {
+  const lists = listsOf(id);
+  const formsOf = (holder) => [...settingsForm(chosen, holder), ...erasure(id, holder, close)];
+  return lists.length > 1
+    ? lists.map((holder) => folded(holder.name, formsOf(holder)))
+    : formsOf(lists[0]);
+}
+
+/** One more list for somebody else, in the parts where a list says whom it is for. */
+function followForm(chosen) {
+  if (!chosen.fields.some((item) => item.key === WHO)) return [];
+  const who = el('input', { id: 'follow-who', autocomplete: 'off' });
+  const add = actionButton('Ajouter', async () => {
+    const name = who.value.trim();
+    if (!name) return 'Écris son prénom.';
+    await change('/api/connections/save', { provider: chosen.id, name, settings: { [WHO]: name } });
+    who.value = '';
+    return 'Ajouté. Choisis sa liste quand tu importes ou écris.';
+  });
+  const form = [field(who.id, 'Son prénom', who), actions(add.control), add.message];
+  return [folded('Suivre une autre personne', form)];
+}
+
 /** A part in its own sheet: what it holds, the ways to add to it, its settings; or how it is filled. */
 export function openPart(id) {
   const chosen = recordsOf(id);
@@ -469,9 +472,9 @@ export function openPart(id) {
       area.append(
         list(recordsKept(id).map(recordRow)),
         actions(...waysToFill(id)),
-        ...settingsForm(chosen, holder),
         folded('Contexte', aboutForm(id)),
-        ...erasure(id, holder, close),
+        ...followForm(chosen),
+        ...listForms(id, chosen, close),
       );
     else area.append(guideView(chosen, {}), actions(...waysToFill(id, { isFirst: true })));
   };
@@ -509,7 +512,7 @@ export function papersCard({ besoin: id }) {
     ),
   );
   return ui().rkCard({
-    title: 'Tes documents',
+    title: waysOf(id).papers,
     halo: lookOf(id).halo,
     mark: 'papiers',
     content: el(

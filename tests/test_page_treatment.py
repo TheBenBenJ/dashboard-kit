@@ -30,8 +30,8 @@ def data(*medicines: Medicine, **settings: Any) -> dict[str, Any]:
 
 
 def card(*medicines: Medicine, **settings: Any) -> dict[str, Any]:
-    """The card of the screen."""
-    return treatment_blocks(data(*medicines, **settings), NOW)[-1]
+    """The card of the screen: the last one holds the prescriptions."""
+    return treatment_blocks(data(*medicines, **settings), NOW)[-2]
 
 
 def titles(*medicines: Medicine) -> list[str]:
@@ -140,7 +140,7 @@ class HomePage(unittest.TestCase):
         self.assertEqual(said(medicine(left=9)), "Pharmacie avant le 3 janv.")
 
     def test_an_empty_list_has_its_card_only(self) -> None:
-        (found,) = treatment_blocks(data(), NOW)
+        found, _ = treatment_blocks(data(), NOW)
         self.assertEqual((found["type"], found["meds"], found["tete"]), ("traitements", [], None))
 
 

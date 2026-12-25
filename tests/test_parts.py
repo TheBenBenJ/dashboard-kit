@@ -6,6 +6,7 @@ import unittest
 from typing import Any
 from unittest import mock
 
+from kit.connections import Draft
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.intake import Import, Reader, propose
@@ -155,6 +156,52 @@ class Kept(KitTest):
             [found] = self.parts.read(body)
         self.assertEqual(found["values"], {"name": "Livret A", "value": 5})
         self.assertFalse(self.dashboard.state()["connections"], "a proposal is never written by itself")
+
+
+class Prescription(KitTest):
+    """The same for a list that has gestures of its own: the medicines (`treatment-list`)."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.dashboard = Dashboard(self.store, Install("native", 8787))
+        self.parts = self.dashboard.parts
+
+    def accept(self, *records: dict[str, Any], **facts: Any) -> str:
+        given = {"name": "ordonnance.txt", "content": base64.b64encode(b"Dr Martin").decode()}
+        wanted = [{"kind": "medicine", **record} for record in records]
+        return self.parts.accept({"capability": "treatment", "records": wanted, "paper": given, **facts})
+
+    def medicines(self) -> list[dict[str, Any]]:
+        """The medicines, as the screen reads them."""
+        return list(self.dashboard.state()["data"]["treatment"]["medicines"])
+
+    def test_the_fields_asked_of_the_ai_only_make_those_of_the_form(self) -> None:
+        provider = discover()["treatment-list"]
+        said = line("medicine", name="Amoxicilline 1 g", written="2026-12-24", lasts="6 jours", amount="2", period="1")
+        kinds, settle = provider.manifest.records, provider.module.settle
+        reader = Reader(lambda _: answered(said))
+        [found] = propose(Import("Traitement", kinds, (), "Mon ordonnance", settle), reader, [])
+        self.assertEqual(found.values["until"], "2026-12-30")
+        self.assertEqual(set(found.values), {"name", "amount", "period", "until", "stops"})
+
+    def test_a_prescription_makes_the_list_then_updates_it(self) -> None:
+        ident = self.accept({"values": {"name": "Vitamine D", "amount": 1, "period": "30"}})
+        [medicine] = self.medicines()
+        self.assertEqual((medicine["period"], medicine["amount"]), (30, 1))
+        [shown] = [item for item in self.dashboard.state()["connections"] if item["id"] == ident]
+        self.assertEqual(shown["records"][0]["paper"], shown["papers"][0]["id"])
+        self.accept({"id": medicine["id"], "values": {"until": "2027-06-24"}})
+        self.assertEqual([(item["name"], item["until"]) for item in self.medicines()], [("Vitamine D", "2027-06-24")])
+        self.dashboard.edit("treatment", {"action": "count", "id": medicine["id"], "left": "3"})
+        [shown] = [item for item in self.dashboard.state()["connections"] if item["id"] == ident]
+        self.assertEqual(len(shown["papers"]), 2)  # a gesture of the list keeps its documents
+
+    def test_a_record_of_another_list_is_a_new_one_here(self) -> None:
+        self.accept({"values": {"name": "Vitamine D"}})
+        [medicine] = self.medicines()
+        other = self.dashboard.connections.save(Draft("treatment-list", name="Léa", settings={"who": "Léa"}))
+        self.accept({"id": medicine["id"], "values": {"name": "Vitamine D"}}, list=other.id)
+        self.assertEqual([item["who"] for item in self.medicines()], ["", "Léa"])
 
 
 if __name__ == "__main__":

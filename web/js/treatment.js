@@ -1,14 +1,16 @@
 /** The medicines, written in the page: the sheet of each one, and the form that adds or changes it. */
 
-import { change, connectionsOf, provider } from './api.js';
-import { actionButton, actions, button, el, notify } from './dom.js';
+import { change } from './api.js';
+import { actionButton, actions, button, el, list, notify } from './dom.js';
 import { field } from './form.js';
 import { typeset } from './format.js';
 import { sheetPicture } from './looks.js';
+import { listsOf, sourceOf } from './papers.js';
 import { ui } from './ui.js';
 
 const CAPABILITY = 'treatment';
 const ADDRESS = '/treatments';
+const FIRST_ADDRESS = '/api/records/change'; // makes the list when there is none yet
 const HALO = 'traitement';
 const UNITS = [
   'comprimé',
@@ -34,10 +36,6 @@ const RHYTHMS = [
 const id = (key) => `medicine-${key}`;
 const shown = (number) => (number ?? '').toString().replace('.', ',');
 
-/** The lists the page may write in: one per person followed. */
-const lists = () =>
-  connectionsOf(CAPABILITY).filter((item) => provider(item.provider).feed === 'written');
-
 const text = (key, value, properties = {}) =>
   el('input', { id: id(key), value: value ?? '', autocomplete: 'off', ...properties });
 
@@ -52,11 +50,11 @@ function select(key, options, value) {
 }
 
 /** The gestures of a sheet: each one is sent, then the sheet closes and says what was done. */
-const gesture = (label, close, { body, done, kind }) =>
+const gesture = (label, close, { body, done, kind, address = ADDRESS }) =>
   actionButton(
     label,
     async () => {
-      await change(ADDRESS, body());
+      await change(address, body());
       close();
       notify(done);
     },
@@ -89,8 +87,10 @@ export function openMedicine(med) {
       body: () => ({ action: 'box', id: med.id }),
       done: 'Boîte ajoutée.',
     });
+    const source = sourceOf(CAPABILITY, med.saisie.paper);
     ui().rkSheetRows(area, med.lignes);
     area.append(
+      ...(source ? [list([source])] : []),
       field(id('left'), `Il t’en reste (${med.unite}s)`, left, { help: COUNT_HELP }),
       actions(
         count.control,
@@ -164,10 +164,17 @@ export function editMedicine(med = null) {
   const known = med?.saisie ?? { amount: 1, period: 1 };
   openSheet(med ? med.nom : 'Ajouter un médicament', 'Traitement', (area, close) => {
     const controls = controlsFor(known);
-    const owners = lists().map((item) => ({ value: item.id, label: item.name }));
+    const owners = listsOf(CAPABILITY).map((item) => ({ value: item.id, label: item.name }));
     const owner = select('list', owners, owners[0]?.value);
     const save = gesture('Enregistrer', close, {
-      body: () => ({ action: 'save', id: med?.id, list: owner.value, medicine: written(controls) }),
+      address: med ? ADDRESS : FIRST_ADDRESS,
+      body: () => ({
+        action: 'save',
+        capability: CAPABILITY,
+        id: med?.id,
+        list: owner.value,
+        medicine: written(controls),
+      }),
       done: med ? 'Enregistré.' : 'Médicament ajouté.',
       kind: 'main',
     });

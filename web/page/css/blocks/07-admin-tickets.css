@@ -70,3 +70,7 @@ body.rk .tk-visu .rk-step {
     transform: none;
   }
 }
+body.rk .rk-f-pied > .rk-docs {
+  margin: 0;
+  justify-content: flex-end;
+}

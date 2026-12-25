@@ -21,8 +21,10 @@ MAX_RECORDS, MAX_PAPERS = 300, 200
 LINE_CHARS, TEXT_CHARS, ABOUT_CHARS = 160, 2000, 4000
 MOST = 1e9
 YEARS = (1900, 2100)
+HOURS, MINUTES = 24, 60
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
 DAY = re.compile(r"(\d{4})-(\d{1,2})(?:-(\d{1,2}))?|(\d{1,2})[/.](\d{1,2})[/.](\d{4})")
+TIME = re.compile(r"(\d{1,2})\s*(?::|h|$)\s*(\d{2})?", re.IGNORECASE)
 ID_BYTES = 4
 Data = dict[str, Any]
 
@@ -53,6 +55,14 @@ def _day(item: Field, text: str) -> str:
     raise ProviderError(f"{item.label} : écris une date, par exemple 05/03/2024")
 
 
+def _time(item: Field, text: str) -> str:
+    """An hour, whether it was written « 14:30 », « 14h30 » or « 9 h »."""
+    found = TIME.fullmatch(text.strip())
+    if found and int(found[1]) < HOURS and int(found[2] or 0) < MINUTES:
+        return f"{int(found[1]):02d}:{found[2] or '00'}"
+    raise ProviderError(f"{item.label} : écris une heure, par exemple 14:30")
+
+
 def _choice(item: Field, text: str) -> str:
     """The value of a choice, whether its value or its label was written."""
     wanted = text.casefold()
@@ -65,6 +75,7 @@ def _choice(item: Field, text: str) -> str:
 READS: dict[str, Callable[[Field, str], Any]] = {
     **dict.fromkeys(("number", "money", "percent"), _number),
     "day": _day,
+    "time": _time,
     "select": _choice,
     "text": lambda _, text: " ".join(text.split())[:LINE_CHARS],
     "textarea": lambda _, text: text[:TEXT_CHARS],
@@ -96,14 +107,15 @@ def kind_of(kinds: Iterable[Kind], ident: object) -> Kind:
 
 def same_as(kind: Kind, values: Data, records: Iterable[Data]) -> str:
     """The id of the record already there under the same name: a new paper corrects it instead of adding another."""
-    name = str(values.get(kind.title, "")).casefold()
+    wanted = _named(kind, values)
     return next(
-        (item["id"] for item in records if item["kind"] == kind.id and _name(kind, item).casefold() == name), ""
+        (item["id"] for item in records if item["kind"] == kind.id and _named(kind, item["values"]) == wanted), ""
     )
 
 
-def _name(kind: Kind, record: Data) -> str:
-    return str(record["values"].get(kind.title, ""))
+def _named(kind: Kind, values: Data) -> tuple[str, ...]:
+    """What tells a record from the others of its kind."""
+    return tuple(str(values.get(key, "")).casefold() for key in (kind.title, *kind.apart))
 
 
 def _saved(kinds: tuple[Kind, ...], kept: Data, change: Data) -> Data:
@@ -132,8 +144,6 @@ def changed(kinds: tuple[Kind, ...], kept: Data, change: Data) -> Data | None:
         return {**kept, "records": [item for item in kept["records"] if item["id"] != ident]}
     if action == "save":
         return _saved(kinds, kept, change)
-    if action == "about":
-        return {**kept, "about": str(change.get("about") or "").strip()[:ABOUT_CHARS]}
     raise ProviderError("action inconnue")
 
 
@@ -155,6 +165,10 @@ class Written:
 
     def __init__(self, kinds: tuple[Kind, ...]) -> None:
         self._kinds = {kind.id: kind for kind in kinds}
+
+    def records(self, kept: Data) -> list[Data]:
+        """The records of a list, as they are kept."""
+        return list(kept.get("records", []))
 
     def collect(self, context: Context) -> RecordsData:
         """The records of a list, as the screens and the routines read them."""

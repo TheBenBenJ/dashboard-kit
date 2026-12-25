@@ -8,12 +8,13 @@ from datetime import datetime
 from typing import Any
 
 from kit.capabilities import TASKS_CARD
-from kit.page.blocks import Figure, Point, Reading, Theme, Wire
+from kit.page.blocks import Figure, Point, Reading, Theme, Tile, Wire
 from kit.page.choices import Choices
 from kit.page.files import files_blocks, files_summary
 from kit.page.french import capital, long_day
 from kit.page.health import health_blocks, health_summary
 from kit.page.inbox import calendar_block, mail_lines, mails_block
+from kit.page.medical import medical_blocks, medical_tiles
 from kit.page.money import figures, ledger_of, money_blocks
 from kit.page.music import Credit, music_blocks, music_summary
 from kit.page.news import news_blocks
@@ -104,6 +105,19 @@ def _treatment(page: Page) -> list[Wire]:
     return treatment_blocks(treatment, page.now) if treatment else []
 
 
+def _medical(page: Page) -> list[Wire]:
+    medical = page.data.get("medical")
+    return medical_blocks(medical, page.data.get("treatment"), page.now) if medical else []
+
+
+def _reminders(page: Page) -> list[Tile]:
+    """What the health screens remind of."""
+    return [
+        *(treatment_tiles(page.data.get("treatment"), page.now) if page.at_home("treatment") else []),
+        *(medical_tiles(page.data.get("medical"), page.now) if page.at_home("medical") else []),
+    ]
+
+
 def _wealth(page: Page) -> list[Wire]:
     wealth = page.data.get("wealth")
     return wealth_blocks(wealth, page.now) if wealth else []
@@ -123,6 +137,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     music = _summed_up(page, "music", _music(page))
     health = _summed_up(page, "health", _health(page))
     treatment = _summed_up(page, "treatment", _treatment(page))
+    medical = _summed_up(page, "medical", _medical(page))
     files = _summed_up(page, "files", _files(page))
     notes = _summed_up(page, "notes", _notes(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
@@ -139,6 +154,7 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
         Theme("patrimoine", "Patrimoine", _screen("wealth", "wealth" in has, wealth), WEALTH_PARTS if wealth else ()),
         Theme("sante", "Santé", _screen("health", "health" in has, health)),
         Theme("traitement", "Traitement", _screen("treatment", "treatment" in has, treatment)),
+        Theme("dossier", "Dossier santé", _screen("medical", "medical" in has, medical)),
         Theme("notes", "Notes", _screen("notes", "notes" in has, notes)),
         Theme("fichiers", "Fichiers", _screen("files", "files" in has, files)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
@@ -178,6 +194,7 @@ SCREEN_TABS = {
     "musique": "music",
     "sante": "health",
     "traitement": "treatment",
+    "dossier": "medical",
     "fichiers": "files",
     "notes": "notes",
     "a-traiter": "mail",
@@ -210,7 +227,7 @@ def brief(page: Page, tabs: list[str]) -> Data:
         "semaine": week if page.at_home("weather") else {**week, "meteo": None},
         "tuiles": tiles(
             page.prepared,
-            treatment_tiles(page.data.get("treatment"), page.now) if page.at_home("treatment") else [],
+            _reminders(page),
             mails if page.at_home("mail") else [],
         ),
         "taches_semaine": {**week_tasks(page.choices, today), "masquees": not page.at_home(TASKS_CARD)},

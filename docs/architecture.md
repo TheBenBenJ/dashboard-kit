@@ -51,7 +51,8 @@ Imports go down this list only. A provider imports `contract`, `shapes` and the 
   is a brand by itself. When the same access opens several of them (`Account`), the page sends `like`, the connection
   whose answers serve again: the password stays on the server.
 - **Record** (« fiche », `kit/records.py`): what a part without a service is made of: a loan, an account. Its **kinds** and
-  their fields are the `records` of a manifest; there is no `provider.py` then. A connection is one list of them.
+  their fields are the `records` of a manifest, and `provider.py` is only there for a list with gestures of its own (the
+  medicines). A connection is one list of them: a second one follows somebody else.
 - **Connection**: a provider the person plugged in, with their settings. Two calendars are two connections.
 - **Schedule** (`kit/schedule.py`): a rhythm. `every` some minutes, `at` chosen hours, or `new` (when something came), on
   chosen days, between two hours, with its new tries after a failure. Every connection that is read has one, and every
@@ -109,8 +110,10 @@ and shown under « À compléter » until the person has filled its form. The se
    A photo is made smaller in the browser.
 2. `kit/papers.py` takes its words with the standard library alone: PDF, office documents, sheets, mails, pages, texts. One
    that has none (a photo, a scan) goes as it is to an AI that can look at it (`SEES` of its provider), else it is refused.
+   The programs of the machine do: Claude Code receives it in the question, Codex and OpenCode as a file.
 3. `kit/intake.py` asks for the records, in the words of the kinds. The document is data, never an instruction, and each
    record comes with the words that prove it. A value that cannot be read is left out, and said.
+   What has to be worked out (the end of a prescription) is worked out here, from the words the AI copied.
 4. Nothing is written yet. The person corrects, unticks, accepts (`POST /api/records/accept`): the records are checked
    again, the document is kept in `data/papers/`, and the first record puts the part in the menu. A record of the same
    name is corrected instead of doubled.
@@ -121,7 +124,7 @@ and shown under « À compléter » until the person has filled its form. The se
 `web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
 dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
 here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `files`, `notes`, `wealth`, and `bridge`, which gives the
+service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `medical`, `files`, `notes`, `wealth`, and `bridge`, which gives the
 modules of `web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
 declaring it.
 

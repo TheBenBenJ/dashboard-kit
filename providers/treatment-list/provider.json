@@ -1,20 +1,24 @@
 {
   "id": "treatment-list",
-  "name": "Liste de médicaments",
+  "name": "Mes ordonnances",
   "capability": "treatment",
-  "summary": "Tes médicaments, écrits ici : ce qu'il en reste, quand racheter, quelle ordonnance renouveler.",
+  "summary": "Tes médicaments, lus sur tes ordonnances ou écrits ici : ce qu'il en reste, quand racheter, quoi renouveler.",
   "guide": {
     "duration": "2 minutes",
     "cost": "Gratuit",
-    "needs": "Tes boîtes et tes ordonnances",
+    "needs": "Tes ordonnances et tes boîtes",
     "limits": [
+      "Vérifie chaque médicament avec ton ordonnance avant de l'ajouter : une IA peut mal lire une photo.",
       "Le Dashboard compte ce qui reste. Pour une dose ou un oubli, demande à ton médecin ou à ton pharmacien.",
-      "La liste reste sur cette machine. Une IA ne la lit que si tu l'ajoutes toi-même à une routine.",
-      "Débrancher ce service efface la liste."
+      "La liste reste sur cette machine. Seule l'IA que tu choisis lit l'ordonnance que tu importes.",
+      "Débrancher ce service efface la liste et les ordonnances."
     ],
     "steps": [
       {
-        "text": "Appuie sur « Tester », puis sur « Enregistrer ». Tu ajoutes ensuite chaque médicament dans l'écran « Traitement »."
+        "text": "Importe une ordonnance, en photo ou en PDF, ou écris un premier médicament."
+      },
+      {
+        "text": "Écris ensuite ce qu'il te reste de chaque boîte dans l'écran « Traitement ». Importe l'ordonnance suivante quand tu l'as : elle met la liste à jour."
       }
     ]
   },
@@ -55,6 +59,104 @@
       "required": false,
       "placeholder": "Moi",
       "help": "Utile si tu suis aussi le traitement d'un proche : branche une liste par personne."
+    }
+  ],
+  "records": [
+    {
+      "id": "medicine",
+      "name": "Médicament",
+      "many": "Médicaments",
+      "about": "Un médicament prescrit ou acheté. Une fiche par ligne de l'ordonnance.",
+      "figure": "usage",
+      "notes": ["prescriber", "until"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Médicament",
+          "placeholder": "Paracétamol 1 g",
+          "help": "Avec son dosage."
+        },
+        {
+          "key": "usage",
+          "label": "Comment le prendre",
+          "placeholder": "1 le matin, avec un verre d'eau"
+        },
+        {
+          "key": "unit",
+          "label": "Forme",
+          "placeholder": "comprimé",
+          "help": "Au singulier : comprimé, gélule, goutte, dose."
+        },
+        {
+          "key": "amount",
+          "label": "Quantité",
+          "type": "number",
+          "help": "Le total sur la période, toujours à remplir quand la prise est dite : 1 matin et soir font 2 par jour."
+        },
+        {
+          "key": "period",
+          "label": "Période",
+          "type": "select",
+          "options": [
+            {
+              "value": "1",
+              "label": "Par jour"
+            },
+            {
+              "value": "7",
+              "label": "Par semaine"
+            },
+            {
+              "value": "30",
+              "label": "Par mois"
+            },
+            {
+              "value": "0",
+              "label": "Au besoin"
+            }
+          ]
+        },
+        {
+          "key": "box",
+          "label": "Une boîte en contient",
+          "type": "number"
+        },
+        {
+          "key": "prescriber",
+          "label": "Médecin",
+          "placeholder": "Dr Martin"
+        },
+        {
+          "key": "written",
+          "label": "Ordonnance du",
+          "type": "day",
+          "asked": true
+        },
+        {
+          "key": "lasts",
+          "label": "Durée prescrite",
+          "help": "Telle qu'elle est écrite : 3 mois, 6 jours. « QSP 3 mois » sous plusieurs médicaments vaut pour tous ceux du dessus.",
+          "asked": true
+        },
+        {
+          "key": "renewals",
+          "label": "À renouveler",
+          "type": "number",
+          "unit": "fois",
+          "asked": true
+        },
+        {
+          "key": "until",
+          "label": "Ordonnance valable jusqu'au",
+          "type": "day"
+        },
+        {
+          "key": "stops",
+          "label": "Fin du traitement",
+          "type": "day",
+          "help": "Vide s'il est pris sans date de fin."
+        }
+      ]
     }
   ]
 }

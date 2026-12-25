@@ -65,6 +65,26 @@ class Program(KitTest):
             self.assertEqual(self.module.ask(context(tool="claude", command=command), QUESTION), "none")
             self.assertEqual(self.module.ask(context(tool="other", command=command), QUESTION), "sk-test")
 
+    def test_claude_receives_a_photo_on_its_input(self) -> None:
+        told = "print(json.dumps({'type': 'system'})); print(json.dumps({'type': 'result', 'result': said}))"
+        command = self.command(f"import json, sys\nsaid = sys.stdin.read() + ' '.join(sys.argv[1:])\n{told}\n")
+        answer = self.module.ask(context(tool="claude", command=command), LOOKED_AT)
+        message, options = json.loads(answer.splitlines()[0]), answer.splitlines()[1]
+        photo, scan, words = message["message"]["content"]
+        self.assertEqual((photo["type"], photo["source"]["data"], scan["type"]), ("image", "//4=", "document"))
+        self.assertEqual(words["text"], "Lis.\n\nDeux documents")
+        self.assertIn("--input-format stream-json", options)
+
+    def test_the_other_programs_receive_a_file(self) -> None:
+        told = "import sys\npath = [item for item in sys.argv if 'document-0' in item][0]\n"
+        told += "print(sys.argv[1:], open(path, 'rb').read())\n"
+        photo = Question("Lis.", "Une photo", papers=LOOKED_AT.papers[:1])
+        for tool, ending, flag in (("codex", " exec -", "--image"), ("opencode", " run", "--file")):
+            with self.subTest(tool=tool):
+                answer = self.module.ask(context(tool=tool, command=self.command(told) + ending), photo)
+                self.assertIn(flag, answer)
+                self.assertTrue(answer.endswith(r"b'\xff\xfe'"), answer)
+
     def test_a_failure_gives_the_last_line_of_the_program(self) -> None:
         command = self.command("import sys\nprint('debug\\nPlease run /login', file=sys.stderr)\nsys.exit(1)\n")
         with self.assertRaisesRegex(ProviderError, "a échoué : Please run /login"):
