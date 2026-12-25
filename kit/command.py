@@ -11,6 +11,7 @@ import json
 import logging
 import sys
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -176,8 +177,10 @@ class Commands:
         if self._is_running():
             raise ProviderError("arrête d'abord le Dashboard : il écrirait pendant la copie")
         former = Former.of(options.folder, options.data, options.home)
+        if options.rehearse:
+            former = replace(former, home=None)
         copied = move_in(former, self._store.folder / "engine", datetime.now(self._connections.zone()))
-        self._dashboard.save_preferences({"ready": True})
+        self._dashboard.save_preferences({"ready": True, "paused": options.rehearse})
         return {"copied": copied, "next": "start the dashboard: the page is built from these data"}
 
     def rhythm(self, options: argparse.Namespace) -> JsonObject:
@@ -255,6 +258,8 @@ def _parser() -> argparse.ArgumentParser:
     bring.add_argument("folder", type=Path, help="its folder: config/, assets/ and data/")
     bring.add_argument("--data", type=Path, help="its data, when they are elsewhere")
     bring.add_argument("--home", type=Path, help="the home folder of its account, where its secrets are")
+    rehearsal = "a copy to compare, while the former one goes on: no secret, and nothing is read by itself"
+    bring.add_argument("--rehearse", action="store_true", help=rehearsal)
     rhythm = actions.add_parser("rhythm", help="when a connection is read")
     rhythm.add_argument("connection")
     rhythm.add_argument("json")

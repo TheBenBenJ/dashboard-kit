@@ -2,6 +2,8 @@
 
 The program of `engine/` is the same one, so nothing is converted: what made that dashboard somebody's is copied to the
 folders the program reads here. The former dashboard is only read, and what the kit already had is set aside.
+
+A rehearsal takes everything but the secrets: two dashboards that renew the same sign-in put each other out.
 """
 
 from __future__ import annotations
@@ -22,12 +24,12 @@ PRIVATE_DIR, PRIVATE_FILE = 0o700, 0o600
 
 @dataclass(frozen=True, slots=True)
 class Former:
-    """Where a dashboard keeps what is its owner's. `home` is the folder of the account it runs under."""
+    """Where a dashboard keeps what is its owner's. `home` is the folder of its account, None to leave the secrets."""
 
     data: Path
     config: Path
     pictures: Path
-    home: Path
+    home: Path | None
 
     @classmethod
     def of(cls, folder: Path, data: Path | None = None, home: Path | None = None) -> Former:
@@ -47,7 +49,8 @@ class Former:
         for path, place in _under(self.pictures, Path("config") / "assets"):
             if not (PROGRAM / "assets" / path.relative_to(self.pictures)).is_file():  # those the program does not bring
                 yield path, place
-        yield from _under(self.home / SECRETS, Path("home") / SECRETS)
+        if self.home:
+            yield from _under(self.home / SECRETS, Path("home") / SECRETS)
 
 
 def _under(folder: Path, place: Path) -> Iterator[tuple[Path, Path]]:
