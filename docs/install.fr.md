@@ -106,6 +106,7 @@ est payante.
 | Météo | Open-Meteo, avec le modèle de Météo-France et sans compte ; MET Norway ; OpenWeather, avec une clé |
 | Fichiers | iCloud Drive si le Dashboard est sur ton Mac, un dossier de la machine, Google Drive, Nextcloud ou kDrive, Dropbox |
 | Notes | des notes écrites ici, Notes d'Apple si le Dashboard est sur ton Mac, Obsidian, un export de Google Keep, un dossier de textes, Joplin, Notion, Nextcloud |
+| Maison | Home Assistant, ou Homebridge ; proposé quand le Dashboard a son programme complet |
 | Actu | des journaux à cocher, Google Actualités par sujet, ton lecteur FreshRSS ou Miniflux, Mastodon, Hacker News |
 
 Plusieurs sources d'une même partie s'additionnent, sauf la météo. Le menu « … » d'un encart dit ce qui le remplit, en

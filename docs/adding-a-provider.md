@@ -71,6 +71,8 @@ def test(context: Context) -> str:
 - An AI provider has `ask(context, question) -> str` instead of `collect`.
 - A notification provider has `send(context, message) -> None` instead: `message` has a `title` and a `text`, which it
   shortens to what the service accepts.
+- A provider of the home has `act(context, ident, is_on) -> None` besides `collect`: it turns on or off a device `collect`
+  has listed, or starts a scene (`kit/home.py`: `home_data` gives each one its id and leaves out those the person ignores).
 - `receive(context, kept, sent) -> dict` is optional, for what comes by itself (a phone, a sensor) at `{inbox}<id>`: it
   returns what to keep of `kept` and of the JSON `sent`, without what is too old. `collect` then finds it in
   `context.received`. Such a service has no rhythm: its line tells the last sending that brought something. Read the code
@@ -95,7 +97,7 @@ def test(context: Context) -> str:
 - Standard library only. Go through the shared doors: `kit/http.py`, `kit/mailbox.py`, `kit/ics.py`, `kit/desktop.py`,
   `kit/feeds.py` (RSS and Atom, several at once, with their pictures), `kit/forecast.py` (the town a person types, days
   made from hours), `kit/ofx.py`, `kit/sport.py` (kinds of sessions), `kit/files.py` (`files_data` keeps the newest ones),
-  `kit/notes.py` (`from_markdown`, and `notes_data`, which hides the notes that hold a code) and `kit/google.py` (`ask`).
+  `kit/notes.py` (`from_markdown`, and `notes_data`, which hides the notes that hold a code), `kit/home.py` and `kit/google.py` (`ask`).
 - `context.connection` and `context.name` are the id and the name of the connection, for an address or a sentence.
 - Fill what the page can show: `section` puts an article in a list (« À la une », « Sport », or a name of yours), `image` is
   the public address of its photo or of a cover, `address` and `link` of a mail give its logo and open it. An address that

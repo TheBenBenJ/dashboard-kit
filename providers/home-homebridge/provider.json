@@ -16,10 +16,18 @@
       "Les pièces sont celles de l'écran des accessoires de Homebridge."
     ],
     "steps": [
-      { "text": "Dans l'interface de Homebridge, ouvre les réglages et vérifie que le mode « insecure » est activé, puis redémarre Homebridge s'il ne l'était pas." },
-      { "text": "Dans la gestion des utilisateurs, crée un compte réservé à ce Dashboard. Il n'a pas besoin d'être administrateur, mais doit rester sans double authentification." },
-      { "text": "Ouvre une fois l'interface avec ce compte et range tes accessoires en pièces : le Dashboard les reprendra." },
-      { "text": "Écris ci-dessous l'adresse, le nom et le mot de passe de ce compte, puis appuie sur « Tester »." }
+      {
+        "text": "Dans l'interface de Homebridge, ouvre les réglages et vérifie que le mode « insecure » est activé, puis redémarre Homebridge s'il ne l'était pas."
+      },
+      {
+        "text": "Dans la gestion des utilisateurs, crée un compte réservé à ce Dashboard. Il n'a pas besoin d'être administrateur, mais doit rester sans double authentification."
+      },
+      {
+        "text": "Ouvre une fois l'interface avec ce compte et range tes accessoires en pièces : le Dashboard les reprendra."
+      },
+      {
+        "text": "Écris ci-dessous l'adresse, le nom et le mot de passe de ce compte, puis appuie sur « Tester »."
+      }
     ]
   },
   "fields": [

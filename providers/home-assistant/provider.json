@@ -16,9 +16,15 @@
       "Sont repris : les lampes, les prises, les interrupteurs, les ventilateurs, les télés, les serrures, les scènes et les scripts."
     ],
     "steps": [
-      { "text": "Ouvre Home Assistant avec un compte administrateur, et touche ton nom en bas du menu pour ouvrir ton profil." },
-      { "text": "Dans l'onglet « Sécurité », tout en bas, crée un « jeton d'accès longue durée » et nomme-le « Dashboard »." },
-      { "text": "Copie-le tout de suite, il n'est montré qu'une fois, et colle-le ci-dessous avec l'adresse de ton Home Assistant. Appuie sur « Tester »." }
+      {
+        "text": "Ouvre Home Assistant avec un compte administrateur, et touche ton nom en bas du menu pour ouvrir ton profil."
+      },
+      {
+        "text": "Dans l'onglet « Sécurité », tout en bas, crée un « jeton d'accès longue durée » et nomme-le « Dashboard »."
+      },
+      {
+        "text": "Copie-le tout de suite, il n'est montré qu'une fois, et colle-le ci-dessous avec l'adresse de ton Home Assistant. Appuie sur « Tester »."
+      }
     ]
   },
   "fields": [

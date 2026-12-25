@@ -126,3 +126,7 @@ Each one with its reason. Change it here when it changes.
     processes of its own (`kit/engine.py`), because its names and its pace are not the kit's, and a failure in it must not
     close the settings. It is never edited here: a fix is made where it is written and comes with the next export. The
     proof is a comparison: a dashboard moved in with `configure.py bring` gives the same page data as before.
+38. **A home is driven through its own hub, never device by device.** Home Assistant and Homebridge already know the lamps,
+    the rooms and the scenes; speaking to each brand would mean one provider and one account per brand, and a second place
+    to pair everything. Apple's Home opens to no program but the shortcuts of a Mac. A switch only reaches what the service
+    listed, and what a silent service said last is not shown as the state of a lamp, nor of a lock.

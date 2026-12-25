@@ -8,7 +8,7 @@ web/js/         the kit's own screens: first opening, assistant, services, routi
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
 kit/engine.py      runs the whole program of `engine/`, when it is there · kit/relay.py, what goes to it and back
-kit/gateway.py     answers that program about the AIs, the music and the notes, and takes the changes of its page
+kit/gateway.py     answers that program about the AIs, the music, the notes and the home, and takes the changes of its page
 kit/moving.py      takes over a dashboard that ran by itself
 kit/dashboard.py   what the page can ask; kit/auth.py, who may ask it
 kit/giving.py      tells that program what the services answered, and who the person is
@@ -24,7 +24,7 @@ providers/<id>/    one folder per service
                    kit/feeds.py (RSS, Atom), kit/forecast.py (towns, days of weather), kit/ofx.py (bank files),
                    kit/sport.py (kinds of sessions), kit/files.py (the newest files, how one is opened),
                    kit/notes.py (Markdown as the page shows it, the newest notes, which ones hold a code),
-                   kit/google.py (its interfaces, and why one refuses)
+                   kit/google.py (its interfaces, and why one refuses), kit/home.py (the devices, those left out)
 ```
 
 Imports go down this list only. A provider imports `contract`, `shapes` and the shared doors, never the core.
@@ -124,6 +124,11 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   it. A music provider that has `remote` also passes on the remote control of the page, with the access the kit keeps.
 - So are the notes, which may hold a password: `notes.json` only says in which lists the page may write. One that seems
   to hold a code comes without what it says, until it is asked for by itself.
+- The home is asked there as well: `home.json` only says that there is one, because what is on changes at any time.
+  `GET /home` is the last reading, so that the screen opens without waiting; `GET /home/now` reads the services again
+  when they were read more than 15 seconds ago or when a switch was just turned; `POST /home` (`id`, `on`) turns one,
+  among those its service listed. A service that no longer answers leaves its devices without a state: the last one known
+  would be a guess. The capability is `programmed`: it is offered only when the program is there to show it.
 - What the page of the program changes in a list the person writes (medicines, notes) is sent there too. The kit keeps
   the list; that of the medicines is given again before the answer, so that the next page already has the change.
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
