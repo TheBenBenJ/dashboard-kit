@@ -2,7 +2,6 @@
   "id": "car-papers",
   "name": "Carnet de la voiture",
   "capability": "car",
-  "shown_by": "kit",
   "summary": "Ce que disent ses papiers : ce qui est à prévoir, ce qu'elle coûte chaque mois, son entretien.",
   "guide": {
     "duration": "5 minutes",
@@ -16,7 +15,7 @@
     ],
     "steps": [
       {
-        "text": "Importe un document ou écris une première fiche : la rubrique « Voiture » apparaît dans le menu. Si un service sait lire ta voiture, branche-le aussi : son niveau et sa position s'affichent en haut."
+        "text": "Importe un document ou écris une première fiche : ton écran « Voiture » la montre aussitôt. Si un service sait lire ta voiture, branche-le aussi : son niveau et sa position s'affichent en haut."
       }
     ]
   },

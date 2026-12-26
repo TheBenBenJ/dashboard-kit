@@ -372,6 +372,14 @@ function carSendDue(body, statusEl, close) {
     },
   });
 }
+function carBuildRecordFooter() {
+  const actions = document.createDocumentFragment();
+  if (RK_OWNER.reglages)
+    actions.appendChild(
+      rkButton('Modifier la fiche', { onClick: () => location.assign(RK_OWNER.reglages) })
+    );
+  return actions;
+}
 function carBuildDeadlineFooter(due, { input, note, close }) {
   const actions = document.createDocumentFragment();
   if (due.ajoutee)
@@ -401,9 +409,17 @@ function openCarDeadlineModal(due) {
   rkOpenSheetModal({
     title: due.titre,
     subtitle: 'Échéance',
-    footer: (close) => carBuildDeadlineFooter(due, { input, note, close }),
+    footer: (close) =>
+      due.fiche ? carBuildRecordFooter() : carBuildDeadlineFooter(due, { input, note, close }),
     fill: (body) => {
       if (due.note) body.appendChild(el('p', null, due.note));
+      if (due.fiche) {
+        rkSheetRows(body, [
+          { label: 'Date', value: due.date ? rkShortDate(due.date, 'date+rel') : '' },
+          { label: 'Kilométrage', value: due.a_km ? carFormatNumber(due.a_km) + ' km' : '' },
+        ]);
+        return;
+      }
       const form = el('div', 'vt-form');
       const labelEl = el('label');
       labelEl.appendChild(el('span', null, 'Date'));
@@ -455,7 +471,8 @@ function openCarServiceModal(service) {
   rkOpenSheetModal({
     title: service.objet,
     subtitle: 'Carnet d’entretien',
-    footer: (close) => carBuildServiceFooter(service, note, close),
+    footer: (close) =>
+      service.fiche ? carBuildRecordFooter() : carBuildServiceFooter(service, note, close),
     fill: (body) => {
       rkSheetRows(body, [
         { label: 'Date', value: service.date ? rkShortDate(service.date, 'date+rel') : '' },
@@ -504,6 +521,7 @@ function carRevisionDue(revision, daysLeft) {
   };
 }
 function carDueTone(due) {
+  if (due.km != null && due.km < 0) return 'mauvais';
   if (due._j == null) return due.km != null ? null : 'alerte';
   if (due._j < 0) return 'mauvais';
   return due._j <= CAR_DUE_SOON_DAYS ? 'alerte' : null;
@@ -512,10 +530,21 @@ function carDuePicto(due) {
   const told = CAR_DUE_WORDS.find(({ pattern }) => pattern.test(due.titre));
   return due.pic || CAR_DUE_PICTOS[due.id] || (told ? told.picto : 'rk-horloge');
 }
+function carDueDistance(due) {
+  if (due.km >= 0 && due.km != null) return 'dans\u00a0' + carFormatNumber(due.km) + '\u00a0km';
+  return due.a_km ? 'à\u00a0' + carFormatNumber(due.a_km) + '\u00a0km' : '';
+}
+function carLogbookDues(data) {
+  const logbook = data.carnet || {};
+  const mileage = (data.etat || {}).km ?? (logbook.vehicule || {}).km;
+  return (logbook.echeances || []).map((due) =>
+    due.a_km && mileage != null ? { ...due, km: due.a_km - mileage } : due
+  );
+}
 function carBuildDueRow(due) {
-  const distance = due.km != null ? 'dans\u00a0' + carFormatNumber(due.km) + '\u00a0km' : '';
+  const distance = carDueDistance(due);
   const date = due.date ? rkShortDate(due.date) : '';
-  const late = due._j != null && due._j < 0 ? 'Dépassée' : '';
+  const late = due._j < 0 || due.km < 0 ? 'Dépassée' : '';
   const row = rkListRow({
     picture: carDuePicto(due),
     title: due.titre,
@@ -547,7 +576,7 @@ function carSortedDues(data) {
     revision.daysBeforeMaintenance != null
       ? revision.daysBeforeMaintenance
       : revision.daysBeforeMaintenace;
-  const dues = ((data.carnet || {}).echeances || []).slice();
+  const dues = carLogbookDues(data);
   if (daysLeft != null || revision.mileageBeforeMaintenance != null)
     carMergeRevision(dues, carRevisionDue(revision, daysLeft));
   const rank = (due) => (due._j == null ? CAR_UNDATED_SORT_DAYS : due._j);

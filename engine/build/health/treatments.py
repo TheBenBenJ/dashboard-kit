@@ -7,10 +7,12 @@ import json
 import re
 import unicodedata
 import urllib.parse
+from collections.abc import Sequence
 from typing import Any
 
 from build.context import CONFIG, INCIDENTS, date_fr
 from build.formatters import HH_MM_LENGTH, PERCENT
+from build.health.medical_records import medical_sections
 from build.health.treatment_models import (
     Appointment,
     DossierBlock,
@@ -25,6 +27,7 @@ from build.health.treatment_models import (
 )
 from build.store_incidents import report_store_failure
 from core.given import given
+from core.given_records import MEDICAL, records_of
 from core.given_treatment import TREATMENT, count_units, treatments_store
 from core.models import ActionTile
 from core.paths import documents_root, store_path
@@ -479,7 +482,7 @@ def _dossier_prescription(prescription: dict[str, Any]) -> str:
     return f" ; {prescription['prescripteur']}{f', ordonnance du {day}' if day else ''}"
 
 
-def _build_dossier_block(state: dict[str, Any]) -> dict[str, Any]:
+def _build_dossier_block(state: dict[str, Any], medical: Sequence[DossierSection] = ()) -> dict[str, Any]:
     folder_cfg = state["dossier"]
     med_lines = [
         (f"{med['nom']} ({med['classe']})" if med.get("classe") else med["nom"])
@@ -497,6 +500,7 @@ def _build_dossier_block(state: dict[str, Any]) -> dict[str, Any]:
             points=med_lines + (folder_cfg.get("traitements_notes") or []),
         )
     ]
+    sections.extend(medical)
     appointment = state["rdv"]
     doctor_cfg = folder_cfg.get("rdv") or {}
     points = doctor_cfg.get("points") or []
@@ -520,10 +524,18 @@ def _build_dossier_block(state: dict[str, Any]) -> dict[str, Any]:
     ).to_dict()
 
 
+def _medical_file(medical: list[DossierSection]) -> dict[str, Any] | None:
+    """The file of who takes no medicine: their papers alone, None without any."""
+    if not medical:
+        return None
+    return DossierBlock("Dossier pour le médecin", None, list(medical), [], None).to_dict()
+
+
 def treatment_blocks(state: dict[str, Any] | None) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     """Build the two Pacing tab blocks: treatments/prescriptions card and doctor dossier."""
+    medical = medical_sections(records_of(MEDICAL))
     if not state:
-        return None, None
+        return None, _medical_file(medical)
     header = _build_refill_header(state)
     alerts = _build_treatment_alerts(state)
     for med in state["meds"]:
@@ -548,4 +560,4 @@ def treatment_blocks(state: dict[str, Any] | None) -> tuple[dict[str, Any] | Non
         lists=state.get("listes"),
     ).to_dict()
     is_empty_list = state.get("listes") is not None and not state["meds"]
-    return treatments_block, None if is_empty_list else _build_dossier_block(state)
+    return treatments_block, _medical_file(medical) if is_empty_list else _build_dossier_block(state, medical)

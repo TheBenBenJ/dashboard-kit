@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -153,12 +153,13 @@ def _compute_drive_rhythm_and_list(
     monday: datetime.date,
     today: datetime.date,
     visible_fn: Callable[[str], bool],
+    elsewhere: Sequence[dict[str, Any]] = (),
 ) -> tuple[dict[str, Any] | None, int, datetime.date, list[ShoppingListItem]]:
     """Compute Carrefour Drive pickup rhythm, expected next pickup, and recurring shopping list."""
     last_order = drive[-1] if drive else None
     rhythm = _drive_rhythm_days(drive, car_cfg)
     next_pickup = _expected_drive_pickup(last_order, rhythm, car_cfg, monday, today)
-    shopping_list = _recurring_shopping_list(_drive_product_history(drive, visible_fn), next_pickup)
+    shopping_list = _recurring_shopping_list(_drive_product_history([*drive, *elsewhere], visible_fn), next_pickup)
     return last_order, rhythm, next_pickup, shopping_list
 
 
@@ -275,7 +276,11 @@ def _next_drive_order_milestone(ctx: _DriveContext) -> MilestoneItem:
 
 
 def _make_drive_context(
-    drive: list[dict[str, Any]], car_cfg: dict[str, Any], monday: datetime.date, today: datetime.date
+    drive: list[dict[str, Any]],
+    car_cfg: dict[str, Any],
+    monday: datetime.date,
+    today: datetime.date,
+    elsewhere: Sequence[dict[str, Any]] = (),
 ) -> _DriveContext:
     """Compute the Drive rhythm and recurring list, hiding the products excluded in the Carrefour config."""
     excluded = [m.lower() for m in car_cfg.get("exclus", [])]
@@ -285,7 +290,7 @@ def _make_drive_context(
         return not any(m in name.lower() for m in excluded)
 
     last_order, rhythm, next_pickup, shopping_list = _compute_drive_rhythm_and_list(
-        drive, car_cfg, monday, today, visible
+        drive, car_cfg, monday, today, visible, elsewhere
     )
     return _DriveContext(
         drive=drive,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+from dataclasses import replace
 from typing import Any
 
 from build.budget.finances import assign_budget_category
@@ -47,7 +48,9 @@ from build.groceries.meals import (
     _build_weekly_meals_block,
     _WeeklyMealsContext,
 )
+from build.groceries.records import RecordedOrders, with_receipts, with_usual_products
 from build.store_incidents import report_store_failure
+from core.given_records import GROCERIES, GivenRecord, part_setting, records_of
 from core.groceries_models import (
     CarrefourDriveBlock,
     DriveHistoryPoint,
@@ -396,39 +399,46 @@ def _shopping_list_block(
     )
 
 
-def _read_groceries_stores() -> tuple[dict[str, Any], list[dict[str, Any]]] | None:
+def _read_groceries_stores(records: list[GivenRecord]) -> tuple[dict[str, Any], RecordedOrders] | None:
     """Read the order tracking and the Carrefour Drive orders that have a pickup date; None when nothing was ordered."""
     tracking_path, carrefour_path = store_path("courses-suivi.json"), store_path("courses-carrefour.json")
     tracking = json.loads(tracking_path.read_text(encoding="utf-8")) if tracking_path.exists() else {}
     raw_drive = json.loads(carrefour_path.read_text(encoding="utf-8"))["commandes"] if carrefour_path.exists() else []
-    drive = [c for c in raw_drive if c.get("retrait")]
+    orders = with_receipts([c for c in raw_drive if c.get("retrait")], records)
     is_known = (
-        drive
+        records
+        or orders.drive
         or tracking.get("ubereats")
         or tracking.get("prepmymeal")
         or any((tracking.get("hellofresh") or {}).values())
     )
-    return (tracking, drive) if is_known else None
+    return (tracking, orders) if is_known else None
 
 
 def build_groceries_theme() -> dict[str, Any] | None:
     """Build the Courses tab: weekly meals, upcoming deliveries/orders, Drive stats, and shopping list."""
     cfg = CONFIG.get("courses")
-    stores = _read_groceries_stores() if cfg else None
+    records = records_of(GROCERIES)
+    stores = _read_groceries_stores(records) if cfg else None
     if not cfg or stores is None:
         return None
 
-    tracking, drive = stores
+    tracking, orders = stores
+    drive = orders.drive
     today = datetime.date.fromisoformat(DAY_DATA["date"])
     monday = today - datetime.timedelta(days=today.weekday())
     pause_hf = hellofresh_stop(tracking, cfg.get("hellofresh", {}))
     car_cfg = cfg.get("carrefour", {})
+    if every := part_setting(GROCERIES, "every"):
+        car_cfg = {**car_cfg, "cadence_jours": int(every)}
     points, milestones, unpaid = _build_hellofresh_items(tracking, cfg.get("hellofresh", {}), pause_hf, today)
     pmm_pts, pmm_milestones, kpis = _build_prepmymeal_items(tracking, cfg, today)
     points += pmm_pts
     milestones += pmm_milestones
 
-    drive_ctx = _make_drive_context(drive, car_cfg, monday, today)
+    drive_ctx = _make_drive_context(drive, car_cfg, monday, today, orders.elsewhere)
+    usual = with_usual_products(drive_ctx.shopping_list, records, [*drive, *orders.elsewhere], drive_ctx.next_pickup)
+    drive_ctx = replace(drive_ctx, shopping_list=usual, due_items=[item for item in usual if item.due])
     last_order, rhythm, next_pickup, shopping_list = (
         drive_ctx.last_order,
         drive_ctx.rhythm,

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from build.formatters import PERCENT
 from build.wealth.formatting import _eur, _fmt_k, _fr1
+from build.wealth.records import OtherDebt
 from core.models import AnalysisPoint, BarsBlock, BarSeries, ChartSegment, DonutBlock, KpiBlock, KpiItem, TwoColumnBlock
 
 EMERGENCY_BUFFER_MONTHS = 6
@@ -46,6 +47,7 @@ class _WealthReadingContext:
     investments_brand: str = ""
     is_freelance: bool = False
     goods_label: str = "tes biens d'usage"
+    other_debts: list[OtherDebt] = field(default_factory=list)
 
     def share_of(self, amount: float) -> float:
         """Percent of the net worth, 0 while the debts are the bigger part."""

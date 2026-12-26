@@ -53,8 +53,10 @@ from build.wealth.overview import (
     _wealth_kpi_block,
     _WealthReadingContext,
 )
+from build.wealth.records import LoansTold, OtherDebt, loans_with_records, other_debts, wealth_with_records
 from build.wealth.settings import loan_settings, wealth_settings
 from core.followed_car import followed_car
+from core.given_records import WEALTH, part_setting, records_of
 from core.models import (
     AnalysisBlock,
     AnalysisPoint,
@@ -70,6 +72,11 @@ from core.paths import store_path
 STATEMENT_TOLERANCE_EUR = 0.02
 MAX_READING_POINTS = 4
 CAR_CREDIT_LABEL = "Crédit de la voiture"
+
+
+def _told_loans() -> LoansTold:
+    """The loans of the settings, corrected by the records of the program around this one."""
+    return loans_with_records(CONFIG.get("emprunt"), records_of(WEALTH, "loan"))
 
 
 def _car_reference_tables(
@@ -271,7 +278,7 @@ def _home_loan_blocks(ctx: _MortgageReadingContext, timeline: _LoanTimeline) -> 
 
 def build_loan_theme() -> dict[str, Any] | None:
     """Build mortgage and car loan theme (later merged as sub-sections of Patrimoine)."""
-    cfg = loan_settings(CONFIG.get("emprunt"))
+    cfg = loan_settings(_told_loans().settings)
     if cfg is None:
         return None
     today = datetime.date.fromisoformat(DAY_DATA["date"])
@@ -303,7 +310,7 @@ def build_loan_theme() -> dict[str, Any] | None:
 
 def remaining_mortgage_principal() -> float | None:
     """Return total remaining mortgage principal at the brief date, or None if unconfigured."""
-    cfg = loan_settings(CONFIG.get("emprunt"))
+    cfg = loan_settings(_told_loans().settings)
     if cfg is None:
         return None
     today = datetime.date.fromisoformat(DAY_DATA["date"])
@@ -438,7 +445,8 @@ def _savings_bank(cfg: dict[str, Any]) -> str | None:
 def _investments_worth(cfg: dict[str, Any]) -> int:
     """The portfolio at its last prices, the amount of the Investissement tab; the typed amount without a held line."""
     worth = portfolio_worth(WEB_DATA.get("cours") or [], CONFIG["finances"])
-    return round(cfg["placements"]["valeur"] if worth is None else worth)
+    typed = cfg["placements"]
+    return round(typed["valeur"] if worth is None else worth + typed.get("hors_cours", 0))
 
 
 def _benchmark_position(net_worth: float, average: list[float]) -> str:
@@ -466,7 +474,10 @@ def _wealth_context(cfg: dict[str, Any]) -> _WealthReadingContext:
     car_loan = _current_car_loan()
     car_debt = round(car_loan.balance) if car_loan else 0
     usage_goods_net = sum(item["valeur"] for item in cfg["biens_usage"]) - car_debt
-    net_worth = round(worth - debt) + savings + investments + usage_goods_net
+    today = datetime.date.fromisoformat(DAY_DATA["date"])
+    known = (car_loan.contract["capital"],) if car_loan else ()
+    debts = other_debts(_told_loans().others, known, today)
+    net_worth = round(worth - debt) + savings + investments + usage_goods_net - sum(round(item.left) for item in debts)
     budget_items = CONFIG["finances"].get("budget", {}).get("postes", [])
     charges = sum(item["montant"] for item in budget_items) if isinstance(budget_items, list) else None
     return _WealthReadingContext(
@@ -486,6 +497,7 @@ def _wealth_context(cfg: dict[str, Any]) -> _WealthReadingContext:
         position=_benchmark_position(net_worth, ben["patrimoine_moyen"]) if ben else "",
         usage_goods_net=usage_goods_net,
         car_debt=car_debt,
+        other_debts=debts,
         savings_brand=_savings_bank(cfg),
         investments_brand=str(cfg["placements"].get("banque") or owner().banks.investments),
         is_freelance="freelance" in owner().job,
@@ -508,9 +520,16 @@ def _usage_goods_rows(ctx: _WealthReadingContext, items: list[dict[str, Any]]) -
     return rows
 
 
+def _debt_row(debt: OtherDebt) -> tuple[list[str], str | None]:
+    """A loan beside the home one: a negative amount, which the page tells from what is owned."""
+    until = f"jusqu'en {MONTH_NAMES[debt.last_day.month - 1]} {debt.last_day.year}" if debt.last_day else ""
+    source = "Reste à rembourser" + (f", {until}" if until else "")
+    return [debt.name, "\u2212 " + _eur(debt.left, 0), source], debt.lender or None
+
+
 def _home_rows(ctx: _WealthReadingContext, home: dict[str, Any]) -> list[tuple[list[str], str | None]]:
     """The home, its loan, and the difference: three rows the page reads by their order."""
-    loan = loan_settings(CONFIG.get("emprunt"))
+    loan = loan_settings(_told_loans().settings)
     lines = len(loan["prets"]) if loan else 0
     facts = [
         " ".join(part for part in (home.get("source"), date_fr(home["date"]) if home.get("date") else None) if part),
@@ -549,7 +568,7 @@ def _wealth_detail_table(ctx: _WealthReadingContext, cfg: dict[str, Any]) -> Tab
     if ctx.investments:
         row = ["Placements financiers", _eur(ctx.investments, 0), cfg["placements"]["libelle"]]
         entries.append((row, ctx.investments_brand))
-    entries += _usage_goods_rows(ctx, cfg["biens_usage"])
+    entries += _usage_goods_rows(ctx, cfg["biens_usage"]) + [_debt_row(debt) for debt in ctx.other_debts]
     entries.append((["Patrimoine net total", _eur(ctx.net_worth, 0), note], None))
     return TableBlock(
         title="Détail des actifs et de la dette",
@@ -579,9 +598,12 @@ def build_wealth_theme() -> dict[str, Any] | None:
     """Build the Patrimoine tab: assets, liabilities, net worth, and age-bracket benchmarks; None with nothing told."""
     savings = round(sum(float(acct.get("solde") or 0) for acct in _bank_savings_accounts()))
     today = datetime.date.fromisoformat(DAY_DATA["date"])
-    cfg = wealth_settings(CONFIG.get("patrimoine"), savings, today.year)
+    typed = wealth_with_records(CONFIG.get("patrimoine"), records_of(WEALTH))
+    if born := part_setting(WEALTH, "born"):
+        typed = {"naissance": int(born), **(typed or {})}
+    cfg = wealth_settings(typed, savings, today.year)
     ctx = _wealth_context(cfg)
-    if not (ctx.real_estate or ctx.savings or ctx.investments or cfg["biens_usage"]):
+    if not (ctx.real_estate or ctx.savings or ctx.investments or cfg["biens_usage"] or ctx.other_debts):
         return None
     headline = f"{_fmt_k(ctx.net_worth)} de patrimoine net"
     if ctx.ben and ctx.median_ratio is not None:

@@ -86,15 +86,23 @@ class Handed(KitTest):
         self.dashboard.connections.delete(ident)
         self.assertEqual(self.giving.refresh(), {"car"})
 
-    def test_what_is_written_about_a_car_stays_in_the_page_of_the_kit(self) -> None:
-        self.dashboard.parts.accept({"capability": "car", "records": [{"kind": "car", "values": {"name": "Zoé"}}]})
-        self.assertEqual(self.giving.refresh(), set())
+    def test_what_is_written_completes_the_screens_of_the_program(self) -> None:
+        written = {"capability": "car", "records": [{"kind": "car", "values": {"name": "Zoé", "bought": "05/03/2024"}}]}
+        ident = self.dashboard.parts.accept(written)
+        self.assertEqual(self.giving.refresh(), {"records"})
+        told = self.read("records")
+        self.assertEqual([item["values"] for item in told["car"]], [{"name": "Zoé", "bought": "2024-03-05"}])
+        self.assertEqual((sorted(told["car"][0]), told["settings"]), (["id", "kind", "values"], {}))
+        self.assertFalse((self.given / "car.json").exists())
+        self.dashboard.connections.delete(ident)
+        self.assertEqual(self.giving.refresh(), {"records"})
+        self.assertFalse((self.given / "records.json").exists())
 
     def test_the_orders_are_given_without_what_the_person_wrote(self) -> None:
         self.dashboard.parts.accept(
             {"capability": "groceries", "records": [{"kind": "product", "values": {"name": "Lait"}}]}
         )
-        self.assertEqual(self.giving.refresh(), set())
+        self.assertEqual(self.giving.refresh(), {"records"})
         mail = OrderMail("shop@example.org", "Commande", "2026-12-24T10:00:00+01:00", "a", "Lait 2 €")
         settings = {"service": "gmail", "user": "a@example.org", "password": "p"}
         self.plug("groceries-mail", GroceriesData([mail]), **settings)

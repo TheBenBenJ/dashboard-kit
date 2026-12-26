@@ -178,6 +178,7 @@ Each one with its reason. Change it here when it changes.
     each writes a confirmation. The kit only knows who writes and which subjects speak of an order; the program already
     reads what they say, so the mails are given to it whole instead of being understood twice. An AI is told the shop, the
     subject and the day, never the rest: a receipt holds an address and a means of payment.
-50. **One place to write each thing.** The program of the page has its own forms for a loan, a car or a wealth, and does not
-    read the records of the kit: with it, the lists of records are no longer offered, rather than filled for nothing. Those
-    a person already wrote are kept and stay in the settings, and `KIT_PROGRAM=none` shows them again.
+50. **A record completes a screen, it never makes a second one.** The program of the page has its own screens for a loan, a
+    car or a wealth, with a few figures typed in their settings. The records of the kit are given to it and take the place
+    of the same figures there: what a document says is imported once and shown where one already looks. They stay written
+    in the kit alone, so that each thing has one place to be corrected.

@@ -2,7 +2,6 @@
   "id": "groceries-list",
   "name": "Tes courses",
   "capability": "groceries",
-  "shown_by": "kit",
   "summary": "Tes produits habituels et tes commandes : la liste se coche seule quand un produit est à racheter.",
   "guide": {
     "duration": "5 minutes",
@@ -16,7 +15,7 @@
     ],
     "steps": [
       {
-        "text": "Importe une commande type, un ticket ou une liste, ou écris un premier produit : la rubrique « Courses » apparaît dans le menu. Chaque commande importée ensuite précise le rythme de tes produits."
+        "text": "Importe une commande type, un ticket ou une liste, ou écris un premier produit : ton écran « Courses » le montre aussitôt. Chaque commande importée ensuite précise le rythme de tes produits."
       }
     ]
   },

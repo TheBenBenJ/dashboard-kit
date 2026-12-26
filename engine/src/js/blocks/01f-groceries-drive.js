@@ -593,8 +593,13 @@ function listProductRow(model, product) {
   };
   row.appendChild(checkbox);
   row.appendChild(el('span', 'n', (product.qte > 1 ? product.qte + ' × ' : '') + product.nom));
-  row.appendChild(el('small', null, product.fois + ' fois · dernier ' + product.dernier));
-  row.title = 'Acheté ' + product.fois + ' fois, environ tous les ' + product.rythme_j + ' jours';
+  const history = product.fois
+    ? product.fois + ' fois · dernier ' + product.dernier
+    : 'Tous les ' + product.rythme_j + ' jours';
+  row.appendChild(el('small', null, history));
+  row.title = product.fois
+    ? 'Acheté ' + product.fois + ' fois, environ tous les ' + product.rythme_j + ' jours'
+    : 'Pas encore acheté';
   return row;
 }
 function listAisleZone(model, list) {
