@@ -1,4 +1,20 @@
-"""Two-way sync between the home « Rappels » card and a « Rappels » list of Google Tasks."""
+"""Two-way sync between the home « Rappels » card and a « Rappels » list of Google Tasks.
+
+The week's tasks already sync with Google's default list (`core/google_tasks.py`). The reminders get their own list so
+that neither sync adopts the other's tasks. `api/background.py` runs one pass after each tasks pass (every minute).
+
+Each line of today's « Rappels » (`tuiles` of the first brief of `brief-data.json`) has one Google task, linked in
+`rappels-google.json` (not in git):
+- a line appears: its task is created (title, the reason as notes), completed if the line is already ticked;
+- the line is ticked on the page: the task is completed, and the other way round;
+- the task is deleted in Google: the line counts as done and is not recreated while it stays in the card;
+- the line leaves the card (the situation is settled): its task is deleted.
+
+A line is ticked in one of three places, so the page side goes through `PageSide` (written by `api/`, which owns the
+stores): a standalone line through the shared ticks, a mail line through `mails.traites`, a treatment reminder through
+`traitements.json`. The page is rebuilt minutes after a change: for `PAGE_SETTLE_SECONDS` after a tick brought from
+Google, the page's reading of that line is not sent back. A failure goes to incidents.json, never to the page.
+"""
 
 from __future__ import annotations
 
@@ -23,8 +39,8 @@ STATE_FILE = "rappels-google.json"
 PAGE_SIZE = 100
 TITLE_MAX_LENGTH = 120
 NOTES_MAX_LENGTH = 400
-LINE_KEY_MAX_LENGTH = 160
-PAGE_SETTLE_SECONDS = 15 * 60
+LINE_KEY_MAX_LENGTH = 160  # the page cuts its standalone tick keys there (`navTodoAddStandaloneCheckbox`)
+PAGE_SETTLE_SECONDS = 15 * 60  # time for the page to be rebuilt after a tick brought from Google
 INCIDENT_ERROR_MAX_CHARS = 160
 CLOCK_SKEW_MARGIN = datetime.timedelta(minutes=5)
 SYNC_LOCK = threading.Lock()
@@ -41,7 +57,8 @@ ACTION_DELETE = "supprimer"
 
 @dataclass(frozen=True, slots=True)
 class ReminderLine:
-    """One line of the « Rappels » card."""
+    """One line of the « Rappels » card. `key` is stable across days; `target` is what the page ticks: the day's
+    shared tick key (standalone), the mail key or the treatment reminder id."""
 
     key: str
     kind: str
@@ -169,6 +186,7 @@ class _Reconciler:
             self.result.actions.append(Action(ACTION_CREATE, line.key, google_body(line, line.done)))
             return
         if line.kind == KIND_STANDALONE and link["fait"] and not line.done and link.get("jour") != self.day:
+            # a standalone tick only holds for its day: a line done in Google stays done until it leaves the card
             link.update(applique=self.now, jour=self.day)
             self.result.page_ticks.append((line, True))
             return
@@ -178,7 +196,7 @@ class _Reconciler:
         link["jour"] = self.day
         if link.get("id"):
             self.result.actions.append(Action(ACTION_TICK, line.key, line.done))
-        elif not line.done:
+        elif not line.done:  # deleted in Google, then unticked on the page: back in Google
             self.result.actions.append(Action(ACTION_CREATE, line.key, google_body(line, False)))
 
     def _delete_settled(self) -> None:
@@ -194,7 +212,10 @@ class _Reconciler:
 def reconcile(
     lines: list[ReminderLine], links: dict[str, dict[str, Any]], changed: list[dict[str, Any]], *, now: float, day: str
 ) -> Reconciliation:
-    """Compare Google (`changed` since the last pass), the page (`lines`) and `links`, no network."""
+    """Compare Google (`changed` since the last pass), the page (`lines`) and `links`, no network.
+
+    `now` is in seconds since the epoch, `day` the brief's date; `links` is updated in place.
+    """
     return _Reconciler(lines, links, now, day).run(changed)
 
 
@@ -220,7 +241,7 @@ def push_actions(actions: list[Action], links: dict[str, dict[str, Any]], list_i
         except urllib.error.HTTPError as error:
             if error.code not in GONE_FROM_GOOGLE_CODES:
                 raise
-            links.pop(action.key, None)
+            links.pop(action.key, None)  # gone from Google meanwhile: recreated next pass if the line is still there
     return len(actions)
 
 
@@ -249,7 +270,11 @@ def _changed_tasks(list_id: str, since: str | None) -> list[dict[str, Any]]:
 
 
 def today_brief() -> dict[str, Any] | None:
-    """The first brief of the last built page, or None when there is none."""
+    """The first brief of the last built page, or None when there is none.
+
+    The pass runs every minute but the page (about 10 MB) is rebuilt every few minutes: the parse is kept while the
+    file's inode, modification time and size stay the same.
+    """
     path = output_path("brief-data.json", root=ROOT)
     try:
         info = path.stat()
@@ -295,7 +320,7 @@ def sync_pass(page: PageSide, now: float) -> dict[str, Any]:
         except urllib.error.HTTPError as error:
             summary["etat"] = "echec"
             if error.code in GONE_FROM_GOOGLE_CODES and state.get("liste"):
-                state.clear()
+                state.clear()  # the « Rappels » list was deleted in Google: found or created again next pass
             _record_refresh_incident("taches", f"Rappels Google : {str(error)[:INCIDENT_ERROR_MAX_CHARS]}", root=ROOT)
         except (OSError, ValueError, KeyError) as error:
             summary["etat"] = "echec"

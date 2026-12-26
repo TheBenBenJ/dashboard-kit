@@ -1,4 +1,8 @@
-"""Helpers shared by the typed wire shapes of `build/` (`*_models.py`): the `OMITTED` sentinel."""
+"""Helpers shared by the typed wire shapes of `build/` (`*_models.py`): the `OMITTED` sentinel.
+
+Some wire keys exist only on some call sites of a shape. A field left at `OMITTED` is not written at all, which keeps
+the JSON key set and key order of the former hand-built dicts byte for byte (None is a value and is written).
+"""
 
 from __future__ import annotations
 

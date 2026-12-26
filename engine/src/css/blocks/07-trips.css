@@ -1,3 +1,4 @@
+/* Trips */
 body.rk .dp-barre {
   display: flex;
   align-items: center;
@@ -50,7 +51,8 @@ body.rk .dp-statut:empty {
     column-gap: 28px;
   }
 }
-
+/* phone: one column, a 4:3 map, a 16 px date field (iOS zooms into smaller ones); these rules sat in
+   06-files-notes-budget.css, which loads before this file, so the two-column base above always won */
 @media (max-width: 860px) {
   body.rk .dp-corps {
     grid-template-columns: 1fr;

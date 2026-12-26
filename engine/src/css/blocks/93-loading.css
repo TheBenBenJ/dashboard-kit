@@ -1,3 +1,8 @@
+/*
+ * Contents on their way (src/js/core/02d-loading.js and src/js/boot/ghost.js, the owner): grey shapes in the place of
+ * the contents, the same on every card and on the whole page while it starts. A slow beat, no sweeping reflection (rule
+ * 4 of the design system).
+ */
 #rk-boot {
   position: absolute;
   inset: 0 0 auto;
@@ -7,7 +12,7 @@
 body.rk .rk-attend {
   position: relative;
 }
-
+/* what the card already holds keeps its place, unseen, until everything can be shown at once */
 :root body.rk .rk-attend > :not(.rk-ghost) {
   visibility: hidden;
 }

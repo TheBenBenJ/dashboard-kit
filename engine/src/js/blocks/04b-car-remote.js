@@ -1,7 +1,25 @@
+/*
+ * The commands of the car: six tiles drawn like the accessories of Maison, the whole tile is the
+ * button. They stand under the car in Voiture and make up Télécommande > Voiture. No tile while the
+ * bridge cannot send anything. Exports: carFillTop(page, data, options), used by
+ * 04a-car-overview.js, and renderCarCommandsBlock(block), used by 00-registry.js. Depends on
+ * 04-car.js (readings), 04a-car-overview.js (carBuildHero) and 05-home-control.js (homeBuildTile,
+ * homeLaunchButton).
+ */
 const CAR_COMMAND_REFRESH_DELAY_MS = 8000;
 const CAR_COMMAND_RESET_MS = 2500;
 const CAR_CONFIRM_WINDOW_MS = 4000;
 const CAR_DEFAULT_CHARGE_TIME = '22:30';
+
+/**
+ * Posts a command to the car and reports the outcome where it was asked and on the feedback line.
+ * "Envoyé" means dispatched; the car replies afterwards, hence the delayed refresh.
+ * @param {{ line: HTMLElement, refresh: { timer: number|null } }} context - feedback line and the
+ *   shared refresh timer of the block
+ * @param {{ request: object, button: HTMLButtonElement, say: (text: string|null) => void,
+ *   onError?: () => void }} command - `say` writes the progress; null puts the usual text back
+ * @returns {Promise<void>}
+ */
 function carSendCommand(context, { request, button, say, onError }) {
   const { line, refresh } = context;
   const fail = (message) => {
@@ -37,6 +55,13 @@ function carSendCommand(context, { request, button, say, onError }) {
       }, CAR_COMMAND_RESET_MS);
     });
 }
+
+/**
+ * A command tile: the accessory tile of Maison, lit when its feature is active.
+ * @param {{ picto: string, tone: string, title: string, line: string, label: string, on?: boolean,
+ *   onPress: (tile: object) => void }} options - `label`: what a touch does, for a screen reader
+ * @returns {{ card: HTMLElement, button: HTMLButtonElement, say: (text: string|null) => void }}
+ */
 function carBuildTile({ picto, tone, title, line, label, on, onPress }) {
   const { card, line: lineEl } = homeBuildTile({ picto, tone, title, line });
   const button = homeLaunchButton(label);
@@ -54,6 +79,15 @@ function carBuildTile({ picto, tone, title, line, label, on, onPress }) {
   card.appendChild(button);
   return tile;
 }
+
+/**
+ * A tile that sends one action.
+ * @param {object} context - see carSendCommand
+ * @param {{ action: string, confirm?: string }} command - `confirm`: the question that a first touch
+ *   asks, before a command with consequences
+ * @param {object} look - see carBuildTile
+ * @returns {HTMLElement}
+ */
 function carBuildActionTile(context, { action, confirm }, look) {
   let armedTimer = null;
   const onPress = ({ button, say }) => {
@@ -71,6 +105,13 @@ function carBuildActionTile(context, { action, confirm }, look) {
   };
   return carBuildTile({ ...look, onPress }).card;
 }
+
+/**
+ * The doors: one tile that does the opposite of their state, or both commands when it is unknown.
+ * @param {object} context - see carSendCommand
+ * @param {object} state - the car reading
+ * @returns {Array<HTMLElement>}
+ */
 function carBuildDoorsTiles(context, state) {
   const doors = carDoorsSummary(state);
   const lock = { action: 'verrouiller' };
@@ -96,6 +137,13 @@ function carBuildDoorsTiles(context, state) {
     }),
   ];
 }
+
+/**
+ * The climate: lit at once, put back if the car refuses.
+ * @param {object} context - see carSendCommand
+ * @param {object} state - the car reading
+ * @returns {HTMLElement}
+ */
 function carBuildClimateTile(context, state) {
   const isOn = state.clim === 'Enabled';
   return carBuildTile({
@@ -118,6 +166,13 @@ function carBuildClimateTile(context, state) {
     },
   }).card;
 }
+
+/**
+ * The charge: starts it, or stops the one in progress.
+ * @param {object} context - see carSendCommand
+ * @param {object} state - the car reading
+ * @returns {HTMLElement}
+ */
 function carBuildChargeTile(context, state) {
   const isCharging = state.charge === 'InProgress';
   const remaining = isCharging ? carFormatDuration(state.charge_reste) : null;
@@ -134,6 +189,13 @@ function carBuildChargeTile(context, state) {
     }
   );
 }
+
+/**
+ * Opens the time of the delayed charge.
+ * @param {object} context - see carSendCommand
+ * @param {string} time - "HH:MM" now set, empty when unknown
+ * @returns {void}
+ */
 function openCarDelayedChargeModal(context, time) {
   const input = el('input');
   const note = el('p', 'note');
@@ -168,6 +230,13 @@ function openCarDelayedChargeModal(context, time) {
     },
   });
 }
+
+/**
+ * The delayed charge: its time, set in a sheet.
+ * @param {object} context - see carSendCommand
+ * @param {object} state - the car reading
+ * @returns {HTMLElement}
+ */
 function carBuildDelayedChargeTile(context, state) {
   const time = carFormatTime(state.charge_heure);
   return carBuildTile({
@@ -181,6 +250,13 @@ function carBuildDelayedChargeTile(context, state) {
     },
   }).card;
 }
+
+/**
+ * The tiles of every command, the ones that show a state first.
+ * @param {object} context - see carSendCommand
+ * @param {object} state - the car reading
+ * @returns {HTMLElement}
+ */
 function carBuildCommandTiles(context, state) {
   const tiles = el('div', 'maison-accs vt-tuiles');
   [
@@ -209,6 +285,12 @@ function carBuildCommandTiles(context, state) {
   });
   return tiles;
 }
+
+/**
+ * The button that asks the car for a fresh reading.
+ * @param {object} context - see carSendCommand
+ * @returns {HTMLElement}
+ */
 function carBuildWakeButton(context) {
   return rkButton('Actualiser', {
     onClick: (button) => {
@@ -222,6 +304,14 @@ function carBuildWakeButton(context) {
     },
   });
 }
+
+/**
+ * Fills the top of both screens: the car, then its commands while the bridge can send them.
+ * @param {HTMLElement} page
+ * @param {object} data - GET /car
+ * @param {{ name: string, refresh: { timer: number|null } }} options
+ * @returns {void}
+ */
 function carFillTop(page, data, { name, refresh }) {
   const canSend = data.connexion === 'ok' && !!data.commandes;
   if (!canSend) {
@@ -235,6 +325,12 @@ function carFillTop(page, data, { name, refresh }) {
   page.appendChild(carBuildCommandTiles(context, data.etat || {}));
   page.appendChild(line);
 }
+
+/**
+ * Block "voiture_commandes": the car and its commands, redrawn on each reading.
+ * @param {object} block - its title is the name of the car
+ * @returns {HTMLElement}
+ */
 function renderCarCommandsBlock(block) {
   const refresh = { timer: null };
   return carCreateBlock(

@@ -1,3 +1,4 @@
+/* Music: the latest liked tracks, as covers under the player */
 body.rk .mq-legende {
   display: block;
   margin-bottom: 2px;
@@ -8,14 +9,15 @@ body.rk .mq-legende[hidden],
 body.rk .mq-likes[hidden] {
   display: none;
 }
-
+/* over the blurred cover, the grey of an empty bar disappears */
 body.rk .mq-fond .mq-barre {
   background: color-mix(in srgb, var(--rk-texte) 20%, transparent);
 }
-
+/* one row that slides: whole covers when the card is wide, and on a narrow one the next cover shows up to the edge of the
+   card, which says the row goes on */
 body.rk .mq-likes {
   --mq-visibles: 3.3;
-  --mq-bord: calc(var(--mq-marge) + 4px); 
+  --mq-bord: calc(var(--mq-marge) + 4px); /* up to the frame, which cuts the rest */
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - 14px * (var(--mq-visibles) - 1)) / var(--mq-visibles));

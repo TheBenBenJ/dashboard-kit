@@ -1,0 +1,798 @@
+{
+ "long_history": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "table"
+   },
+   {
+    "type": "deux",
+    "blocs": [
+     {
+      "type": "analyse",
+      "sur_titre": "Tes comptes aujourd'hui",
+      "titre": "33 553,75 € disponibles sur 2 comptes",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Hier.",
+        "valeur": "−35,75 €",
+        "sous": "sur tes comptes courants et livrets",
+        "ico": "euro",
+        "teinte": "serie-1",
+        "texte": "−35,75 € sur tes comptes courants et livrets, à 33 553,75 € au lun. 9 nov."
+       },
+       {
+        "ton": "bon",
+        "titre": "Sur 7 jours.",
+        "valeur": "+29,75 €",
+        "sous": "soit 4 € par jour en plus",
+        "ico": "agenda",
+        "teinte": "cat-1",
+        "texte": "+29,75 €, soit 4 € par jour en plus."
+       },
+       {
+        "ton": "info",
+        "titre": "Sur 30 jours.",
+        "valeur": "+47,50 €",
+        "sous": "au plus haut 33 768,25 €, au plus bas 33 434,75 €",
+        "ico": "activite",
+        "teinte": "cat-4",
+        "texte": "+47,50 € ; au plus haut 33 768,25 €, au plus bas 33 434,75 €."
+       },
+       {
+        "ton": "info",
+        "titre": "Dette.",
+        "valeur": "-149 310,00 €",
+        "sous": "restant dus sur ton prêt",
+        "marque": "Crédit Agricole",
+        "ico": "emprunt",
+        "teinte": "cat-2",
+        "texte": "-149 310,00 € restant dus sur ton prêt, lus dans Bankin'."
+       }
+      ]
+     },
+     {
+      "type": "table",
+      "titre": "Soldes du lun. 9 nov.",
+      "colonnes": [
+       {
+        "libelle": "Banque"
+       },
+       {
+        "libelle": "Compte"
+       },
+       {
+        "libelle": "Type"
+       },
+       {
+        "libelle": "Solde",
+        "num": true
+       }
+      ],
+      "lignes": [
+       [
+        "Revolut",
+        "Livret",
+        "Épargne",
+        "32 069,00 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Compte1234",
+        "Courant",
+        "1 484,75 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Prêt 1",
+        "Dette",
+        "-149 310,00 €"
+       ]
+      ],
+      "note": "Lu dans le mail quotidien de Bankin' à 8 h, sans connexion aux banques."
+     }
+    ]
+   },
+   {
+    "type": "ligne",
+    "titre": "Liquidités sur 60 jours",
+    "sous_titre": "Comptes courants et livrets, hors prêts",
+    "unite": "€",
+    "points": [
+     [
+      "11/09",
+      33423.0
+     ],
+     [
+      "12/09",
+      33387.25
+     ],
+     [
+      "13/09",
+      33351.5
+     ],
+     [
+      "14/09",
+      33315.75
+     ],
+     [
+      "15/09",
+      33560.0
+     ],
+     [
+      "16/09",
+      33524.25
+     ],
+     [
+      "17/09",
+      33488.5
+     ],
+     [
+      "18/09",
+      33452.75
+     ],
+     [
+      "19/09",
+      33417.0
+     ],
+     [
+      "20/09",
+      33381.25
+     ],
+     [
+      "21/09",
+      33345.5
+     ],
+     [
+      "22/09",
+      33589.75
+     ],
+     [
+      "23/09",
+      33554.0
+     ],
+     [
+      "24/09",
+      33518.25
+     ],
+     [
+      "25/09",
+      33482.5
+     ],
+     [
+      "26/09",
+      33446.75
+     ],
+     [
+      "27/09",
+      33411.0
+     ],
+     [
+      "28/09",
+      33375.25
+     ],
+     [
+      "29/09",
+      33619.5
+     ],
+     [
+      "30/09",
+      33583.75
+     ],
+     [
+      "01/10",
+      33548.0
+     ],
+     [
+      "02/10",
+      33512.25
+     ],
+     [
+      "03/10",
+      33476.5
+     ],
+     [
+      "04/10",
+      33440.75
+     ],
+     [
+      "05/10",
+      33405.0
+     ],
+     [
+      "06/10",
+      33649.25
+     ],
+     [
+      "07/10",
+      33613.5
+     ],
+     [
+      "08/10",
+      33577.75
+     ],
+     [
+      "09/10",
+      33542.0
+     ],
+     [
+      "10/10",
+      33506.25
+     ],
+     [
+      "11/10",
+      33470.5
+     ],
+     [
+      "12/10",
+      33434.75
+     ],
+     [
+      "13/10",
+      33679.0
+     ],
+     [
+      "14/10",
+      33643.25
+     ],
+     [
+      "15/10",
+      33607.5
+     ],
+     [
+      "16/10",
+      33571.75
+     ],
+     [
+      "17/10",
+      33536.0
+     ],
+     [
+      "18/10",
+      33500.25
+     ],
+     [
+      "19/10",
+      33464.5
+     ],
+     [
+      "20/10",
+      33708.75
+     ],
+     [
+      "21/10",
+      33673.0
+     ],
+     [
+      "22/10",
+      33637.25
+     ],
+     [
+      "23/10",
+      33601.5
+     ],
+     [
+      "24/10",
+      33565.75
+     ],
+     [
+      "25/10",
+      33530.0
+     ],
+     [
+      "26/10",
+      33494.25
+     ],
+     [
+      "27/10",
+      33738.5
+     ],
+     [
+      "28/10",
+      33702.75
+     ],
+     [
+      "29/10",
+      33667.0
+     ],
+     [
+      "30/10",
+      33631.25
+     ],
+     [
+      "31/10",
+      33595.5
+     ],
+     [
+      "01/11",
+      33559.75
+     ],
+     [
+      "02/11",
+      33524.0
+     ],
+     [
+      "03/11",
+      33768.25
+     ],
+     [
+      "04/11",
+      33732.5
+     ],
+     [
+      "05/11",
+      33696.75
+     ],
+     [
+      "06/11",
+      33661.0
+     ],
+     [
+      "07/11",
+      33625.25
+     ],
+     [
+      "08/11",
+      33589.5
+     ],
+     [
+      "09/11",
+      33553.75
+     ]
+    ]
+   }
+  ],
+  "loaded": true
+ },
+ "short_history": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "table"
+   },
+   {
+    "type": "deux",
+    "blocs": [
+     {
+      "type": "analyse",
+      "sur_titre": "Tes comptes aujourd'hui",
+      "titre": "33 464,75 € disponibles sur 2 comptes",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Hier.",
+        "valeur": "−35,75 €",
+        "sous": "sur tes comptes courants et livrets",
+        "ico": "euro",
+        "teinte": "serie-1",
+        "texte": "−35,75 € sur tes comptes courants et livrets, à 33 464,75 € au mer. 2 sept."
+       },
+       {
+        "ton": "info",
+        "titre": "Dette.",
+        "valeur": "-149 990,00 €",
+        "sous": "restant dus sur ton prêt",
+        "marque": "Crédit Agricole",
+        "ico": "emprunt",
+        "teinte": "cat-2",
+        "texte": "-149 990,00 € restant dus sur ton prêt, lus dans Bankin'."
+       }
+      ]
+     },
+     {
+      "type": "table",
+      "titre": "Soldes du mer. 2 sept.",
+      "colonnes": [
+       {
+        "libelle": "Banque"
+       },
+       {
+        "libelle": "Compte"
+       },
+       {
+        "libelle": "Type"
+       },
+       {
+        "libelle": "Solde",
+        "num": true
+       }
+      ],
+      "lignes": [
+       [
+        "Revolut",
+        "Livret",
+        "Épargne",
+        "32 001,00 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Compte1234",
+        "Courant",
+        "1 463,75 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Prêt 1",
+        "Dette",
+        "-149 990,00 €"
+       ]
+      ],
+      "note": "Lu dans le mail quotidien de Bankin' à 8 h, sans connexion aux banques."
+     }
+    ]
+   },
+   {
+    "type": "ligne",
+    "titre": "Liquidités sur 60 jours",
+    "sous_titre": "Comptes courants et livrets, hors prêts",
+    "unite": "€",
+    "points": [
+     [
+      "01/09",
+      33500.5
+     ],
+     [
+      "02/09",
+      33464.75
+     ]
+    ]
+   }
+  ],
+  "loaded": true
+ },
+ "one_day": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "deux",
+    "blocs": [
+     {
+      "type": "analyse",
+      "sur_titre": "Tes comptes aujourd'hui",
+      "titre": "33 500,50 € disponibles sur 2 comptes",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Dette.",
+        "valeur": "-150 000,00 €",
+        "sous": "restant dus sur ton prêt",
+        "marque": "Crédit Agricole",
+        "ico": "emprunt",
+        "teinte": "cat-2",
+        "texte": "-150 000,00 € restant dus sur ton prêt, lus dans Bankin'."
+       }
+      ]
+     },
+     {
+      "type": "table",
+      "titre": "Soldes du mar. 1er sept.",
+      "colonnes": [
+       {
+        "libelle": "Banque"
+       },
+       {
+        "libelle": "Compte"
+       },
+       {
+        "libelle": "Type"
+       },
+       {
+        "libelle": "Solde",
+        "num": true
+       }
+      ],
+      "lignes": [
+       [
+        "Revolut",
+        "Livret",
+        "Épargne",
+        "32 000,00 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Compte1234",
+        "Courant",
+        "1 500,50 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Prêt 1",
+        "Dette",
+        "-150 000,00 €"
+       ]
+      ],
+      "note": "Lu dans le mail quotidien de Bankin' à 8 h, sans connexion aux banques."
+     }
+    ]
+   },
+   {
+    "type": "ligne",
+    "titre": "Liquidités sur 60 jours",
+    "sous_titre": "Comptes courants et livrets, hors prêts",
+    "unite": "€",
+    "points": [
+     [
+      "01/09",
+      33500.5
+     ]
+    ]
+   }
+  ],
+  "loaded": true
+ },
+ "empty_theme": {
+  "blocs": [
+   {
+    "type": "deux",
+    "blocs": [
+     {
+      "type": "analyse",
+      "sur_titre": "Tes comptes aujourd'hui",
+      "titre": "33 506,25 € disponibles sur 2 comptes",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Hier.",
+        "valeur": "−35,75 €",
+        "sous": "sur tes comptes courants et livrets",
+        "ico": "euro",
+        "teinte": "serie-1",
+        "texte": "−35,75 € sur tes comptes courants et livrets, à 33 506,25 € au sam. 10 oct."
+       },
+       {
+        "ton": "bon",
+        "titre": "Sur 7 jours.",
+        "valeur": "+29,75 €",
+        "sous": "soit 4 € par jour en plus",
+        "ico": "agenda",
+        "teinte": "cat-1",
+        "texte": "+29,75 €, soit 4 € par jour en plus."
+       },
+       {
+        "ton": "info",
+        "titre": "Sur 30 jours.",
+        "valeur": "+47,50 €",
+        "sous": "au plus haut 33 649,25 €, au plus bas 33 315,75 €",
+        "ico": "activite",
+        "teinte": "cat-4",
+        "texte": "+47,50 € ; au plus haut 33 649,25 €, au plus bas 33 315,75 €."
+       },
+       {
+        "ton": "info",
+        "titre": "Dette.",
+        "valeur": "-149 610,00 €",
+        "sous": "restant dus sur ton prêt",
+        "marque": "Crédit Agricole",
+        "ico": "emprunt",
+        "teinte": "cat-2",
+        "texte": "-149 610,00 € restant dus sur ton prêt, lus dans Bankin'."
+       }
+      ]
+     },
+     {
+      "type": "table",
+      "titre": "Soldes du sam. 10 oct.",
+      "colonnes": [
+       {
+        "libelle": "Banque"
+       },
+       {
+        "libelle": "Compte"
+       },
+       {
+        "libelle": "Type"
+       },
+       {
+        "libelle": "Solde",
+        "num": true
+       }
+      ],
+      "lignes": [
+       [
+        "Revolut",
+        "Livret",
+        "Épargne",
+        "32 039,00 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Compte1234",
+        "Courant",
+        "1 467,25 €"
+       ],
+       [
+        "Crédit Agricole",
+        "Prêt 1",
+        "Dette",
+        "-149 610,00 €"
+       ]
+      ],
+      "note": "Lu dans le mail quotidien de Bankin' à 8 h, sans connexion aux banques."
+     }
+    ]
+   },
+   {
+    "type": "ligne",
+    "titre": "Liquidités sur 60 jours",
+    "sous_titre": "Comptes courants et livrets, hors prêts",
+    "unite": "€",
+    "points": [
+     [
+      "01/09",
+      33500.5
+     ],
+     [
+      "02/09",
+      33464.75
+     ],
+     [
+      "03/09",
+      33429.0
+     ],
+     [
+      "04/09",
+      33393.25
+     ],
+     [
+      "05/09",
+      33357.5
+     ],
+     [
+      "06/09",
+      33321.75
+     ],
+     [
+      "07/09",
+      33286.0
+     ],
+     [
+      "08/09",
+      33530.25
+     ],
+     [
+      "09/09",
+      33494.5
+     ],
+     [
+      "10/09",
+      33458.75
+     ],
+     [
+      "11/09",
+      33423.0
+     ],
+     [
+      "12/09",
+      33387.25
+     ],
+     [
+      "13/09",
+      33351.5
+     ],
+     [
+      "14/09",
+      33315.75
+     ],
+     [
+      "15/09",
+      33560.0
+     ],
+     [
+      "16/09",
+      33524.25
+     ],
+     [
+      "17/09",
+      33488.5
+     ],
+     [
+      "18/09",
+      33452.75
+     ],
+     [
+      "19/09",
+      33417.0
+     ],
+     [
+      "20/09",
+      33381.25
+     ],
+     [
+      "21/09",
+      33345.5
+     ],
+     [
+      "22/09",
+      33589.75
+     ],
+     [
+      "23/09",
+      33554.0
+     ],
+     [
+      "24/09",
+      33518.25
+     ],
+     [
+      "25/09",
+      33482.5
+     ],
+     [
+      "26/09",
+      33446.75
+     ],
+     [
+      "27/09",
+      33411.0
+     ],
+     [
+      "28/09",
+      33375.25
+     ],
+     [
+      "29/09",
+      33619.5
+     ],
+     [
+      "30/09",
+      33583.75
+     ],
+     [
+      "01/10",
+      33548.0
+     ],
+     [
+      "02/10",
+      33512.25
+     ],
+     [
+      "03/10",
+      33476.5
+     ],
+     [
+      "04/10",
+      33440.75
+     ],
+     [
+      "05/10",
+      33405.0
+     ],
+     [
+      "06/10",
+      33649.25
+     ],
+     [
+      "07/10",
+      33613.5
+     ],
+     [
+      "08/10",
+      33577.75
+     ],
+     [
+      "09/10",
+      33542.0
+     ],
+     [
+      "10/10",
+      33506.25
+     ]
+    ]
+   }
+  ],
+  "loaded": true
+ }
+}

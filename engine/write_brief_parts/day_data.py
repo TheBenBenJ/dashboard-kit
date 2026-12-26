@@ -60,7 +60,12 @@ class UpcomingPayment:
 
 
 def _event_nature(event: JsonDict) -> str:
-    """Return the nature of a calendar event for the daily agenda."""
+    """Return the nature of a calendar event for the daily agenda.
+
+    Returns ``"événement sportif"`` when the event comes from a sports calendar
+    or contains sports keywords in its title, calendar, location or description;
+    otherwise returns ``"rendez-vous personnel"`` (never the raw calendar address).
+    """
     fields = (
         event.get("titre"),
         event.get("calendrier"),
@@ -193,7 +198,16 @@ def build_weather_summary(ctx: RunContext) -> str:
 def build_tiles(
     ctx: RunContext, bank: JsonDict | None, payments: list[JsonDict], events: list[JsonDict]
 ) -> list[JsonDict]:
-    """Build action tiles from banking, payment, market, and calendar data."""
+    """Build action tiles from banking, payment, market, and calendar data.
+
+    These tiles go into "À faire" (the right column of the home page). Calendar events are included here and will be
+    deduplicated by `reconcile_home_items()` in the build pipeline: purely informational events that already appear in
+    "Aujourd'hui, à venir" (the calendar section) are dropped there, while events requiring a real gesture are promoted
+    as `a-traiter` tiles.
+
+    Banking and freelance payment tiles are always actionable (overdraft alerts, upcoming
+    payments). Market tiles are informational only and do not require action.
+    """
     tiles: list[JsonDict] = []
     overdrafts = [a for a in (bank or {}).get("alertes", []) if a["titre"].startswith("Découvert")]
     if overdrafts:
@@ -232,7 +246,11 @@ def build_tiles(
 
 
 def _market_tiles(ctx: RunContext) -> list[JsonDict]:
-    """Tiles for holdings whose daily move today passes the alert threshold."""
+    """Tiles for holdings whose daily move today passes the alert threshold.
+
+    The title follows the quote, so the tick is kept under the holding and the day: a ticked alert stays ticked
+    when the quote moves, and a new day alerts again.
+    """
     threshold = ctx.config.get("finances", {}).get("seuil_alerte_jour_pct", DEFAULT_MARKET_ALERT_PCT)
     names = {
         x.get("symbole"): x.get("nom") for x in ctx.config.get("finances", {}).get("lignes", []) if isinstance(x, dict)

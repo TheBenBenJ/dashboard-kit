@@ -26,9 +26,9 @@ from core.weekly_workouts import (
     session_categories,
 )
 
-STRAVA_GARMIN_START_TOLERANCE_MIN = 20
-GARMIN_DUPLICATE_START_MIN = 5
-UNKNOWN_START_DISTANCE_MIN = 999
+STRAVA_GARMIN_START_TOLERANCE_MIN = 20  # a Garmin activity matches a Strava session within this start gap
+GARMIN_DUPLICATE_START_MIN = 5  # same-sport Garmin activities this close are one session
+UNKNOWN_START_DISTANCE_MIN = 999  # rank of a match made on category only, without start times
 SHORT_WEEKDAYS = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
 LONG_WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 EFFORT_NAMES = {"1K": "1 km", "5K": "5 km", "10K": "10 km", "1 mile": "1 mile", "Half-Marathon": "Semi"}
@@ -139,6 +139,8 @@ def garmin_extra_days() -> tuple[list[dict[str, Any]], list[dict[str, Any]], dic
     return data.get("activites") or [], data.get("records") or [], data.get("forme") or {}
 
 
+# A session is counted only once across Strava, Garmin watch, and Google Calendar.
+# Preference order: Strava (name, route), then Garmin watch, then Calendar (estimated).
 def start_minute(session: dict[str, Any]) -> int | None:
     """Return start time in minutes since midnight from Strava 'heure' or Garmin 'debut'."""
     hhmm = session.get("heure") or (session.get("debut") or "")[ISO_TIME_HHMM]
@@ -178,7 +180,11 @@ def unique_garmin_activities(acts: list[dict[str, Any]]) -> list[dict[str, Any]]
 def dedupe_sessions(
     strava: list[dict[str, Any]], acts: list[dict[str, Any]]
 ) -> tuple[dict[int, dict[str, Any]], list[dict[str, Any]]]:
-    """Match Strava sessions against Garmin watch activities (same day, start within 20 min)."""
+    """Match Strava sessions against Garmin watch activities (same day, start within 20 min).
+
+    Returns ({id(strava_session): garmin_activity}, [unmatched_garmin_activities]) after
+    deduplicating Garmin activities.
+    """
     by_date: dict[Any, list[dict[str, Any]]] = {}
     for act in unique_garmin_activities(acts):
         by_date.setdefault(act.get("date"), []).append(act)
@@ -255,7 +261,10 @@ def _recorded_categories(
 
 
 def watch_recorded_days() -> set[tuple[str | None, str]]:
-    """(date, broad category) of the workouts the watch recorded, the proof that a planned session took place."""
+    """(date, broad category) of the workouts the watch recorded, the proof that a planned session took place.
+
+    A calendar event alone is no proof: the Dashboard writes every planned session into Google Calendar itself.
+    """
     from build.health.strength import strength_sessions
 
     try:
@@ -274,7 +283,11 @@ def _is_unrecorded_program_copy(item: dict[str, Any], names: set[str], since: st
 
 
 def calendar_only_sessions(strava: list[dict[str, Any]] | None = None) -> dict[str, list[dict[str, Any]]]:
-    """Return past/today calendar workouts with no recorded Strava or Garmin session of the same category."""
+    """Return past/today calendar workouts with no recorded Strava or Garmin session of the same category.
+
+    The sessions of the current program are left out: the Dashboard wrote them in the calendar, which proves nothing.
+    What was noted by hand before the program started stays.
+    """
     from build.health.strength import strength_sessions
 
     try:

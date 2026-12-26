@@ -1,3 +1,4 @@
+/* ==== fintech app style (light by default) ==== */
 body {
   font: var(--fs-md) / 1.5 var(--police);
   font-feature-settings: 'tnum' 1;
@@ -94,7 +95,7 @@ h4 {
   font-weight: 700;
   border-radius: var(--r-pill);
 }
-
+/* sidebar */
 nav.themes {
   border-right: 0;
   background: transparent;
@@ -144,7 +145,7 @@ nav.themes .marque span {
   place-items: center;
   padding: 0 6px;
 }
-
+/* day */
 .journee h2 {
   font-size: var(--fs-2xl);
   font-weight: 700;
@@ -247,7 +248,7 @@ nav.themes .marque span {
   top: -3.5px;
   box-shadow: 0 0 0 3px var(--surface);
 }
-
+/* reading */
 .chiffres {
   padding: 4px 0;
 }
@@ -280,7 +281,7 @@ nav.themes .marque span {
   border-radius: var(--r-md);
   background: var(--teinte);
 }
-
+/* to do */
 .afaire > header {
   border-bottom: 0;
   padding: 16px 18px 6px;
@@ -348,7 +349,7 @@ nav.themes .marque span {
 .afaire .c em {
   display: none;
 }
-
+/* panels */
 .panneau > header {
   padding: 16px 18px 8px;
 }
@@ -377,7 +378,7 @@ nav.themes .marque span {
 .meteo-bande .mg b {
   font-weight: 700;
 }
-
+/* components */
 .etiquette,
 .puce {
   border-radius: var(--r-pill);
@@ -453,7 +454,7 @@ table.t th {
     padding: 10px 14px;
   }
 }
-
+/* app fixes */
 .chiffre {
   position: relative;
 }
@@ -478,7 +479,7 @@ table.t th {
     font-size: var(--fs-xs);
   }
 }
-
+/* ---- tabs: emails, activities, milestones ---- */
 .items-liste {
   padding: 4px 0;
 }
@@ -582,7 +583,7 @@ table.t th {
 .onglet[aria-selected='true'] .compte {
   color: #fff;
 }
-
+/* ---- clean look: no more grey sub-cards inside cards; thin hairlines, breathing room, outlined pills ---- */
 .journee .pt,
 .journee .pt.lien,
 .journee li.lien,

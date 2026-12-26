@@ -24,7 +24,11 @@ from core.paths import store_path
 
 @dataclass(slots=True)
 class LogoRegistry:
-    """Logos by group, keyed by team keys; a key shared by two teams is dropped at the end."""
+    """Logos by group, keyed by team keys; a key shared by two teams is dropped at the end.
+
+    Why: "Manchester" alone designates two clubs, so the short key of a name that another team already owns under a
+    different identity is worthless and must not point to the wrong badge.
+    """
 
     logos: dict[str, dict[str, str]] = field(default_factory=lambda: {g: {} for g in LOGO_GROUPS})
     owners: dict[str, dict[str, str]] = field(default_factory=lambda: {g: {} for g in LOGO_GROUPS})
@@ -98,7 +102,11 @@ def collect_espn_logos(registry: LogoRegistry, errors: list[str]) -> None:
 
 
 def collect_national_flags(registry: LogoRegistry, errors: list[str], previous: JsonDict) -> None:
-    """Flag of each national team under its English (ESPN) and French (lfp.NATIONAL_TEAMS_FR) names."""
+    """Flag of each national team under its English (ESPN) and French (lfp.NATIONAL_TEAMS_FR) names.
+
+    Read by the builders for every sport. Only the whole name is used, never the longest word: "united" of United
+    States would catch Leeds United. When ESPN is unreachable, last week's flags are kept.
+    """
     flags = registry.logos["selections"]
     for league in NATIONAL_TEAM_LEAGUES:
         try:

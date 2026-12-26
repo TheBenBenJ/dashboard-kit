@@ -30,7 +30,7 @@ from collectors.sports.football.model import (
 )
 from collectors.sports.football.seams import now_minutes, read_json
 
-UNNUMBERED_BOUT_RANK = 99
+UNNUMBERED_BOUT_RANK = 99  # a bout without an ESPN match number goes after the numbered ones
 
 
 @dataclass(slots=True)
@@ -298,7 +298,14 @@ def pick_nights(nights: list[FightNight]) -> list[FightNight]:
 
 
 def mma_agenda(previous_agenda: JsonDict | None, now: datetime.datetime) -> JsonDict:
+    """MMA: UFC and PFL nights.
 
+    From ESPN, three weeks back to two months ahead, with their card (fight center: category, main event, title at
+    stake, fighters and their country, result). A bout is kept for a Frenchman, a followed fighter, a title, or the
+    main or co-main event of a numbered UFC; a night without a kept bout does not appear. Re-read every two hours,
+    at every run during a night. "suivis": the followed list and the Frenchmen on the bill, which the TV guide
+    (collecte-web.py) reads to keep the live broadcasts.
+    """
     previous = (previous_agenda or {}).get("mma") or {}
     if previous_mma_is_fresh(previous, now):
         return previous

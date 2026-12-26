@@ -1,4 +1,8 @@
-"""Carrefour Drive pieces of the groceries tab: amounts, pickup rhythm, recurring list, week budget, pickups."""
+"""Carrefour Drive pieces of the groceries tab: amounts, pickup rhythm, recurring list, week budget, pickups.
+
+Pure: the orders are read by `build/groceries/__init__.py` (the tests patch its `store_path`) and passed in.
+`build.groceries` re-exports the names the tests read.
+"""
 
 from __future__ import annotations
 
@@ -15,17 +19,19 @@ from core.groceries_models import DriveWeekBudget, ShoppingListItem
 from core.models import AnalysisPoint, MilestoneItem
 from core.owner import owner
 
-DRIVE_GAPS_CONSIDERED = 8
-DRIVE_MIN_GAPS_FOR_RHYTHM = 3
+# Rules of the groceries theme, coded with it: no instruction from the owner is recorded for them (CLAUDE.md,
+# decisions.md, changelog), so change one only after asking them. Config keys (`courses.*`) override the defaults.
+DRIVE_GAPS_CONSIDERED = 8  # most recent pickup gaps used for the median rhythm
+DRIVE_MIN_GAPS_FOR_RHYTHM = 3  # below this the configured `cadence_jours` is used
 DRIVE_RHYTHM_MIN_DAYS = 4
 DRIVE_RHYTHM_MAX_DAYS = 21
-PRODUCT_KEY_WORDS = 3
-ITEM_DORMANT_AFTER_DAYS = 120
+PRODUCT_KEY_WORDS = 3  # words of a product name that identify it across orders
+ITEM_DORMANT_AFTER_DAYS = 120  # a product not bought for this long leaves the recurring list
 ITEM_RECENT_MIN_DAYS = 45
 ITEM_RECENT_RHYTHM_MULTIPLE = 3
 ITEM_RECENT_MIN_PURCHASES = 3
 ITEM_DUE_MIN_DAYS = 6
-ITEM_DUE_RHYTHM_SHARE = 0.85
+ITEM_DUE_RHYTHM_SHARE = 0.85  # a product is due once 85 % of its usual rhythm has elapsed
 
 
 @dataclass(slots=True)
@@ -155,7 +161,10 @@ def _compute_drive_rhythm_and_list(
     visible_fn: Callable[[str], bool],
     elsewhere: Sequence[dict[str, Any]] = (),
 ) -> tuple[dict[str, Any] | None, int, datetime.date, list[ShoppingListItem]]:
-    """Compute Carrefour Drive pickup rhythm, expected next pickup, and recurring shopping list."""
+    """Compute Carrefour Drive pickup rhythm, expected next pickup, and recurring shopping list.
+
+    `elsewhere`: receipts of other shops, which only tell what is bought and when.
+    """
     last_order = drive[-1] if drive else None
     rhythm = _drive_rhythm_days(drive, car_cfg)
     next_pickup = _expected_drive_pickup(last_order, rhythm, car_cfg, monday, today)

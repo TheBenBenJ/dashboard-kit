@@ -53,22 +53,29 @@ from panels import live as live_panel
 ONE_DAY_SECONDS = 86400
 ONE_WEEK_SECONDS = 7 * ONE_DAY_SECONDS
 JOURNAL_RUNS_MAX = 500
-ISO_DATE_CHARS = 10
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
 JOURNAL_RUNS_DEFAULT = 30
 NOTE_SENSITIVE_KEYS = ("texte", "items", "liens", "images")
 TRIPS_CACHE: dict[str, Any] = {"cle": None, "hist": None, "lieux": None}
 PAGE_CONTENT_TYPE = "text/html; charset=utf-8"
+# zlib level 6: an 11.8 MB page becomes 1.9 MB in about 0.15 s on the server, paid once per build.
 PAGE_GZIP_LEVEL = 6
 
 
 @dataclass(slots=True)
 class GzipPageCache:
-    """The last gzip of the page and the file identity it was made from."""
+    """The last gzip of the page and the file identity it was made from.
 
-    key: tuple[str, int, int, int] | None = None
+    Only the compressed bytes are kept (about 1.9 MB): the server is short of memory, and identity
+    requests read the file on each request.
+    """
+
+    key: tuple[str, int, int, int] | None = None  # (path, st_ino, st_mtime_ns, st_size)
     body: bytes = b""
 
 
+# ThreadingHTTPServer answers each request in its own thread: the lock makes concurrent GETs after a
+# build wait for one compression instead of each compressing the same page.
 PAGE_GZIP_CACHE = GzipPageCache()
 PAGE_GZIP_LOCK = threading.Lock()
 
@@ -186,7 +193,7 @@ def _serve_exercise_asset(handler: HttpHandler, raw_path: str) -> None:
     target = cache_path("exercices", rel) if match else None
     if match and target and target.is_file():
         muscle_folder, _name, extension = match.groups()
-        if (extension == "jpg") != bool(muscle_folder):
+        if (extension == "jpg") != bool(muscle_folder):  # photos at the top, muscle maps (svg) in muscles/
             ctype = "image/jpeg" if extension == "jpg" else "image/svg+xml"
             return _send_cached_asset(handler, target.read_bytes(), ctype, ONE_DAY_SECONDS)
     return handler.reply(HTTPStatus.NOT_FOUND, b"{}")
@@ -222,7 +229,8 @@ def _stand_home() -> dict[str, Any]:
 
 
 def _get_home(handler: HttpHandler, raw_path: str) -> None:
-
+    """The « Maison » shortcuts in the Home app's order (`maison.ordre`), their index and last states; or the devices of
+    the service plugged in around this program."""
     if is_driven():
         return send_guarded_json(handler, ask_home)
     config, index = home_config(), home_index()
@@ -297,7 +305,11 @@ def _get_refresh_runs(handler: HttpHandler, raw_path: str) -> None:
 
 
 def _coding_weight(params: str) -> float:
-    """The q-value of one Accept-Encoding member: 1 when absent, 0 when malformed."""
+    """The q-value of one Accept-Encoding member: 1 when absent, 0 when malformed.
+
+    A malformed weight counts as a refusal so that a header we cannot read falls back to identity,
+    which every client accepts.
+    """
     for param in params.split(";"):
         name, _, value = param.partition("=")
         if name.strip() != "q":
@@ -311,7 +323,11 @@ def _coding_weight(params: str) -> float:
 
 
 def accepts_gzip(accept_encoding: str | None) -> bool:
-    """Whether a request's Accept-Encoding takes a gzip body (RFC 9110, section 12.5.3)."""
+    """Whether a request's Accept-Encoding takes a gzip body (RFC 9110, section 12.5.3).
+
+    An explicit "gzip" member decides, else "*" does; a weight of 0 is a refusal. No header means
+    identity: a client that does not ask for an encoding gets the plain page.
+    """
     weights: dict[str, float] = {}
     for member in (accept_encoding or "").lower().split(","):
         coding, _, params = member.partition(";")
@@ -320,7 +336,13 @@ def accepts_gzip(accept_encoding: str | None) -> bool:
 
 
 def gzipped_page(page_path: Path) -> bytes:
-    """The page compressed once per build rather than on every request."""
+    """The page compressed once per build rather than on every request.
+
+    The cache key comes from fstat on the file actually opened, so the bytes compressed always belong
+    to that key even if a build replaces the file meanwhile. A page read while a build rewrites it
+    is cached under a key the finished file cannot match, so the next request compresses again.
+    mtime=0 keeps the output deterministic.
+    """
     with page_path.open("rb") as page_file:
         stat = os.fstat(page_file.fileno())
         key = (str(page_path), stat.st_ino, stat.st_mtime_ns, stat.st_size)
@@ -332,7 +354,12 @@ def gzipped_page(page_path: Path) -> bytes:
 
 
 def _serve_page(handler: HttpHandler, page_path: Path) -> None:
-    """Send the page gzipped when the browser accepts it (11.8 MB -> 1.9 MB), plain otherwise."""
+    """Send the page gzipped when the browser accepts it (11.8 MB -> 1.9 MB), plain otherwise.
+
+    The page is fetched on every load and every live refresh, mostly from the iPhone over Tailscale. Cache-Control stays
+    no-store like every other response: whether browsers may keep the page, which holds personal data, is the owner's
+    decision.
+    """
     if not accepts_gzip(handler.headers.get("Accept-Encoding")):
         handler.reply(HTTPStatus.OK, page_path.read_bytes(), PAGE_CONTENT_TYPE)
         return

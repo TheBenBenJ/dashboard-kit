@@ -1,4 +1,10 @@
-"""Typed wire shapes of the sport agenda blocks of the Foot screen: France matches, Formula 1 and MMA."""
+"""Typed wire shapes of the sport agenda blocks of the Foot screen: France matches, Formula 1 and MMA.
+
+Wire keys stay French because `src/js` reads them; the attributes are English. Each `to_dict()` writes the keys in
+the order the former hand-built dicts did (a field left at `OMITTED` is not written), so `brief-data.json` stays
+byte for byte the same. `soiree` is a frozen wire key (tests/test_wire_keys.py). The JavaScript side describes these
+shapes by hand in `src/js/core/00-types.js`.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +16,7 @@ from build.wire_fields import OMITTED, add_set
 
 @dataclass(slots=True)
 class SportKpi:
-    """KPI of the next France match or grand prix."""
+    """KPI of the next France match or grand prix. Wire keys in order: libelle, valeur, note, logos."""
 
     label: str
     value: str
@@ -24,7 +30,10 @@ class SportKpi:
 
 @dataclass(slots=True)
 class FranceMatch:
-    """A France national team match (`chaine`, or `score` and `issue`, are appended later on the dict)."""
+    """A France national team match (`chaine`, or `score` and `issue`, are appended later on the dict).
+
+    Wire keys in order: quand, domicile, exterieur, logos, competition, lieu.
+    """
 
     when: str
     home: str
@@ -47,7 +56,7 @@ class FranceMatch:
 
 @dataclass(slots=True)
 class FranceBlock:
-    """The 'Les Bleus' block (`type: "bleus"`)."""
+    """The 'Les Bleus' block (`type: "bleus"`). Wire keys in order: type, titre, prochains, derniers, note."""
 
     upcoming: list[dict[str, Any]]
     recent: list[dict[str, Any]]
@@ -67,7 +76,7 @@ class FranceBlock:
 
 @dataclass(slots=True)
 class GrandPrix:
-    """A Formula 1 grand prix."""
+    """A Formula 1 grand prix. Wire keys in order: nom, quand, manche, drapeau, lieu."""
 
     name: str
     when: str
@@ -82,7 +91,7 @@ class GrandPrix:
 
 @dataclass(slots=True)
 class GrandPrixSession:
-    """A session of the next grand prix."""
+    """A session of the next grand prix. Wire keys in order: nom, quand, course (`course` only for the race)."""
 
     name: str
     when: str
@@ -97,7 +106,7 @@ class GrandPrixSession:
 
 @dataclass(slots=True)
 class LastGrandPrix:
-    """The last grand prix with its podium."""
+    """The last grand prix with its podium. Wire keys in order: nom, quand, manche, drapeau, podium."""
 
     name: str
     when: str
@@ -118,7 +127,7 @@ class LastGrandPrix:
 
 @dataclass(slots=True)
 class DriverStandings:
-    """Top drivers plus the best French one."""
+    """Top drivers plus the best French one. Wire keys in order: manche, pilotes."""
 
     round: Any
     drivers: list[dict[str, Any]]
@@ -130,7 +139,11 @@ class DriverStandings:
 
 @dataclass(slots=True)
 class FormulaOneBlock:
-    """The 'Formule 1' block (`type: "f1"`)."""
+    """The 'Formule 1' block (`type: "f1"`).
+
+    Wire keys in order: type, titre, manches, prochain, ensuite, dernier, classement, note (the middle ones only
+    when known).
+    """
 
     rounds: int
     next_race: Any = OMITTED
@@ -156,7 +169,7 @@ class FormulaOneBlock:
 
 @dataclass(slots=True)
 class Fighter:
-    """A fighter of a bout."""
+    """A fighter of a bout. Wire keys: nom, court, drapeau, francais (copied from the store), then pays in French."""
 
     identity: dict[str, Any]
     country: Any
@@ -168,7 +181,7 @@ class Fighter:
 
 @dataclass(slots=True)
 class MmaBout:
-    """An upcoming bout."""
+    """An upcoming bout. Wire keys in order: quand, categorie, titre, principal, combattants."""
 
     when: str
     category: str
@@ -189,7 +202,7 @@ class MmaBout:
 
 @dataclass(slots=True)
 class MmaEvening:
-    """An upcoming MMA evening."""
+    """An upcoming MMA evening. Wire keys in order: org, nom, quand, drapeau, lieu, chaine, combats, autres."""
 
     org: str
     name: str
@@ -216,7 +229,9 @@ class MmaEvening:
 
 @dataclass(slots=True)
 class MmaResult:
-    """A finished bout."""
+    """A finished bout. Wire keys in order: soiree, quand, categorie, titre, gagnant, methode, reprise, temps,
+    combattants.
+    """
 
     evening: str
     when: str
@@ -245,7 +260,7 @@ class MmaResult:
 
 @dataclass(slots=True)
 class MmaBlock:
-    """The 'MMA' block (`type: "mma"`)."""
+    """The 'MMA' block (`type: "mma"`). Wire keys in order: type, titre, soirees, resultats, note."""
 
     evenings: list[dict[str, Any]]
     results: list[dict[str, Any]]
@@ -265,7 +280,11 @@ class MmaBlock:
 
 @dataclass(slots=True)
 class Ligue1Match:
-    """One match of the Ligue 1 matchday, kick-off at Paris time."""
+    """One match of the Ligue 1 matchday, kick-off at Paris time.
+
+    Wire keys in order: quand, domicile, exterieur, logos, chaine, suivi, etat (fini, direct, a_venir), then score
+    once the match has started with both scores known, and minute while it is live.
+    """
 
     when: str
     home: str
@@ -294,7 +313,10 @@ class Ligue1Match:
 
 @dataclass(slots=True)
 class Ligue1StandingRow:
-    """One club of the Ligue 1 standings."""
+    """One club of the Ligue 1 standings.
+
+    Wire keys in order: rang, nom, logo, points, joues, v, n, d, bp, bc, diff, forme, suivi.
+    """
 
     rank: Any
     name: str
@@ -331,7 +353,10 @@ class Ligue1StandingRow:
 
 @dataclass(slots=True)
 class Ligue1MatchdayBlock:
-    """The 'Ligue 1' matchday block (`type: "ligue1"`)."""
+    """The 'Ligue 1' matchday block (`type: "ligue1"`).
+
+    Wire keys in order: type, titre, journee, journees, du, au, joues (finished matches), matchs, note.
+    """
 
     matchday: Any
     matchdays: Any
@@ -359,7 +384,11 @@ class Ligue1MatchdayBlock:
 
 @dataclass(slots=True)
 class Ligue1StandingsBlock:
-    """The Ligue 1 'Classement' block (`type: "ligue1"`, `vue: "classement"`)."""
+    """The Ligue 1 'Classement' block (`type: "ligue1"`, `vue: "classement"`).
+
+    Wire keys in order: type, vue, titre, journee, classement (`{apres, lignes}`: matches played by the club with
+    the fewest, then the rows), note, then ligue when it is not Ligue 1.
+    """
 
     matchday: Any
     after_played: Any
@@ -383,7 +412,11 @@ class Ligue1StandingsBlock:
 
 @dataclass(slots=True)
 class BetItem:
-    """One proposal of the 'Paris du soir' block: the best odds of a match against its fair odds."""
+    """One proposal of the 'Paris du soir' block: the best odds of a match against its fair odds.
+
+    Wire keys in order: etiquette, verdict, titre, pari, equipes, debut, cote, operateur, autres, cote_juste, ecart,
+    p, confiance, reference, resume, a_verifier, puces, analyse, calcul, source, date, lien.
+    """
 
     label: str
     verdict: str
@@ -438,7 +471,7 @@ class BetItem:
 
 @dataclass(slots=True)
 class BetsHeader:
-    """The headline of the 'Paris du soir' block."""
+    """The headline of the 'Paris du soir' block. Wire keys in order: titre, sous, ton ("bon" or None)."""
 
     title: str
     subtitle: str
@@ -451,7 +484,10 @@ class BetsHeader:
 
 @dataclass(slots=True)
 class BetsBlock:
-    """The 'Paris du soir' block (`type: "liens"`), with its reading point for the Foot analysis."""
+    """The 'Paris du soir' block (`type: "liens"`), with its reading point for the Foot analysis.
+
+    Wire keys in order: type, titre, note, items, vide, _point, seuils (`[tolerance, threshold]` as ratios), tete.
+    """
 
     note: str
     items: list[dict[str, Any]]

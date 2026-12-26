@@ -1,3 +1,4 @@
+/* Investissement (01k-investments.js): the list of lines is a grid shared by its header and its rows. */
 body.rk .inv .inv-pied {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -104,11 +105,11 @@ body.rk .inv-graphe svg {
   height: 170px;
 }
 @container bk (max-width: 759px) {
-
+  /* a landmark's name needs the room of its pictogram; `!important`: `.rk-a-logo` forces its display */
   body.rk .inv .inv-reperes .rk-li-pic {
     display: none !important;
   }
-
+  /* two lines of one issuer differ by the end of their name */
   :root body.rk .inv .inv-li .nom {
     display: -webkit-box;
     -webkit-box-orient: vertical;

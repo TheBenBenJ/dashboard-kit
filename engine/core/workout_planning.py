@@ -1,4 +1,9 @@
+"""Sessions the owner plans themselves for the current week, on top of their programme.
 
+« planifier une nouvelle séance (muscu ou cardio ou tout autre que j'ai déjà faite ou tout autre qui est dans le
+programme prédéfini) ». An added session lives in the week's state (`seances-semaine.json`, `ajoutee`) beside the
+moves and removals, so that moving it, removing it and its Google event follow the path of every other session.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +28,7 @@ from core.weekly_workouts import (
     write_state,
 )
 
-FIRST_REPEAT_NUMBER = 2
+FIRST_REPEAT_NUMBER = 2  # the second « Full body » of a week is « Full body 2 »
 
 
 @dataclass(slots=True, frozen=True)
@@ -59,7 +64,11 @@ def plan_session(
     *,
     files: WeekFiles | None = None,
 ) -> str:
-    """Add the session `name` on `target_date` (YYYY-MM-DD) and return the name it goes by this week."""
+    """Add the session `name` on `target_date` (YYYY-MM-DD) and return the name it goes by this week.
+
+    A session of that name missed earlier in the week is moved rather than doubled: the page no longer shows it, and
+    planning it again means catching it up.
+    """
     where = files or WeekFiles()
     now = today if today is not None else paris_today()
     monday, target = monday_of(now), datetime.date.fromisoformat(str(target_date))

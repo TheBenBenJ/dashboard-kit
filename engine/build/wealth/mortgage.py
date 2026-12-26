@@ -1,4 +1,8 @@
-"""Pure pieces of the home loan: amortization schedules, consolidation, timeline, KPIs, charts and tables."""
+"""Pure pieces of the home loan: amortization schedules, consolidation, timeline, KPIs, charts and tables.
+
+`build_loan_theme` in `build/wealth/__init__.py` reads the configuration and the day (which the tests patch there) and
+assembles these pieces; `build.wealth` re-exports `build_amortization_schedule`.
+"""
 
 from __future__ import annotations
 
@@ -59,7 +63,7 @@ class _MortgageReadingContext:
 def build_amortization_schedule(loan: dict[str, Any]) -> dict[str, Any]:
     """Build monthly amortization schedule for a constant-payment loan (with optional deferred phase)."""
     rate, duration, deferred = loan["taux"] / PERCENT / MONTHS_PER_YEAR, loan["duree"], loan.get("differe", 0)
-    remaining, last = loan["capital"], loan.get("derniere", 0)
+    remaining, last = loan["capital"], loan.get("derniere", 0)  # `derniere`: a bigger sum due with the last payment
     rows: list[AmortizationRow] = []
     payment: float | None = None
     deferred_payment: float | None = None

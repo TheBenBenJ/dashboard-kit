@@ -70,7 +70,10 @@ def settle_new_budget() -> None:
 
 
 def attach_bank_balances(themes: list[ThemeDict]) -> bool:
-    """Insert daily Bankin' account balances and the 60-day liquidity trend into the Budget tab."""
+    """Insert daily Bankin' account balances and the 60-day liquidity trend into the Budget tab.
+
+    Returns whether balances were inserted.
+    """
     balances_path = store_path("banque-soldes.json")
     if not balances_path.exists():
         return False

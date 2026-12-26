@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
+"""Learn: a dozen short illustrated cards a day, to replace scrolling social networks.
 
+Without AI: everything comes from public, dated sources.
+
+- Wikipedia: picture of the day (Wikimedia Commons, French caption), "on this day", "Did you know?" anecdotes with the
+  linked article's thumbnail, the day's "Lumière sur" article;
+- Wiktionary: word of the day, its nature, its pronunciation and its first definition;
+- CNRS Le Journal: the last three articles (science), with their image;
+- NASA: the astronomy picture of the day (text in English).
+Writes savoir.json; started by refresh.py once a day.
+
+The card keys (`domaine`, `titre`, `texte`, `contenu`, `suite`...) and the printed line (shown by the refresh journal)
+are a French contract and are not renamed.
+"""
 
 from __future__ import annotations
 
@@ -22,9 +35,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.shared.incident_log import report_incident
-from core.owner import owner
-from core.paths import store_path
+from collectors.shared.incident_log import report_incident  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import store_path  # noqa: E402
 
 USER_AGENT = f"DashboardPerso/1.0 ({owner().contact_url}; personal dashboard) Python-urllib"
 HEADERS = {"User-Agent": USER_AGENT, "Api-User-Agent": USER_AGENT, "Accept": "application/json"}
@@ -46,19 +59,20 @@ ON_THIS_DAY_CARDS = 3
 DID_YOU_KNOW_CARDS = 6
 CNRS_ARTICLES = 3
 DEFAULT_FETCH_TIMEOUT_SECONDS = 25
-RATE_LIMIT_MIN_PAUSE_SECONDS = 5
+RATE_LIMIT_MIN_PAUSE_SECONDS = 5  # a 429 answer waits at least this many seconds per attempt
 HTTP_RATE_LIMITED = 429
 SENTENCES_PER_PARAGRAPH = 3
-SEGMENT_MAX_CHARS = 80000
-SHORT_LINE_MAX_CHARS = 40
-SENTENCE_FILL_RATIO = 0.6
-MIN_REST_PARAGRAPH_CHARS = 80
-SHUFFLE_SEED_STRIDE = 7
-SPOTLIGHT_JOIN_MAX_CHARS = 160
-ERROR_TEXT_MAX_CHARS = 160
-CUT_SENTENCE_CHARS = 340
+SEGMENT_MAX_CHARS = 80000  # the part of a CNRS page searched for the article's paragraphs
+SHORT_LINE_MAX_CHARS = 40  # a line this short is a list item or a table leftover, not a paragraph
+SENTENCE_FILL_RATIO = 0.6  # a cut remainder is kept only while less than this share of the limit is used
+MIN_REST_PARAGRAPH_CHARS = 80  # a cut remainder shorter than this is dropped
+SHUFFLE_SEED_STRIDE = 7  # seeds the shuffle from the day, so every run of a day shows the same order
+SPOTLIGHT_JOIN_MAX_CHARS = 160  # the summary is appended only to a first sentence shorter than this
+ERROR_TEXT_MAX_CHARS = 160  # error text kept in a log line
+CUT_SENTENCE_CHARS = 340  # an oversized first sentence is cut to this length at a word boundary
 MAX_TITLE_CHARS = 120
-TITLE_CUT_CHARS = 110
+TITLE_CUT_CHARS = 110  # room left for the ellipsis when a title is cut
+# What reading a source can raise: the network (HTTP errors included), a bad answer, a malformed feed.
 FETCH_ERRORS = (OSError, ValueError, KeyError, IndexError, TypeError, RuntimeError, ET.ParseError)
 MONTH_NAMES = [
     "janvier",
@@ -74,7 +88,10 @@ MONTH_NAMES = [
     "novembre",
     "décembre",
 ]
+# Seconds of waiting granted in all to the sites that rate-limit (429), to end well before refresh.py's 120 s.
 RATE_LIMIT_WAIT = {"remaining": 75.0}
+# A sentence end: full stop (or ! ? …), optional closing quote, then a capital; not after an initial or an abbreviation
+# ("Charles E. Britton", "av. J.-C.").
 SENTENCE_END = re.compile(r"[.!?…]+[»”\")]*\s+(?=[«“\"(]?\s?[A-ZÀ-ÖØ-Þ])")
 ABBREVIATION = re.compile(
     r"(?:^|[\s(])(?:[A-ZÀ-Ö]|M|MM|Mgr|St|Ste|av|apr|env|cf|p|pp|t|vol|no|éd|coll|chap|fig|art)\.$"
@@ -92,7 +109,12 @@ def say(text: str) -> None:
 
 
 def fetch(url: str, timeout: int = DEFAULT_FETCH_TIMEOUT_SECONDS) -> str:
-    """One polite request: a short pause between calls; if the site rate-limits (429), wait what it asks for (Retry-After, else 5 then 10 s) and retry, twice at most, while the shared waiting budget allows it."""
+    """One polite request: a short pause between calls; if the site rate-limits (429), wait what it asks for
+    (Retry-After, else 5 then 10 s) and retry, twice at most, while the shared waiting budget allows it.
+
+    A single try at 4 s was not enough: "Lumière sur", the word of the day and an article fell to 429, and a
+    card's reader was shorter than the card.
+    """
     time.sleep(POLITE_PAUSE_SECONDS)
     for attempt in range(RATE_LIMIT_TRIES):
         try:
@@ -111,7 +133,7 @@ def fetch(url: str, timeout: int = DEFAULT_FETCH_TIMEOUT_SECONDS) -> str:
                 raise
             RATE_LIMIT_WAIT["remaining"] -= pause
             time.sleep(pause)
-    raise RuntimeError(f"no answer from {url}")
+    raise RuntimeError(f"no answer from {url}")  # unreachable: the last try returns or raises
 
 
 def plain_text(fragment: str | None) -> str:
@@ -182,12 +204,15 @@ def whole_sentences(text: str | None, limit: int) -> str:
 
 
 def teaser(text: str | None, limit: int = CARD_TEXT_LENGTH) -> str:
-    """A card's text: the first whole sentence, then the next ones while they fit in `limit` characters."""
+    """A card's text: the first whole sentence, then the next ones while they fit in `limit` characters.
+
+    The card cut at 5 lines in the middle of a word ; the long text is in the reader.
+    """
     sentences = split_sentences(text)
     if not sentences:
         return ""
     out = whole_sentences(text, limit) or sentences[0]
-    if len(out) > FIRST_SENTENCE_MAX_LENGTH:
+    if len(out) > FIRST_SENTENCE_MAX_LENGTH:  # an oversized first sentence: cut at the last word
         out = out[:CUT_SENTENCE_CHARS].rsplit(" ", 1)[0].rstrip(" ,;:(«") + "…"
     return out
 
@@ -220,7 +245,8 @@ class _ExtractReader:
         self.paragraphs: list[str] = []
 
     def finish(self, more: bool) -> tuple[list[str], bool]:
-
+        """Close a list in progress; a cut reading does not end on ":" (Nostra ætate): the sentence that
+        announced the rest goes with it."""
         if self.in_list:
             self.paragraphs[-1] += "."
         while more and self.paragraphs and self.paragraphs[-1].endswith(":"):
@@ -240,7 +266,7 @@ class _ExtractReader:
             and (len(line) <= SHORT_LINE_MAX_CHARS or re.fullmatch(r"[^.!?]{0,60}", line))
         )
         if short and self.paragraphs and (self.in_list or self.paragraphs[-1].endswith(":")):
-            if self.total + len(line) > self.limit:
+            if self.total + len(line) > self.limit:  # the short items of a list announced by ":" join their sentence
                 return self.finish(True)
             self.paragraphs[-1] = (
                 self.paragraphs[-1].rstrip(" ;,.") + (" ; " if self.in_list else " ") + line.rstrip(" ;,.")
@@ -251,9 +277,9 @@ class _ExtractReader:
             self.paragraphs[-1] += "."
             self.in_list = False
         if section:
-            return self.finish(False) if ARTICLE_END.match(section.group(1)) else None
+            return self.finish(False) if ARTICLE_END.match(section.group(1)) else None  # a heading is no paragraph
         if short:
-            return None
+            return None  # leftover of a table or infobox
         if self.total + len(line) > self.limit or len(self.paragraphs) >= MAX_ARTICLE_PARAGRAPHS:
             rest = (
                 whole_sentences(line, self.limit - self.total) if self.total < self.limit * SENTENCE_FILL_RATIO else ""
@@ -267,7 +293,13 @@ class _ExtractReader:
 
 
 def wikipedia_extract(title: str, limit: int = ARTICLE_EXTRACT_LENGTH) -> tuple[list[str], bool]:
-    """The start of the Wikipedia article (TextExtracts, no markup), in whole paragraphs, to read in the page without going to the site; returns (paragraphs, more), more = the article goes on beyond."""
+    """The start of the Wikipedia article (TextExtracts, no markup), in whole paragraphs, to read in the page without
+    going to the site; returns (paragraphs, more), more = the article goes on beyond.
+
+    The article is asked for whole: the API caps exchars at 1,200 characters and then cuts mid-sentence with "..." (the
+    reader ended on "En 1939,..."). We stop ourselves at the end of a paragraph, or else of a sentence, and before the
+    notes, the bibliography, the links and the portals.
+    """
     text = _article_text(title)
     if text is None:
         return [], False
@@ -286,7 +318,8 @@ def paragraphs_of(text: str | None, per: int = SENTENCES_PER_PARAGRAPH) -> list[
 
 
 def cnrs_body(url: str) -> tuple[list[str], bool]:
-    """The text of a CNRS Le Journal article: the paragraphs of the "texte-colle" container; returns (paragraphs, more) like wikipedia_extract."""
+    """The text of a CNRS Le Journal article: the paragraphs of the "texte-colle" container; returns (paragraphs, more)
+    like wikipedia_extract."""
     try:
         page = fetch(url)
     except FETCH_ERRORS:
@@ -339,7 +372,8 @@ class KnowledgeCard:
 def card(
     domain: str, title: str, text: str, image: str | None, link: str | None, source: str, **extra: Any
 ) -> dict[str, Any]:
-    """One card of savoir.json."""
+    """One card of savoir.json. `contenu` (extra) is the reader's paragraphs; `suite` makes the reader offer "Lire la
+    suite" rather than "Voir la source"."""
     content = [x for x in (extra.pop("contenu", None) or []) if x and x.strip()] or paragraphs_of(text)
     if not extra.get("suite"):
         extra.pop("suite", None)
@@ -371,7 +405,7 @@ def _picture_card(feed: dict[str, Any]) -> list[dict[str, Any]]:
         card(
             "Image du jour",
             title,
-            " ".join(sentences[1:] + [credit]).strip() or description,
+            " ".join(sentences[1:] + [credit]).strip() or description,  # the card does not repeat its title
             (picture.get("image") or picture.get("thumbnail") or {}).get("source"),
             picture.get("file_page") or f"{WP}/wiki/{urllib.parse.quote(picture.get('title', ''))}",
             "Wikimedia Commons",
@@ -389,7 +423,7 @@ def _on_this_day_cards(feed: dict[str, Any], day: datetime.date) -> list[dict[st
         page = event["pages"][0]
         title = (page.get("titles") or {}).get("normalized") or page.get("title", "")
         paragraphs, more = wikipedia_extract(title)
-        if not paragraphs and page.get("extract"):
+        if not paragraphs and page.get("extract"):  # article unreachable (429): the summary the feed already gives
             paragraphs, more = [page["extract"]], True
         cards.append(
             card(
@@ -409,7 +443,7 @@ def _on_this_day_cards(feed: dict[str, Any], day: datetime.date) -> list[dict[st
 
 def _anecdote_target(item: str) -> tuple[str, str | None]:
     """The article an anecdote is about: its bold link, else its first link, else None."""
-    item = re.sub(r"<figure\b.*?</figure>", "", item, flags=re.S)
+    item = re.sub(r"<figure\b.*?</figure>", "", item, flags=re.S)  # the anecdote's photo and its caption
     bold = re.search(r"<b>\s*(?:<a[^>]*href=\"/wiki/([^\"#]+)\"[^>]*>)?", item)
     target = urllib.parse.unquote(bold.group(1)) if bold and bold.group(1) else None
     if not target:
@@ -433,7 +467,7 @@ def _did_you_know_cards() -> list[dict[str, Any]]:
             )
         sentence = plain_text(item)
         paragraphs, more = wikipedia_extract(target)
-        if not paragraphs and summary.text:
+        if not paragraphs and summary.text:  # unreachable article (429): at least the summary
             paragraphs, more = [summary.text], True
         cards.append(
             card(
@@ -582,7 +616,7 @@ def nasa_cards(errors: list[str]) -> list[dict[str, Any]]:
             or re.search(r"enable JavaScript|HTML5 vid", explanation)
             or "nasa-logo" in (answer.get("url") or "")
         ):
-            return []
+            return []  # a video day, the API sometimes returns the fallback page ("NASA Science", the logo)
         return [
             card(
                 "Espace",
@@ -633,6 +667,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001  # the script's last line of defence: one line for the journal, exit 1
         say(f"savoir : échec {type(error).__name__} {str(error)[:ERROR_TEXT_MAX_CHARS]}")
         sys.exit(1)

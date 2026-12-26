@@ -1,4 +1,9 @@
-"""Serve the split HTML shell, immutable hashed CSS/JS assets, today-only brief JSON, and PWA files."""
+"""Serve the split HTML shell, immutable hashed CSS/JS assets, today-only brief JSON, and PWA files.
+
+Separates static code delivery (cached permanently by content hash) from live personal data
+(`Cache-Control: no-store`, today's brief only by default) so mobile reloads skip megabytes of CSS,
+JS, and archived days.
+"""
 
 from __future__ import annotations
 
@@ -106,6 +111,7 @@ def _today_brief_gzip(data_path: Path) -> bytes:
                 parsed = json.loads(data_file.read().decode("utf-8"))
                 document = parsed if isinstance(parsed, dict) else {}
                 briefs = document.get("briefs")
+                # Only the archived days are left out: whatever else the build says reaches the page.
                 today_doc = {**document, "briefs": briefs[:1] if isinstance(briefs, list) else []}
                 compact = json.dumps(today_doc, ensure_ascii=False, separators=COMPACT_JSON_SEPARATORS).encode("utf-8")
                 BRIEF_DATA_CACHE.gzip_body = gzip.compress(compact, GZIP_LEVEL, mtime=0)

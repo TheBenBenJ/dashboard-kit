@@ -7,11 +7,14 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
+from typing import Generic, TypeVar
 
 from core.refresh_log import record_incident
 
+T = TypeVar("T")
+
 INCIDENT_CATEGORY = "direct"
-KEPT_SECONDS = 900
+KEPT_SECONDS = 900  # a source that stops answering keeps its last contents that long
 SOURCE_ERRORS = (OSError, ValueError, LookupError, TypeError, http.client.HTTPException, ET.ParseError)
 
 
@@ -19,8 +22,12 @@ class SourceUnavailableError(RuntimeError):
     """The source does not answer and nothing recent enough is kept."""
 
 
-class SharedReading:
-    """The last contents of a source, read again when they are too old and somebody asks."""
+class SharedReading(Generic[T]):
+    """The last contents of a source, read again when they are too old and somebody asks.
+
+    Several phones open on the same view cost one request: those who ask during a reading wait for it. A failing
+    source is not asked again before `max_age` either, and its failure is written once in the incident journal.
+    """
 
     def __init__(
         self, name: str, read: Callable[[], T], max_age: float, clock: Callable[[], float] = time.monotonic

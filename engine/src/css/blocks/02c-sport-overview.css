@@ -1,3 +1,4 @@
+/* Sport: a wall of tiles on every tab, then cards of event rows */
 :root body.rk .so-overview[hidden],
 :root body.rk .so-views .so-off {
   display: none;
@@ -92,6 +93,7 @@
   text-align: center;
 }
 
+/* the wall: two columns on a phone, four on a wide screen; the plans of 02b3-sport-wall.js leave no hole */
 :root body.rk .so-wall {
   --so-row: 172px;
   display: grid;
@@ -175,6 +177,7 @@
   font-size: var(--fs-sm);
 }
 
+/* an article: its photo, then its title on a dark foot */
 :root body.rk .so-article {
   align-content: end;
 }
@@ -191,11 +194,11 @@
   display: grid;
   gap: 4px;
 }
-
+/* under a photo the tile is dark: the colour of its sport drew a line along the edges */
 :root body.rk .so-article:has(> img) {
   background: #04070f;
 }
-
+/* the veil belongs to the text: a five-line title darkens more of the photo than a two-line one */
 :root body.rk .so-article:has(> img) > .so-text {
   --so-fade: 56px;
   margin: 0 calc(-1 * var(--so-pad)) calc(-1 * var(--so-pad));
@@ -237,6 +240,7 @@
   -webkit-line-clamp: 3;
 }
 
+/* a figure: a countdown, a score, the points of the champion; tall, the stadium shows through the colour */
 :root body.rk .so-figure.so-tall[style*='--so-photo'] {
   background:
     linear-gradient(
@@ -290,6 +294,7 @@
   text-align: right;
 }
 
+/* television: three programmes, one line each */
 :root body.rk .so-tele > h3 {
   margin: 0;
   color: #fff;
@@ -323,6 +328,7 @@
   font-weight: 600;
 }
 
+/* the articles that follow, further down the page: a row grows with its longest title, none is cut */
 :root body.rk .so-wall.so-following {
   grid-auto-rows: minmax(var(--so-row), auto);
 }
@@ -330,12 +336,13 @@
   -webkit-line-clamp: none;
 }
 :root body.rk .so-wall.so-following > .so-full {
-  grid-row: auto; 
+  grid-row: auto; /* the last article alone: one row, it is the least important of the page */
 }
 :root body.rk .so-overview > .so-wall + .so-following {
-  margin-top: -8px; 
+  margin-top: -8px; /* right after the wall, it is the same wall */
 }
 
+/* the round crests or flags of a tile */
 :root body.rk .so-flags {
   display: flex;
 }
@@ -365,6 +372,7 @@
   object-fit: cover;
 }
 
+/* every event row of Sport: two round crests or flags, the channel in plain words */
 :root body.rk .so-overview .tv-li {
   grid-template-columns: 46px minmax(0, 1fr) auto;
   row-gap: 2px;
@@ -379,7 +387,7 @@
   width: 46px;
   height: 32px;
   overflow: visible;
-  border: 0 !important; 
+  border: 0 !important; /* the round tile of the pictures is itself declared !important */
   outline: 0;
   background: none !important;
 }
@@ -415,6 +423,7 @@
   font-weight: 400;
 }
 
+/* a flag of ESPN is a band in the middle of a square: enlarged, it fills its circle. A crest is shown whole, on white */
 :root
   body.rk
   :is(.so-overview .tv-vis, .so-flags, .so-ranks > li)
@@ -438,11 +447,11 @@
   margin-left: 0;
 }
 :root body.rk .so-overview .tv-li.rk-li > .rk-li-tx > b {
-  display: block; 
+  display: block; /* the two-line clamp of the lists ended every wrapped match with « … » */
   overflow: visible;
   white-space: normal;
 }
-
+/* the text of a card starts under its title, lists and headings alike */
 :root body.rk .so-overview .sp-col-t {
   padding-inline: 0;
 }
@@ -457,6 +466,7 @@
   letter-spacing: -0.015em;
 }
 
+/* the drivers' standings, without a bar: the points of the leader, then what the others lack */
 :root body.rk .so-ranks {
   margin: 0;
   padding: 0;
@@ -490,6 +500,7 @@
   object-fit: cover;
 }
 
+/* three cards side by side, wrapping when the page is narrow */
 :root body.rk .pc-row.pair.so-trio {
   display: flex;
   flex-wrap: wrap;
@@ -499,6 +510,7 @@
   min-width: 0;
 }
 
+/* one card, several views */
 :root body.rk .so-views > .rk-seg {
   margin-bottom: 14px;
 }
@@ -506,13 +518,14 @@
   margin: 0;
 }
 :root body.rk .so-overview .so-stage > .carte:not(.compos) {
-  padding: 0 !important; 
+  padding: 0 !important; /* the margins of a reading are themselves declared !important */
   border: 0;
-  background: none !important; 
+  background: none !important; /* the glass of a card is itself declared !important */
   box-shadow: none;
   backdrop-filter: none;
 }
-
+/* beside another card, the views share one cell and keep the height of the taller one; alone on a phone, that left a
+   large gap under the standings: each view then has its own height */
 @media (min-width: 861px) {
   :root body.rk .so-even > .so-stage {
     display: grid;
@@ -527,7 +540,8 @@
   }
 }
 @media (min-width: 861px) {
-
+  /* the Ligue 1 card sets the height of its row: the photos beside it share what is left, and its standings spread over
+     the whole card */
   :root body.rk .so-league > .rk-cadre > .rk-contenu,
   :root body.rk .so-league .so-even,
   :root body.rk .so-league .so-even > .so-stage > .carte,
@@ -556,7 +570,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 861px) {
-
+  /* articles alone on their row take two columns */
   :root body.rk .pc-row:not(.pair) > .rk-cadre .so-news > .hero-liste {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -570,7 +584,7 @@
   :root body.rk .so-overview > .so-wall + .so-following {
     margin-top: -4px;
   }
-
+  /* beside Ligue 1 the photos never set the height of the row: they left a gap under the matchday */
   :root body.rk .so-col > .so-wall.so-following {
     min-height: 340px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -592,7 +606,7 @@
     font-size: var(--fs-5xl);
   }
 }
-
+/* the page is wide enough beside the sidebar for larger titles */
 @media (min-width: 1280px) {
   :root body.rk .so-tile {
     --so-pad: 20px;

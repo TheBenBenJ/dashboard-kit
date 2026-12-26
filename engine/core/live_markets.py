@@ -1,4 +1,8 @@
-"""The live market view: today's prices, the portfolio's curve of the day and what happened in it."""
+"""The live market view: today's prices, the portfolio's curve of the day and what happened in it. Pure, no network.
+
+The day starts at midnight in Paris. The events are worked out from the curves at each reading, never stored: every
+device sees the same ones, and a restart of the server loses none.
+"""
 
 from __future__ import annotations
 
@@ -12,12 +16,12 @@ CURVE_STEP_SECONDS = 300
 MAX_EVENTS = 40
 INDEX_KIND = "Indice"
 DEFAULT_STEP_PCT = 1.0
-STEPS_PCT = {INDEX_KIND: 0.5, "ETF": 0.5, "Devise": 0.5}
+STEPS_PCT = {INDEX_KIND: 0.5, "ETF": 0.5, "Devise": 0.5}  # calm assets speak at each half percent
 PORTFOLIO_STEP_PCT = 0.5
 PORTFOLIO_SYMBOL = "portefeuille"
 CROSSING, OPENING, CLOSING = "seuil", "ouverture", "cloture"
 
-PricePoint = tuple[int, float]
+PricePoint = tuple[int, float]  # epoch seconds, price
 
 
 @dataclass(slots=True)
@@ -48,7 +52,7 @@ class Intraday:
         return self.last[0] >= midnight
 
     def price_at(self, moment: int, midnight: int) -> float:
-        """Price at a moment of today."""
+        """Price at a moment of today. Before the first trade it is the previous close; with no trade, the last one."""
         if not self.is_today(midnight):
             return self.last[1]
         index = bisect_right(self.points, moment, key=lambda point: point[0])
@@ -117,14 +121,14 @@ class LiveEvent:
 
 @dataclass(slots=True)
 class LiveMarkets:
-    """The answer of GET /live/markets."""
+    """The answer of GET /live/markets. Without a held line, the value and its curve stay empty."""
 
     read_at: int
     lines: list[LiveLine]
     marks: list[LiveLine]
     curve: list[PricePoint] = field(default_factory=list)
     events: list[LiveEvent] = field(default_factory=list)
-    holdings: float | None = None
+    holdings: float | None = None  # every held line, one without a live price at its last known one
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize with the French wire keys of GET /live/markets."""
@@ -171,7 +175,11 @@ def read_quotes(payload: Mapping[str, Any]) -> dict[str, Intraday]:
 
 
 def portfolio_curve(lines: Iterable[LiveLine], midnight: int, now: int) -> list[PricePoint]:
-    """Worth of the held lines since midnight, every five minutes and now."""
+    """Worth of the held lines since midnight, every five minutes and now.
+
+    Each line is worth its value times its price then over its price now: the exchange rate of the day is left out,
+    which only touches the lines quoted in dollars.
+    """
     held = [line for line in lines if line.value]
     if not held:
         return []
@@ -188,7 +196,10 @@ def portfolio_curve(lines: Iterable[LiveLine], midnight: int, now: int) -> list[
 
 
 def crossings(points: Iterable[PricePoint], reference: float, step: float) -> list[tuple[int, float, float]]:
-    """`(moment, level in percent, price)` each time a curve goes further than it ever did today, one level at a time."""
+    """`(moment, level in percent, price)` each time a curve goes further than it ever did today, one level at a time.
+
+    A level is told once: a price that hesitates around +1 % would otherwise fill the list.
+    """
     found = []
     highest = lowest = 0
     for moment, price in points:

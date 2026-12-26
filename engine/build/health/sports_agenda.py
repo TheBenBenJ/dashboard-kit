@@ -47,11 +47,11 @@ from core.models import TwoColumnBlock
 from core.owner import owner
 from core.paths import store_path
 
-OPPONENT_PREFIX_LENGTH = 4
-MAX_EVENTS_SHOWN = 4
-MAX_RESULTS_SHOWN = 3
-MIN_SHORT_LABEL_LENGTH = 4
-MAX_UPCOMING_GRAND_PRIX = 3
+OPPONENT_PREFIX_LENGTH = 4  # leading letters of an opponent name used to match it across sources
+MAX_EVENTS_SHOWN = 4  # MMA events listed in the sports tab
+MAX_RESULTS_SHOWN = 3  # results listed in the sports tab
+MIN_SHORT_LABEL_LENGTH = 4  # a short name shorter than this is not used as a label
+MAX_UPCOMING_GRAND_PRIX = 3  # grands prix listed after the next one
 
 MMA_CATEGORIES = {
     "heavyweight": "poids lourds",
@@ -104,8 +104,11 @@ MMA_MOVES = {
     "slam": "projection",
 }
 
+# Display order of the Sport tab, what matters most to the owner first. Figures, the club's match and line-ups, Ligue 1,
+# Bleus, Formula 1 then its news, the day's reading, MMA; then the news, international football, other sports, evening
+# betting, readings and notes. Lower ranks come first.
 RANK_KPIS = 0
-RANK_CLUB_MATCH = 1
+RANK_CLUB_MATCH = 1  # the match card and its line-ups
 RANK_LIGUE1 = 2
 RANK_BLEUS = 3
 RANK_F1 = 4
@@ -118,8 +121,8 @@ RANK_TV = 10
 RANK_OTHER_SPORTS = 11
 RANK_EVENING_BETTING = 12
 RANK_READINGS = 13
-RANK_UNLISTED_SECONDARY = 13.5
-RANK_SPORT_TV = 14
+RANK_UNLISTED_SECONDARY = 13.5  # a secondary block no rule above knows: just after the readings
+RANK_SPORT_TV = 14  # the guide of one sport is long: after the rest of its part
 RANK_NOTES = 15
 
 _PRIMARY_SPORT_RANKS: dict[str, float] = {
@@ -134,18 +137,18 @@ _PRIMARY_SPORT_RANKS: dict[str, float] = {
 
 SECONDS_PER_DAY = 86400
 PODIUM_SIZE = 3
-F1_STANDINGS_SHOWN = 5
-MMA_TV_BEFORE_HOURS = 2
-MMA_TV_AFTER_HOURS = 10
-SPORT_STORE_MAX_AGE_DAYS = 3
-MATCH_CARD_HORIZON_DAYS = 14
-BLEUS_MATCHES_SHOWN = 3
-LAST_MATCH_KPI_DAYS = 4
-BLEUS_LIVE_GRACE_HOURS = 2
-F1_LIVE_GRACE_HOURS = 3
-MMA_LIVE_GRACE_HOURS = 10
-MMA_RESULTS_DAYS = 21
-MMA_BOUTS_SHOWN = 4
+F1_STANDINGS_SHOWN = 5  # drivers listed in the standings card
+MMA_TV_BEFORE_HOURS = 2  # a TV listing counts for an MMA evening from this long before the first bout
+MMA_TV_AFTER_HOURS = 10  # ... until this long after it
+SPORT_STORE_MAX_AGE_DAYS = 3  # sport-agenda.json and foot-l1.json older than this are ignored
+MATCH_CARD_HORIZON_DAYS = 14  # a followed club's match card is added within this many days
+BLEUS_MATCHES_SHOWN = 3  # upcoming and last France matches listed in the Bleus card
+LAST_MATCH_KPI_DAYS = 4  # the 'Dernier match' KPI is kept for this many days
+BLEUS_LIVE_GRACE_HOURS = 2  # a France match stays 'upcoming' this long after kickoff
+F1_LIVE_GRACE_HOURS = 3  # a grand prix stays 'upcoming' this long after the start
+MMA_LIVE_GRACE_HOURS = 10  # an MMA event stays 'upcoming' this long after the start
+MMA_RESULTS_DAYS = 21  # MMA results older than this are dropped
+MMA_BOUTS_SHOWN = 4  # bouts listed per event card
 _UNCERTAIN_KICKOFF_TIME_RE = re.compile(r"\b\d{1,2} ?h ?\d{0,2}\b")
 _UNCERTAIN_KICKOFF_HINT_RE = re.compile(
     r"confirmer|autre site|un autre site|diverg|incertain|selon les sources|à vérifier",
@@ -175,7 +178,7 @@ def _load_fresh_store_json(filename: str, max_age_days: int) -> dict[str, Any] |
     try:
         data = json.loads(store_path(filename).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return None
+        return None  # the collector has not written this store yet
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "foot", filename, "Agenda sportif", error)
         return None
@@ -396,7 +399,7 @@ def mma_category(weight_class: str | None) -> str:
 
 
 def mma_event(event_title: str | None) -> str:
-    """Format an MMA event title: 'UFC 335: Oliveira vs."""
+    """Format an MMA event title: 'UFC 335: Oliveira vs. Lopes' -> 'UFC 335 : Oliveira – Lopes'."""
     return re.sub(r"\s+vs\.?\s+", " – ", re.sub(r"\s*:\s*", " : ", event_title or "", count=1))
 
 

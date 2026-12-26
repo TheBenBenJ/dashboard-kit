@@ -1,5 +1,22 @@
 #!/usr/bin/env python3
-"""Freelance theme without AI: read the Google Sheet "Comptabilité Freelance" and turn it into the `freelance` block of jour.json -> freelance.json."""
+"""Freelance theme without AI: read the Google Sheet "Comptabilité Freelance" and turn it into the `freelance` block of
+jour.json -> freelance.json.
+
+The sheet is private; three ways in, tried in this order:
+  1. a read-only Google service account (key in the secrets store: `python3 core/keychain_secrets.py set google`, then
+     share the Sheet read-only with the service account's address);
+  2. a CSV publication of the tab (routine-config.json -> freelance.csv_url);
+  3. freelance-sheet.json: the raw cells copied by the Claude routine with its Google Sheets connector (no
+     interpretation).
+Reading the cells is done here: month, billed days, excl. VAT, net, savings, charges, taxes, CFE, quarters, next debits.
+If the sheet's structure changed, nothing is written and the output says what is missing: the page build keeps the last
+reading.
+
+  python3 collectors/freelance.py   # rereads the Sheet if an access exists, else freelance-sheet.json if < 26 h old
+
+The JSON keys (`mois`, `ht`, `epargne`, `echeances`...) and the printed lines (shown by the refresh journal) are a
+French contract and are not renamed.
+"""
 
 from __future__ import annotations
 
@@ -25,8 +42,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.keychain_secrets import read_json_secret
-from core.paths import config_path, store_path
+from core.keychain_secrets import read_json_secret  # noqa: E402
+from core.paths import config_path, store_path  # noqa: E402
 
 CONFIG = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
 CFG = CONFIG["freelance"]
@@ -48,14 +65,17 @@ MONTH_NAMES = [
 REQUEST_TIMEOUT_SECONDS = 20
 SERVICE_ACCOUNT_TOKEN_LIFETIME_SECONDS = 3600
 COPIED_CELLS_MAX_AGE_SECONDS = 26 * 3600
-ISO_MINUTE_CHARS = 16
-SHORT_DATE_GRACE_DAYS = 31
+ISO_MINUTE_CHARS = 16  # YYYY-MM-DDTHH:MM
+SHORT_DATE_GRACE_DAYS = 31  # a date passed by more than this is the same day next year
 MONTHS_IN_YEAR = 12
 SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
-YEAR_ROW = re.compile(r"\d{4}")
+YEAR_ROW = re.compile(r"\d{4}")  # a row holding only a year ends a table
+# Columns of a quarter row of _declarations: quarter, turnover, URSSAF, VAT, then the two debit dates.
 URSSAF_DEBIT_COLUMN = 4
 TAX_DEBIT_COLUMN = 5
+# What reading the Sheet can raise: the network or openssl (OSError, SubprocessError), a bad answer (ValueError,
+# KeyError, TypeError).
 READ_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError)
 
 
@@ -72,7 +92,13 @@ def strip_accents(text: Any) -> str:
 
 
 def parse_amount(text: Any) -> int | float:
-    """"6 960 €", "14,5", "-150 €", " - € " -> 6960, 14.5, -150, 0; ValueError when it is not a number."""
+    """ "6 960 €", "14,5", "-150 €", "   -    € " -> 6960, 14.5, -150, 0; ValueError when it is not a number.
+
+    The Sheets API sends formatted values, and the Sheet's French locale groups thousands with a narrow no-break space
+    (U+202F), sometimes a no-break space (U+00A0). `str.split()` drops every Unicode space, so this code holds no
+    invisible character that an editor can silently turn into an ASCII space (that breaks every reading).
+    A Unicode minus sign (U+2212) counts as "-".
+    """
     cleaned = "".join(str(text).split()).replace("€", "").replace("\u2212", "-").replace(",", ".")
     if cleaned in ("", "-"):
         return 0
@@ -81,12 +107,16 @@ def parse_amount(text: Any) -> int | float:
 
 
 def _amount_in(text: str, column: str, row: str = "") -> int | float:
-    """`parse_amount` of one Sheet cell, whose refusal names the cell (column title, row label) instead of its content."""
+    """`parse_amount` of one Sheet cell, whose refusal names the cell (column title, row label) instead of its content.
+
+    The message is printed into the refresh journal, which GET /refresh-runs serves: an amount read from the Sheet is
+    personal, and the column and the row are enough to find the bad cell.
+    """
     try:
         return parse_amount(text)
     except ValueError:
         where = f"« {column} » ({row})" if row else f"« {column} »"
-        raise ValueError(f"montant illisible dans {where}") from None
+        raise ValueError(f"montant illisible dans {where}") from None  # the chained error would echo the amount
 
 
 def format_euros(value: float) -> str:
@@ -117,7 +147,7 @@ def service_account_token(account: dict[str, str]) -> str:
             ).encode()
         )
     )
-    with tempfile.NamedTemporaryFile("w", suffix=".pem") as key:
+    with tempfile.NamedTemporaryFile("w", suffix=".pem") as key:  # created 0600, deleted when the block ends
         key.write(account["private_key"])
         key.flush()
         signature = subprocess.run(
@@ -181,7 +211,7 @@ def find_row(values: list[list[str]], start: str) -> int | None:
 
 
 def next_short_date(text: str, reference: datetime.date) -> datetime.date:
-
+    """ "03/11" -> the next date with that day and month (this year, or next year if it passed over a month ago)."""
     day, month = (int(x) for x in text.split("/")[:2])
     date = datetime.date(reference.year, month, day)
     return (
@@ -456,7 +486,10 @@ def _highlights(
 
 
 def parse_sheet(values: list[list[Any]], read_at: datetime.datetime) -> dict[str, Any]:
-    """Cells -> `freelance` block in jour.json's format (§4.3 and §4.8 of the instructions)."""
+    """Cells -> `freelance` block in jour.json's format (§4.3 and §4.8 of the instructions).
+
+    ValueError when a landmark is missing.
+    """
     values = [[str(c).strip() for c in row] for row in values]
     today = read_at.date()
     billing_row, month_row, declarations_row, landmarks_row = _markers(values)
@@ -499,7 +532,7 @@ def main() -> int:
     if values is None or read_at is None:
         say(f"freelance : {source} ; construire.py garde le dernier relevé")
         return 0
-    if not copied:
+    if not copied:  # keep the cells read, as the routine would: a try of the reader needs no network
         _write_json(
             RAW_CELLS_PATH, {"lu_le": read_at.isoformat(timespec="minutes"), "source": source, "values": values}
         )

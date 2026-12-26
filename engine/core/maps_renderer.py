@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
+"""Background map behind the track of a run.
 
+Then « juste un plan »: Esri's gray canvas (World Dark Gray and World Light Gray, public raster services of ArcGIS
+Online, no key), two layers per theme: the base (JPEG) and the labels (PNG « Reference »). Attribution: Esri, HERE,
+Garmin, © OpenStreetMap contributors. Rejected: CARTO (an « API KEY » watermark without a key) and standard
+OpenStreetMap filtered in CSS (a « satellite » grain in the dark theme).
+
+Shared by collectors/maps.py (the download into cartes/<layer>/<z>/<x>/<y>.<ext>) and build_site.py (the plan sent
+to the page, which projects the track to Web Mercator at the same zoom). The use stays light: a few dozen tiles per
+new run, kept on disk.
+
+The keys of the plan (`z`, `tuiles`, `centre`, `boite`, `couches`, `attribution`), the theme names (`sombre`, `clair`)
+and the folder names on disk are read by the page and by the files already downloaded: they keep their French names.
+"""
 
 from __future__ import annotations
 
@@ -10,19 +23,21 @@ from typing import Any
 
 from core.paths import ROOT, cache_path
 
-TILE_SIZE = 256
-MAX_ZOOM = 16
+TILE_SIZE = 256  # side of a tile, in pixels
+MAX_ZOOM = 16  # Esri's canvas stops at zoom 16
 MIN_ZOOM = 9
-TARGET_BOX = (560, 420)
+TARGET_BOX = (560, 420)  # the track must fit in this box (world pixels): it sets the zoom
+# tiles kept around the centre: they cover the box whatever its shape (tall on a desktop, wide on a phone)
 HALF_WINDOW = 600
 POLYLINE_PRECISION = 1e5
-POLYLINE_ASCII_OFFSET = 63
+POLYLINE_ASCII_OFFSET = 63  # Google polyline encoding: each chunk is stored as a printable character
 POLYLINE_CHUNK_BITS = 5
 POLYLINE_CHUNK_MASK = 0x1F
 POLYLINE_CONTINUATION_BIT = 0x20
 FULL_LONGITUDE_DEGREES = 360
 HALF_LONGITUDE_DEGREES = 180
 ESRI_TILE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_{name}/MapServer/tile/{z}/{y}/{x}"
+# theme -> [(folder, extension, address)], from the base to the top
 LAYERS = {
     "sombre": [
         ("sombre", "jpg", ESRI_TILE_URL.replace("{name}", "Dark_Gray_Base")),
@@ -92,7 +107,10 @@ class TilePlan:
 
 
 def tile_plan(track: str | None, max_zoom: int = MAX_ZOOM, min_zoom: int = MIN_ZOOM) -> dict[str, Any] | None:
-    """Zoom and tiles for a track: the highest zoom where it fits in TARGET_BOX, then the tiles around its centre."""
+    """Zoom and tiles for a track: the highest zoom where it fits in TARGET_BOX, then the tiles around its centre.
+
+    Returns None for a track of fewer than two points.
+    """
     points = decode_polyline(track or "")
     if len(points) < 2:
         return None
@@ -116,7 +134,7 @@ def tile_plan(track: str | None, max_zoom: int = MAX_ZOOM, min_zoom: int = MIN_Z
     ).to_dict()
 
 
-def tile_path(
+def tile_path(  # noqa: PLR0913  # signature shared with collectors/maps.py, which this module cannot migrate
     project_folder: str | Path, layer: str, extension: str, *, z: int, x: int, y: int
 ) -> Path:
     """Where a tile lives on disk: `data/cache/cartes/<layer>/<z>/<x>/<y>.<ext>` for ROOT, or under custom folder."""

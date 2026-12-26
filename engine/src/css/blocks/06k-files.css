@@ -1,3 +1,4 @@
+/* Fichiers (06b-files.js, folders as pockets) */
 body.rk .fi-ecran {
   container: fi-ecran / inline-size;
 }
@@ -32,7 +33,7 @@ body.rk .fi-date {
   font-size: var(--fs-base);
   white-space: nowrap;
 }
-
+/* the shortcuts: sheets of paper with a folded corner */
 body.rk .fi-pages {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -104,7 +105,7 @@ body.rk :is(.fi-page, .fi-pochette) small {
   color: var(--rk-t2);
   font-size: var(--fs-base);
 }
-
+/* the folders: pockets of their colour, a tab on top; the one tinted surface of this screen */
 body.rk .fi-pochettes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -1,4 +1,9 @@
-"""The events the local model reads in one conversation, and the rules that never trust it."""
+"""The events the local model reads in one conversation, and the rules that never trust it.
+
+A conversation may hold several events (« demain soir chez papa et le 25 chez maman »): the reading is a list. An hour
+is kept only when a message states it (`core/stated_times.py`), and an event leaves the page and the calendar sync as
+soon as it is over.
+"""
 
 from __future__ import annotations
 
@@ -14,8 +19,8 @@ from write_brief_parts.text import normalize_generated_text
 from write_brief_parts.tunables import ISO_DATE_CHARS
 
 APP_NAMES = {"messages": "Messages", "whatsapp": "WhatsApp"}
-EVENTS_KEY = "evenements"
-MIN_EVENT_MINUTES = 30
+EVENTS_KEY = "evenements"  # the list of MESSAGE_EVENT_SCHEMA, in the model's answer and in the cache
+MIN_EVENT_MINUTES = 30  # « 12h45/13h » is an arrival window: a shorter gap is never an end time
 _RELATIVE_DAY = r"\b(?:après-demain|demain|hier|aujourd['\u2019]hui)\b"
 _RELATIVE_MOMENT_PATTERN = re.compile(rf"(?:{_RELATIVE_DAY}|\bce(?:t)?\b)\s+(?=(?:soir|matin|midi|après-midi)\b)", re.I)
 _RELATIVE_DAY_PATTERN = re.compile(rf"\s*{_RELATIVE_DAY},?", re.I)

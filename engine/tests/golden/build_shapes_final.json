@@ -1,0 +1,2077 @@
+{
+ "drive_rhythm": [
+  [
+   {
+    "retrait": "2026-11-14",
+    "produits": [
+     {
+      "nom": "Lait demi-écrémé bio 1L",
+      "qte": 3
+     },
+     {
+      "nom": "Sac cabas réutilisable"
+     },
+     {
+      "nom": "Lessive liquide Ariel",
+      "qte": 1
+     },
+     {
+      "nom": "Pommes Gala x6",
+      "qte": 1
+     }
+    ]
+   },
+   8,
+   "2026-11-30",
+   [
+    {
+     "nom": "Lait demi-écrémé bio 1L",
+     "rayon": "Frais",
+     "fois": 10,
+     "dernier": "sam. 14 nov.",
+     "rythme_j": 8,
+     "qte": 2,
+     "du": true,
+     "endormi": false
+    },
+    {
+     "nom": "Pâtes complètes Panzani 500g",
+     "rayon": "Épicerie",
+     "fois": 5,
+     "dernier": "lun. 9 nov.",
+     "rythme_j": 16,
+     "qte": 1,
+     "du": true,
+     "endormi": false
+    },
+    {
+     "nom": "Pommes Gala x6",
+     "rayon": "Fruits et légumes",
+     "fois": 4,
+     "dernier": "sam. 14 nov.",
+     "rythme_j": 21,
+     "qte": 1,
+     "du": false,
+     "endormi": false
+    },
+    {
+     "nom": "Lessive liquide Ariel",
+     "rayon": "Maison",
+     "fois": 2,
+     "dernier": "sam. 14 nov.",
+     "rythme_j": 63,
+     "qte": 1,
+     "du": false,
+     "endormi": true
+    }
+   ]
+  ],
+  [
+   {
+    "retrait": "2026-09-20",
+    "produits": [
+     {
+      "nom": "Lait demi-écrémé bio 1L",
+      "qte": 3
+     },
+     {
+      "nom": "Sac cabas réutilisable"
+     }
+    ]
+   },
+   9,
+   "2026-12-01",
+   [
+    {
+     "nom": "Lait demi-écrémé bio 1L",
+     "rayon": "Frais",
+     "fois": 2,
+     "dernier": "dim. 20 sept.",
+     "rythme_j": 8,
+     "qte": 2,
+     "du": false,
+     "endormi": true
+    }
+   ]
+  ],
+  [
+   null,
+   9,
+   "2026-11-28",
+   []
+  ]
+ ],
+ "resting_hr_and_weight": [
+  [
+   [
+    {
+     "ton": "info",
+     "titre": "Cœur au repos.",
+     "valeur": "57 bpm",
+     "sous": "+4 sur le mois d'avant",
+     "texte": "57 bpm, +4 par rapport au mois d'avant."
+    },
+    {
+     "ton": "info",
+     "titre": "Poids.",
+     "valeur": "71,9 kg",
+     "sous": "le sam. 21 nov., -0,5 kg depuis le mar. 10 nov.",
+     "texte": "71,9 kg le sam. 21 nov., -0,5 kg depuis le mar. 10 nov./26."
+    }
+   ],
+   [
+    {
+     "libelle": "FC au repos",
+     "valeur": "57 bpm",
+     "note": "moyenne 7 jours"
+    },
+    {
+     "libelle": "Poids",
+     "valeur": "71,9 kg",
+     "note": "pesée du sam. 21 nov."
+    }
+   ],
+   [
+    {
+     "type": "lignes",
+     "titre": "Fréquence cardiaque au repos",
+     "sous_titre": "61 relevés sur 60 jours, en battements par minute",
+     "series": [
+      {
+       "nom": "bpm",
+       "couleur": "d-coeur",
+       "points": [
+        [
+         "2026-09-25",
+         52
+        ],
+        [
+         "2026-09-26",
+         53
+        ],
+        [
+         "2026-09-27",
+         55
+        ],
+        [
+         "2026-09-28",
+         52
+        ],
+        [
+         "2026-09-29",
+         53
+        ],
+        [
+         "2026-09-30",
+         55
+        ],
+        [
+         "2026-10-01",
+         52
+        ],
+        [
+         "2026-10-02",
+         53
+        ],
+        [
+         "2026-10-03",
+         55
+        ],
+        [
+         "2026-10-04",
+         52
+        ],
+        [
+         "2026-10-05",
+         53
+        ],
+        [
+         "2026-10-06",
+         55
+        ],
+        [
+         "2026-10-07",
+         52
+        ],
+        [
+         "2026-10-08",
+         53
+        ],
+        [
+         "2026-10-09",
+         55
+        ],
+        [
+         "2026-10-10",
+         52
+        ],
+        [
+         "2026-10-11",
+         53
+        ],
+        [
+         "2026-10-12",
+         55
+        ],
+        [
+         "2026-10-13",
+         52
+        ],
+        [
+         "2026-10-14",
+         53
+        ],
+        [
+         "2026-10-15",
+         55
+        ],
+        [
+         "2026-10-16",
+         52
+        ],
+        [
+         "2026-10-17",
+         53
+        ],
+        [
+         "2026-10-18",
+         55
+        ],
+        [
+         "2026-10-19",
+         52
+        ],
+        [
+         "2026-10-20",
+         53
+        ],
+        [
+         "2026-10-21",
+         55
+        ],
+        [
+         "2026-10-22",
+         52
+        ],
+        [
+         "2026-10-23",
+         53
+        ],
+        [
+         "2026-10-24",
+         55
+        ],
+        [
+         "2026-10-25",
+         52
+        ],
+        [
+         "2026-10-26",
+         53
+        ],
+        [
+         "2026-10-27",
+         55
+        ],
+        [
+         "2026-10-28",
+         52
+        ],
+        [
+         "2026-10-29",
+         53
+        ],
+        [
+         "2026-10-30",
+         55
+        ],
+        [
+         "2026-10-31",
+         52
+        ],
+        [
+         "2026-11-01",
+         53
+        ],
+        [
+         "2026-11-02",
+         55
+        ],
+        [
+         "2026-11-03",
+         52
+        ],
+        [
+         "2026-11-04",
+         53
+        ],
+        [
+         "2026-11-05",
+         55
+        ],
+        [
+         "2026-11-06",
+         52
+        ],
+        [
+         "2026-11-07",
+         53
+        ],
+        [
+         "2026-11-08",
+         55
+        ],
+        [
+         "2026-11-09",
+         52
+        ],
+        [
+         "2026-11-10",
+         53
+        ],
+        [
+         "2026-11-11",
+         55
+        ],
+        [
+         "2026-11-12",
+         52
+        ],
+        [
+         "2026-11-13",
+         53
+        ],
+        [
+         "2026-11-14",
+         55
+        ],
+        [
+         "2026-11-15",
+         52
+        ],
+        [
+         "2026-11-16",
+         53
+        ],
+        [
+         "2026-11-17",
+         55
+        ],
+        [
+         "2026-11-18",
+         56
+        ],
+        [
+         "2026-11-19",
+         57
+        ],
+        [
+         "2026-11-20",
+         59
+        ],
+        [
+         "2026-11-21",
+         56
+        ],
+        [
+         "2026-11-22",
+         57
+        ],
+        [
+         "2026-11-23",
+         59
+        ],
+        [
+         "2026-11-24",
+         56
+        ]
+       ]
+      }
+     ],
+     "axe_jours": true
+    }
+   ]
+  ],
+  [
+   [
+    {
+     "ton": "info",
+     "titre": "Cœur au repos.",
+     "valeur": "54 bpm",
+     "sous": "+4 sur le mois d'avant",
+     "texte": "54 bpm, +4 par rapport au mois d'avant."
+    }
+   ],
+   [
+    {
+     "libelle": "FC au repos",
+     "valeur": "54 bpm",
+     "note": "moyenne 7 jours"
+    },
+    {
+     "libelle": "Poids",
+     "valeur": "73,0 kg",
+     "note": "pesée du jeu. 1er oct., il y a 54 jours"
+    }
+   ],
+   [
+    {
+     "type": "lignes",
+     "titre": "Fréquence cardiaque au repos",
+     "sous_titre": "61 relevés sur 60 jours, en battements par minute",
+     "series": [
+      {
+       "nom": "bpm",
+       "couleur": "d-coeur",
+       "points": [
+        [
+         "2026-09-25",
+         50
+        ],
+        [
+         "2026-09-26",
+         50
+        ],
+        [
+         "2026-09-27",
+         50
+        ],
+        [
+         "2026-09-28",
+         50
+        ],
+        [
+         "2026-09-29",
+         50
+        ],
+        [
+         "2026-09-30",
+         50
+        ],
+        [
+         "2026-10-01",
+         50
+        ],
+        [
+         "2026-10-02",
+         50
+        ],
+        [
+         "2026-10-03",
+         50
+        ],
+        [
+         "2026-10-04",
+         50
+        ],
+        [
+         "2026-10-05",
+         50
+        ],
+        [
+         "2026-10-06",
+         50
+        ],
+        [
+         "2026-10-07",
+         50
+        ],
+        [
+         "2026-10-08",
+         50
+        ],
+        [
+         "2026-10-09",
+         50
+        ],
+        [
+         "2026-10-10",
+         50
+        ],
+        [
+         "2026-10-11",
+         50
+        ],
+        [
+         "2026-10-12",
+         50
+        ],
+        [
+         "2026-10-13",
+         50
+        ],
+        [
+         "2026-10-14",
+         50
+        ],
+        [
+         "2026-10-15",
+         50
+        ],
+        [
+         "2026-10-16",
+         50
+        ],
+        [
+         "2026-10-17",
+         50
+        ],
+        [
+         "2026-10-18",
+         50
+        ],
+        [
+         "2026-10-19",
+         50
+        ],
+        [
+         "2026-10-20",
+         50
+        ],
+        [
+         "2026-10-21",
+         50
+        ],
+        [
+         "2026-10-22",
+         50
+        ],
+        [
+         "2026-10-23",
+         50
+        ],
+        [
+         "2026-10-24",
+         50
+        ],
+        [
+         "2026-10-25",
+         50
+        ],
+        [
+         "2026-10-26",
+         50
+        ],
+        [
+         "2026-10-27",
+         50
+        ],
+        [
+         "2026-10-28",
+         50
+        ],
+        [
+         "2026-10-29",
+         50
+        ],
+        [
+         "2026-10-30",
+         50
+        ],
+        [
+         "2026-10-31",
+         50
+        ],
+        [
+         "2026-11-01",
+         50
+        ],
+        [
+         "2026-11-02",
+         50
+        ],
+        [
+         "2026-11-03",
+         50
+        ],
+        [
+         "2026-11-04",
+         50
+        ],
+        [
+         "2026-11-05",
+         50
+        ],
+        [
+         "2026-11-06",
+         50
+        ],
+        [
+         "2026-11-07",
+         50
+        ],
+        [
+         "2026-11-08",
+         50
+        ],
+        [
+         "2026-11-09",
+         50
+        ],
+        [
+         "2026-11-10",
+         50
+        ],
+        [
+         "2026-11-11",
+         50
+        ],
+        [
+         "2026-11-12",
+         50
+        ],
+        [
+         "2026-11-13",
+         50
+        ],
+        [
+         "2026-11-14",
+         50
+        ],
+        [
+         "2026-11-15",
+         50
+        ],
+        [
+         "2026-11-16",
+         50
+        ],
+        [
+         "2026-11-17",
+         50
+        ],
+        [
+         "2026-11-18",
+         54
+        ],
+        [
+         "2026-11-19",
+         54
+        ],
+        [
+         "2026-11-20",
+         54
+        ],
+        [
+         "2026-11-21",
+         54
+        ],
+        [
+         "2026-11-22",
+         54
+        ],
+        [
+         "2026-11-23",
+         54
+        ],
+        [
+         "2026-11-24",
+         54
+        ]
+       ]
+      }
+     ],
+     "axe_jours": true
+    }
+   ]
+  ],
+  [
+   [],
+   [],
+   []
+  ]
+ ],
+ "run_block_base": [
+  {
+   "type": "sortie",
+   "titre": "Ta dernière sortie",
+   "sous_titre": "dimanche matin, Rennes",
+   "lieu": "Rennes",
+   "nom": "Footing",
+   "date": "2026-11-22",
+   "heure": "08:15",
+   "distance_km": 8.2,
+   "duree_min": 52.0,
+   "allure_s": 380,
+   "fc_moy": 139,
+   "fc_max": 165,
+   "denivele_m": null,
+   "kcal": 620,
+   "trace": null,
+   "splits": [
+    [
+     1,
+     380
+    ]
+   ],
+   "efforts": [
+    {
+     "nom": "1k",
+     "s": 372
+    },
+    {
+     "nom": "Inconnu",
+     "s": 9
+    }
+   ],
+   "lien": "https://strava.example/1",
+   "records": null,
+   "serie": [],
+   "note": "Strava pour le tracé, la courbe et les meilleurs efforts ; Garmin Connect pour l'effet d'entraînement, les zones cardiaques et la cadence."
+  },
+  {
+   "type": "sortie",
+   "titre": "Ta dernière sortie",
+   "sous_titre": "dimanche",
+   "lieu": null,
+   "nom": "Footing",
+   "date": "2026-11-22",
+   "heure": "08:15",
+   "distance_km": 8.2,
+   "duree_min": 52.0,
+   "allure_s": 381,
+   "fc_moy": null,
+   "fc_max": null,
+   "denivele_m": null,
+   "kcal": 610,
+   "trace": null,
+   "splits": [
+    [
+     1,
+     380
+    ]
+   ],
+   "efforts": [
+    {
+     "nom": "1k",
+     "s": 372
+    },
+    {
+     "nom": "Inconnu",
+     "s": 9
+    }
+   ],
+   "lien": "https://strava.example/1",
+   "records": null,
+   "serie": [],
+   "note": "Strava pour le tracé, la courbe et les meilleurs efforts."
+  }
+ ],
+ "today_card": [
+  {
+   "libelle": "Haut du corps",
+   "cat": "muscu",
+   "etat": "fait",
+   "texte": "Faite, vue sur Strava. Prochaine : Course facile jeudi."
+  },
+  {
+   "libelle": "Haut du corps",
+   "cat": "muscu",
+   "etat": "a_faire",
+   "texte": "Tractions, Pompes, Dips.",
+   "adapte": {
+    "forme": "marche"
+   }
+  },
+  {
+   "libelle": "Repos",
+   "cat": null,
+   "etat": "repos",
+   "texte": "Prochaine : Course facile jeudi, 30 min : 6:30 à 6:45 min/km."
+  },
+  {
+   "libelle": "Repos",
+   "cat": null,
+   "etat": "repos",
+   "texte": "Semaine terminée."
+  }
+ ],
+ "session_plan": [
+  {
+   "etape": 1,
+   "nom": "Étape 2",
+   "segments": [
+    {
+     "t": "echauffement",
+     "min": 10.0,
+     "label": "Échauffement",
+     "bpm": [
+      null,
+      140
+     ]
+    },
+    {
+     "t": "bloc",
+     "min": 6.1,
+     "label": "1 km",
+     "bpm": [
+      160,
+      170
+     ]
+    },
+    {
+     "t": "pause",
+     "min": 1.5,
+     "label": "1 min 30",
+     "bpm": [
+      null,
+      140
+     ]
+    },
+    {
+     "t": "bloc",
+     "min": 3.1,
+     "label": "0,5 km",
+     "bpm": [
+      160,
+      170
+     ]
+    },
+    {
+     "t": "trot",
+     "min": 4.0,
+     "label": "4 min",
+     "bpm": [
+      null,
+      140
+     ]
+    },
+    {
+     "t": "calme",
+     "min": 5.0,
+     "label": "Retour au calme",
+     "bpm": [
+      null,
+      140
+     ]
+    }
+   ],
+   "total_min": 30,
+   "au_dessus_min": 11,
+   "chargee": false,
+   "seuil": 140,
+   "seuil_min": 30,
+   "bpm_bloc": [
+    160,
+    170
+   ],
+   "allure_facile_s": 400
+  },
+  {
+   "etape": 0,
+   "nom": "Étape 1",
+   "segments": [
+    {
+     "t": "echauffement",
+     "min": 10.0,
+     "label": "Échauffement",
+     "bpm": [
+      null,
+      140
+     ]
+    },
+    {
+     "t": "calme",
+     "min": 5.0,
+     "label": "Retour au calme",
+     "bpm": [
+      null,
+      140
+     ]
+    }
+   ],
+   "total_min": 15,
+   "au_dessus_min": 0,
+   "chargee": false,
+   "seuil": 140,
+   "seuil_min": 30,
+   "bpm_bloc": null,
+   "allure_facile_s": 390
+  },
+  null
+ ],
+ "session_summary_and_strength_meta": [
+  {
+   "date": "2026-11-20",
+   "duree_min": 45,
+   "kcal": 320,
+   "fc_moy": 120,
+   "distance_km": null,
+   "nom": "Haut",
+   "lien": "x",
+   "te_libelle": "Base",
+   "blocs": [
+    1
+   ]
+  },
+  {
+   "date": "2026-11-20",
+   "duree_min": 45,
+   "kcal": 300,
+   "fc_moy": null,
+   "distance_km": null,
+   "nom": "Haut",
+   "lien": "x",
+   "te_libelle": null,
+   "blocs": null
+  },
+  {
+   "muscles": {
+    "principaux": [
+     "dos",
+     "biceps",
+     "pectoraux"
+    ],
+    "secondaires": [
+     "avant-bras",
+     "triceps"
+    ]
+   },
+   "materiel": [
+    "Barre",
+    "Élastique"
+   ],
+   "duree_type": 50
+  },
+  {
+   "muscles": {
+    "principaux": [],
+    "secondaires": []
+   },
+   "materiel": [],
+   "duree_type": null
+  }
+ ],
+ "split_fitness": [
+  [
+   {
+    "id": "sante",
+    "titre": "Santé",
+    "resume": "r",
+    "blocs": [
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture de la santé",
+      "titre": "8 000 pas et 450 actives par jour cette semaine",
+      "points": [
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Pas."
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Sommeil."
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Poids."
+       }
+      ]
+     },
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Pas, moyenne 7 jours",
+        "valeur": "8 000"
+       },
+       {
+        "libelle": "Calories actives, 7 jours",
+        "valeur": "450"
+       }
+      ]
+     },
+     {
+      "type": "journee",
+      "titre": "Aujourd'hui"
+     },
+     {
+      "type": "deux",
+      "blocs": [
+       {
+        "titre": "Pas par jour"
+       },
+       {
+        "titre": "Sommeil"
+       }
+      ]
+     },
+     {
+      "type": "journee",
+      "titre": "Hier",
+      "note": "relevé ancien"
+     },
+     {
+      "type": "note",
+      "texte": "Sources."
+     }
+    ]
+   },
+   {
+    "id": "forme",
+    "titre": "Forme",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Course, 4 semaines",
+        "valeur": "42 km"
+       },
+       {
+        "libelle": "Entraînement, 7 jours",
+        "valeur": "120 min"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture de l'entraînement",
+      "titre": "42 km courus en 4 semaines, Course facile au programme aujourd'hui",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Aujourd'hui.",
+        "valeur": "Course facile",
+        "sous": "",
+        "texte": "Course facile. Footing.",
+        "detail": true,
+        "teinte": "rk-sc-cardio"
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Course.",
+        "detail": true
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Allure.",
+        "detail": true
+       }
+      ]
+     },
+     {
+      "type": "programme",
+      "aujourdhui": {
+       "libelle": "Course facile",
+       "etat": "a_faire",
+       "cat": "cardio",
+       "texte": "Footing."
+      }
+     },
+     {
+      "type": "deux",
+      "blocs": [
+       {
+        "titre": "Distance courue par jour"
+       }
+      ]
+     },
+     {
+      "type": "note",
+      "texte": "Séances relevées sur Strava à chaque passage de la routine, programme tiré de ton agenda (programme-sport.json). Lecture descriptive, pas un avis médical."
+     }
+    ]
+   }
+  ],
+  [
+   {
+    "id": "sante",
+    "titre": "Santé",
+    "resume": "r",
+    "blocs": [
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture de la santé",
+      "titre": "Relevés de santé",
+      "points": [
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Pas."
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Sommeil."
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Poids."
+       }
+      ]
+     },
+     {
+      "type": "kpis",
+      "items": []
+     }
+    ]
+   },
+   {
+    "id": "forme",
+    "titre": "Forme",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": []
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture de l'entraînement",
+      "titre": "Ton entraînement, repos aujourd'hui",
+      "points": [
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Course.",
+        "detail": true
+       },
+       {
+        "ton": "info",
+        "valeur": "1",
+        "sous": "s",
+        "texte": "t",
+        "titre": "Allure.",
+        "detail": true
+       }
+      ]
+     },
+     {
+      "type": "note",
+      "texte": "Séances relevées sur Strava à chaque passage de la routine, programme tiré de ton agenda (programme-sport.json). Lecture descriptive, pas un avis médical."
+     }
+    ]
+   }
+  ],
+  [
+   null,
+   null
+  ]
+ ],
+ "bet_item": [
+  {
+   "etiquette": "Sans référence",
+   "verdict": "sans",
+   "titre": "Rennes - Lyon : Rennes gagne",
+   "pari": "Rennes gagne",
+   "equipes": [
+    "Rennes",
+    "Lyon"
+   ],
+   "debut": "2026-11-24T21:00",
+   "cote": 2.3,
+   "operateur": "Betclic",
+   "autres": [
+    [
+     "Winamax",
+     2.25
+    ]
+   ],
+   "cote_juste": 2.1,
+   "ecart": 0.095,
+   "p": 0.47,
+   "confiance": "moyenne",
+   "reference": "Pinnacle",
+   "resume": "Lecture.",
+   "a_verifier": "À vérifier : Gardien.",
+   "puces": [
+    "Confiance moyenne",
+    "Forme"
+   ],
+   "analyse": "**Le pari.** Rennes à domicile\n\n**Lecture foot.** Premier.\n\nSecond.\n\n**Ce qui l'invaliderait.** Un carton rouge",
+   "calcul": [
+    "Source : Pinnacle sans marge"
+   ],
+   "source": "Betclic · L",
+   "date": "2026-11-24",
+   "lien": "https://example.org/p"
+  },
+  {
+   "etiquette": "Cote non relevée",
+   "verdict": "sans",
+   "titre": "Rennes - Lyon : Rennes gagne",
+   "pari": "Rennes gagne",
+   "equipes": null,
+   "debut": null,
+   "cote": null,
+   "operateur": "Betclic",
+   "autres": [],
+   "cote_juste": 2.1,
+   "ecart": 0.095,
+   "p": 0.47,
+   "confiance": null,
+   "reference": "moyenne des opérateurs",
+   "resume": "Rennes reçoit Lyon.",
+   "a_verifier": "Les absents.",
+   "puces": [],
+   "analyse": "**Le pari.** Rennes à domicile\n\n**Lecture foot.** Pas encore écrite pour ce match : absents, enjeu et compositions arrivent avec la routine du matin, ou sur demande (« actualise les paris »).\n\n**Ce qui l'invaliderait.** Un carton rouge",
+   "calcul": [],
+   "source": "Betclic",
+   "date": "2026-11-24",
+   "lien": "https://example.org/p"
+  },
+  [
+   "Rennes - Lyon"
+  ]
+ ],
+ "betting_block": [
+  {
+   "type": "liens",
+   "titre": "Paris du soir",
+   "note": "Pas de match ce soir dans tes compétitions : ceux de la journée. Pour chaque match, la meilleure cote relevée chez Betclic et Winamax, comparée à sa cote juste : 1 divisé par la probabilité de l'issue selon Pinnacle, bookmaker à faible marge dont la marge est retirée (méthode proportionnelle), ou, sans Pinnacle, selon la moyenne des opérateurs. Écart : la cote divisée par la cote juste, moins 1. Cote favorable : +5 % ou plus, le prix paie plus que la probabilité de référence. Cote correcte : de −4 % à +5 %, la marge habituelle d'un opérateur, sans avantage. Cote trop basse : sous −4 %, le prix paie moins que la probabilité de référence. Sans référence : pas de probabilité de référence, ou aucune cote relevée chez Betclic ni Winamax. Sans cote favorable, le bloc montre quand même la meilleure cote de chaque match, pour information : ce n'est pas une proposition. Confiance : haute quand Pinnacle sert de référence, que l'issue a au moins 55 % de chances et que Betclic et Winamax la proposent ; moyenne à partir de 38 % ; basse sinon. Sur l'échelle de l'écart, le trait marque la cote juste, la bande grise les cotes correctes. Cotes relevées à 9 h 30 sur les pages publiques de Betclic et Winamax, puis toutes les 30 minutes jusqu'au coup d'envoi : elles bougent à la sortie des compositions. Aucun compte de paris n'est lu, rien n'est misé, aucune mise n'est conseillée. Lecture foot à venir pour Rennes - Lyon.",
+   "items": [
+    {
+     "etiquette": "Sans référence",
+     "verdict": "sans",
+     "titre": "Rennes - Lyon : Rennes gagne",
+     "pari": "Rennes gagne",
+     "equipes": null,
+     "debut": null,
+     "cote": 2.3,
+     "operateur": "Betclic",
+     "autres": [],
+     "cote_juste": null,
+     "ecart": null,
+     "p": null,
+     "confiance": null,
+     "reference": "moyenne des opérateurs",
+     "resume": "Rennes reçoit Lyon.",
+     "a_verifier": "Les absents.",
+     "puces": [],
+     "analyse": "**Lecture foot.** Pas encore écrite pour ce match : absents, enjeu et compositions arrivent avec la routine du matin, ou sur demande (« actualise les paris »).",
+     "calcul": [],
+     "source": "Betclic",
+     "date": "2026-11-24",
+     "lien": "l"
+    }
+   ],
+   "vide": "Aucun match à proposer.",
+   "_point": "Aucun pari intéressant aujourd'hui : 1 cote sans référence. Cotes relevées à 9 h 30, remises à jour toutes les 30 minutes.",
+   "seuils": [
+    -0.04,
+    0.05
+   ],
+   "tete": {
+    "titre": "Aucun pari intéressant aujourd'hui",
+    "sous": "1 cote sans référence · cotes relevées à 9 h 30",
+    "ton": null
+   }
+  },
+  {
+   "type": "liens",
+   "titre": "Paris du soir",
+   "note": "Rien aujourd'hui dans tes compétitions : les matchs de demain. Pour chaque match, la meilleure cote relevée chez Betclic et Winamax, comparée à sa cote juste : 1 divisé par la probabilité de l'issue selon Pinnacle, bookmaker à faible marge dont la marge est retirée (méthode proportionnelle), ou, sans Pinnacle, selon la moyenne des opérateurs. Écart : la cote divisée par la cote juste, moins 1. Cote favorable : +5 % ou plus, le prix paie plus que la probabilité de référence. Cote correcte : de −4 % à +5 %, la marge habituelle d'un opérateur, sans avantage. Cote trop basse : sous −4 %, le prix paie moins que la probabilité de référence. Sans référence : pas de probabilité de référence, ou aucune cote relevée chez Betclic ni Winamax. Sans cote favorable, le bloc montre quand même la meilleure cote de chaque match, pour information : ce n'est pas une proposition. Confiance : haute quand Pinnacle sert de référence, que l'issue a au moins 55 % de chances et que Betclic et Winamax la proposent ; moyenne à partir de 38 % ; basse sinon. Sur l'échelle de l'écart, le trait marque la cote juste, la bande grise les cotes correctes. Cotes relevées à 9 h 30 sur les pages publiques de Betclic et Winamax, puis toutes les 30 minutes jusqu'au coup d'envoi : elles bougent à la sortie des compositions. Aucun compte de paris n'est lu, rien n'est misé, aucune mise n'est conseillée.",
+   "items": [],
+   "vide": "Pas de cotes relevées pour l'instant.",
+   "_point": "Pas de cotes relevées pour l'instant.",
+   "seuils": [
+    -0.04,
+    0.05
+   ],
+   "tete": {
+    "titre": "Aucun pari intéressant le mer. 25 nov.",
+    "sous": " · cotes relevées à 9 h 30",
+    "ton": null
+   }
+  }
+ ],
+ "ligue1_block": [
+  {
+   "type": "deux",
+   "blocs": [
+    {
+     "type": "ligue1",
+     "titre": "Ligue 1",
+     "journee": 13,
+     "journees": 34,
+     "du": "2026-11-22",
+     "au": "2026-11-24",
+     "joues": 1,
+     "matchs": [
+      {
+       "quand": "2026-11-22T15:00",
+       "domicile": "Rennes",
+       "exterieur": "Lyon",
+       "logos": [
+        "https://logos.example/Rennes.png",
+        "https://logos.example/Lyon.png"
+       ],
+       "chaine": "DAZN",
+       "suivi": false,
+       "etat": "fini",
+       "score": [
+        2,
+        1
+       ]
+      },
+      {
+       "quand": "2026-11-24T20:00",
+       "domicile": "Lens",
+       "exterieur": "Nice",
+       "logos": [
+        "https://logos.example/Lens.png",
+        "https://logos.example/Nice.png"
+       ],
+       "chaine": "",
+       "suivi": false,
+       "etat": "direct",
+       "score": [
+        0,
+        0
+       ],
+       "minute": "63"
+      }
+     ],
+     "note": "Calendrier, scores et chaînes de la Ligue de Football Professionnel (ligue1.com), relevés à chaque actualisation, à l'heure de Paris. Le classement est recalculé sur les scores des matchs terminés (points, puis différence de buts, puis buts marqués) ; la forme est celle des cinq derniers matchs. Sans IA."
+    },
+    {
+     "type": "ligue1",
+     "vue": "classement",
+     "titre": "Classement",
+     "journee": 13,
+     "classement": {
+      "apres": 12,
+      "lignes": [
+       {
+        "rang": 1,
+        "nom": "Rennes",
+        "logo": "https://logos.example/Rennes.png",
+        "points": 28,
+        "joues": 13,
+        "v": 9,
+        "n": 1,
+        "d": 3,
+        "bp": 25,
+        "bc": 12,
+        "diff": 13,
+        "forme": "VVNVD",
+        "suivi": false
+       },
+       {
+        "rang": 2,
+        "nom": "Lens",
+        "logo": "https://logos.example/Lens.png",
+        "points": 26,
+        "joues": 12,
+        "v": null,
+        "n": null,
+        "d": null,
+        "bp": null,
+        "bc": null,
+        "diff": 9,
+        "forme": "VVVVV",
+        "suivi": false
+       }
+      ]
+     },
+     "note": "Calendrier, scores et chaînes de la Ligue de Football Professionnel (ligue1.com), relevés à chaque actualisation, à l'heure de Paris. Le classement est recalculé sur les scores des matchs terminés (points, puis différence de buts, puis buts marqués) ; la forme est celle des cinq derniers matchs. Sans IA."
+    }
+   ]
+  },
+  {
+   "type": "ligue1",
+   "titre": "Ligue 1",
+   "journee": 13,
+   "journees": 34,
+   "du": "2026-11-22",
+   "au": "2026-11-24",
+   "joues": 1,
+   "matchs": [
+    {
+     "quand": "2026-11-22T15:00",
+     "domicile": "Rennes",
+     "exterieur": "Lyon",
+     "logos": [
+      "https://logos.example/Rennes.png",
+      "https://logos.example/Lyon.png"
+     ],
+     "chaine": "DAZN",
+     "suivi": false,
+     "etat": "fini",
+     "score": [
+      2,
+      1
+     ]
+    },
+    {
+     "quand": "2026-11-24T20:00",
+     "domicile": "Lens",
+     "exterieur": "Nice",
+     "logos": [
+      "https://logos.example/Lens.png",
+      "https://logos.example/Nice.png"
+     ],
+     "chaine": "",
+     "suivi": false,
+     "etat": "direct",
+     "score": [
+      0,
+      0
+     ],
+     "minute": "63"
+    }
+   ],
+   "note": "Calendrier, scores et chaînes de la Ligue de Football Professionnel (ligue1.com), relevés à chaque actualisation, à l'heure de Paris. Le classement est recalculé sur les scores des matchs terminés (points, puis différence de buts, puis buts marqués) ; la forme est celle des cinq derniers matchs. Sans IA."
+  }
+ ],
+ "reconnect_tile": {
+  "theme": "a-traiter",
+  "rubrique": "À traiter",
+  "ico": "mail",
+  "marque": "outlook.live.com",
+  "titre": "Reconnecter le compte Outlook",
+  "motif": "le passage horaire ne lit plus la boîte",
+  "priorite": "moyenne",
+  "fiche": {
+   "kind": "reconnexion",
+   "cle": "outlook"
+  }
+ },
+ "outlook_tiles": [
+  [
+   {
+    "theme": "a-traiter",
+    "rubrique": "À traiter",
+    "ico": "mail",
+    "marque": "outlook.live.com",
+    "titre": "Reconnecter le compte Outlook",
+    "motif": "le passage horaire ne lit plus la boîte",
+    "priorite": "moyenne",
+    "fiche": {
+     "kind": "reconnexion",
+     "cle": "outlook"
+    }
+   }
+  ],
+  [
+   {
+    "theme": "a-traiter",
+    "rubrique": "À traiter",
+    "ico": "mail",
+    "marque": "outlook.live.com",
+    "titre": "3 mails Outlook à vérifier",
+    "motif": "1 dans le courrier indésirable, 1 dans la boîte de réception",
+    "priorite": "basse",
+    "fiche": {
+     "kind": "outlook",
+     "groups": [
+      {
+       "title": "Courrier indésirable · à vérifier",
+       "count": 1,
+       "action": "Lis-le avant de choisir.",
+       "why": "",
+       "folder": "le courrier indésirable",
+       "link": "https://outlook.live.com/mail/0/junkemail",
+       "mails": [
+        {
+         "folder": "junk",
+         "verdict": "garder",
+         "subject": "Facture",
+         "sender": "EDF",
+         "since": "lun. 23 nov.",
+         "confidence": 0.8,
+         "reason": "facture"
+        }
+       ]
+      }
+     ],
+     "more": "Et 2 mails que le journal du tri ne détaille pas : ouvre le courrier indésirable et la boîte de réception d'Outlook."
+    }
+   }
+  ]
+ ],
+ "direct_mail_item": [
+  {
+   "id": "md-03",
+   "cle": "mail:direct:impots.gouv",
+   "titre": "Relance : votre déclaration Relance : votre déclaration Relance : votre déclaration Relanc",
+   "meta": "Impots.gouv · lun. 23 nov., vu en direct",
+   "expediteur": "impots.gouv",
+   "dernier_mail": "2026-11-23",
+   "relances": true,
+   "priorite": "haute",
+   "action": "Relance reçue, à traiter.",
+   "detail": "Lu directement dans Gmail, sans passage de la routine.",
+   "app": "Gmail",
+   "lien": "https://mail.example/1"
+  },
+  {
+   "id": "md-12",
+   "cle": "mail:direct:colissimo",
+   "titre": "Votre colis arrive",
+   "meta": "Colissimo · dim. 22 nov., vu en direct",
+   "expediteur": "colissimo",
+   "dernier_mail": "2026-11-22",
+   "relances": false,
+   "priorite": "moyenne",
+   "action": "Colis en cours de livraison ou à retirer.",
+   "detail": "Lu directement dans Gmail, sans passage de la routine.",
+   "app": "Gmail",
+   "lien": null
+  }
+ ],
+ "daily_knowledge": [
+  {
+   "date": "2026-11-24",
+   "items": [
+    {
+     "titre": "Savoir"
+    }
+   ],
+   "source": "Wikipédia"
+  },
+  {
+   "date": null,
+   "items": [],
+   "source": ""
+  },
+  {
+   "items": []
+  }
+ ],
+ "month_choices": [
+  {
+   "id": "a1",
+   "mois": "2027-01",
+   "options": [
+    [
+     "2026-12",
+     "déc."
+    ],
+    [
+     "2027-01",
+     "janv. 2027"
+    ],
+    [
+     "2027-02",
+     "févr. 2027"
+    ],
+    [
+     "2027-03",
+     "mars 2027"
+    ],
+    [
+     "2027-04",
+     "avril 2027"
+    ],
+    [
+     "2027-05",
+     "mai 2027"
+    ],
+    [
+     "2027-06",
+     "juin 2027"
+    ]
+   ]
+  },
+  {
+   "id": null,
+   "mois": "2026-06",
+   "options": [
+    [
+     "2026-06",
+     "juin"
+    ],
+    [
+     "2026-07",
+     "juil."
+    ],
+    [
+     "2026-08",
+     "août"
+    ],
+    [
+     "2026-09",
+     "sept."
+    ],
+    [
+     "2026-10",
+     "oct."
+    ],
+    [
+     "2026-11",
+     "nov."
+    ],
+    [
+     "2026-12",
+     "déc."
+    ]
+   ]
+  }
+ ],
+ "bank_shapes": [
+  {
+   "fois": 4,
+   "depuis": "2026-08-01"
+  },
+  {
+   "fois": 4,
+   "depuis": null
+  },
+  null,
+  {
+   "libelle": "Carrefour",
+   "categorie": "Courses",
+   "compte": "Courant",
+   "banque": "Boursorama",
+   "montant": -45.2,
+   "date": "2027-11-03"
+  },
+  {
+   "libelle": "Virement",
+   "categorie": "",
+   "compte": "",
+   "banque": "",
+   "montant": null,
+   "date": null
+  }
+ ],
+ "light_version": {
+  "date": "2026-11-24",
+  "genere_a": "2026-11-24T08:00",
+  "jour_libelle": "mardi 24 novembre",
+  "meteo": "",
+  "tuiles": [],
+  "sans_agenda": true,
+  "sources": [
+   "L'Équipe"
+  ],
+  "themes": [
+   {
+    "id": "foot",
+    "titre": "Foot",
+    "resume": null,
+    "blocs": [
+     {
+      "type": "liens",
+      "titre": "A lire"
+     }
+    ]
+   },
+   {
+    "id": "freelance",
+    "titre": "Freelance",
+    "resume": null,
+    "blocs": []
+   }
+  ]
+ },
+ "amortization": [
+  {
+   "mensualite": 544.02,
+   "mensualite1": 59.75,
+   "echeances": [
+    {
+     "mois": 1,
+     "debut": 10000,
+     "mensualite": 60.0,
+     "capital": 50,
+     "interets": 10.0,
+     "fin": 9950
+    },
+    {
+     "mois": 2,
+     "debut": 9950,
+     "mensualite": 59.95,
+     "capital": 50,
+     "interets": 9.95,
+     "fin": 9900
+    },
+    {
+     "mois": 3,
+     "debut": 9900,
+     "mensualite": 59.9,
+     "capital": 50,
+     "interets": 9.9,
+     "fin": 9850
+    },
+    {
+     "mois": 4,
+     "debut": 9850,
+     "mensualite": 59.85,
+     "capital": 50,
+     "interets": 9.85,
+     "fin": 9800
+    },
+    {
+     "mois": 5,
+     "debut": 9800,
+     "mensualite": 59.8,
+     "capital": 50,
+     "interets": 9.8,
+     "fin": 9750
+    },
+    {
+     "mois": 6,
+     "debut": 9750,
+     "mensualite": 59.75,
+     "capital": 50,
+     "interets": 9.75,
+     "fin": 9700
+    },
+    {
+     "mois": 7,
+     "debut": 9700,
+     "mensualite": 544.02,
+     "capital": 534.32,
+     "interets": 9.7,
+     "fin": 9165.68
+    },
+    {
+     "mois": 8,
+     "debut": 9165.68,
+     "mensualite": 544.02,
+     "capital": 534.85,
+     "interets": 9.17,
+     "fin": 8630.83
+    },
+    {
+     "mois": 9,
+     "debut": 8630.83,
+     "mensualite": 544.02,
+     "capital": 535.39,
+     "interets": 8.63,
+     "fin": 8095.44
+    },
+    {
+     "mois": 10,
+     "debut": 8095.44,
+     "mensualite": 544.02,
+     "capital": 535.92,
+     "interets": 8.1,
+     "fin": 7559.52
+    },
+    {
+     "mois": 11,
+     "debut": 7559.52,
+     "mensualite": 544.02,
+     "capital": 536.46,
+     "interets": 7.56,
+     "fin": 7023.06
+    },
+    {
+     "mois": 12,
+     "debut": 7023.06,
+     "mensualite": 544.02,
+     "capital": 537.0,
+     "interets": 7.02,
+     "fin": 6486.06
+    },
+    {
+     "mois": 13,
+     "debut": 6486.06,
+     "mensualite": 544.02,
+     "capital": 537.53,
+     "interets": 6.49,
+     "fin": 5948.53
+    },
+    {
+     "mois": 14,
+     "debut": 5948.53,
+     "mensualite": 544.02,
+     "capital": 538.07,
+     "interets": 5.95,
+     "fin": 5410.46
+    },
+    {
+     "mois": 15,
+     "debut": 5410.46,
+     "mensualite": 544.02,
+     "capital": 538.61,
+     "interets": 5.41,
+     "fin": 4871.85
+    },
+    {
+     "mois": 16,
+     "debut": 4871.85,
+     "mensualite": 544.02,
+     "capital": 539.15,
+     "interets": 4.87,
+     "fin": 4332.7
+    },
+    {
+     "mois": 17,
+     "debut": 4332.7,
+     "mensualite": 544.02,
+     "capital": 539.69,
+     "interets": 4.33,
+     "fin": 3793.01
+    },
+    {
+     "mois": 18,
+     "debut": 3793.01,
+     "mensualite": 544.02,
+     "capital": 540.23,
+     "interets": 3.79,
+     "fin": 3252.78
+    },
+    {
+     "mois": 19,
+     "debut": 3252.78,
+     "mensualite": 544.02,
+     "capital": 540.77,
+     "interets": 3.25,
+     "fin": 2712.01
+    },
+    {
+     "mois": 20,
+     "debut": 2712.01,
+     "mensualite": 544.02,
+     "capital": 541.31,
+     "interets": 2.71,
+     "fin": 2170.7
+    },
+    {
+     "mois": 21,
+     "debut": 2170.7,
+     "mensualite": 544.02,
+     "capital": 541.85,
+     "interets": 2.17,
+     "fin": 1628.85
+    },
+    {
+     "mois": 22,
+     "debut": 1628.85,
+     "mensualite": 544.02,
+     "capital": 542.39,
+     "interets": 1.63,
+     "fin": 1086.46
+    },
+    {
+     "mois": 23,
+     "debut": 1086.46,
+     "mensualite": 544.02,
+     "capital": 542.93,
+     "interets": 1.09,
+     "fin": 543.53
+    },
+    {
+     "mois": 24,
+     "debut": 543.53,
+     "mensualite": 544.07,
+     "capital": 543.53,
+     "interets": 0.54,
+     "fin": 0.0
+    }
+   ],
+   "interets": 151.66,
+   "total": 10151.66
+  },
+  {
+   "mensualite": 100.0,
+   "mensualite1": null,
+   "echeances": [
+    {
+     "mois": 1,
+     "debut": 1200,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 1100.0
+    },
+    {
+     "mois": 2,
+     "debut": 1100.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 1000.0
+    },
+    {
+     "mois": 3,
+     "debut": 1000.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 900.0
+    },
+    {
+     "mois": 4,
+     "debut": 900.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 800.0
+    },
+    {
+     "mois": 5,
+     "debut": 800.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 700.0
+    },
+    {
+     "mois": 6,
+     "debut": 700.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 600.0
+    },
+    {
+     "mois": 7,
+     "debut": 600.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 500.0
+    },
+    {
+     "mois": 8,
+     "debut": 500.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 400.0
+    },
+    {
+     "mois": 9,
+     "debut": 400.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 300.0
+    },
+    {
+     "mois": 10,
+     "debut": 300.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 200.0
+    },
+    {
+     "mois": 11,
+     "debut": 200.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 100.0
+    },
+    {
+     "mois": 12,
+     "debut": 100.0,
+     "mensualite": 100.0,
+     "capital": 100.0,
+     "interets": 0.0,
+     "fin": 0.0
+    }
+   ],
+   "interets": 0.0,
+   "total": 1200.0
+  },
+  {
+   "mensualite": 508.06,
+   "mensualite1": null,
+   "echeances": [
+    {
+     "mois": 1,
+     "debut": 5000,
+     "mensualite": 508.06,
+     "capital": 493.48,
+     "interets": 14.58,
+     "fin": 4506.52
+    },
+    {
+     "mois": 2,
+     "debut": 4506.52,
+     "mensualite": 508.06,
+     "capital": 494.92,
+     "interets": 13.14,
+     "fin": 4011.6
+    },
+    {
+     "mois": 3,
+     "debut": 4011.6,
+     "mensualite": 508.06,
+     "capital": 496.36,
+     "interets": 11.7,
+     "fin": 3515.24
+    },
+    {
+     "mois": 4,
+     "debut": 3515.24,
+     "mensualite": 508.06,
+     "capital": 497.81,
+     "interets": 10.25,
+     "fin": 3017.43
+    },
+    {
+     "mois": 5,
+     "debut": 3017.43,
+     "mensualite": 508.06,
+     "capital": 499.26,
+     "interets": 8.8,
+     "fin": 2518.17
+    },
+    {
+     "mois": 6,
+     "debut": 2518.17,
+     "mensualite": 508.06,
+     "capital": 500.72,
+     "interets": 7.34,
+     "fin": 2017.45
+    },
+    {
+     "mois": 7,
+     "debut": 2017.45,
+     "mensualite": 508.06,
+     "capital": 502.18,
+     "interets": 5.88,
+     "fin": 1515.27
+    },
+    {
+     "mois": 8,
+     "debut": 1515.27,
+     "mensualite": 508.06,
+     "capital": 503.64,
+     "interets": 4.42,
+     "fin": 1011.63
+    },
+    {
+     "mois": 9,
+     "debut": 1011.63,
+     "mensualite": 508.06,
+     "capital": 505.11,
+     "interets": 2.95,
+     "fin": 506.52
+    },
+    {
+     "mois": 10,
+     "debut": 506.52,
+     "mensualite": 508.0,
+     "capital": 506.52,
+     "interets": 1.48,
+     "fin": 0.0
+    }
+   ],
+   "interets": 80.54,
+   "total": 5080.54
+  }
+ ]
+}

@@ -7,7 +7,7 @@
 .vt-liaison a {
   text-decoration: none;
 }
-
+/* narrow (phone, header column in 9:16), row keeps text on two lines: button moves below, aligned with text */
 .vt-liaison {
   container: vt-liaison / inline-size;
 }
@@ -70,7 +70,7 @@
     border-top: 1px solid var(--rk-bord-2);
   }
 }
-
+/* Car: object colors, rings, calendar sheet, logos, real visuals; electric in green, fuel in orange */
 body.rk {
   --rk-o-vert: #16a34a;
   --rk-o-vert-t: #16a34a;
@@ -88,7 +88,8 @@ body.rk .rk-li[data-obj] .rk-li-pic {
 body.rk .bt-arc circle.v[data-obj] {
   stroke: var(--rk-obj);
 }
-
+/* Voiture and Télécommande > Voiture: the car over its map, the command tiles, then one card per subject, as many
+   columns as there are cards */
 body.rk .vt-page {
   container: vt-page / inline-size;
   display: grid;
@@ -104,7 +105,7 @@ body.rk .vt-page {
 }
 body.rk .vt-page .rk-cadre {
   min-width: 0;
-  margin: 0 !important; 
+  margin: 0 !important; /* the frames bring their own margin, declared !important */
 }
 :root body.rk .vt-heros {
   position: relative;
@@ -118,7 +119,7 @@ body.rk .vt-infos {
   gap: 16px;
   margin-top: -34px;
   padding: 0 20px 20px;
-  pointer-events: none; 
+  pointer-events: none; /* the map under it stays clickable */
 }
 body.rk .vt-infos > * {
   pointer-events: auto;
@@ -302,7 +303,7 @@ body.rk .vt-page .pat-trace {
     gap: 5px;
   }
 }
-
+/* badges: no more border, solid background distinct from card and a short shadow; color remains on dot and text */
 body.rk {
   --rk-badge: #ffffff;
   --rk-badge-ombre:
@@ -313,7 +314,7 @@ body.rk {
   --rk-badge: #2f2f35;
   --rk-badge-ombre: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.6);
 }
-
+/* every count is a plain grey number, the same everywhere */
 :root body.rk .rk-onglets .rk-badge,
 :root body.rk .afaire > header .compte,
 :root body.rk .jour-agenda .sem-jour h3 em {

@@ -1,4 +1,7 @@
-"""The reminders of Accueil about a date or a mileage to come: the car's due dates, the boosters of the vaccines."""
+"""The reminders of Accueil about a date or a mileage to come: the car's due dates, the boosters of the vaccines.
+
+Pure: `build_pipeline/tiles.py` reads the logbook and the records, and gives the day.
+"""
 
 from __future__ import annotations
 

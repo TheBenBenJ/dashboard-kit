@@ -1,4 +1,9 @@
-"""The « Discuter » panel of a section: conversations, answers in the background and their two HTTP routes."""
+"""The « Discuter » panel of a section: conversations, answers in the background and their two HTTP routes.
+
+An answer runs in a thread of the page server, so a locked phone or a closed page changes nothing: the panel reads the
+text again when it comes back. A deployment restarts the server and ends the running answer with it: the message stays
+marked « en_cours » in the store and `resume_interrupted` asks again once at the next start.
+"""
 
 from __future__ import annotations
 
@@ -31,9 +36,10 @@ from core.section_chat_actions import CARD, FieldError, Proposal, checked_propos
 logger = logging.getLogger(__name__)
 
 MESSAGE_MAX_CHARS = 4000
-BODY_MAX_BYTES = 200_000
+BODY_MAX_BYTES = 200_000  # a memory card of three full parts, accents and escapes included
 MAX_RELAUNCHES = 1
 INCIDENT_CATEGORY = "Discussion"
+# What the page loads outside the day's data: {section: {store: keys sent}}. Neither the car's papers nor its place.
 LIVE_STORES = {
     "voiture": {
         "voiture.json": ("entretiens", "echeances"),
@@ -160,7 +166,7 @@ class ChatService:
     def __init__(self, make_answer: Callable[[str, str], Answer] = _start_answer) -> None:
         self._make_answer = make_answer
         self._lock = threading.RLock()
-        self._validating = threading.Lock()
+        self._validating = threading.Lock()  # a slow Google call must not hold the panel, which reads under `_lock`
         self._turn: Turn | None = None
 
     def state(self, section: str) -> dict[str, Any]:
@@ -186,7 +192,7 @@ class ChatService:
             raise BusyError(f"une réponse est déjà en cours dans {SECTIONS[self._turn.section]}")
 
     def send(self, section: str, text: Any, model: str) -> None:
-
+        """Add the owner's message and start the answer."""
         message = text.strip() if isinstance(text, str) else ""
         if not message:
             raise ValueError("message vide")
@@ -255,7 +261,11 @@ class ChatService:
 
     @staticmethod
     def _settle(turn: Turn, outcome: Outcome) -> None:
-        """Save how the answer ended."""
+        """Save how the answer ended.
+
+        A program ended by SIGTERM means the whole service is stopping: the message stays « en_cours », which is
+        what the next start looks for.
+        """
         if outcome.status == store.INTERRUPTED:
             return
         chats = store.load_chats(turn.section)
@@ -316,7 +326,7 @@ class ChatService:
             self._validating.release()
 
     def _run_proposal(self, section: str, proposal: Proposal, key: str) -> str:
-
+        """What was done; a failure of the calendar, the tasks or the tickets is logged and said in plain words."""
         now = paris_now()
         if proposal.kind == CARD:
             with self._lock:

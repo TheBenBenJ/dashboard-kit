@@ -1,3 +1,6 @@
+/* Geist travels inside the stylesheet: the page opens in its own letters without asking another
+   site, which held the first screen back. Files and licence (OFL) in assets/fonts, embedded by
+   build/assemble.py. */
 @font-face {
   font-family: 'Geist';
   font-style: normal;

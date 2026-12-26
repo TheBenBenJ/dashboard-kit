@@ -1,4 +1,9 @@
-"""The usual strength exercises under their French names, so that a typed one finds its pictures and its muscles."""
+"""The usual strength exercises under their French names, so that a typed one finds its pictures and its muscles.
+
+`reference` is the identifier in free-exercise-db (public domain), read by `collectors/exercises.py`; `group` is the
+word the programme shows beside the exercise. A name may carry more than an exercise (« Squat 4 x 8 »): the longest
+known name it holds wins, so « développé couché incliné » is never taken for « développé couché ».
+"""
 
 from __future__ import annotations
 

@@ -1,0 +1,1120 @@
+{
+ "gmail ko=False items=False stamp=None": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    }
+   ]
+  },
+  "note": null
+ },
+ "gmail ko=False items=False stamp=2026-11-24T07:55": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    }
+   ]
+  },
+  "note": null
+ },
+ "gmail ko=False items=True stamp=None": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    },
+    {
+     "type": "items",
+     "titre": "Mails",
+     "items": [
+      {
+       "id": "ml-01",
+       "titre": "Facture orange à régler",
+       "expediteur": "orange"
+      },
+      {
+       "id": "md-01",
+       "cle": "mail:direct:hellofresh",
+       "titre": "Paiement refusé pour votre box xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "meta": "Notifications HelloFresh · mar. 24 nov., vu en direct",
+       "expediteur": "hellofresh",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": "https://mail.example/1"
+      },
+      {
+       "id": "md-02",
+       "cle": "mail:direct:chronopost",
+       "titre": "Votre colis est disponible",
+       "meta": "Chronopost · lun. 23 nov., vu en direct",
+       "expediteur": "chronopost",
+       "dernier_mail": "2026-11-23",
+       "relances": false,
+       "priorite": "moyenne",
+       "action": "Colis en cours de livraison ou à retirer.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      }
+     ]
+    }
+   ]
+  },
+  "note": null
+ },
+ "gmail ko=False items=True stamp=2026-11-24T07:55": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    },
+    {
+     "type": "items",
+     "titre": "Mails",
+     "items": [
+      {
+       "id": "ml-01",
+       "titre": "Facture orange à régler",
+       "expediteur": "orange"
+      },
+      {
+       "id": "md-01",
+       "cle": "mail:direct:hellofresh",
+       "titre": "Paiement refusé pour votre box xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "meta": "Notifications HelloFresh · mar. 24 nov., vu en direct",
+       "expediteur": "hellofresh",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": "https://mail.example/1"
+      },
+      {
+       "id": "md-02",
+       "cle": "mail:direct:chronopost",
+       "titre": "Votre colis est disponible",
+       "meta": "Chronopost · lun. 23 nov., vu en direct",
+       "expediteur": "chronopost",
+       "dernier_mail": "2026-11-23",
+       "relances": false,
+       "priorite": "moyenne",
+       "action": "Colis en cours de livraison ou à retirer.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      }
+     ]
+    }
+   ]
+  },
+  "note": null
+ },
+ "gmail ko=True items=False stamp=None": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    },
+    {
+     "type": "items",
+     "titre": "Mails qui demandent un geste",
+     "items": [
+      {
+       "id": "md-01",
+       "cle": "mail:direct:hellofresh",
+       "titre": "Paiement refusé pour votre box xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "meta": "Notifications HelloFresh · mar. 24 nov., vu en direct",
+       "expediteur": "hellofresh",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": "https://mail.example/1"
+      },
+      {
+       "id": "md-02",
+       "cle": "mail:direct:chronopost",
+       "titre": "Votre colis est disponible",
+       "meta": "Chronopost · lun. 23 nov., vu en direct",
+       "expediteur": "chronopost",
+       "dernier_mail": "2026-11-23",
+       "relances": false,
+       "priorite": "moyenne",
+       "action": "Colis en cours de livraison ou à retirer.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      },
+      {
+       "id": "md-03",
+       "cle": "mail:direct:orange",
+       "titre": "Facture impayée",
+       "meta": "Orange · mar. 24 nov., vu en direct",
+       "expediteur": "orange",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      }
+     ]
+    }
+   ]
+  },
+  "note": null
+ },
+ "gmail ko=True items=False stamp=2026-11-24T07:55": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    },
+    {
+     "type": "items",
+     "titre": "Mails qui demandent un geste",
+     "items": [
+      {
+       "id": "md-01",
+       "cle": "mail:direct:hellofresh",
+       "titre": "Paiement refusé pour votre box xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "meta": "Notifications HelloFresh · mar. 24 nov., vu en direct",
+       "expediteur": "hellofresh",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": "https://mail.example/1"
+      },
+      {
+       "id": "md-02",
+       "cle": "mail:direct:chronopost",
+       "titre": "Votre colis est disponible",
+       "meta": "Chronopost · lun. 23 nov., vu en direct",
+       "expediteur": "chronopost",
+       "dernier_mail": "2026-11-23",
+       "relances": false,
+       "priorite": "moyenne",
+       "action": "Colis en cours de livraison ou à retirer.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      },
+      {
+       "id": "md-03",
+       "cle": "mail:direct:orange",
+       "titre": "Facture impayée",
+       "meta": "Orange · mar. 24 nov., vu en direct",
+       "expediteur": "orange",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      }
+     ]
+    }
+   ]
+  },
+  "note": "Relevé direct de Gmail à 7 h 55 : 7 mails des 3 derniers jours, relances et colis repris ici."
+ },
+ "gmail ko=True items=True stamp=None": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    },
+    {
+     "type": "items",
+     "titre": "Mails",
+     "items": [
+      {
+       "id": "ml-01",
+       "titre": "Facture orange à régler",
+       "expediteur": "orange"
+      },
+      {
+       "id": "md-01",
+       "cle": "mail:direct:hellofresh",
+       "titre": "Paiement refusé pour votre box xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "meta": "Notifications HelloFresh · mar. 24 nov., vu en direct",
+       "expediteur": "hellofresh",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": "https://mail.example/1"
+      },
+      {
+       "id": "md-02",
+       "cle": "mail:direct:chronopost",
+       "titre": "Votre colis est disponible",
+       "meta": "Chronopost · lun. 23 nov., vu en direct",
+       "expediteur": "chronopost",
+       "dernier_mail": "2026-11-23",
+       "relances": false,
+       "priorite": "moyenne",
+       "action": "Colis en cours de livraison ou à retirer.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      }
+     ]
+    }
+   ]
+  },
+  "note": null
+ },
+ "gmail ko=True items=True stamp=2026-11-24T07:55": {
+  "inbox": {
+   "id": "a-traiter",
+   "blocs": [
+    {
+     "type": "analyse",
+     "points": []
+    },
+    {
+     "type": "items",
+     "titre": "Mails",
+     "items": [
+      {
+       "id": "ml-01",
+       "titre": "Facture orange à régler",
+       "expediteur": "orange"
+      },
+      {
+       "id": "md-01",
+       "cle": "mail:direct:hellofresh",
+       "titre": "Paiement refusé pour votre box xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+       "meta": "Notifications HelloFresh · mar. 24 nov., vu en direct",
+       "expediteur": "hellofresh",
+       "dernier_mail": "2026-11-24",
+       "relances": true,
+       "priorite": "haute",
+       "action": "Relance reçue, à traiter.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": "https://mail.example/1"
+      },
+      {
+       "id": "md-02",
+       "cle": "mail:direct:chronopost",
+       "titre": "Votre colis est disponible",
+       "meta": "Chronopost · lun. 23 nov., vu en direct",
+       "expediteur": "chronopost",
+       "dernier_mail": "2026-11-23",
+       "relances": false,
+       "priorite": "moyenne",
+       "action": "Colis en cours de livraison ou à retirer.",
+       "detail": "Lu directement dans Gmail, sans passage de la routine.",
+       "app": "Gmail",
+       "lien": null
+      }
+     ]
+    }
+   ]
+  },
+  "note": "Relevé direct de Gmail à 7 h 55 : 7 mails des 3 derniers jours, relances et colis repris ici."
+ },
+ "bank base loaded=False month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "2 mouvements vus dans tes mails",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Tes comptes aujourd'hui",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank base loaded=False month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "2 mouvements vus dans tes mails",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Tes comptes aujourd'hui",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank base loaded=True month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "2 mouvements vus dans tes mails",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Mouvements signalés par Bankin'",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank base loaded=True month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "2 mouvements vus dans tes mails",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Mouvements signalés par Bankin'",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank no_alerts loaded=False month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Tes comptes aujourd'hui",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank no_alerts loaded=False month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Tes comptes aujourd'hui",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank no_alerts loaded=True month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Mouvements signalés par Bankin'",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank no_alerts loaded=True month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Mouvements signalés par Bankin'",
+    "total": 1957.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     },
+     {
+      "date": null,
+      "nom": "Salaire",
+      "libelle": "Salaire",
+      "categorie": "",
+      "montant": 2000,
+      "compte": "Compte B",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "hors_suivi": "rentrée d'argent"
+     }
+    ],
+    "note": "Lu dans les mails de Bankin' (Gmail), sans connexion aux comptes : les mouvements des dernières 24 heures, le dernier jour en haut. En tête, ce qui est sorti et de quels comptes. À droite de chaque ligne, l'enveloppe du Budget où la dépense compte, rangée comme dans le suivi des dépenses. « Hors budget » : rangée dans aucune enveloppe, elle compte en dépassement de la semaine ; la ligne dit pourquoi (pas de catégorie dans Bankin', ou une catégorie qu'aucune enveloppe ne suit) et quoi faire. « En attente » : le paiement n'est pas encore passé, son montant peut changer. « Chaque mois » : le même montant chez la même enseigne, mois après mois, alors que le Budget ne la nomme pas (un abonnement, sans doute). Un remboursement de la CPAM ou de la mutuelle compte en moins dans Santé et bien-être. Les virements entre tes comptes, les autres revenus, l'épargne et les impôts ne comptent pas dans le Budget. Une ligne s'ouvre en fiche : le libellé exact de la banque, le compte, la catégorie et le mail de Bankin'."
+   }
+  ]
+ },
+ "bank only_text loaded=False month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   }
+  ]
+ },
+ "bank only_text loaded=False month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ },
+ "bank only_text loaded=True month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   }
+  ]
+ },
+ "bank only_text loaded=True month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ },
+ "bank only_title loaded=False month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "Une alerte de solde",
+    "points": [
+     {
+      "ton": "info",
+      "titre": "Rien à signaler.",
+      "texte": "Le récapitulatif reçu ne signale ni mouvement ni alerte."
+     }
+    ]
+   }
+  ]
+ },
+ "bank only_title loaded=False month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "Une alerte de solde",
+    "points": [
+     {
+      "ton": "info",
+      "titre": "Rien à signaler.",
+      "texte": "Le récapitulatif reçu ne signale ni mouvement ni alerte."
+     }
+    ]
+   }
+  ]
+ },
+ "bank only_title loaded=True month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   }
+  ]
+ },
+ "bank only_title loaded=True month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ },
+ "bank single loaded=False month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "Un débit",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Tes comptes aujourd'hui",
+    "total": -42.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     }
+    ],
+    "note": "Note perso"
+   }
+  ]
+ },
+ "bank single loaded=False month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "Un débit",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Tes comptes aujourd'hui",
+    "total": -42.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     }
+    ],
+    "note": "Note perso"
+   }
+  ]
+ },
+ "bank single loaded=True month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "Un débit",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Mouvements signalés par Bankin'",
+    "total": -42.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     }
+    ],
+    "note": "Note perso"
+   }
+  ]
+ },
+ "bank single loaded=True month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   },
+   {
+    "type": "analyse",
+    "sur_titre": "Comptes bancaires",
+    "titre": "Un débit",
+    "points": [
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Compte A à -10 €"
+     }
+    ]
+   },
+   {
+    "type": "mouvements_banque",
+    "titre": "Mouvements signalés par Bankin'",
+    "total": -42.5,
+    "mouvements": [
+     {
+      "date": null,
+      "nom": "Courses",
+      "libelle": "Courses",
+      "categorie": "Alimentation",
+      "montant": -42.5,
+      "compte": "Compte A",
+      "banque": "",
+      "domaine": null,
+      "lien": null,
+      "enveloppe": {
+       "nom": "Alimentation",
+       "couleur": "cat-4",
+       "sans_limite": false
+      }
+     }
+    ],
+    "note": "Note perso"
+   }
+  ]
+ },
+ "bank empty loaded=False month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   }
+  ]
+ },
+ "bank empty loaded=False month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ },
+ "bank empty loaded=True month=False": {
+  "blocs": [
+   {
+    "type": "kpis"
+   }
+  ]
+ },
+ "bank empty loaded=True month=True": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ },
+ "bank missing": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ },
+ "bank no budget theme": {
+  "blocs": [
+   {
+    "type": "kpis"
+   },
+   {
+    "type": "budget_mois"
+   },
+   {
+    "type": "autre"
+   }
+  ]
+ }
+}

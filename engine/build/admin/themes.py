@@ -46,7 +46,10 @@ def _theme_plugged_music() -> dict[str, Any] | None:
 
 
 def theme_trips() -> dict[str, Any] | None:
-    """Return the Déplacements tab skeleton (location history is fetched live, never baked into HTML)."""
+    """Return the Déplacements tab skeleton (location history is fetched live, never baked into HTML).
+
+    None while travel is disabled.
+    """
     if not trips_store.TRIPS_ENABLED:
         return None
     return Theme(

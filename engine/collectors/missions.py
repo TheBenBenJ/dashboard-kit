@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Freelance missions without AI: Free-Work offers (the site's public API) under 30 days old, freelance only."""
+"""Freelance missions without AI: Free-Work offers (the site's public API) under 30 days old, freelance only.
+
+Offers are ranked for the keywords of the profile: 100 % remote first, then the owner's city and its department, then
+the region, with a bonus for what fits the profile (`config/owner.json`).
+Writes missions.json; started by refresh.py every two hours.
+"""
 
 from __future__ import annotations
 
@@ -21,24 +26,21 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.owner import owner
-from core.paths import cache_path, config_path, store_path
+from core.owner import owner  # noqa: E402
+from core.paths import cache_path, config_path, store_path  # noqa: E402
 
 CONFIG = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
-ISO_DATE_CHARS = 10
-ISO_SECONDS_CHARS = 19
-LATIN1_MAX_CODE = 255
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+ISO_SECONDS_CHARS = 19  # YYYY-MM-DDTHH:MM:SS
+LATIN1_MAX_CODE = 255  # publication dates are ASCII: 255 - code reverses their order
 MISSIONS_CONFIG = CONFIG.get("missions", {})
 API_URL = "https://www.free-work.com/api/job_postings"
-KEYWORDS = MISSIONS_CONFIG.get("mots_cles", ["php", "symfony", "laravel"])
+KEYWORDS = MISSIONS_CONFIG.get("mots_cles", ["php", "symfony", "laravel"])  # emptied by hand: nothing to look for
 MAX_OFFERS_KEPT = MISSIONS_CONFIG.get("plafond", 8)
-PROFILE_KEYWORDS = re.compile(
-    r"\b(ia|intelligence artificielle|llm|gpt|openai|devops|docker|kubernetes|lead|tech ?lead|api|architecte)\b", re.I
-)
 REMOTE_LABELS: dict[Any, str] = {"full": "100 % télétravail", "partial": "télétravail partiel", "none": "sur site"}
 DURATION_UNITS: dict[Any, str] = {"month": "mois", "day": "jours", "year": "ans"}
 MAX_AGE_DAYS = 30
-PAGE_SIZE = 50
+PAGE_SIZE = 50  # the API ranks by relevance, not by date: every page is read (about a hundred offers per keyword)
 MAX_PAGES = 5
 API_TIMEOUT_SECONDS = 25
 MIN_SCORE_KEPT = 1.5
@@ -53,6 +55,10 @@ ERROR_TEXT_MAX_CHARS = 160
 _NETWORK_ERRORS = (OSError, urllib.error.URLError, http.client.HTTPException, ValueError)
 _MAIN_ERRORS = (*_NETWORK_ERRORS, KeyError, TypeError, RuntimeError)
 
+# Company logos: local files (logos-entreprises/, served by server.py, never loaded from a third-party site by the
+# page). Order: the domain from the table entreprises-logos.json (name -> domain, written by the owner or the routine)
+# through Google's icon, then the logo Free-Work gives for the company; with none the page keeps the initial. A company
+# without logo is only asked again after seven days.
 LOGOS_DIR = cache_path("logos-entreprises", ensure=True)
 LOGO_MAX_BYTES = 150_000
 LOGO_MIN_BYTES = 200
@@ -122,6 +128,12 @@ def offer_location(offer: dict[str, Any]) -> tuple[str, dict[str, Any]]:
     return place, location
 
 
+def fits_profile(title: str) -> bool:
+    """Whether a title holds one of the words the owner told as their profile's, as a whole word."""
+    words = "|".join(re.escape(word) for word in owner().job_words)
+    return bool(words) and re.search(rf"\b(?:{words})\b", title, re.I) is not None
+
+
 def score_offer(offer: dict[str, Any]) -> float:
     """Ranking score: remote and nearby first, a bonus for the profile, a penalty for on-site abroad."""
     _, location = offer_location(offer)
@@ -136,7 +148,7 @@ def score_offer(offer: dict[str, Any]) -> float:
         score += SCORE_CITY_AREA
     elif region and region in text:
         score += SCORE_REGION
-    if PROFILE_KEYWORDS.search(offer.get("title", "")):
+    if fits_profile(offer.get("title", "")):
         score += SCORE_PROFILE_MATCH
     if country != "FR" and not is_remote:
         score += SCORE_FOREIGN_ON_SITE

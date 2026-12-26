@@ -24,10 +24,10 @@ DIRECT_MAIL_CATEGORIES = ("relance", "colis")
 HANDLED_MAIL_DEFAULT_DAYS = 21
 MAX_MAIL_ACTION_TILES = 6
 TILE_TITLE_MAX_CHARS = 70
-TIME_OF_DAY_SLICE = slice(11, 16)
+TIME_OF_DAY_SLICE = slice(11, 16)  # "HH:MM" inside an ISO timestamp
 SECOND_LEVEL_SUFFIXES = ("co.uk", "gouv.fr", "com.au")
-REGISTRABLE_DOMAIN_LABELS = 2
-SECOND_LEVEL_DOMAIN_LABELS = 3
+REGISTRABLE_DOMAIN_LABELS = 2  # "example.fr": the labels kept of a sender's domain
+SECOND_LEVEL_DOMAIN_LABELS = 3  # "example.co.uk": the labels kept under a second-level suffix
 NOISE_PREFIX = r"(notifications?|noreply|no-reply|ne-pas-repondre|avisage)[-_ ]*"
 ITEMS_BLOCK_TITLE = "Mails qui demandent un geste"
 
@@ -97,7 +97,10 @@ def _direct_mail_item(mail: DirectMail, short_sender: str, count: int) -> Block:
 
 
 def merge_direct_gmail(inbox: ThemeDict, gmail_ko: bool) -> str | None:
-    """Merge urgent reminders and parcels read directly via Gmail IMAP into the inbox."""
+    """Merge urgent reminders and parcels read directly via Gmail IMAP into the inbox.
+
+    Returns the note to show when Gmail is down and the direct read replaces it, else None.
+    """
     raw = read_direct_mailbox()
     if raw is None:
         return None
@@ -160,7 +163,7 @@ def attach_sender_domains(inbox: ThemeDict) -> None:
     try:
         mailbox = json.loads(store_path("mails-direct.json").read_text(encoding="utf-8")).get("mails", [])
     except FileNotFoundError:
-        mailbox = []
+        mailbox = []  # the dump is optional: without it the items simply keep no logo
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "a-traiter", "mails-direct.json", "Logos des expéditeurs", error)
         mailbox = []

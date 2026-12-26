@@ -1,3 +1,5 @@
+/* ---- Home: the halo shared by the top cards and the section cards, then the pictures and the small cards under
+   the top (02a-home-summary.js). A halo is two soft colours over the card's own glass, never a tinted box ---- */
 :root body.rk .rk-halo,
 :root body.rk .carte.journee.jour-agenda.rk-halo:not(.hero),
 :root body.rk .rk-kpis:not(.plat) .rk-kpi.rk-halo {
@@ -13,7 +15,7 @@
       color-mix(in srgb, var(--halo-2) calc(var(--halo-force) / 2), transparent),
       transparent 62%
     ),
-    var(--v-glass) !important; 
+    var(--v-glass) !important; /* the glass of cards and figures is itself declared !important (95-verre) */
 }
 :root[data-theme='dark'] body.rk .rk-halo.rk-halo.rk-halo.rk-halo {
   --halo-force: 30%;
@@ -40,13 +42,14 @@
 :root body.rk .hs-row.cartes {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-
+/* fewer than four cards share the row */
 @media (min-width: 1181px) {
   :root body.rk .hs-row.cartes:not(:has(> :nth-child(4))) {
     grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
   }
 }
 
+/* top: the weather card has the corners and the gap of its neighbours */
 :root body.rk .journal-gauche {
   gap: 18px;
 }
@@ -54,9 +57,10 @@
   margin: 0;
 }
 :root body.rk .journal-gauche > .journee.hero {
-  border-radius: var(--r-xl) !important; 
+  border-radius: var(--r-xl) !important; /* 01-home gives every hero 20 px, !important */
 }
 
+/* pictures */
 :root body.rk .hs-photo {
   position: relative;
   display: flex;
@@ -120,6 +124,7 @@
   object-fit: contain;
 }
 
+/* section cards */
 :root body.rk .hs-card {
   display: flex;
   flex-direction: column;
@@ -252,6 +257,7 @@
   outline-offset: 2px;
 }
 
+/* narrower page (tablet, 9:16 with the menu open), then the phone: two cards a row, without their lines */
 @media (max-width: 1180px) {
   :root body.rk .hs-row.cartes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -277,14 +283,14 @@
   :root body.rk .hs-week i {
     width: 13px;
     height: 13px;
-  } 
+  } /* the room of the chevron and of the picto goes to the names: « Investissem… », « Récupératior » */
   :root body.rk .hs-card > header .hs-chev {
     display: none;
   }
   :root body.rk .rk-kpis.accueil .rk-kpi > small {
     font-size: var(
       --fs-base
-    ) !important; 
+    ) !important; /* the size of the figure labels is itself !important (95-verre) */
   }
   :root body.rk .tuiles .afaire li > .c b {
     display: -webkit-box;

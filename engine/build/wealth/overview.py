@@ -1,4 +1,8 @@
-"""Pure pieces of the wealth tab: emergency buffer point, KPI strip, breakdown charts, emergency fund bars."""
+"""Pure pieces of the wealth tab: emergency buffer point, KPI strip, breakdown charts, emergency fund bars.
+
+`build_wealth_theme` in `build/wealth/__init__.py` reads the configuration (which the tests patch there) into a
+`_WealthReadingContext` and assembles these pieces.
+"""
 
 from __future__ import annotations
 
@@ -14,6 +18,7 @@ EMERGENCY_BUFFER_MONTHS = 6
 FREELANCE_BUFFER = (
     " Surpondération voulue : en freelance, pas de chômage ni de salaire garanti, le matelas remplace l'employeur."
 )
+# Colours of the wealth data types, the same in every chart of the tab and on the home banner.
 NET_WORTH_COLOR = "rk-c-violet"
 ASSET_COLORS = {
     "Immobilier net": "rk-c-violet",
@@ -27,8 +32,8 @@ ASSET_COLORS = {
 class _WealthReadingContext:
     """Summary values used to build the editorial reading block for Patrimoine."""
 
-    real_estate: dict[str, Any] | None
-    ben: dict[str, Any] | None
+    real_estate: dict[str, Any] | None  # None when nobody told what a home is worth
+    ben: dict[str, Any] | None  # what people of the same age own, None when it was not given
     debt: float
     real_estate_net: int
     real_estate_net_low: int
@@ -114,7 +119,7 @@ def _wealth_kpi_block(ctx: _WealthReadingContext, cfg: dict[str, Any]) -> KpiBlo
 
 
 def _allocation_block(ctx: _WealthReadingContext) -> DonutBlock:
-    """What the net worth is made of."""
+    """What the net worth is made of. The four parts keep their place: the page reads their colours."""
     parts = (
         ("Immobilier net", "Immobilier", ctx.real_estate_net),
         ("Liquidités", "liquidités", ctx.savings),

@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Watch data read straight from Garmin Connect, without AI and without going through the iPhone."""
+"""Watch data read straight from Garmin Connect, without AI and without going through the iPhone.
+
+Started by refresh.py with .venv-garmin/bin/python; the tokens are created by connexion-garmin.py. Writes the store
+garmin.json: per day (the 3 latest) steps, distance, active and resting calories, resting heart rate, sleep (duration,
+phases, bedtime, wake-up), Body Battery, stress and the heart rate hour by hour. The health collector merges this file
+first. Also keeps garmin-historique.json, the unlimited history of daily energy, activities and strength sets.
+
+The text printed at the end (and for each degraded source) is read back by refresh.py into the refresh journal: keep it
+byte for byte. A source that fails never stops the run; the day or the section simply keeps what it had.
+"""
 
 from __future__ import annotations
 
@@ -20,9 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.shared.incident_log import report_incident
-from core.owner import owner
-from core.paths import config_path, store_path
+from collectors.shared.incident_log import report_incident  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import config_path, store_path  # noqa: E402
 
 Wire = dict[str, Any]
 """A JSON object of the store: French wire keys, read back by build/ and the page."""
@@ -33,51 +42,56 @@ TOKEN_DIR = Path("~/.config/dashboard/garmin").expanduser()
 STORE_NAME = "garmin.json"
 HISTORY_STORE_NAME = "garmin-historique.json"
 
+# Which days are read at each run: the 3 latest always, plus up to 10 days missing from the last 45 (the health page
+# compares 7 days to the 30 before), plus 8 known days recorded before the newest measures existed.
 ALWAYS_READ_DAYS = 3
 LOOKBACK_DAYS = 45
 MISSING_DAYS_PER_RUN = 10
 STALE_DAYS_PER_RUN = 8
 STALE_MARKER_KEY = "bb_recharge"
+# Day curves (point by point) are only kept for today and yesterday.
 CURVE_DAYS = 2
 CURVE_KEYS = ("bb_courbe", "stress_heures")
 KEPT_DAYS = 60
-DEFAULT_HR_CEILING_BPM = 140
-HR_SAMPLE_INTERVAL_S = 120
-MAX_HR_GAP_S = 300
+# Pacing section: minutes above the heart-rate ceiling are backfilled for known days that lack them (or were computed
+# with another ceiling), one API call each.
+DEFAULT_HR_CEILING_BPM = 140  # top of the watch's zone 2
+HR_SAMPLE_INTERVAL_S = 120  # one heart-rate point every 2 minutes
+MAX_HR_GAP_S = 300  # a hole of more than 5 minutes does not count as time above the ceiling
 CEILING_BACKFILL_FIRST_DAY = 3
 CEILING_BACKFILL_END_DAY = 35
 CEILING_BACKFILL_MAX_DAYS = 60
 WEIGHT_WINDOW_DAYS = 120
 ACTIVITIES_LIMIT = 25
-RUN_BLOCK_REQUESTS_PER_RUN = 6
-STRENGTH_SET_REQUESTS_PER_RUN = 4
+RUN_BLOCK_REQUESTS_PER_RUN = 6  # one request per run, kept afterwards
+STRENGTH_SET_REQUESTS_PER_RUN = 4  # one request per strength session
 MIN_RUN_SEGMENT_M = 50
-RUN_MERGE_GAP_S = 15
+RUN_MERGE_GAP_S = 15  # a stop of a few seconds stays in the same block
 HR_ZONE_COUNT = 5
-FIT_EPOCH_OFFSET_S = 631065600
-FIT_BATTERY_MESSAGE = 104
+FIT_EPOCH_OFFSET_S = 631065600  # FIT counts seconds from 1989-12-31
+FIT_BATTERY_MESSAGE = 104  # undocumented message, written every 5 minutes
 FIT_TIMESTAMP_FIELD = 253
 FIT_BATTERY_PERCENT_FIELD = 2
-FIT_BATTERY_PERCENT_MAX = 100
+FIT_BATTERY_PERCENT_MAX = 100  # a larger value is the format's invalid marker
 FIT_INVALID_BYTE = 255
-FIT_DEFINITION_HEADER_BYTES = 5
-FIT_ARCHITECTURE_OFFSET, FIT_MESSAGE_NUMBER_OFFSET, FIT_FIELD_COUNT_OFFSET = 1, 2, 4
-FIT_FIELD_DEFINITION_BYTES = 3
+FIT_DEFINITION_HEADER_BYTES = 5  # reserved, architecture, 2-byte message number, field count
+FIT_ARCHITECTURE_OFFSET, FIT_MESSAGE_NUMBER_OFFSET, FIT_FIELD_COUNT_OFFSET = 1, 2, 4  # inside that header
+FIT_FIELD_DEFINITION_BYTES = 3  # field number, size, base type
 FIT_COMPRESSED_TIMESTAMP_FLAG = 0x80
 FIT_DEFINITION_FLAG = 0x40
 FIT_DEVELOPER_DATA_FLAG = 0x20
 FIT_LOCAL_TYPE_MASK = 0x0F
 FIT_COMPRESSED_LOCAL_TYPE_SHIFT = 5
 FIT_COMPRESSED_LOCAL_TYPE_MASK = 3
-FIT_FILE_SIZE_OFFSET = 4
+FIT_FILE_SIZE_OFFSET = 4  # the 4-byte data size follows the protocol and profile versions
 FIT_FILE_SIZE_BYTES = 4
 SECONDS_PER_MINUTE = 60
 SECONDS_PER_HOUR = 3600
 MILLISECONDS_PER_SECOND = 1000
 METERS_PER_KILOMETER = 1000
 GRAMS_PER_KILOGRAM = 1000
-ISO_DATE_CHARS = 10
-ISO_MINUTE_CHARS = 16
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+ISO_MINUTE_CHARS = 16  # YYYY-MM-DDTHH:MM
 SUMMARY_ERROR_CHARS = 120
 RUN_BLOCK_ERROR_CHARS = 80
 FAILURE_CHARS = 160
@@ -88,7 +102,7 @@ PR_TYPES = {
     3: "5 km",
     4: "10 km",
     7: "Plus longue sortie",
-}
+}  # typeId of Garmin's personal records (running)
 TRAINING_EFFECT_LABELS = {
     "RECOVERY": "Récupération",
     "AEROBIC_BASE": "Endurance de base",
@@ -126,7 +140,10 @@ LIBRARY_ERROR_NAMES = {
 
 @functools.cache
 def garmin_errors() -> tuple[type[Exception], ...]:
-    """Failures a Garmin call or a parse of its answer can raise: local ones plus the library's own classes."""
+    """Failures a Garmin call or a parse of its answer can raise: local ones plus the library's own classes.
+
+    The library lives only in .venv-garmin, so its exception classes are looked up when needed and skipped when absent.
+    """
     found: list[type[Exception]] = []
     for module_name, names in LIBRARY_ERROR_NAMES.items():
         try:
@@ -158,7 +175,7 @@ def local_clock_time(milliseconds: int | None) -> str | None:
 
 
 def _clock(milliseconds: int, pattern: str) -> str:
-
+    """Local time of a UTC timestamp in ms: the heart-rate and stress arrays are UTC, the page shows the Mac's time."""
     return datetime.datetime.fromtimestamp(milliseconds / MILLISECONDS_PER_SECOND).strftime(pattern)
 
 
@@ -291,7 +308,10 @@ class CeilingLoad:
 
 
 def ceiling_load(points: Iterable[Iterable[Any]], ceiling: int) -> Wire:
-    """Minutes spent above the ceiling, from the day's heart-rate readings [timestamp ms, bpm]."""
+    """Minutes spent above the ceiling, from the day's heart-rate readings [timestamp ms, bpm].
+
+    A point stands for the time up to the next one (2 minutes for the last), and a hole longer than 5 minutes is capped.
+    """
     samples = sorted((timestamp, bpm) for timestamp, bpm in points if bpm)
     seconds: float = 0
     for index, (timestamp, bpm) in enumerate(samples):
@@ -357,7 +377,10 @@ def _add_run_segment(blocks: list[RunBlock], split: Wire, offset_s: float) -> No
 
 
 def running_blocks(client: GarminClient, activity_id: int) -> list[list[int | None]]:
-    """Stretches run in a session, from Garmin's run / walk / stop split, as [start, end, meters, avg bpm, max bpm]."""
+    """Stretches run in a session, from Garmin's run / walk / stop split, as [start, end, meters, avg bpm, max bpm].
+
+    The holes between two blocks are the pauses: the watch stops its clock during stops.
+    """
     splits = (client.get_activity_typed_splits(int(activity_id)) or {}).get("splits") or []
     origin: datetime.datetime | None = None
     blocks: list[RunBlock] = []
@@ -448,14 +471,17 @@ def _read_fit_fields(data: bytes, position: int, definition: FitDefinition) -> d
 
 
 def fit_last_battery(data: bytes) -> FitBattery:
-    """Last battery level of an activity's FIT file: message 104, undocumented, written every 5 minutes."""
+    """Last battery level of an activity's FIT file: message 104, undocumented, written every 5 minutes.
+
+    Fields: 253 timestamp, 2 percentage (0 voltage in mV). (None, None) when the file holds none.
+    """
     size_end = FIT_FILE_SIZE_OFFSET + FIT_FILE_SIZE_BYTES
     position, end = data[0], data[0] + struct.unpack("<I", data[FIT_FILE_SIZE_OFFSET:size_end])[0]
     definitions: dict[int, FitDefinition] = {}
     timestamp = level = None
     while position < end:
         header, position = data[position], position + 1
-        if not header & FIT_COMPRESSED_TIMESTAMP_FLAG and header & FIT_DEFINITION_FLAG:
+        if not header & FIT_COMPRESSED_TIMESTAMP_FLAG and header & FIT_DEFINITION_FLAG:  # a definition message
             definitions[header & FIT_LOCAL_TYPE_MASK], position = _read_fit_definition(data, position, header)
             continue
         compressed = bool(header & FIT_COMPRESSED_TIMESTAMP_FLAG)
@@ -488,7 +514,11 @@ class WatchBattery:
 
 
 def watch_battery(client: GarminClient, activities: list[Wire], previous: Wire | None) -> Wire | None:
-    """Battery level of the watch, one reading per new activity."""
+    """Battery level of the watch, one reading per new activity.
+
+    Garmin Connect does not give the watch battery (batteryStatusCapable is false on the Forerunner 165), but the
+    original FIT file of each activity does.
+    """
     activity = next((item for item in activities if item.get("id")), None)
     if not activity or activity["id"] == (previous or {}).get("activite_id"):
         return previous
@@ -775,7 +805,10 @@ def _stress_hours(client: GarminClient, day_key: str) -> Wire:
 
 
 def _add_optional(day: Wire, producers: Iterable[Callable[[], Wire]]) -> None:
-    """Merge each optional measure into the day; one that fails is left out of the day and goes to the journal only."""
+    """Merge each optional measure into the day; one that fails is left out of the day and goes to the journal only.
+
+    The page never shows the failure; the incident names the measure (the producer's function) and the cause.
+    """
     for produce in producers:
         try:
             day.update(produce())
@@ -785,7 +818,10 @@ def _add_optional(day: Wire, producers: Iterable[Callable[[], Wire]]) -> None:
 
 
 def read_day(client: GarminClient, day_key: str, days_ago: int, ceiling: int, previous_day: Wire) -> Wire:
-    """Everything the page keeps for one day, without the empty values."""
+    """Everything the page keeps for one day, without the empty values.
+
+    Today's and yesterday's curves are read again; older days keep the curves recorded earlier.
+    """
     day: Wire = {"date": day_key}
     _add_summary(client, day_key, day)
     _add_sleep(client, day_key, day)
@@ -852,7 +888,10 @@ def _fill_ceiling(client: GarminClient, day_key: str, ceiling: int, day: Wire) -
 def backfill_ceiling(
     client: GarminClient, today: datetime.date, ceiling: int, days: Wire, already_read: list[int]
 ) -> None:
-    """Minutes above the ceiling for known days that lack them or were computed with another ceiling."""
+    """Minutes above the ceiling for known days that lack them or were computed with another ceiling.
+
+    Stops as soon as every known day carries the current ceiling.
+    """
     candidates = [n for n in range(CEILING_BACKFILL_FIRST_DAY, CEILING_BACKFILL_END_DAY) if n not in already_read]
     for days_ago in candidates[:CEILING_BACKFILL_MAX_DAYS]:
         day_key = day_iso(today, days_ago)
@@ -941,7 +980,10 @@ def fetch_activities(client: GarminClient, fallback: list[Wire]) -> list[Wire]:
 
 
 def attach_run_blocks(client: GarminClient, activities: list[Wire], previous_activities: list[Wire]) -> None:
-    """Run blocks and pauses of each run (the session strip of the fitness section)."""
+    """Run blocks and pauses of each run (the session strip of the fitness section).
+
+    Known blocks are kept; only six new runs are requested per run, one request each.
+    """
     known = {activity.get("id"): activity for activity in previous_activities}
     requested = 0
     for activity in activities:
@@ -1186,6 +1228,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (*garmin_errors(), ImportError) as error:
+    except (*garmin_errors(), ImportError) as error:  # type: ignore[misc]  # mypy cannot type a starred exception tuple
         report(f"garmin : échec {type(error).__name__} {str(error)[:FAILURE_CHARS]}")
         sys.exit(1)

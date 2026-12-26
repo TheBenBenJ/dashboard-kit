@@ -1,48 +1,97 @@
+// Navigation and the brief screen: renderBrief paints the selected brief (header, to-do card,
+// weather, week strip, tiles, tabs), currentTabId reads the open tab, initLiveSync polls the local
+// data and the crypto prices. Exports (globals): renderBrief, renderTodoSection, currentTabId,
+// initLiveSync. Depends on the page template (briefs, dayIndex, themeIndex), on
+// core/00-dom-utils.js (el, createIcon, readStorage, writeStorage, markItemDone) and on
+// core/02-components.js.
+
+/** Viewbox width of the weather curve (units of the SVG, not pixels). */
 const WEATHER_CHART_WIDTH = 480;
+/** Viewbox height of the weather curve. */
 const WEATHER_CHART_HEIGHT = 96;
+/** Empty band above the weather curve, where the temperature labels sit, in viewbox units. */
 const WEATHER_CHART_TOP = 26;
+/** Empty band below the weather curve, in viewbox units: the rain bars stand on its top. */
 const WEATHER_CHART_BOTTOM = 4;
+/** Space between the lowest temperature and the chart baseline, in viewbox units. */
 const WEATHER_CHART_INSET = 12;
+/** Weights of an hour and of its neighbours in the drawn curve, which irons out the forecast's jitter. */
 const WEATHER_SMOOTH_SELF = 2;
 const WEATHER_SMOOTH_TOTAL = 4;
+/** Least range of temperatures filling the band, in °C: a day that hardly changes stays calm. */
 const WEATHER_MIN_SPAN_DEGREES = 2;
+/** Rain bars appear from this probability of rain, in percent. */
 const RAIN_BAR_MIN_PERCENT = 10;
+/** Smallest and tallest rain bar, in viewbox units; the tallest is for 100 %. */
 const RAIN_BAR_MIN_HEIGHT = 3;
 const RAIN_BAR_MAX_HEIGHT = 30;
+/** Delay between two crypto price reads, in milliseconds (the source updates each minute). */
 const PRICE_POLL_MS = 60000;
+/** A refresh that is still waiting after this delay is retried, in milliseconds. */
 const RETRY_TICK_MS = 5000;
+/** Delay between two polls of the server's state (`/status`), in milliseconds. */
 const PROBE_POLL_MS = 15000;
+/** After this delay without a read, the data counts as stale, in milliseconds. */
 const STALE_AFTER_MS = 600000;
+
+/** Without sunrise and sunset: night before this hour, and from NAV_NIGHT_FROM_HOUR on. */
 const NAV_NIGHT_UNTIL_HOUR = 7;
 const NAV_NIGHT_FROM_HOUR = 20;
+/** Rain probability (percent) of the current hour from which the sky is rainy, then cloudy. */
 const NAV_SKY_RAIN_PERCENT = 45;
 const NAV_SKY_CLOUD_PERCENT = 25;
+/** Rain probability (percent) from which the weather label names it. */
 const NAV_RAIN_LABEL_PERCENT = 20;
+/** Rain probability (percent) from which a rain bar is drawn as heavy. */
 const NAV_HEAVY_RAIN_PERCENT = 50;
+/** The weather curve is drawn only with more hours than this. */
 const NAV_CURVE_MIN_HOURS = 3;
+/** One hour mark every this many hours; on a phone, the stylesheet keeps one in two. */
 const NAV_HOUR_LABEL_STEP_HOURS = 3;
+/** No temperature label this close to the current hour, whose bubble takes the place (hours). */
 const NAV_NOW_CLEARANCE_HOURS = 1;
+/** Rain probability (percent) from which a day of the strip shows it. */
 const NAV_DAY_RAIN_PERCENT = 30;
+/** At most this many dots for the events of a day of the strip. */
 const NAV_DAY_DOTS_MAX = 3;
+/** Lift of a temperature label above its point, in viewbox units. */
 const NAV_TEMP_LABEL_LIFT = 7;
+/** Minutes in an hour, for the « dans 1 h 05 » countdown. */
 const NAV_MINUTES_PER_HOUR = 60;
+/** Charts take the full slide width from this window width on, in pixels. */
 const NAV_WIDE_WINDOW_MIN_PX = 860;
+/** Width given to the full-width charts on a wide window, in pixels. */
 const NAV_WIDE_CHART_WIDTH_PX = 980;
+/** The page is revealed after this delay at the latest, even if the fonts still load (ms). */
 const NAV_REVEAL_FALLBACK_MS = 600;
+/** First crypto price read after the start, in milliseconds. */
 const NAV_CRYPTO_FIRST_READ_MS = 800;
+/** Crypto price read after any click (a tab switch can show quote cards), in milliseconds. */
 const NAV_CRYPTO_AFTER_CLICK_MS = 300;
+/** Factor that turns a ratio into a CSS percentage. */
 const NAV_PERCENT = 100;
+/** End of the hours and start of the minutes inside an `HH:MM` clock time, in characters. */
 const NAV_CLOCK_HOURS_END_INDEX = 2;
 const NAV_CLOCK_MINUTES_START_INDEX = 3;
+/** A TV watchlist mark repeats a match card when they share a word of this many letters or more. */
 const NAV_TV_MATCH_MIN_WORD_CHARS = 4;
+/** Tasks of the week shown in their card; the whole list opens in a sheet. */
 const NAV_TASKS_SHOWN = 4;
+/** Longest weekly task label, in characters: the field's limit and the cut of the sent text. */
 const NAV_TASK_MAX_CHARS = 80;
+/** Delay before the scroll position saved for a reload is put back, in milliseconds. */
 const NAV_SCROLL_RESTORE_DELAY_MS = 50;
+/** The user counts as busy for this long after an interaction, in milliseconds. */
 const NAV_BUSY_AFTER_INPUT_MS = 45000;
+/** A failed refresh retries after this delay times the number of failures, in milliseconds. */
 const NAV_RETRY_BACKOFF_STEP_MS = 60000;
+/** The retry delay stops growing after this many failures. */
 const NAV_RETRY_BACKOFF_MAX_STEPS = 10;
+/** A new version this long after the page's own last edit is not that edit's, in milliseconds. */
 const NAV_SELF_EDIT_WINDOW_MS = 120000;
+/** A new version within this delay of an « Actualiser » click is applied at once, in ms. */
 const NAV_REFRESH_CLICK_WINDOW_MS = 90000;
+/** Icon of a to-do line that has none of its own, by lower-cased rubric (`rubrique`). */
 const NAV_TODO_RUBRIC_ICONS = {
   freelance: 'freelance',
   finances: 'finances',
@@ -51,6 +100,7 @@ const NAV_TODO_RUBRIC_ICONS = {
   sante: 'sante',
   forme: 'forme',
 };
+/** Icon of an agenda line that has none of its own, by category (`cat`). */
 const NAV_AGENDA_ICONS = {
   pacing: 'pacing',
   agenda: 'agenda',
@@ -60,6 +110,7 @@ const NAV_AGENDA_ICONS = {
   courses: 'courses',
   budget: 'budget',
 };
+/** Block types that draw their own title: the slide does not add an h3 above them. */
 const NAV_SELF_TITLED_BLOCK_TYPES = [
   'barres',
   'ligne',
@@ -86,6 +137,7 @@ const NAV_SELF_TITLED_BLOCK_TYPES = [
   'barres_mois',
   'muscu',
 ];
+/** CoinGecko ids of the quote cards priced live, by card symbol (`data-sym`). */
 const NAV_CRYPTO_IDS = {
   'BTC-EUR': 'bitcoin',
   'ETH-EUR': 'ethereum',
@@ -93,6 +145,14 @@ const NAV_CRYPTO_IDS = {
   'SOL-EUR': 'solana',
   'RENDER-USD': 'render-token',
 };
+
+/**
+ * The « Rappels » card: the items that wait for the user, ticked from here and counted on the
+ * card header. Items already done on this brief are left out.
+ *
+ * @param {Brief} brief
+ * @param {HTMLElement} tiles - the tiles container the card is appended to
+ */
 function renderTodoSection(brief, tiles) {
   const card = el('section', 'carte afaire');
   const head = el('header');
@@ -121,6 +181,15 @@ function renderTodoSection(brief, tiles) {
   navTodoRecount(todo);
   tiles.appendChild(card);
 }
+
+/**
+ * The key (`cle`, else `id`) of the brief item a to-do line points to (`ref`), so that a tick
+ * here and a tick in the item's block are the same memory.
+ *
+ * @param {Brief} brief
+ * @param {Object} tile - the to-do line (`tuiles` entry)
+ * @returns {string|null} the last matching item's key, or null
+ */
 function navTodoItemKey(brief, tile) {
   let key = null;
   brief.themes.forEach((themeEntry) => {
@@ -133,10 +202,24 @@ function navTodoItemKey(brief, tile) {
   });
   return key;
 }
+
+/**
+ * The localStorage key of a to-do line's tick, scoped to the brief's day.
+ *
+ * @param {Brief} brief
+ * @param {Object} tile - the to-do line
+ * @returns {string|null} null when the line points to no known item
+ */
 function navTodoStorageKey(brief, tile) {
   const key = navTodoItemKey(brief, tile);
   return key ? 'perso:' + brief.date + ':' + key : null;
 }
+
+/**
+ * Rewrites the « n / total » counter and the progress bar of the card, after any tick.
+ *
+ * @param {{list: HTMLElement, counter: HTMLElement, progress: HTMLElement}} todo
+ */
 function navTodoRecount(todo) {
   const { list, counter, progress } = todo;
   const total = list.querySelectorAll('li[data-tri]').length;
@@ -150,10 +233,20 @@ function navTodoRecount(todo) {
   );
   progress.querySelector('i').style.width = (total ? (doneCount / total) * NAV_PERCENT : 0) + '%';
 }
+
+/* the priorities worth a word; plain information says nothing */
 const NAV_TODO_PRIORITIES = {
   haute: { label: 'Urgent', tone: 'rouge' },
   moyenne: { label: 'Cette semaine', tone: 'ambre' },
 };
+/**
+ * One line of the « Rappels » card, or null when its item was already done on an earlier brief.
+ * The pieces go in the order the stylesheet expects: tick or picto, logo, text, priority.
+ *
+ * @param {{brief: Brief, list: HTMLElement}} todo
+ * @param {Object} tile - the to-do line (`tuiles` entry)
+ * @returns {HTMLLIElement|null}
+ */
 function navBuildTodoRow(todo, tile) {
   const { brief } = todo;
   const itemKey = tile.ref ? navTodoItemKey(brief, tile) : null;
@@ -182,6 +275,8 @@ function navBuildTodoRow(todo, tile) {
   li.dataset.tri = reminderTileKey(brief, tile);
   return li;
 }
+
+/** A standalone alert has its own daily tick, shared with the user's other devices. */
 function navTodoAddStandaloneCheckbox(todo, li, tile) {
   const key =
     'perso:' +
@@ -213,6 +308,15 @@ function navTodoAddStandaloneCheckbox(todo, li, tile) {
   li.appendChild(checkbox);
   return checkbox;
 }
+
+/**
+ * The tick of a line that points to a brief item: kept in localStorage and on the server, and
+ * redrawn when the same item is ticked elsewhere (event `perso:coche`).
+ *
+ * @param {{brief: Brief, list: HTMLElement}} todo
+ * @param {{li: HTMLLIElement, storageKey: string, itemKey: string}} row
+ * @returns {HTMLInputElement}
+ */
 function navTodoAddStoredCheckbox(todo, { li, storageKey, itemKey }) {
   const { brief } = todo;
   const labelEl = el('label');
@@ -243,6 +347,14 @@ function navTodoAddStoredCheckbox(todo, { li, storageKey, itemKey }) {
   if (checkbox.checked) li.classList.add('fait');
   return checkbox;
 }
+
+/**
+ * The picto of a line without a stored tick: its own icon, else its rubric's, else its theme's.
+ *
+ * @param {HTMLLIElement} li
+ * @param {Object} tile - the to-do line
+ * @returns {HTMLElement} the picto, which the brand badge may restyle afterwards
+ */
 function navTodoAddPicto(li, tile) {
   const picto = el('i', 'p');
   picto.appendChild(
@@ -257,6 +369,16 @@ function navTodoAddPicto(li, tile) {
   if (tile.fait) li.classList.add('fait');
   return picto;
 }
+
+/**
+ * The tick of a treatment reminder: it writes to traitements.json through the server, and can be
+ * unticked the same day.
+ *
+ * @param {{list: HTMLElement}} todo
+ * @param {HTMLLIElement} li
+ * @param {Object} tile - the to-do line, with its `rappel` key
+ * @returns {HTMLInputElement}
+ */
 function navTodoAddReminderCheckbox(todo, li, tile) {
   const checkbox = el('input');
   checkbox.type = 'checkbox';
@@ -271,6 +393,13 @@ function navTodoAddReminderCheckbox(todo, li, tile) {
   };
   return checkbox;
 }
+
+/**
+ * Sends a reminder tick to the server; a refusal puts the tick back as it was.
+ *
+ * @param {{list: HTMLElement}} todo
+ * @param {{li: HTMLLIElement, checkbox: HTMLInputElement, tile: Object}} row
+ */
 function navTodoSendReminder(todo, { li, checkbox, tile }) {
   const isDone = checkbox.checked;
   li.classList.toggle('fait', isDone);
@@ -289,6 +418,14 @@ function navTodoSendReminder(todo, { li, checkbox, tile }) {
       navTodoRecount(todo);
     });
 }
+
+/**
+ * The last brief item whose id is `ref`, the source of a to-do line (for its sender's logo).
+ *
+ * @param {Brief} brief
+ * @param {string} ref
+ * @returns {Object|null}
+ */
 function navTodoSourceItem(brief, ref) {
   let sourceItem = null;
   brief.themes.forEach((themeEntry) => {
@@ -301,6 +438,15 @@ function navTodoSourceItem(brief, ref) {
   });
   return sourceItem;
 }
+
+/**
+ * The brand logo of a line: the sender's logo for an item line, else a brand badge on the picto.
+ * Skipped when the brand helpers of the blocks are not loaded.
+ *
+ * @param {Brief} brief
+ * @param {{li: HTMLLIElement, tile: Object, storageKey: string|null,
+ *   checkbox: HTMLInputElement|null, picto: HTMLElement|null}} row
+ */
 function navTodoApplyLogo(brief, { li, tile, storageKey, checkbox, picto }) {
   if (typeof rkExtractDomain !== 'function') return;
   const sourceItem = tile.ref ? navTodoSourceItem(brief, tile.ref) : null;
@@ -327,6 +473,13 @@ function navTodoApplyLogo(brief, { li, tile, storageKey, checkbox, picto }) {
       });
   }
 }
+
+/**
+ * The text of a line: its title, then its rubric (with a mail icon for mails) and its reason.
+ *
+ * @param {Object} tile - the to-do line
+ * @returns {HTMLDivElement}
+ */
 function navTodoRowBody(tile) {
   const textColumn = el('div', 'c');
   textColumn.appendChild(el('b', null, tile.titre));
@@ -339,6 +492,16 @@ function navTodoRowBody(tile) {
   textColumn.appendChild(reason);
   return textColumn;
 }
+
+/**
+ * Opens what a line is about: its sheet when it has one, else the outside page where it is dealt
+ * with (`lien`, e.g. Gmail's spam folder) when it points to no item of the brief, else its theme,
+ * scrolled to its item.
+ *
+ * @param {Brief} brief
+ * @param {Object} tile - the to-do line
+ * @returns {*} what openTodoModal returns, for a line with a sheet
+ */
 function navTodoOpen(brief, tile) {
   if (tile.fiche) return openTodoModal(tile);
   const url = tile.ref ? null : safeUrl(tile.lien);
@@ -350,6 +513,14 @@ function navTodoOpen(brief, tile) {
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } else rkShowScreenTop();
 }
+
+/**
+ * Paints the whole brief screen for the selected day (`briefs[dayIndex]`): the to-do card, the
+ * journal, the tab bar, the slides and the home view. Everything is rebuilt from the data on each
+ * call, so a tab switch or a refresh is one call.
+ *
+ * @param {string} [keepTab] - id of a theme to stay on, when it still exists in the new data
+ */
 function renderBrief(keepTab) {
   const brief = briefs[dayIndex];
   const tabBar = document.getElementById('onglets');
@@ -372,6 +543,12 @@ function renderBrief(keepTab) {
   navInstallCheckboxPop();
   rkPrepareScreens(brief);
 }
+
+/**
+ * The `#journal` section above the slides, created on the first render and reused after.
+ *
+ * @returns {HTMLElement}
+ */
 function navEnsureJournal() {
   let journal = document.getElementById('journal');
   if (!journal) {
@@ -382,6 +559,14 @@ function navEnsureJournal() {
   }
   return journal;
 }
+
+/**
+ * The home journal: on the left the weather and week card, the day's agenda and the key figures;
+ * on the right the tiles and the week's tasks, or the agenda when there are none.
+ *
+ * @param {Brief} brief
+ * @param {HTMLElement} tiles - the tiles container, the fallback when `#tuiles` is missing
+ */
 function navRenderJournal(brief, tiles) {
   const journal = navEnsureJournal();
   const tilesEl = document.getElementById('tuiles');
@@ -402,6 +587,7 @@ function navRenderJournal(brief, tiles) {
   column.appendChild(strip);
   const agenda = el('div', 'carte journee jour-agenda');
   agenda.appendChild(detail);
+  // today's agenda in its own box, outside the weather card
   navShowDay(week, selected);
   const left = el('div', 'journal-gauche');
   left.appendChild(column);
@@ -412,10 +598,21 @@ function navRenderJournal(brief, tiles) {
   const weekTasks = brief.taches_semaine;
   if (weekTasks && weekTasks.items && weekTasks.items.length)
     right.appendChild(navBuildWeeklyTasks(brief, weekTasks));
+  // with nothing to do, the agenda sits beside the weather: no empty column
   const hasTasks = right.childElementCount > 1 || tileList.childElementCount > 0;
   (hasTasks ? left : right).appendChild(agenda);
   journal.appendChild(right);
 }
+
+/**
+ * The clock facts the journal reads: now, whether the week starts today, the forecast hour
+ * closest to now and whether it is night.
+ *
+ * @param {Brief} brief
+ * @param {Object} weekData - the brief's week (`semaine`)
+ * @returns {{brief: Brief, now: Date, clock: string, isToday: boolean, current: Object|null,
+ *   isNight: boolean}}
+ */
 function navDayContext(brief, weekData) {
   const now = new Date();
   const clock = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
@@ -440,6 +637,15 @@ function navDayContext(brief, weekData) {
     );
   return { brief, now, clock, isToday, current, isNight };
 }
+
+/**
+ * The sky of the weather card (`data-ciel`, read by the stylesheet): night, else the current
+ * hour's rain, else the day's label (some services give no chance of rain).
+ *
+ * @param {Object} [weather] - the week's weather (`meteo`)
+ * @param {{current: Object|null, isNight: boolean, isToday: boolean}} day
+ * @returns {string} `nuit`, `pluie`, `nuage` or `soleil`
+ */
 function navSkyOf(weather, { current, isNight, isToday }) {
   if (!weather) return 'nuage';
   if (isNight && isToday) return 'nuit';
@@ -455,17 +661,43 @@ function navSkyOf(weather, { current, isNight, isToday }) {
       ? 'nuage'
       : 'soleil';
 }
+
+/**
+ * Whether a time of today falls between sunset and sunrise, to the minute.
+ *
+ * @param {Object} [weather] - the week's weather (`meteo`), with `lever` and `coucher` (HH:MM)
+ * @param {string} clock - HH:MM
+ * @returns {boolean}
+ */
 function navIsNight(weather, clock) {
   if (weather && weather.lever && weather.coucher)
     return clock < weather.lever || clock >= weather.coucher;
   const hour = parseInt(clock);
   return hour < NAV_NIGHT_UNTIL_HOUR || hour >= NAV_NIGHT_FROM_HOUR;
 }
+
+/**
+ * Whether an hour of today falls between sunset and sunrise.
+ *
+ * @param {Object} weather - the week's weather (`meteo`), with `lever` and `coucher`
+ * @param {number} hour - 0 to 23
+ * @returns {boolean}
+ */
 function navIsDarkHour(weather, hour) {
   if (!weather.lever || !weather.coucher)
     return hour < NAV_NIGHT_UNTIL_HOUR || hour >= NAV_NIGHT_FROM_HOUR;
   return hour < parseInt(weather.lever) || hour > parseInt(weather.coucher);
 }
+
+/**
+ * The weather card: the current temperature and label, the sun and tomorrow chips, and the
+ * hourly curve when there are enough hours.
+ *
+ * @param {Object} weather - the week's weather (`meteo`)
+ * @param {Object} weekData - the brief's week (`semaine`)
+ * @param {{current: Object|null, isNight: boolean}} day
+ * @returns {HTMLDivElement}
+ */
 function navBuildWeatherCard(weather, weekData, { current, isNight }) {
   const weatherBox = el('div', 'hm');
   const nowBox = el('div', 'hm-g');
@@ -495,11 +727,27 @@ function navBuildWeatherCard(weather, weekData, { current, isNight }) {
     weatherBox.appendChild(navBuildWeatherChart(weather, current));
   return weatherBox;
 }
+
+/**
+ * A temperature whose degree sign is its own element, so that the stylesheet lightens it.
+ *
+ * @param {string} tag
+ * @param {number} value - in °C
+ * @returns {HTMLElement}
+ */
 function navTemperature(tag, value) {
   const box = el(tag, null, String(value));
   box.appendChild(el('sup', null, '°'));
   return box;
 }
+
+/**
+ * The line under the label: city, highest and lowest temperatures, expected rain, then the
+ * service when it asks to be named.
+ *
+ * @param {Object} weather - the week's weather (`meteo`)
+ * @returns {HTMLElement}
+ */
 function navBuildPlaceLine(weather) {
   const line = el('small');
   line.appendChild(el('span', null, weather.ville));
@@ -513,6 +761,15 @@ function navBuildPlaceLine(weather) {
   });
   return line;
 }
+
+/**
+ * One line of the chips column: a drawing, a quiet label and a value.
+ *
+ * @param {Element} glyph
+ * @param {string} label
+ * @param {string} value
+ * @returns {HTMLElement}
+ */
 function navWeatherChip(glyph, label, value) {
   const chip = el('span');
   chip.appendChild(glyph);
@@ -520,6 +777,14 @@ function navWeatherChip(glyph, label, value) {
   chip.appendChild(el('b', null, value));
   return chip;
 }
+
+/**
+ * The chips beside the weather: sunrise and sunset, then tomorrow's forecast.
+ *
+ * @param {Object} weather - the week's weather (`meteo`)
+ * @param {Object} weekData - the brief's week (`semaine`)
+ * @returns {HTMLDivElement}
+ */
 function navBuildWeatherChips(weather, weekData) {
   const chips = el('div', 'hm-chips');
   if (weather.lever) {
@@ -539,15 +804,40 @@ function navBuildWeatherChips(weather, weekData) {
     );
   return chips;
 }
+
+/**
+ * The temperature of an hour to the tenth: whole degrees alone would draw steps. A forecast kept
+ * from before the tenths only has whole degrees.
+ *
+ * @param {Object} hour - one forecast hour (`heures` entry)
+ * @returns {number} in °C
+ */
 function navExactTemperature(hour) {
   return hour.t_exact ?? hour.t;
 }
+
+/**
+ * The temperature drawn for an hour, averaged with its neighbours for an even curve (the labels
+ * keep the forecast value, in whole degrees).
+ *
+ * @param {Object[]} hours - the forecast hours (`heures`)
+ * @param {number} index
+ * @returns {number} in °C
+ */
 function navSmoothTemperature(hours, index) {
   const own = navExactTemperature(hours[index]);
   const before = index ? navExactTemperature(hours[index - 1]) : own;
   const after = index < hours.length - 1 ? navExactTemperature(hours[index + 1]) : own;
   return (before + WEATHER_SMOOTH_SELF * own + after) / WEATHER_SMOOTH_TOTAL;
 }
+
+/**
+ * The viewbox position of an hour (x, by index) and of a temperature (y) on the weather curve; a
+ * flat day sits in the middle of the band.
+ *
+ * @param {Object[]} hours - the forecast hours (`heures`)
+ * @returns {{x: function(number): number, y: function(number): number}}
+ */
 function navWeatherScale(hours) {
   const chartWidth = WEATHER_CHART_WIDTH;
   const chartHeight = WEATHER_CHART_HEIGHT;
@@ -567,12 +857,34 @@ function navWeatherScale(hours) {
         (chartHeight - topPad - bottom - WEATHER_CHART_INSET),
   };
 }
+
+/**
+ * A viewbox abscissa as a percentage of the chart width, so that the HTML overlays follow the SVG
+ * when it stretches.
+ *
+ * @param {number} value - an abscissa, in viewbox units
+ * @returns {string} a CSS percentage
+ */
 function navPercentX(value) {
   return (value / WEATHER_CHART_WIDTH) * NAV_PERCENT + '%';
 }
+
+/**
+ * A viewbox ordinate as a percentage of the chart height, so that the HTML overlays follow the SVG
+ * when it stretches.
+ *
+ * @param {number} value - an ordinate, in viewbox units
+ * @returns {string} a CSS percentage
+ */
 function navPercentY(value) {
   return (value / WEATHER_CHART_HEIGHT) * NAV_PERCENT + '%';
 }
+
+/**
+ * The gradients of the curve: the line from warm (top) to cold (bottom), the area fading out.
+ *
+ * @returns {SVGElement}
+ */
 function navWeatherCurveDefs() {
   const defs = svg('defs', {});
   const place = {
@@ -588,6 +900,16 @@ function navWeatherCurveDefs() {
   add('hm-voile', 'rgba(255, 255, 255, 0.34)', 'rgba(255, 255, 255, 0)');
   return defs;
 }
+
+/**
+ * The SVG of the weather curve: the filled area and the smooth line, quieter before the current
+ * hour.
+ *
+ * @param {Object[]} hours - the forecast hours (`heures`)
+ * @param {{x: function(number): number, y: function(number): number}} scale
+ * @param {number} currentIndex - index of the current hour, -1 when the day is not today
+ * @returns {SVGSVGElement}
+ */
 function navWeatherCurveSvg(hours, scale, currentIndex) {
   const floor = WEATHER_CHART_HEIGHT - WEATHER_CHART_BOTTOM;
   const svgEl = svg('svg', {
@@ -617,6 +939,15 @@ function navWeatherCurveSvg(hours, scale, currentIndex) {
   addLine('suite', past, WEATHER_CHART_WIDTH);
   return svgEl;
 }
+
+/**
+ * The rain bar of one forecast hour, drawn from RAIN_BAR_MIN_PERCENT on so that a dry hour stays
+ * blank; heavy rain gets its own class.
+ *
+ * @param {HTMLElement} graph - the chart container
+ * @param {Object} hour - one forecast hour (`heures` entry)
+ * @param {number} hourX - the hour's abscissa, in viewbox units
+ */
 function navAddRainBar(graph, hour, hourX) {
   const height =
     hour.p >= RAIN_BAR_MIN_PERCENT
@@ -629,6 +960,17 @@ function navAddRainBar(graph, hour, hourX) {
   rainBar.style.height = navPercentY(height);
   graph.appendChild(rainBar);
 }
+
+/**
+ * The marks of one forecast hour: its temperature over the curve, its glyph and its time below.
+ * The first and last carry an edge class (`debut`, `fin`) so that the stylesheet keeps them inside
+ * the chart; `mi` marks the ones a phone hides.
+ *
+ * @param {HTMLElement} graph - the chart container
+ * @param {Object} hour - one forecast hour (`heures` entry)
+ * @param {{hourX: number, tempY: number, cls: string, showTemp: boolean, dark: boolean}} place -
+ *   viewbox abscissa of the hour, viewbox ordinate of its temperature, and how to draw it
+ */
 function navAddHourLabels(graph, hour, { hourX, tempY, cls, showTemp, dark }) {
   const hourBox = el('span', 'hm-h ' + cls);
   hourBox.style.left = navPercentX(hourX);
@@ -642,6 +984,15 @@ function navAddHourLabels(graph, hour, { hourX, tempY, cls, showTemp, dark }) {
   tempLabel.style.top = navPercentY(tempY - NAV_TEMP_LABEL_LIFT);
   graph.appendChild(tempLabel);
 }
+
+/**
+ * The rain bars and the marks of the hours, around the curve.
+ *
+ * @param {HTMLElement} graph - the chart container
+ * @param {Object} weather - the week's weather (`meteo`), with its `heures`
+ * @param {{x: function(number): number, y: function(number): number}} scale
+ * @param {number} currentIndex - index of the current hour, -1 when the day is not today
+ */
 function navAddWeatherHourMarks(graph, weather, scale, currentIndex) {
   const hours = weather.heures;
   const lastIndex = hours.length - 1;
@@ -661,6 +1012,13 @@ function navAddWeatherHourMarks(graph, weather, scale, currentIndex) {
     });
   });
 }
+
+/**
+ * The mark of the current hour: a line down to the hours, the dot on the curve and its bubble.
+ *
+ * @param {HTMLElement} graph - the chart container
+ * @param {{x: number, y: number, temperature: number}} point - in viewbox units, and in °C
+ */
 function navAddNowMark(graph, { x, y, temperature }) {
   const line = el('i', 'hm-fil');
   line.style.left = navPercentX(x);
@@ -674,6 +1032,15 @@ function navAddNowMark(graph, { x, y, temperature }) {
   });
   graph.append(line, dot, bubble);
 }
+
+/**
+ * The hourly weather chart. Labels, rain and the current dot are HTML over the SVG: the SVG
+ * stretches horizontally without distorting text or bars.
+ *
+ * @param {Object} weather - the week's weather (`meteo`), with its `heures`
+ * @param {Object|null} current - the forecast hour closest to now, today only
+ * @returns {HTMLDivElement}
+ */
 function navBuildWeatherChart(weather, current) {
   const hours = weather.heures;
   const scale = navWeatherScale(hours);
@@ -691,6 +1058,13 @@ function navBuildWeatherChart(weather, current) {
   box.appendChild(plot);
   return box;
 }
+
+/**
+ * The forecast of a day of the strip: glyph, highest and lowest temperatures, rain when likely.
+ *
+ * @param {Object} forecast - the day's weather (`meteo`)
+ * @returns {HTMLElement}
+ */
 function navDayForecast(forecast) {
   const box = el('span', 'jm');
   box.appendChild(createWeatherGlyph(weatherKindOfLabel(forecast.libelle)));
@@ -702,6 +1076,12 @@ function navDayForecast(forecast) {
   box.appendChild(el('span', 'jm-p', rainText));
   return box;
 }
+
+/**
+ * The day buttons of the week strip; a click shows that day's agenda.
+ *
+ * @param {{days: Object[], strip: HTMLElement, detail: HTMLElement, day: Object}} week
+ */
 function navFillWeekStrip(week) {
   week.days.forEach((weekDay, k) => {
     const button = el('button', 'jd' + (weekDay.auj ? ' auj' : ''));
@@ -722,6 +1102,14 @@ function navFillWeekStrip(week) {
     week.strip.appendChild(button);
   });
 }
+
+/**
+ * The marks of a day, minus the TV watchlist items the match card already shows (same time, a
+ * word of 4 letters or more in common).
+ *
+ * @param {Object} weekDay - a day of the week (`jours` entry)
+ * @returns {Object[]}
+ */
 function navPickMarks(weekDay) {
   return (weekDay.marques || []).filter((agendaMark, i) => {
     if (!/^📺/.test(agendaMark.titre || '')) return true;
@@ -739,6 +1127,14 @@ function navPickMarks(weekDay) {
     );
   });
 }
+
+/**
+ * The agenda of one day of the strip: its marks, then the rest of the week. The rest fills the card
+ * next to the right column instead of a big empty gap.
+ *
+ * @param {{days: Object[], strip: HTMLElement, detail: HTMLElement, day: Object}} week
+ * @param {number} position - index of the day in the week
+ */
 function navShowDay(week, position) {
   const { days, strip, detail, day } = week;
   strip.querySelectorAll('.jd').forEach((button, i) => {
@@ -757,6 +1153,15 @@ function navShowDay(week, position) {
   });
   detail.appendChild(upcoming);
 }
+
+/**
+ * The agenda lines of the days after day `position`, prefixed with « Demain » or their date.
+ *
+ * @param {Object[]} days - the week's days (`jours`)
+ * @param {number} position
+ * @param {Object} day - the clock facts (navDayContext)
+ * @returns {HTMLLIElement[]}
+ */
 function navUpcomingRows(days, position, day) {
   const rest = [];
   days.slice(position + 1).forEach((nextDay) => {
@@ -773,12 +1178,29 @@ function navUpcomingRows(days, position, day) {
   });
   return rest;
 }
+
+/**
+ * The « n repère(s) » count of an agenda heading.
+ *
+ * @param {number} count
+ * @returns {HTMLElement}
+ */
 function navMarkCount(count) {
   const markCount = el('em');
   markCount.appendChild(el('b', null, String(count)));
   markCount.appendChild(document.createTextNode(count > 1 ? ' repères' : ' repère'));
   return markCount;
 }
+
+/**
+ * A day with marks: its dated heading (« Dates » charter), its sortable lines, and the head of
+ * the « À venir » list. The title and the first line share one element: never a lone title at
+ * the bottom of a card.
+ *
+ * @param {{detail: HTMLElement, day: Object}} week
+ * @param {{weekDay: Object, position: number, marks: Object[], rest: HTMLLIElement[],
+ *   upcoming: HTMLOListElement}} shown
+ */
 function navRenderDayMarks(week, { weekDay, position, marks, rest, upcoming }) {
   const { detail, day } = week;
   const ol = el('ol');
@@ -816,6 +1238,14 @@ function navRenderDayMarks(week, { weekDay, position, marks, rest, upcoming }) {
     upcoming.appendChild(restItem);
   }
 }
+
+/**
+ * A day without marks: a « Rien de fixé » heading, and « Semaine libre. » when the rest of the
+ * week is empty too.
+ *
+ * @param {HTMLElement} detail
+ * @param {{weekDay: Object, rest: HTMLLIElement[], upcoming: HTMLOListElement}} shown
+ */
 function navRenderEmptyDay(detail, { weekDay, rest, upcoming }) {
   detail.appendChild(
     el(
@@ -829,6 +1259,18 @@ function navRenderEmptyDay(detail, { weekDay, rest, upcoming }) {
   upcoming.classList.add('seule');
   if (!rest.length) upcoming.appendChild(rkEmptyState('Semaine libre.', 'li'));
 }
+
+/**
+ * One agenda line: time (with a countdown when it is later today), picto, title and detail. A TV
+ * watchlist item (📺) loses its emoji and gets the TV picto.
+ *
+ * @param {{agendaMark: Object, weekDay: Object, prefix?: string, day: {brief: Brief, now: Date, clock: string, isToday: boolean}}} options
+ * @param {Object} options.agendaMark - the mark
+ * @param {Object} options.weekDay - its day (`jours` entry)
+ * @param {string} [options.prefix] - « Demain » or a date, for the lines of the rest of the week
+ * @param {{brief: Brief, now: Date, clock: string, isToday: boolean}} options.day
+ * @returns {HTMLLIElement}
+ */
 function navBuildAgendaRow({ agendaMark, weekDay, prefix, day }) {
   const { now, clock, isToday } = day;
   const tv = /^📺\s*/.test(agendaMark.titre || '');
@@ -877,6 +1319,16 @@ function navBuildAgendaRow({ agendaMark, weekDay, prefix, day }) {
   navBindAgendaRowLink({ li, agendaMark: mark, brief: day.brief });
   return li;
 }
+
+/**
+ * Makes an agenda line openable: its route when it has a link, else its theme. Reachable and
+ * activable from the keyboard (Enter, Space), like the other openable lines.
+ *
+ * @param {{li: HTMLLIElement, agendaMark: Object, brief: Brief}} options
+ * @param {HTMLLIElement} options.li
+ * @param {Object} options.agendaMark - the mark
+ * @param {Brief} options.brief
+ */
 function navBindAgendaRowLink({ li, agendaMark, brief }) {
   if (agendaMark.tache) {
     li.classList.add('lien');
@@ -904,6 +1356,16 @@ function navBindAgendaRowLink({ li, agendaMark, brief }) {
     });
   }
 }
+
+/**
+ * The « Tâches » card of the week's tasks. A change shows at once: the line is added, removed or
+ * ticked on the spot, the server answers right after its write and rebuilds the page in the
+ * background, no reload; if refused or out of reach, the line reverts and a .note says so.
+ *
+ * @param {Brief} brief
+ * @param {Object} weekTasks - the week's tasks (`taches_semaine`)
+ * @returns {HTMLDivElement}
+ */
 function navBuildWeeklyTasks(brief, weekTasks) {
   const tasksCard = el('div', 'carte afaire taches');
   const header = el('header');
@@ -936,6 +1398,12 @@ function navBuildWeeklyTasks(brief, weekTasks) {
   navTasksUpdateCount(tasks);
   return tasksCard;
 }
+
+/**
+ * Rewrites the « n / total » count of the week's tasks (done on the server or ticked here).
+ *
+ * @param {{week: Object, counter: HTMLElement}} tasks
+ */
 function navTasksUpdateCount(tasks) {
   const { week: weekTasks, counter } = tasks;
   let tickedCount = 0;
@@ -947,6 +1415,14 @@ function navTasksUpdateCount(tasks) {
   counter.appendChild(el('b', null, String(tickedCount)));
   counter.appendChild(document.createTextNode(' / ' + weekTasks.items.length));
 }
+
+/**
+ * Shows (or hides, with an empty text) the status note at the bottom of the card; the note is
+ * created on the first message only.
+ *
+ * @param {{card: HTMLElement, noteText: HTMLElement|null}} tasks
+ * @param {string} message
+ */
 function navTaskNote(tasks, message) {
   if (!tasks.noteText) {
     if (!message) return;
@@ -957,6 +1433,15 @@ function navTaskNote(tasks, message) {
   tasks.noteText.textContent = message;
   tasks.noteText.hidden = !message;
 }
+
+/**
+ * Posts a task change; resolves with the server's answer, rejects with a message to show. A
+ * success marks the edit as the page's own, so the live refresh does not redraw at once.
+ *
+ * @param {string} url
+ * @param {Object} body - request body
+ * @returns {Promise<Object>}
+ */
 function navTaskSend(url, body) {
   return fetch(url, {
     method: 'POST',
@@ -977,10 +1462,28 @@ function navTaskSend(url, body) {
     }
   );
 }
+
+/**
+ * The grey line under a task's label, only when it says more than the tick: what ticked an
+ * automatic task, or the due date.
+ *
+ * @param {Object} task - the task
+ * @param {boolean} done
+ * @returns {string}
+ */
 function navTaskSubtitle(task, done) {
   if (task.auto) return task.note || '';
   return done ? '' : task.sous || '';
 }
+
+/**
+ * One task line: its tick, label, subtitle and, for the user's own tasks, a remove button. A
+ * click anywhere on the line toggles the tick.
+ *
+ * @param {{week: Object, list: HTMLElement}} tasks
+ * @param {Object} task - the task
+ * @returns {HTMLLIElement}
+ */
 function navTaskRow(tasks, task) {
   const weekTasks = tasks.week;
   const li = el('li');
@@ -1017,6 +1520,14 @@ function navTaskRow(tasks, task) {
   li.dataset.tri = task.cle || 'nouvelle';
   return li;
 }
+
+/**
+ * A tick of a task: shown at once, then sent; a refusal unticks it and says why.
+ *
+ * @param {{brief: Brief, week: Object}} tasks
+ * @param {{task: Object, li: HTMLLIElement, checkbox: HTMLInputElement, subtitleEl: HTMLElement,
+ *   storageKey: string}} row
+ */
 function navTaskToggle(tasks, { task, li, checkbox, subtitleEl, storageKey: taskKey }) {
   const { brief, week: weekTasks } = tasks;
   const done = checkbox.checked;
@@ -1040,6 +1551,14 @@ function navTaskToggle(tasks, { task, li, checkbox, subtitleEl, storageKey: task
       navTaskNote(tasks, 'Coche pas enregistrée : ' + error.message + '.');
     });
 }
+
+/**
+ * Removes a task at once, then asks the server; a refusal puts the line back where it was.
+ *
+ * @param {{week: Object, list: HTMLElement, sortTasks: Function|null}} tasks
+ * @param {{task: Object, li: HTMLLIElement}} row
+ * @param {MouseEvent} event
+ */
 function navTaskRemove(tasks, { task, li }, event) {
   const { week: weekTasks, list } = tasks;
   event.stopPropagation();
@@ -1059,6 +1578,15 @@ function navTaskRemove(tasks, { task, li }, event) {
     navTaskNote(tasks, '« ' + task.libelle + ' » pas supprimée : ' + error.message + '.');
   });
 }
+
+/**
+ * The « + Nouvelle tâche » row between the open tasks and the handled ones, discreet at rest. The
+ * row is the field itself: entering it shows the frequency and « Ajouter » below (see
+ * navTaskAddBindOpening).
+ *
+ * @param {Object} tasks - the card's state (see navBuildWeeklyTasks)
+ * @returns {HTMLLIElement} no `data-tri`: rkSetupTaskList neither sorts, folds nor drags it
+ */
 function navTaskAddRow(tasks) {
   const row = el('li', TASKS_ADD_ROW_CLASS);
   const form = el('form');
@@ -1096,6 +1624,14 @@ function navTaskAddRow(tasks) {
   navTaskAddBindOpening({ row, input, options });
   return row;
 }
+
+/**
+ * Opens the add row when its field takes the focus. It stays open after an addition, to chain
+ * several; Escape closes it, and so does leaving it empty by a click or the Tab key (a click is
+ * watched on the document: Safari gives no focus to a clicked button, so a blur proves nothing).
+ *
+ * @param {{row: HTMLLIElement, input: HTMLInputElement, options: HTMLElement}} parts
+ */
 function navTaskAddBindOpening({ row, input, options }) {
   const setOpen = (open) => {
     options.hidden = !open;
@@ -1120,6 +1656,15 @@ function navTaskAddBindOpening({ row, input, options }) {
     setOpen(false);
   });
 }
+
+/**
+ * Adds the typed task at the end of the open list at once, waiting (no tick, no remove) until
+ * the server has given its key; a refusal removes it and gives the text back to the field.
+ *
+ * @param {{week: Object, list: HTMLElement, sortTasks: Function|null}} tasks
+ * @param {{input: HTMLInputElement, recurring: {checked: boolean}}} form
+ * @param {SubmitEvent} event
+ */
 function navTaskSubmit(tasks, { input, recurring }, event) {
   const { week: weekTasks, list } = tasks;
   event.preventDefault();
@@ -1160,6 +1705,15 @@ function navTaskSubmit(tasks, { input, recurring }, event) {
       navTaskNote(tasks, '« ' + typedLabel + ' » pas ajoutée : ' + error.message + '.');
     });
 }
+
+/**
+ * The server accepted a new task: the waiting line becomes a real one with its key. A server not
+ * yet restarted answers once the page is rebuilt, without the key: the page then reloads.
+ *
+ * @param {{list: HTMLElement, sortTasks: Function|null}} tasks
+ * @param {{task: Object, li: HTMLLIElement}} row
+ * @param {Object} answer - the server's answer
+ */
 function navTaskAdded(tasks, { task, li }, answer) {
   const { list } = tasks;
   const saved = answer.tache || {};
@@ -1170,7 +1724,7 @@ function navTaskAdded(tasks, { task, li }, answer) {
   task.cle = saved.cle || answer.cle;
   task.libelle = saved.libelle || task.libelle;
   task.ponctuelle = !!saved.ponctuelle;
-  if (task.ponctuelle) task.echeance = null;
+  if (task.ponctuelle) task.echeance = null; // it can be dragged to a day at once
   task.supprimable = saved.supprimable !== false;
   delete task.pending;
   if (li.parentNode === list) {
@@ -1179,6 +1733,14 @@ function navTaskAdded(tasks, { task, li }, answer) {
     if (tasks.sortTasks) tasks.sortTasks(row);
   }
 }
+
+/**
+ * The tab bar: the brand mark, one tab per theme, then « Plus ». It also publishes the brief as
+ * BRIEF_COURANT and clears its memoised bets and TV data before the slides read them.
+ *
+ * @param {Brief} brief
+ * @param {HTMLElement} tabBar
+ */
 function navRenderTabBar(brief, tabBar) {
   const brandMark = el('div', 'marque');
   brandMark.appendChild(el('b', null, 'Dashboard perso'));
@@ -1201,6 +1763,12 @@ function navRenderTabBar(brief, tabBar) {
   });
   navAddMoreTab(tabBar);
 }
+
+/**
+ * The « Plus » tab, which opens the tabs that do not fit; a click elsewhere closes them.
+ *
+ * @param {HTMLElement} tabBar
+ */
 function navAddMoreTab(tabBar) {
   const plus = el('button', 'onglet plus');
   plus.appendChild(createIcon('plus'));
@@ -1214,11 +1782,28 @@ function navAddMoreTab(tabBar) {
     if (!tabBar.contains(clickEvent.target)) tabBar.classList.remove('ouvert');
   });
 }
+
+/**
+ * Creates one empty theme slide placeholder so slide indices match `brief.themes` from boot.
+ * Blocks are built lazily on first open by `navHydrateSlide`.
+ *
+ * @param {{theme: Object, scene: HTMLElement}} view
+ */
 function navRenderThemeSlide({ theme: themeEntry, scene }) {
   const slide = el('section', 'diapo');
   if (!themeEntry.accueil) slide.dataset.rub = themeEntry.id;
   scene.appendChild(slide);
 }
+
+/**
+ * One block of a slide, drawn by its BLOCK_RENDERERS entry; a block that throws shows « Bloc
+ * illisible » instead of breaking the page. A block hidden from the section (`masque_rubrique`)
+ * stays empty, kept for Home and the Reading view (Bankin'-style Budget).
+ *
+ * @param {Brief} brief
+ * @param {Object} block - the block (`blocs` entry)
+ * @returns {HTMLDivElement}
+ */
 function navBuildSlideBlock(brief, block) {
   const wrapper = el('div', 'bloc');
   wrapper.dataset.type = block.type;
@@ -1243,6 +1828,14 @@ function navBuildSlideBlock(brief, block) {
   }
   return wrapper;
 }
+
+/**
+ * Opens the theme the user was on (`keepTab`), else Home, without animation, then counts the
+ * tabs and runs the blocks' post-render hooks (whose failure must not break the page).
+ *
+ * @param {Brief} brief
+ * @param {string} [keepTab]
+ */
 function navShowKeptTab(brief, keepTab) {
   const keptIndex = keepTab
     ? brief.themes.findIndex((themeEntry) => themeEntry.id === keepTab)
@@ -1259,6 +1852,11 @@ function navShowKeptTab(brief, keepTab) {
     }
   }
 }
+
+/**
+ * Reveals the page (class `rk-pret`) once the fonts are ready, or after NAV_REVEAL_FALLBACK_MS,
+ * so the first paint does not flash the fallback font. Only the first render does it.
+ */
 function navRevealPage() {
   const htmlRoot = document.documentElement;
   if (htmlRoot.classList.contains('rk-pret')) return;
@@ -1273,6 +1871,11 @@ function navRevealPage() {
     setTimeout(show, NAV_REVEAL_FALLBACK_MS);
   } else show();
 }
+
+/**
+ * Installs once the small pop of a checkbox when it is ticked (class `rk-pop`, restarted on each
+ * change by forcing a reflow).
+ */
 function navInstallCheckboxPop() {
   if (window.__rkPop) return;
   window.__rkPop = 1;
@@ -1288,14 +1891,32 @@ function navInstallCheckboxPop() {
     true
   );
 }
+
+/**
+ * The id of the theme whose tab is open, or undefined before the first render.
+ *
+ * @returns {string|undefined}
+ */
 function currentTabId() {
   return ((briefs[dayIndex] || { themes: [] }).themes[themeIndex] || {}).id;
 }
+
+/* === Live refresh polling and CoinGecko crypto prices === */
+/**
+ * Starts the live part of the page: the local badges are polled, and the crypto prices are read
+ * again every minute, so that the screen follows the data without a reload. Called once by the
+ * page template, after the first render.
+ */
 function initLiveSync() {
+  /* ---- Live: without AI, the page tracks local data and crypto prices in real time ---- */
   navRestoreSavedScroll();
+  // fresh data: the page updates in place, on the same section and scroll position, when idle; a
+  // new template reloads, preserving section and scroll
   if (SYNC_ENABLED) navStartLiveRefresh();
   navStartCryptoPrices();
 }
+
+/** Puts back the scroll position saved before a reload for a new template (navLiveRemember). */
 function navRestoreSavedScroll() {
   try {
     const savedScrollY = sessionStorage.getItem('perso:scroll');
@@ -1307,12 +1928,22 @@ function navRestoreSavedScroll() {
     }
   } catch (storageError) {}
 }
+
+/**
+ * The live refresh: polls the server's version and redraws the page in place when it changes and
+ * the user is idle. A version following a local change, which the page already shows
+ * (RK_LAST_SELF_EDIT_MS: an added, removed, or ticked task), waits as 'self': applied when the tab
+ * is hidden or after STALE_AFTER_MS (10 min) without interaction, never fetching 12 MB and
+ * redrawing the page while the user is active; any other version, including the phone's, waits for
+ * NAV_BUSY_AFTER_INPUT_MS (45 s) of idleness.
+ */
 function navStartLiveRefresh() {
   const live = {
     version: null,
     waiting: false,
     inProgress: false,
     last: Date.now(),
+    // consecutive failed refreshes: they retry later, they never reload the page
     failures: 0,
     nextTry: 0,
     templateVersion: (document.querySelector('meta[name="gabarit"]') || {}).content || '',
@@ -1323,6 +1954,8 @@ function navStartLiveRefresh() {
   };
   window.rkProbe = probe;
   probe();
+  // the first reading is right away: a page rebuilt in the first seconds after the load is not
+  // missed
   setInterval(probe, PROBE_POLL_MS);
   setInterval(() => {
     if (
@@ -1337,6 +1970,12 @@ function navStartLiveRefresh() {
     if (document.hidden && live.waiting) navLiveApply(live);
   });
 }
+
+/**
+ * Remembers the time of the user's last interaction, which delays the live refresh.
+ *
+ * @param {{last: number}} live
+ */
 function navTrackActivity(live) {
   ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((eventType) => {
     document.addEventListener(
@@ -1355,6 +1994,13 @@ function navTrackActivity(live) {
     { passive: true }
   );
 }
+
+/**
+ * Whether the user is busy: typing, an open menu, sheet or reader, or active in the last 45 s.
+ *
+ * @param {{last: number}} live
+ * @returns {boolean}
+ */
 function navLiveIsBusy(live) {
   const focused = document.activeElement;
   if (focused && /^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)) return true;
@@ -1366,11 +2012,21 @@ function navLiveIsBusy(live) {
     return true;
   return !document.hidden && Date.now() - live.last < NAV_BUSY_AFTER_INPUT_MS;
 }
+
+/** Saves the scroll position for the reload that follows a new template. */
 function navLiveRemember() {
   try {
     sessionStorage.setItem('perso:scroll', String(window.scrollY));
   } catch (storageError) {}
 }
+
+/**
+ * Fetches fresh data and applies it in place. In shell mode (`data-shell="1"`), fetches only
+ * `/brief-data.json` (today's brief); in standalone HTML mode, falls back to fetching `'/'`. A
+ * failed refresh never reloads the page and retries later with a growing delay.
+ *
+ * @param {Object} live - the live refresh state (see navStartLiveRefresh)
+ */
 function navLiveApply(live) {
   if (live.inProgress) return;
   live.inProgress = true;
@@ -1400,6 +2056,14 @@ function navLiveApply(live) {
       live.inProgress = false;
     });
 }
+
+/**
+ * Applies a fetched standalone page: a new template reloads (scroll saved); otherwise extracts
+ * the embedded JSON and hands it to `navLiveApplyData`.
+ *
+ * @param {Object} live - the live refresh state (see navStartLiveRefresh)
+ * @param {string} html - the page's HTML
+ */
 function navLiveApplyPage(live, html) {
   const fetchedTemplateVersion =
     (html.match(/<meta name="gabarit" content="([^"]*)"/) || [])[1] || '';
@@ -1419,6 +2083,12 @@ function navLiveApplyPage(live, html) {
   if (dataStart < 0 || dataEnd < 0) throw new Error('données introuvables');
   navLiveApplyData(live, JSON.parse(html.slice(dataStart + dataOpenTag.length, dataEnd)));
 }
+
+/**
+ * Redraws the page from its data, without entrance motion, at the same scroll position.
+ *
+ * @param {string} tabId - the tab to stay on
+ */
 function navRedraw(tabId) {
   const previousScrollY = window.scrollY;
   RK_QUIET_REFRESH = true;
@@ -1429,6 +2099,14 @@ function navRedraw(tabId) {
   }
   window.scrollTo(0, previousScrollY);
 }
+
+/**
+ * Replaces `briefs` and redraws the active screen on the same day, tab and scroll position. When
+ * the open tab is not in the new data, the page stays as it is rather than jump to Home.
+ *
+ * @param {Object} live - the live refresh state (see navStartLiveRefresh)
+ * @param {{briefs: Array<Brief>}} data - parsed brief-data payload
+ */
 function navLiveApplyData(live, data) {
   const keptTab = currentTabId();
   const shownDate = (briefs[dayIndex] || {}).date;
@@ -1453,6 +2131,13 @@ function navLiveApplyData(live, data) {
   live.waiting = false;
   live.failures = 0;
 }
+
+/**
+ * Reads the server's version (`/status`). A new `gabarit` reloads cleanly; a data version change
+ * marks the data as waiting (or applies immediately right after an « Actualiser » click).
+ *
+ * @param {Object} live - the live refresh state (see navStartLiveRefresh)
+ */
 function navLiveProbe(live) {
   fetch('/status', { cache: 'no-store' })
     .then((stateResponse) => stateResponse.json())
@@ -1487,6 +2172,11 @@ function navLiveProbe(live) {
     })
     .catch(() => {});
 }
+
+/**
+ * Prices the crypto quote cards live: soon after the start, every PRICE_POLL_MS, and shortly
+ * after any click (a tab switch can show new cards).
+ */
 function navStartCryptoPrices() {
   setTimeout(navRefreshCryptoPrices, NAV_CRYPTO_FIRST_READ_MS);
   setInterval(navRefreshCryptoPrices, PRICE_POLL_MS);
@@ -1498,6 +2188,8 @@ function navStartCryptoPrices() {
     true
   );
 }
+
+/** Reads the CoinGecko prices of the crypto cards on screen; a failure keeps the build's prices. */
 function navRefreshCryptoPrices() {
   const cards = [].slice
     .call(document.querySelectorAll('.cote[data-sym], .cote-ligne[data-sym]'))
@@ -1519,6 +2211,14 @@ function navRefreshCryptoPrices() {
     })
     .catch(() => {});
 }
+
+/**
+ * Writes a live price on one quote card: the price (flashed when it changes), the 24 h variation
+ * and the « DIRECT » mark.
+ *
+ * @param {HTMLElement} quoteCard - the quote card or row (`.cote`, `.cote-ligne`)
+ * @param {Object} data - CoinGecko's answer, by coin id
+ */
 function navUpdateCryptoCard(quoteCard, data) {
   const quote = data[NAV_CRYPTO_IDS[quoteCard.dataset.sym]];
   if (!quote) return;
@@ -1545,6 +2245,7 @@ function navUpdateCryptoCard(quoteCard, data) {
   }
   const nameEl = quoteCard.querySelector('.nom');
   if (nameEl && !nameEl.querySelector('.live')) {
+    /* « direct » in the canonical badge, not a green « ● DIRECT » in small capitals (rules 3 and 6) */
     const live = rkStatusBadge('direct');
     live.classList.add('live');
     nameEl.appendChild(live);

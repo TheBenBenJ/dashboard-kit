@@ -1,6 +1,19 @@
+/*
+ * Freelance › Missions: the offer to look at first in large, with its button and what the others
+ * are worth beside it, then the others as a list. It rearranges the framed blocks of the part,
+ * whose data also feeds Home and the Reading view.
+ */
 const MISSIONS_PART = 'missions';
 const MISSIONS_REMOTE_LABEL = '100 % télétravail';
 const MISSIONS_UNKNOWN_PATTERN = /non précisée?/i;
+
+/**
+ * Lays out the part. Without an offer, the blocks stay as they are.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ */
 function layoutMissions(section, theme, wrappers) {
   const cards = theme.blocs
     .map((block, index) => ({ block, wrapper: wrappers[index] }))
@@ -18,6 +31,13 @@ function layoutMissions(section, theme, wrappers) {
   if (others.length) page.appendChild(buildOtherMissions(others, offers.block.items));
   cards.forEach((card) => card.wrapper.remove());
 }
+/**
+ * The facts of an offer, read in the order the build writes them; null when Free-Work does not say.
+ *
+ * @param {LinkItem} offer
+ * @returns {{place: string|null, remote: string|null, rateText: string|null, rate: number|null,
+ *   isRange: boolean, duration: string|null}} `rate`: the best daily rate, in euros
+ */
 function missionFacts(offer) {
   const bullets = offer.puces || [];
   const known = (text) => (text && !MISSIONS_UNKNOWN_PATTERN.test(text) ? text : null);
@@ -32,6 +52,13 @@ function missionFacts(offer) {
     duration: duration && duration.replace(/^1 ans$/, '1 an'),
   };
 }
+/**
+ * @param {Array<LinkItem>} offers
+ * @param {Array<KpiItem>} figures - offers kept, fully remote (and near home in the note), rate
+ *   (and the owner's own in the note)
+ * @returns {{count: number, read: number|null, remote: number, near: number|null,
+ *   ownRate: number|null, above: number}}
+ */
 function missionsSummary(offers, figures) {
   const [kept, remote, rate] = figures;
   const ownRate = /actuel/.test(rate.note || '') ? rkParseNumber(rate.note) : null;
@@ -45,6 +72,11 @@ function missionsSummary(offers, figures) {
     above: facts.filter((fact) => ownRate && fact.rate > ownRate).length,
   };
 }
+/**
+ * @param {{rate: number|null, isRange: boolean}} facts
+ * @param {number|null} ownRate
+ * @returns {string} « 250 € de plus que toi », or nothing when one of the rates is unknown
+ */
 function missionRateGap({ rate, isRange }, ownRate) {
   if (!rate || !ownRate) return '';
   const gap = rate - ownRate;
@@ -52,6 +84,13 @@ function missionRateGap({ rate, isRange }, ownRate) {
   const most = isRange && gap > 0 ? 'jusqu’à ' : '';
   return most + formatEuros(Math.abs(gap)) + (gap > 0 ? ' de plus' : ' de moins') + ' que toi';
 }
+/**
+ * « À regarder en premier »: the offer on the left, the whole selection on the right.
+ *
+ * @param {LinkItem} offer
+ * @param {Object} summary - see missionsSummary
+ * @returns {HTMLElement}
+ */
 function buildFirstMission(offer, summary) {
   const facts = missionFacts(offer);
   const content = el('div', 'rk-contenu mi-une');
@@ -78,6 +117,10 @@ function buildFirstMission(offer, summary) {
   content.appendChild(buildMissionsSummary(summary));
   return rkCard({ className: 'bk-ana', title: 'À regarder en premier', content });
 }
+/**
+ * @param {Object} summary - see missionsSummary
+ * @returns {HTMLElement}
+ */
 function buildMissionsSummary({ count, read, remote, near, ownRate, above }) {
   const side = el('div');
   const plural = count > 1 ? 's' : '';
@@ -94,6 +137,11 @@ function buildMissionsSummary({ count, read, remote, near, ownRate, above }) {
   side.appendChild(list);
   return side;
 }
+/**
+ * @param {Array<LinkItem>} others
+ * @param {Array<LinkItem>} all - remote work is only written when some offers are not
+ * @returns {HTMLElement}
+ */
 function buildOtherMissions(others, all) {
   const allRemote = all.every((offer) => missionFacts(offer).remote === MISSIONS_REMOTE_LABEL);
   const content = el('div', 'rk-contenu');

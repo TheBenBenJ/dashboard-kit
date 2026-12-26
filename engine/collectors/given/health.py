@@ -8,6 +8,7 @@ from typing import Any
 MINUTES_PER_HOUR = 60
 SECONDS_PER_MINUTE = 60
 METERS_PER_KM = 1000
+# The measures that keep their number, by the field of sante.json they fill.
 SAME_VALUE = {
     "pas": "steps",
     "distance_km": "distance_km",
@@ -16,6 +17,7 @@ SAME_VALUE = {
     "hrv_nuit": "hrv_ms",
     "poids_kg": "weight_kg",
 }
+# The kinds of workouts, in the words of Strava, whose names the collector already knows.
 SPORTS = {"run": "Run", "ride": "Ride", "walk": "Walk", "swim": "Swim", "strength": "WeightTraining"}
 STRAVA = "Strava"
 

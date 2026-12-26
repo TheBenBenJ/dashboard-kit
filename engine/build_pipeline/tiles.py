@@ -30,13 +30,16 @@ Tiles = list[dict[str, Any]]
 MAIL_SORTING_STALE_SECONDS = 3600
 MAIL_WITHOUT_FOLDER_ALERT_COUNT = 5
 SPAM_SUBJECT_MAX_CHARS = 60
+# Gmail's web spam folder: the mails to review are there, so the tile opens it directly.
 GMAIL_SPAM_URL = "https://mail.google.com/mail/u/0/#spam"
 RULES_ERROR_MAX_CHARS = 140
+# Fuel left in the car's tank (hybrid: the battery has its own reading), in percent of the tank and in km of range:
+# at or under the low marks a « Faire le plein » reminder shows, at or under the urgent ones it turns « Urgent ».
 FUEL_LOW_PERCENT = 20
 FUEL_LOW_RANGE_KM = 100
 FUEL_URGENT_PERCENT = 10
 FUEL_URGENT_RANGE_KM = 50
-ISO_DATE_LENGTH = 10
+ISO_DATE_LENGTH = 10  # YYYY-MM-DD
 
 
 def _append_treatment_tiles(tiles: Tiles) -> None:
@@ -95,7 +98,7 @@ def _follow_up_tiles(today: datetime.date) -> Tiles:
 
 
 def _append_follow_up_tiles(tiles: Tiles, brief_date: str) -> None:
-
+    """Add the owner's dated follow-ups."""
     try:
         tiles.extend(_follow_up_tiles(datetime.date.fromisoformat(brief_date)))
     except (OSError, ValueError) as exc:
@@ -244,7 +247,10 @@ def _at_or_under(value: Any, mark: float) -> bool:
 
 
 def fuel_tile(reading: dict[str, Any], today: datetime.date) -> dict[str, Any] | None:
-    """The « Faire le plein » reminder when the remembered car reading shows little fuel left, else None."""
+    """The « Faire le plein » reminder when the remembered car reading shows little fuel left, else None.
+
+    `reading` is the `etat` of `voiture-releve.json` (`carburant` in %, `autonomie_carburant` in km, `releve`).
+    """
     level, fuel_range = reading.get("carburant"), reading.get("autonomie_carburant")
     if not isinstance(level, (int, float)) and not isinstance(fuel_range, (int, float)):
         return None

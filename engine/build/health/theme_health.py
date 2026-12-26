@@ -1,4 +1,9 @@
-"""Combined Health & Fitness theme builder (`build_health_theme`)."""
+"""Combined Health & Fitness theme builder (`build_health_theme`).
+
+This module keeps the readers of stores and the builders of the other health modules, which the tests patch here,
+and assembles the sections of `build/health/health_daily.py`, `health_training.py` and `health_extras.py` over the
+window of `health_window.py`; it re-exports `_HealthWindow` and `_HealthAccumulator`, which the tests read here.
+"""
 
 from __future__ import annotations
 
@@ -81,8 +86,8 @@ from core.models import (
 )
 from core.paths import store_path
 
-LONG_WEEK_WINDOW = 12
-PREVIOUS_MONTH_END_DAYS = 37
+LONG_WEEK_WINDOW = 12  # weeks in the long trend window
+PREVIOUS_MONTH_END_DAYS = 37  # the 30 days before the last week end 37 days ago
 CALENDAR_LABEL_MAX_CHARS = 48
 MIN_VALID_RESTING_KCAL = 1000
 DEFAULT_RESTING_KCAL = 2000
@@ -259,7 +264,7 @@ def _add_running_section(
     window: _HealthWindow,
     acc: _HealthAccumulator,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Add running volume, pace progression, and weekly distance charts."""
+    """Add running volume, pace progression, and weekly distance charts. Returns `(runs, r4)`."""
     runs = [x for x in window.sessions if x["type"] == "Course" and x.get("distance_km")]
     if not runs:
         return [], []
@@ -514,6 +519,7 @@ def build_health_theme() -> dict[str, Any] | None:
         blocks.append(hr_block)
     blocks += [TwoColumnBlock(acc.charts[i : i + 2]) for i in range(0, len(acc.charts), 2)]
 
+    # Serialize model blocks before overlay helpers inspect block dicts directly.
     blocks = serialize(blocks)
     _insert_fitness_overlays(blocks, sessions, acc.kpis)
     blocks.append(KpiBlock(items=acc.kpis).to_dict())

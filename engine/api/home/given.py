@@ -1,4 +1,4 @@
-
+"""The home of a service plugged in around this program, behind the same routes as the shortcuts of the Mac."""
 
 from __future__ import annotations
 

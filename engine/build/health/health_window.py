@@ -1,4 +1,7 @@
-"""The data window and output buffers of the Santé reading, with its date and number helpers."""
+"""The data window and output buffers of the Santé reading, with its date and number helpers.
+
+`build.health.theme_health` re-exports `_HealthWindow` and `_HealthAccumulator`, which the tests read there.
+"""
 
 from __future__ import annotations
 

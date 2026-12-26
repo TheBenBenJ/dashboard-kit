@@ -1,3 +1,5 @@
+/* The sky behind the day card of the stand (14d-stand-sky.js). Every sky is deep enough for white letters; the layers
+   are painted once and only moved here. The colours are those of the hour, then greyed by the weather. */
 :root body.rk .sk-scene {
   position: absolute;
   inset: 0;
@@ -7,7 +9,7 @@
 :root body.rk .sk:not([data-sky]) > .sk-scene {
   display: none;
 }
-
+/* under the letters, whatever passes behind them */
 :root body.rk .sk-scene::after {
   content: '';
   position: absolute;
@@ -58,7 +60,7 @@
   --sky-mid: #18213a;
   --sky-low: #2b3654;
 }
-
+/* the sun or the moon, in the margin on the right where nothing is written: it climbs, then goes down */
 :root body.rk .sk-star {
   --star: min(120vh, 820px);
   position: absolute;
@@ -142,6 +144,7 @@
   }
 }
 
+/* what lies on the sky: white letters, clear glass, no frame around the day card */
 :root body.rk .sk[data-sky] {
   --rk-texte: #fff;
   --rk-t2: rgba(255, 255, 255, 0.9);
@@ -163,7 +166,7 @@
   backdrop-filter: none;
   text-shadow: 0 1px 14px rgba(8, 16, 40, 0.45);
 }
-
+/* nothing is written over the sun */
 :root body.rk .sk:is([data-sky='clear'], [data-sky='partly']) .sk-points {
   margin-right: 11vw;
 }

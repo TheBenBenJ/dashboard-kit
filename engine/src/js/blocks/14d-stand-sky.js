@@ -1,6 +1,15 @@
+/*
+ * The sky behind the day card of the stand: the light of the hour, the sun or the moon at its
+ * height, clouds that drift, rain or snow that falls. Each layer is painted once on a canvas, then
+ * only moved by the stylesheet (08a-stand-sky.css): the phone stays lit for hours. No lightning:
+ * nothing flashes.
+ *
+ * Declares: standPaintSky, standHideSky. What the sky is comes from standSkyNow (14c-stand-rules.js).
+ */
 const SKY_WIDTH = 1200;
 const SKY_HEIGHT = 560;
 const SKY_STARS = 130;
+/** How the clouds of each kind are: their number, how much they hide, their tint (r, g, b). */
 const SKY_CLOUDS = {
   partly: { count: 5, density: 0.5, tint: '255, 255, 255' },
   cloud: { count: 13, density: 0.34, tint: '205, 215, 228' },
@@ -11,6 +20,7 @@ const SKY_CLOUDS = {
   snow: { count: 13, density: 0.34, tint: '212, 221, 234' },
   fog: { count: 18, density: 0.28, tint: '205, 213, 224' },
 };
+/** What falls: how many drops or flakes, their length in px (0: a flake), their opacity. */
 const SKY_FALLS = {
   drizzle: { count: 70, length: 13, alpha: 0.3 },
   rain: { count: 170, length: 22, alpha: 0.42 },
@@ -18,7 +28,14 @@ const SKY_FALLS = {
   storm: { count: 220, length: 30, alpha: 0.4 },
   snow: { count: 110, length: 0, alpha: 0.8 },
 };
+/** The puffs of one cloud. */
 const SKY_PUFFS = 16;
+
+/**
+ * Numbers that look drawn at random but are the same each time: a sky painted again does not jump.
+ * @param {number} seed
+ * @returns {function(): number} between 0 and 1
+ */
 function skyDice(seed) {
   let state = seed;
   return () => {
@@ -26,6 +43,14 @@ function skyDice(seed) {
     return state / 2147483647;
   };
 }
+
+/**
+ * A layer painted once.
+ * @param {string} className
+ * @param {number} height in px
+ * @param {function(CanvasRenderingContext2D, function(): number): void} paint
+ * @returns {HTMLCanvasElement}
+ */
 function skyLayer(className, height, paint) {
   const canvas = el('canvas', className);
   canvas.width = SKY_WIDTH;
@@ -34,6 +59,8 @@ function skyLayer(className, height, paint) {
   if (pen) paint(pen, skyDice(className.length * 7919 + height));
   return canvas;
 }
+
+/** A soft round spot, full in its middle. */
 function skySpot(pen, { x, y, radius, color, alpha }) {
   const light = pen.createRadialGradient(x, y, 0, x, y, radius);
   light.addColorStop(0, 'rgba(' + color + ', ' + alpha + ')');
@@ -42,6 +69,8 @@ function skySpot(pen, { x, y, radius, color, alpha }) {
   pen.fillStyle = light;
   pen.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
+
+/** One cloud: soft spots along a flat base, higher in the middle. */
 function skyCloud(pen, dice, { x, y, width, density, tint }) {
   for (let index = 0; index < SKY_PUFFS; index++) {
     const along = (index + dice()) / SKY_PUFFS;
@@ -56,6 +85,8 @@ function skyCloud(pen, dice, { x, y, width, density, tint }) {
     });
   }
 }
+
+/** @returns {HTMLCanvasElement} the clouds of a kind; `isNear`: larger, lower and fewer */
 function skyClouds({ count, density, tint }, isNear) {
   return skyLayer('sk-clouds ' + (isNear ? 'near' : 'far'), SKY_HEIGHT, (pen, dice) => {
     const total = Math.ceil(isNear ? count / 2 : count);
@@ -69,6 +100,8 @@ function skyClouds({ count, density, tint }, isNear) {
       });
   });
 }
+
+/** @returns {HTMLCanvasElement} the stars, a few of them brighter */
 function skyStars() {
   return skyLayer('sk-stars', SKY_HEIGHT, (pen, dice) => {
     for (let index = 0; index < SKY_STARS; index++) {
@@ -79,6 +112,12 @@ function skyStars() {
     }
   });
 }
+
+/**
+ * What falls, on two heights of sky that are the same: moved by one of them, it starts again
+ * without a seam.
+ * @returns {HTMLCanvasElement}
+ */
 function skyFall({ count, length, alpha }) {
   const className = 'sk-fall ' + (length ? 'rain' : 'snow');
   return skyLayer(className, SKY_HEIGHT * 2, (pen, dice) => {
@@ -98,6 +137,8 @@ function skyFall({ count, length, alpha }) {
     }
   });
 }
+
+/** @returns {Array<HTMLElement>} the layers of a sky, from the farthest to the nearest */
 function skyLayers({ kind, light }) {
   const layers = [];
   const isOpen = kind === 'clear' || kind === 'partly';
@@ -108,6 +149,13 @@ function skyLayers({ kind, light }) {
   if (SKY_FALLS[kind]) layers.push(skyFall(SKY_FALLS[kind]));
   return layers;
 }
+
+/**
+ * Shows the sky of the moment behind the whole stand; the layers are only painted again when it
+ * changes.
+ * @param {StandView} view
+ * @param {StandSky} sky
+ */
 function standPaintSky({ overlay, sky: scene }, sky) {
   overlay.dataset.sky = sky.kind;
   overlay.dataset.light = sky.light;
@@ -117,6 +165,8 @@ function standPaintSky({ overlay, sky: scene }, sky) {
   scene.dataset.drawn = drawn;
   scene.replaceChildren(...skyLayers(sky));
 }
+
+/** Gives the usual background back: the other cards are read on it, and nothing moves unseen. */
 function standHideSky({ overlay, sky: scene }) {
   delete overlay.dataset.sky;
   delete overlay.dataset.light;

@@ -1,7 +1,18 @@
+/*
+ * Brand logos: registries that turn a text into a domain, and the components that draw the logo.
+ * The logo comes from Google's favicon service; a registry row may give a direct https URL instead,
+ * for a brand the service does not know (L&G). Exports (globals): rkResolveBrand,
+ * rkResolveMerchant, rkResolveClub, rkExtractDomain, rkRenderBrandIcon, rkImg, rkRowPicture,
+ * rkLogo, rkApplyBrandBadge, rkRenderCrest. Depends on `el` (core/00-dom-utils.js).
+ */
+
 const FAVICON_SERVICE = 'https://www.google.com/s2/favicons?domain=';
 const FAVICON_SIZE_PX = 128;
 const NO_IMAGE = 'data:,';
+// an unknown domain gets a generic 16 px icon from the favicon service: a failed load
 const GENERIC_FAVICON_MAX_WIDTH_PX = 16;
+
+/** @type {Array<BrandRow>} brands, banks, carriers and services named in the page's texts */
 const RK_BRANDS = [
   ...RK_OWNER.marques.map(({ mot, site }) => ({ pattern: rkWordPattern([mot]), domain: site })),
   { pattern: rkWordPattern([RK_OWNER.club.nom]), domain: RK_OWNER.club.site },
@@ -122,6 +133,7 @@ const RK_BRANDS = [
   { pattern: /\bcaf\b/, domain: 'caf.fr' },
   { pattern: /tailscale/, domain: 'tailscale.com' },
 ];
+/** @type {Array<BrandRow>} sports competitions, for headers and blurred backdrops */
 const RK_COMPETITIONS = [
   { pattern: /ligue 1/, domain: 'ligue1.com' },
   { pattern: /formule 1|formula 1|\bf1\b|grand prix|\bgp\b/, domain: 'formula1.com' },
@@ -167,6 +179,7 @@ const RK_COMPETITIONS = [
   { pattern: /roland[\s-]*garros/, domain: 'rolandgarros.com' },
   { pattern: /\btop 14\b/, domain: 'top14.lnr.fr' },
 ];
+/** @type {Array<BrandRow>} football clubs, for the crests */
 const RK_SPORTS_CLUBS = [
   { pattern: /paris[\s-]*(sg|saint[\s-]*germain)|\bpsg\b/, domain: 'psg.fr' },
   { pattern: /paris fc/, domain: 'parisfc.fr' },
@@ -212,6 +225,12 @@ const RK_SPORTS_CLUBS = [
   { pattern: /everton/, domain: 'evertonfc.com' },
   { pattern: /newcastle/, domain: 'nufc.co.uk' },
 ];
+
+/**
+ * Bankin' expense merchants: kept apart from RK_BRANDS, which runs on all the page's text where
+ * "action" or "total" would be false positives.
+ * @type {Array<BrandRow>}
+ */
 const RK_MERCHANTS = [
   { pattern: /intersport/, domain: 'intersport.fr' },
   { pattern: /\bboul(?:angerie|\.)? ?ange\b/, domain: 'boulangerie-ange.fr' },
@@ -241,18 +260,47 @@ const RK_MERCHANTS = [
   { pattern: /\btotal\b/, domain: 'totalenergies.fr' },
   { pattern: /\bshell\b/, domain: 'shell.fr' },
 ];
+
+/**
+ * The domain of the first registry row whose pattern matches the text.
+ *
+ * @param {Array<BrandRow>} registry
+ * @param {*} text - anything; compared lower-cased
+ * @returns {string|null}
+ */
 function rkMatchRegistry(registry, text) {
   const lower = String(text || '').toLowerCase();
   if (!lower) return null;
   const row = registry.find((entry) => entry.pattern.test(lower));
   return row ? row.domain : null;
 }
+
+/**
+ * The domain of the first sports competition named in a text, for headers and blurred backdrops.
+ *
+ * @param {*} text - competition name or heading
+ * @returns {string|null}
+ */
 function rkResolveCompetition(text) {
   return rkMatchRegistry(RK_COMPETITIONS, text);
 }
+
+/**
+ * The domain of a football club, so that a team's initials can give way to its crest.
+ *
+ * @param {*} name - a club name
+ * @returns {string|null} the club's domain
+ */
 function rkResolveClub(name) {
   return rkMatchRegistry(RK_SPORTS_CLUBS, String(name || '').trim());
 }
+
+/**
+ * The crest image of a club whose data gives its own address (no brand lookup, no favicon).
+ *
+ * @param {string} url - an https address of the crest
+ * @returns {HTMLImageElement}
+ */
 function buildCrestImage(url) {
   const image = el('img');
   image.alt = '';
@@ -260,6 +308,15 @@ function buildCrestImage(url) {
   image.src = url;
   return image;
 }
+
+/**
+ * Replaces the content of a badge (a team's initials) with the club's crest, from the given URL or
+ * else from the registry. The initials come back if the crest fails to load.
+ *
+ * @param {HTMLElement} badge
+ * @param {string} name - the club name, also the badge's title
+ * @param {string} [url] - the crest's own address, when the data has it
+ */
 function rkRenderCrest(badge, name, url) {
   const clubDomain = url ? null : rkResolveClub(name);
   if (!url && !clubDomain) return;
@@ -277,25 +334,64 @@ function rkRenderCrest(badge, name, url) {
   badge.appendChild(crest);
   badge.title = name;
 }
+
+/**
+ * The domain of a Bankin' expense's merchant, looked up in its own registry so that the page's
+ * other texts never match a merchant by mistake.
+ *
+ * @param {*} text - an expense label
+ * @returns {string|null} the merchant's domain
+ */
 function rkResolveMerchant(text) {
   return rkMatchRegistry(RK_MERCHANTS, text);
 }
+
+/**
+ * The domain of the first brand named in a text, so that any line of the page can show a logo
+ * instead of a generic pictogram.
+ *
+ * @param {*} text - any text of the page
+ * @returns {string|null} the brand's domain
+ */
 function rkResolveBrand(text) {
   return rkMatchRegistry(RK_BRANDS, text);
 }
+
+/**
+ * The domain of an item's logo: its sender's brand, else its own domain, else the brand named in
+ * its title or meta line.
+ *
+ * @param {{expediteur?: string, domaine?: string, titre?: string, meta?: string}} item - a page
+ *   item (wire keys)
+ * @returns {string|null}
+ */
 function rkExtractDomain(item) {
   const sender = item.expediteur;
   const ownDomain = item.domaine;
   const headline = (item.titre || '') + ' ' + (item.meta || '');
   return rkResolveBrand(sender) || ownDomain || rkResolveBrand(headline) || null;
 }
+
+/**
+ * The brand glows `rkPaintGlow` can lay behind a card: already blurred transparent images, made by
+ * the `card-backdrop` skill. `ink` glows are masks filled with the text colour, for logos without
+ * a colour of their own.
+ * @type {Record<string, {image: string, ink?: boolean}>}
+ */
 const RK_GLOWS = {
   strava: { image: 'data:image/webp;base64,__STRAVA_GLOW_BASE64__' },
   'apple-health': { image: 'data:image/webp;base64,__APPLE_HEALTH_GLOW_BASE64__' },
+  // Subjects without a brand, drawn as a plain shape: a flame, an activity ring, a cross.
   effort: { image: 'data:image/webp;base64,__EFFORT_GLOW_BASE64__' },
   steps: { image: 'data:image/webp;base64,__STEPS_GLOW_BASE64__' },
   medical: { image: 'data:image/webp;base64,__MEDICAL_GLOW_BASE64__' },
 };
+
+/**
+ * The logos the page carries: those without a site, and those whose site has a poor icon. `site`
+ * stands in for a picture this installation does not have.
+ * @type {Record<string, {image: string, site: string}>}
+ */
 const RK_KEPT_LOGOS = {
   'apple-messages': {
     image: 'data:image/jpeg;base64,__APPLE_MESSAGES_LOGO_BASE64__',
@@ -309,6 +405,7 @@ const RK_KEPT_LOGOS = {
     image: 'data:image/png;base64,__GARMIN_PACING_LOGO_BASE64__',
     site: 'garmin.com',
   },
+  // The vector avoids the low-resolution favicon, including its white square background.
   'whatsapp.com': {
     image: 'data:image/svg+xml;base64,__WHATSAPP_LOGO_BASE64__',
     site: 'whatsapp.com',
@@ -318,6 +415,15 @@ const RK_KEPT_LOGOS = {
     site: 'peugeot.fr',
   },
 };
+
+/**
+ * The address of a logo: a registry's direct URL as it is, else the favicon service's large
+ * icon, so that brands unknown to the service can still give their own image. Without logos, an
+ * image that cannot be drawn: what stands in for a missing logo then does its work.
+ *
+ * @param {string} domain - a domain, or a direct https URL
+ * @returns {string} the address of the logo image
+ */
 function rkRenderBrandIcon(domain) {
   const kept = Object.hasOwn(RK_KEPT_LOGOS, domain) ? RK_KEPT_LOGOS[domain] : null;
   if (kept && !kept.image.endsWith(',')) return kept.image;
@@ -327,6 +433,14 @@ function rkRenderBrandIcon(domain) {
     ? site
     : FAVICON_SERVICE + encodeURIComponent(site) + '&sz=' + FAVICON_SIZE_PX;
 }
+
+/**
+ * A logo image that treats the favicon service's generic 16 px icon as a failure (it calls
+ * `onerror`).
+ *
+ * @param {string} domain
+ * @returns {HTMLImageElement}
+ */
 function rkImg(domain) {
   const image = el('img');
   image.alt = '';
@@ -344,6 +458,15 @@ function rkImg(domain) {
   });
   return image;
 }
+
+/**
+ * The picture of a list row (`rkListRow` options): the brand's logo, or its pictogram when there is
+ * none or it fails to load.
+ *
+ * @param {string|null} domain
+ * @param {string} icon - key of the pictogram
+ * @returns {{picture: HTMLImageElement|string, logo: boolean}}
+ */
 function rkRowPicture(domain, icon) {
   if (!domain) return { picture: icon, logo: false };
   const image = rkImg(domain);
@@ -354,6 +477,17 @@ function rkRowPicture(domain, icon) {
   };
   return { picture: image, logo: true };
 }
+
+/**
+ * A small brand mark; when the image fails to load, the caller's fallback icon replaces it, else
+ * the first letter of the name.
+ *
+ * @param {string} domain
+ * @param {string} [name] - shown as the title and as the fallback letter (default: the domain)
+ * @param {string} [className] - extra class, `mini` in a table cell
+ * @param {string} [fallbackIcon] - optional icon key to show when the image fails
+ * @returns {HTMLSpanElement}
+ */
 function rkLogo(domain, name, className, fallbackIcon) {
   const mark = el('span', 'rk-marque' + (className ? ' ' + className : ''));
   const image = rkImg(domain);
@@ -373,6 +507,17 @@ function rkLogo(domain, name, className, fallbackIcon) {
   mark.title = name || domain;
   return mark;
 }
+
+/**
+ * Replaces an existing tile's icon with the named brand's logo; the icon comes back if the logo
+ * fails to load.
+ *
+ * @param {HTMLElement} tile
+ * @param {string} text - the text the brand is looked up in
+ * @param {{category?: string, domain?: string}} [options] - `domain` skips the lookup; the `sport`
+ *   category also knows the followed club
+ * @returns {boolean} whether a logo was applied
+ */
 function rkApplyBrandBadge(tile, text, options = {}) {
   const { category, domain } = options;
   const resolved =

@@ -1,4 +1,9 @@
-"""The sessions of the week somebody trains by: the programme's file, or what they typed in the settings of Forme."""
+"""The sessions of the week somebody trains by: the programme's file, or what they typed in the settings of Forme.
+
+`config/programme-sport.json` holds a programme with its history and its running plan. Who has none types sessions
+from the page (`sport.seances`): a name, its days, its exercises. Both give the same shape, so that nothing after this
+door knows where the programme comes from.
+"""
 
 from __future__ import annotations
 
@@ -73,7 +78,7 @@ def _typed_session(line: Mapping[str, Any]) -> TypedSession:
 
 
 def typed_program(lines: Iterable[Mapping[str, Any]]) -> dict[str, Any] | None:
-    """The programme made of the typed sessions, None when none has a day."""
+    """The programme made of the typed sessions, None when none has a day. Two on the same day: the first one stays."""
     sessions = [_typed_session(line) for line in lines if line.get("nom")]
     days: dict[int, str] = {}
     for session in sessions:
@@ -92,7 +97,7 @@ def has_program_file(root: Path = ROOT) -> bool:
 
 
 def read_program(root: Path = ROOT) -> dict[str, Any] | None:
-    """The programme followed, None for who has none."""
+    """The programme followed, None for who has none. A damaged file raises, as any other setting."""
     if has_program_file(root):
         program: dict[str, Any] = json.loads(config_path(PROGRAM_FILE, root=root).read_text(encoding="utf-8"))
         return program

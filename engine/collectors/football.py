@@ -1,5 +1,25 @@
 #!/usr/bin/env python3
-"""Football and team logos, without any AI."""
+"""Football and team logos, without any AI.
+
+- foot-l1.json: Ligue 1 matches (Ligue 2, named by `ligue`, when the club chosen plays there) of the current game week
+  and its neighbours, from the official LFP calendar (public
+  API of ligue1.com): kick-off at Paris time, Ligue 1+ channel, badges, score and match state; plus the next and the
+  last match of the followed teams (`core.clubs.followed_teams`); plus the table, recomputed from the official scores
+  (lfp.standings: the public API has no table route), for the "Ligue 1" box of the Sport section.
+- sport-agenda.json: next matches and last results of the Bleus (ESPN); the F1 calendar with the session times, the
+  podium of the last Grand Prix and the drivers' standings (Jolpica API, successor of Ergast), for the strip and the
+  "Les Bleus" and "Formule 1" blocks of the Sport section; the UFC and PFL nights that concern a French fighter or a
+  very well-known one, and their results (ESPN), for the "MMA" block, with the list of followed fighters that the TV
+  guide (collecte-web.py) reads.
+- logos-equipes.json: directory of the logos by sport, rebuilt every week: Ligue 1 and Ligue 2 clubs (LFP), the big
+  championships and the European cups, NBA and rugby (ESPN), flags of the fighters of the next UFC night (ESPN).
+Started by refresh.py at each run (four requests to the LFP). The line it prints is shown by the refresh journal: its
+text is a contract, like the French keys of the JSON files it writes.
+
+Layout: this file builds foot-l1.json and the sport agenda and runs `main`; the rest lives in
+`collectors/sports/football/`: `model` (constants, league tables, flag codes), `seams` (settings, clock, HTTP, files:
+the one place tests patch), `mma`, `bleus_f1` and `logos`.
+"""
 
 from __future__ import annotations
 
@@ -10,22 +30,22 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ISO_MONTH_START, ISO_MONTH_END, ISO_DAY_START, ISO_DAY_END = 5, 7, 8, 10
+ISO_MONTH_START, ISO_MONTH_END, ISO_DAY_START, ISO_DAY_END = 5, 7, 8, 10  # offsets inside YYYY-MM-DD
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.shared.incident_log import report_incident
-from collectors.sports.football import seams
-from collectors.sports.football.bleus_f1 import (
+from collectors.shared.incident_log import report_incident  # noqa: E402
+from collectors.sports.football import seams  # noqa: E402
+from collectors.sports.football.bleus_f1 import (  # noqa: E402
     fetch_bleus_results,
     fetch_bleus_upcoming,
     fetch_f1_calendar,
     fetch_f1_last_race,
     fetch_f1_standings,
 )
-from collectors.sports.football.logos import logo_directory
-from collectors.sports.football.mma import mma_agenda
-from collectors.sports.football.model import (
+from collectors.sports.football.logos import logo_directory  # noqa: E402
+from collectors.sports.football.mma import mma_agenda  # noqa: E402
+from collectors.sports.football.model import (  # noqa: E402
     FAILURE_ERROR_MAX_CHARS,
     LOGO_GROUPS,
     MATCH_LIVE_GRACE,
@@ -33,9 +53,9 @@ from collectors.sports.football.model import (
     STANDINGS_ERROR_MAX_CHARS,
     JsonDict,
 )
-from collectors.sports.football.seams import now_minutes, write_json, write_line
-from core import clubs, lfp
-from core.paths import store_path
+from collectors.sports.football.seams import now_minutes, write_json, write_line  # noqa: E402
+from core import clubs, lfp  # noqa: E402
+from core.paths import store_path  # noqa: E402
 
 
 def read_previous_agenda() -> JsonDict:
@@ -47,7 +67,11 @@ def read_previous_agenda() -> JsonDict:
 
 
 def sport_agenda() -> JsonDict:
-    """Bleus (ESPN, team 478), Formula 1 (Jolpica) and MMA (ESPN): nothing written by hand, all dated in UTC."""
+    """Bleus (ESPN, team 478), Formula 1 (Jolpica) and MMA (ESPN): nothing written by hand, all dated in UTC.
+
+    Each source degrades alone: its error is recorded in "erreurs" and its part keeps its empty default (MMA keeps
+    the previous reading, which carries its own date: the builder judges it).
+    """
     previous = read_previous_agenda()
     out: JsonDict = {"bleus": {"a_venir": [], "derniers": []}, "f1": {"courses": [], "dernier": None}}
     errors: list[str] = []
@@ -112,7 +136,10 @@ def followed_teams(matches: list[JsonDict], now: datetime.datetime) -> dict[str,
 
 
 def club_calendar() -> tuple[int, list[JsonDict], int]:
-    """The league the chosen club plays in, its matches around today, and its game week: Ligue 1 unless it is not there."""
+    """The league the chosen club plays in, its matches around today, and its game week: Ligue 1 unless it is not there.
+
+    Ligue 1 as well without a club, or for one that plays below Ligue 2, whose calendar the LFP does not give.
+    """
     club = clubs.chosen_club(seams.CONFIG)
     first, week = lfp.matches_around(before=1, after=1)
     if not club.town or _plays_in(first, club.town):
@@ -136,7 +163,7 @@ def add_standings(output: JsonDict, current_week: int, championship: int = lfp.L
             if lfp.league_name(previous) == lfp.league_name(output):
                 output.update({k: previous[k] for k in ("classement", "journees") if k in previous})
         except FileNotFoundError:
-            pass
+            pass  # first run: no previous table to keep
         except (OSError, ValueError) as read_error:
             report_incident("foot", "previous standings (foot-l1.json)", read_error)
         write_line(f"foot : classement indisponible ({type(error).__name__} {str(error)[:STANDINGS_ERROR_MAX_CHARS]})")

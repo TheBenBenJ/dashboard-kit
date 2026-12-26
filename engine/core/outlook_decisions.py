@@ -1,4 +1,9 @@
+"""What the owner decides on an Outlook mail to check, handed to the Outlook pass (repository outlook-spam-sorter).
 
+The pass alone holds the mailbox's grant. The page leaves it a request in the `decisions/` folder of its state, starts
+it, and reads its answer there (`decisions.py` of that repository). The request carries the sender and the subject the
+sheet showed: the pass compares them with the mailbox before it moves anything.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +19,7 @@ FOLDER = "decisions"
 RESULT_SUFFIX = ".result.json"
 PRIVATE_FILE_MODE = 0o600
 PRIVATE_FOLDER_MODE = 0o700
-CHOICES = {"supprimer": "delete", "garder": "keep"}
+CHOICES = {"supprimer": "delete", "garder": "keep"}  # the page's word: the pass's
 
 
 @dataclass(slots=True)
@@ -47,7 +52,10 @@ class DecisionAnswer:
 
 
 def build_request(key: Any, choice: Any, bindings: dict[str, Any]) -> DecisionRequest:
-    """The request for the mail `key` (« folder:UID »); ValueError when it no longer waits or the choice is unknown."""
+    """The request for the mail `key` (« folder:UID »); ValueError when it no longer waits or the choice is unknown.
+
+    `bindings` is what the last build knew of each waiting mail (`a-faire-etat.json`): the page only names a mail.
+    """
     mail = bindings.get(key) if isinstance(key, str) else None
     folder, _, uid = key.rpartition(":") if isinstance(key, str) else ("", "", "")
     if not isinstance(mail, dict) or not folder or not uid.isdigit():

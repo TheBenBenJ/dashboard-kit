@@ -1,4 +1,9 @@
-"""Playing on the Apple TV: Spotify only lists it once its app is open, and it refuses the first commands."""
+"""Playing on the Apple TV: Spotify only lists it once its app is open, and it refuses the first commands.
+
+`core/music.py` opens the app (pyatv), then `play` waits for the Apple TV in the device list, starts the music there and
+checks that it really plays before saying so. Pure logic: the Spotify call, the start and the wait are given by the
+caller.
+"""
 
 from __future__ import annotations
 
@@ -7,11 +12,12 @@ import time
 from collections.abc import Callable, Collection
 from typing import Any
 
+# tvOS announces the name of the room, not the model: « Séjour » is the name of an Apple TV in the living room.
 _NAME = re.compile(r"\bapple\s?tv\b|^s[ée]jour$", re.IGNORECASE)
 _OTHER_KINDS = {"Computer", "Smartphone", "Tablet", "CastVideo", "CastAudio"}
 DEVICE_TRIES = 14
 DEVICE_WAIT_SECONDS = 1.5
-UNNAMED_AFTER_TRIES = 5
+UNNAMED_AFTER_TRIES = 5  # waking the Apple TV wakes the television, whose own Spotify may show up first
 START_TRIES = 3
 CHECKS_PER_START = 2
 CHECK_WAIT_SECONDS = 1.5
@@ -68,7 +74,7 @@ def play(call: SpotifyCall, known_ids: Collection[str], start: Callable[[str], N
             refusal = None
         except SpotifyPaused:
             raise
-        except RuntimeError as error:
+        except RuntimeError as error:  # a device that has just appeared refuses its first commands
             refusal = error
         for _check in range(CHECKS_PER_START):
             time.sleep(CHECK_WAIT_SECONDS)

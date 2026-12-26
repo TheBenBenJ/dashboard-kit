@@ -1,3 +1,10 @@
+/*
+ * Bank transactions, tables, offers, bets and links blocks of the Dashboard. Each render*Block
+ * turns one block of build/ into a card; the bank* and bet* helpers format rows, amounts and bet
+ * cards.
+ */
+
+/** Bankin' category -> picto, for a merchant with no logo. */
 const BANK_TX_ICONS = [
   { pattern: /coiff|esth[ée]ti/i, icon: 'rk-ciseaux' },
   { pattern: /restau|fast ?food/i, icon: 'rk-assiette' },
@@ -14,12 +21,31 @@ const BANK_TX_ICONS = [
   { pattern: /entretien v[ée]hicule/i, icon: 'vt-cle' },
   { pattern: /virement/i, icon: 'euro' },
 ];
+
+/**
+ * Formats an amount as euros with two decimals and a non-breaking space, without its sign.
+ * @param {number} amount the amount
+ * @returns {string} e.g. "12,50 €"
+ */
 function bankTxFormatEuros(amount) {
   return rkFormatNbsp(formatNumber(Math.abs(amount), 2) + ' €');
 }
+
+/**
+ * Formats an amount with its sign (« + », « − »).
+ * @param {number} amount the amount
+ * @returns {string} e.g. "−12,50 €"
+ */
 function bankTxSignedAmount(amount) {
   return (amount > 0 ? '+' : amount < 0 ? '−' : '') + bankTxFormatEuros(amount);
 }
+
+/**
+ * Picks the pictogram of a movement: its Bankin' category, else its envelope's, else the euro.
+ * The Miscellaneous envelopes never give their « + ».
+ * @param {object} movement the movement (wire keys `categorie`, `enveloppe`)
+ * @returns {string} the pictogram name
+ */
 function bankTxIcon(movement) {
   const envelope = movement.enveloppe;
   const known = BANK_TX_ICONS.filter(({ pattern }) => pattern.test(movement.categorie || ''))[0];
@@ -29,15 +55,34 @@ function bankTxIcon(movement) {
       ? envelopeIcon(envelope.poste || envelope.nom)
       : 'euro';
 }
+
+/**
+ * The app that reports the movements of every bank, after a word that introduces it; nothing for
+ * an owner whose bank answers by itself.
+ * @param {string} before « dans », « de » and its spaces
+ * @returns {string} « dans Bankin’ »
+ */
 function bankTxServiceText(before) {
   const { service } = RK_OWNER.banques;
   return service ? before + service.replace("'", '’') : '';
 }
+
+/**
+ * Says why a movement is off budget and what to do (two lines at most on phone).
+ * @param {object} movement the movement (wire keys `a_ranger`, `categorie`)
+ * @returns {string} the sentence
+ */
 function bankTxClassify(movement) {
   return movement.a_ranger === 'categorie'
     ? 'Sans catégorie : à classer' + (movement.id ? '' : bankTxServiceText(' dans '))
     : (movement.categorie || 'Sa catégorie') + ' : à ajouter au Budget';
 }
+
+/**
+ * Builds the account line of the movement sheet: the bank's logo and its account names.
+ * @param {object} movement the movement (wire keys `banque`, `compte`)
+ * @returns {HTMLElement} the line
+ */
 function bankTxBuildAccount(movement) {
   const account = el('span', 'mvb-fcpt');
   const domain = rkResolveBrand(movement.banque);
@@ -47,6 +92,14 @@ function bankTxBuildAccount(movement) {
   );
   return account;
 }
+
+/**
+ * The Budget block's own copy of a movement, so its category changes there too; a stand-in when
+ * the block does not hold it (an expense counted in a coming month).
+ * @param {BudgetSheetContext} ctx the Budget block on the page
+ * @param {BankMovementItem} movement the movement
+ * @returns {BudgetOperation} the operation the category picker works on
+ */
 function bankTxBudgetOperation(ctx, movement) {
   const own = ctx.months
     .flatMap((period) => period.ops)
@@ -63,6 +116,13 @@ function bankTxBudgetOperation(ctx, movement) {
     fixe: !!fixedItem,
   };
 }
+
+/**
+ * Files a movement in the category just picked, so its row and its sheet show it before the server
+ * has rebuilt the page.
+ * @param {BankMovementItem} movement the movement, updated in place
+ * @param {object} category the picked category (wire keys `nom`, `couleur`, `seule`, `hors`)
+ */
 function bankTxApplyCategory(movement, category) {
   const unlimited = !category.seule && !category.hors && category.budget_mois == null;
   movement.enveloppe = {
@@ -74,6 +134,15 @@ function bankTxApplyCategory(movement, category) {
   if (!category.hors) delete movement.a_ranger;
   else if (!movement.a_ranger) movement.a_ranger = movement.categorie ? 'enveloppe' : 'categorie';
 }
+
+/**
+ * « Budget », for an expense whose category can be chosen here: it opens the picker of the Budget's
+ * expense sheet.
+ * @param {BankMovementItem} movement the movement
+ * @param {() => void} redraw redraws the card once the category has changed
+ * @returns {object|null} the sheet row; null when the page is read-only, the Budget does not know
+ *   the movement, or it is not an expense the Budget counts
+ */
 function bankTxCategoryRow(movement, redraw) {
   const ctx = budgetPageContext;
   if (!ctx || !ctx.direct || !movement.id || !movement.enveloppe || movement.montant >= 0)
@@ -91,6 +160,13 @@ function bankTxCategoryRow(movement, redraw) {
   const origin = { name: movement.nom, ops: [], period: null, back, reopen };
   return { ...budgetCategoryRow(ctx, operation, origin), label: 'Budget' };
 }
+
+/**
+ * Says where the Budget counts a movement, when its category cannot be chosen from the sheet.
+ * @param {BankMovementItem} movement the movement
+ * @param {boolean} outside true when it is counted off budget
+ * @returns {string} the sentence
+ */
 function bankTxBudgetText(movement, outside) {
   const envelope = movement.enveloppe;
   if (outside)
@@ -100,6 +176,13 @@ function bankTxBudgetText(movement, outside) {
     ? 'Charge fixe : ' + envelope.poste
     : 'Enveloppe ' + envelope.nom + (envelope.sans_limite ? ', sans limite' : '');
 }
+
+/**
+ * Fills the sheet's rows (amount, day, account, label, category, budget, monthly) of a movement.
+ * @param {HTMLElement} sheet the sheet body
+ * @param {object} movement the movement
+ * @param {object} budgetRow the « Budget » row
+ */
 function bankTxAppendSheetRows(sheet, movement, budgetRow) {
   rkSheetRows(sheet, [
     {
@@ -130,6 +213,12 @@ function bankTxAppendSheetRows(sheet, movement, budgetRow) {
     },
   ]);
 }
+
+/**
+ * How to bring a movement back into an envelope, with what files the movements of this owner.
+ * @param {object} movement a movement counted off budget
+ * @returns {string} the sentence
+ */
 function bankTxFileSentence(movement) {
   const app = bankTxServiceText('dans l’app ');
   if (!app)
@@ -151,6 +240,13 @@ function bankTxFileSentence(movement) {
         app +
         ' pour les prochaines.';
 }
+
+/**
+ * Lists what to do about a movement: classify it, or cancel the subscription it looks like.
+ * @param {object} movement the movement
+ * @param {boolean} outside true when it is counted off budget and cannot be filed from the sheet
+ * @returns {string[]} the sentences (empty when nothing to do)
+ */
 function bankTxTodo(movement, outside) {
   const todo = [];
   if (outside) todo.push(bankTxFileSentence(movement));
@@ -162,6 +258,13 @@ function bankTxTodo(movement, outside) {
     );
   return todo;
 }
+
+/**
+ * Opens the sheet that explains a movement flagged by Bankin': the envelope it counts in, which
+ * can be changed there, and what to do.
+ * @param {object} movement the movement of the block
+ * @param {() => void} redraw redraws the card once the category has changed
+ */
 function openBankTxModal(movement, redraw) {
   const mailUrl = !PUBLIE ? safeUrl(movement.lien) : null;
   rkOpenSheetModal({
@@ -193,6 +296,14 @@ function openBankTxModal(movement, redraw) {
     },
   });
 }
+
+/**
+ * Builds the right side of a movement row: the amount and its envelope (or « Hors budget »).
+ * Needs sorting: a state, not an envelope.
+ * @param {object} movement the movement
+ * @param {boolean} outside true when it is counted off budget
+ * @returns {HTMLElement} the trailing part
+ */
 function bankTxBuildTrailing(movement, outside) {
   const envelope = movement.enveloppe;
   const trailing = el('span', 'ag-lh');
@@ -213,6 +324,7 @@ function bankTxBuildTrailing(movement, outside) {
         ? envelope.nom + ', enveloppe sans limite'
         : 'Enveloppe ' + envelope.nom;
   } else {
+    /* short name, like the legend of « Tes semaines contre le budget » */
     badge.appendChild(document.createTextNode('pas dans le Budget'));
     if (movement.hors_suivi)
       badge.title = movement.hors_suivi.charAt(0).toUpperCase() + movement.hors_suivi.slice(1);
@@ -220,6 +332,13 @@ function bankTxBuildTrailing(movement, outside) {
   trailing.appendChild(badge);
   return trailing;
 }
+
+/**
+ * Builds the title of a movement row: its name, « En attente » and « Chaque mois » badges (a
+ * subscription one might have forgotten: understated, no colour).
+ * @param {HTMLElement} row the list row
+ * @param {object} movement the movement
+ */
 function bankTxFillTitle(row, movement) {
   const title = row.querySelector('.rk-li-tx>b');
   title.textContent = '';
@@ -236,6 +355,15 @@ function bankTxFillTitle(row, movement) {
     title.appendChild(monthly);
   }
 }
+
+/**
+ * Builds the sub-line of a movement row: the account's bank logo (when several accounts) and the
+ * category or the classification hint.
+ * @param {object} movement the movement
+ * @param {string[]} parts the sub-line's texts, completed with the bank when empty
+ * @param {boolean} severalAccounts true when the block mixes accounts
+ * @returns {HTMLElement} the sub-line
+ */
 function bankTxBuildSubline(movement, parts, severalAccounts) {
   const subline = el('small', 'mvb-sous');
   if (severalAccounts) {
@@ -248,9 +376,18 @@ function bankTxBuildSubline(movement, parts, severalAccounts) {
     }
     if (!parts.length) parts.push(movement.banque);
   }
+  /* account: its bank's logo, the one from the header */
   subline.appendChild(el('span', null, parts.join(' · ')));
   return subline;
 }
+
+/**
+ * Builds the row of one movement.
+ * @param {object} movement the movement
+ * @param {boolean} severalAccounts true when the block mixes accounts
+ * @param {() => void} redraw redraws the card once the category has changed
+ * @returns {HTMLElement} the row
+ */
 function renderBankTxRow(movement, severalAccounts, redraw) {
   const envelope = movement.enveloppe;
   const outside = !!(envelope && envelope.nom === 'Hors budget');
@@ -259,6 +396,7 @@ function renderBankTxRow(movement, severalAccounts, redraw) {
   const trailing = bankTxBuildTrailing(movement, outside);
   if (outside) parts.push(bankTxClassify(movement));
   else if (category && movement.nom.indexOf(category) !== 0) parts.push(category);
+  /* an acronym named by its category (nom_enseigne) does not repeat it */
   const row = rkListRow({
     picture: bankTxIcon(movement),
     title: movement.nom,
@@ -281,14 +419,37 @@ function renderBankTxRow(movement, severalAccounts, redraw) {
   row.title =
     movement.libelle +
     (severalAccounts ? ' · ' + [movement.banque, movement.compte].filter(Boolean).join(' ') : '');
+  /* the bank's label, verbatim */
   return row;
 }
+
+/**
+ * Sums the absolute amounts of movements.
+ * @param {object[]} movements the movements
+ * @returns {number} the total
+ */
 function bankTxSum(movements) {
   return movements.reduce((total, movement) => total + Math.abs(movement.montant || 0), 0);
 }
+
+/**
+ * « 3 dépenses », « 1 dépense »: a count with its singular or plural noun.
+ * @param {number} count the number
+ * @param {string} one the singular noun
+ * @param {string} many the plural noun
+ * @returns {string} the phrase
+ */
 function bankTxCount(count, one, many) {
   return count + ' ' + (count > 1 ? many : one);
 }
+
+/**
+ * Adds one movement to its account (created on first sight, with what it spent) and to its day,
+ * keeping the order in which accounts and days first appear.
+ * @param {{ accounts: object[], byAccount: object, bankCounts: object, days: object,
+ *   order: string[] }} groups the groups being built, updated in place
+ * @param {object} movement the movement (wire keys `banque`, `compte`, `date`, `montant`)
+ */
 function bankTxAddMovement(groups, movement) {
   const { accounts, byAccount, bankCounts, days, order } = groups;
   const accountKey = (movement.banque || '') + '|' + (movement.compte || '');
@@ -311,6 +472,14 @@ function bankTxAddMovement(groups, movement) {
   }
   days[dayKey].push(movement);
 }
+
+/**
+ * Groups the movements by account and by day.
+ * @param {object[]} movements the movements
+ * @returns {{ accounts: object[], bankCounts: object, days: object, order: string[] }} the
+ *   accounts with their outgoings, how many accounts each bank has, the movements by day and the
+ *   day keys, most recent first
+ */
 function bankTxGroup(movements) {
   const groups = { accounts: [], byAccount: {}, bankCounts: {}, days: {}, order: [] };
   movements.forEach((movement) => {
@@ -318,8 +487,17 @@ function bankTxGroup(movements) {
   });
   const { accounts, bankCounts, days, order } = groups;
   order.sort().reverse();
+  /* most recent day at the top */
   return { accounts, bankCounts, days, order };
 }
+
+/**
+ * Builds the summary line under the big figure: « 3 dépenses et 1 rentrée en 4 jours ».
+ * @param {{ spend: object[], other: object[], credit: object[] }} kinds the expenses, the other
+ *   debits and the credits
+ * @param {string[]} order the day keys
+ * @returns {string} the sentence
+ */
 function bankTxSummary(kinds, order) {
   const { spend, other, credit } = kinds;
   const parts = [
@@ -345,6 +523,14 @@ function bankTxSummary(kinds, order) {
           : '')
   );
 }
+
+/**
+ * Builds the header of the movements card: what you spent in large type, the summary, the
+ * off-budget badge and one chip per account.
+ * @param {{ kinds: object, grouped: object, movements: object[] }} data the movements by kind,
+ *   grouped by account and day, and all of them
+ * @returns {HTMLElement} the header
+ */
 function bankTxBuildHeader(data) {
   const { kinds, grouped, movements } = data;
   const { spend, other, credit } = kinds;
@@ -356,6 +542,7 @@ function bankTxBuildHeader(data) {
   const header = el('div', 'mvb-tete');
   const lead = el('div', 'rk-lc-tete');
   const accountChips = el('div', 'rk-lc-items mvb-cptes');
+  /* in large type: what you spent */
   lead.appendChild(
     el(
       'b',
@@ -389,11 +576,25 @@ function bankTxBuildHeader(data) {
   header.appendChild(accountChips);
   return header;
 }
+
+/**
+ * Renders the bank movements card. An expense is a debit that Budget counts (an envelope, a fixed
+ * charge, or off-budget); a transfer between your accounts, savings, or a tax is another debit.
+ * @param {object} block the bank block (wire keys `mouvements`, `titre`, `note`)
+ * @returns {HTMLElement} the card
+ */
 function renderBankTransactionsBlock(block) {
   const card = el('div', 'carte mvb');
   bankTxFillCard(card, block);
   return card;
 }
+
+/**
+ * Draws the content of the movements card, again after a movement changed category: its row, the
+ * totals and the off-budget count follow.
+ * @param {HTMLElement} card the card, emptied first
+ * @param {object} block the bank block
+ */
 function bankTxFillCard(card, block) {
   const redraw = () => {
     bankTxFillCard(card, block);
@@ -408,19 +609,29 @@ function bankTxFillCard(card, block) {
   const grouped = bankTxGroup(movements);
   const severalAccounts = grouped.accounts.length > 1;
   card.appendChild(bankTxBuildHeader({ kinds, grouped, movements }));
+  /* action items, at top right at all widths */
   grouped.order.forEach((dayKey) => {
     const list = el('ul', 'rk-liste');
     if (grouped.order.length > 1) {
       const dayTitle = el('div', 'rk-col-t mvb-jt');
       dayTitle.appendChild(el('b', null, dayKey ? rkDayTitle(dayKey) : 'Sans date'));
       card.appendChild(dayTitle);
-    }
+    } /* « Lundi 16 novembre · hier » */
     grouped.days[dayKey].forEach((movement) => {
       list.appendChild(renderBankTxRow(movement, severalAccounts, redraw));
     });
     card.appendChild(list);
   });
 }
+
+/**
+ * Builds a section row of a table: the large value and the logo, in the same table so the
+ * columns stay aligned.
+ * @param {Array} row the wire row (`[label, value]`)
+ * @param {string|undefined} brand the organisation of this row
+ * @param {number} columnCount the number of columns to span
+ * @returns {HTMLElement} the `tr`
+ */
 function renderTableSection(row, brand, columnCount) {
   const [label, value] = row;
   const tr = el('tr', 'rk-t-partie');
@@ -437,10 +648,20 @@ function renderTableSection(row, brand, columnCount) {
   tr.appendChild(cell);
   return tr;
 }
+
 const TABLE_PILL_MAX_LENGTH = 18;
 const TABLE_PILL_MIN_ROWS = 4;
 const TABLE_PILL_MAX_DISTINCT = 6;
+/** A pill value appears at least this many times on average, or the column stays text. */
 const TABLE_PILL_MIN_REPEATS = 2;
+
+/**
+ * Decides which columns become pills: a column with a few repeated values (Logement, Voiture…);
+ * no label for a column of days (« le 4 »).
+ * @param {object} block the table block (wire key `colonnes`)
+ * @param {Array[]} body the rows that are not the total
+ * @returns {boolean[]} true for each pill column
+ */
 function tablePillColumns(block, body) {
   return block.colonnes.map((col, i) => {
     if (col.num || i === 0 || body.length < TABLE_PILL_MIN_ROWS) return false;
@@ -463,6 +684,14 @@ function tablePillColumns(block, body) {
     );
   });
 }
+
+/**
+ * Builds the header of a table, with the « Dans le total » and « Compte en » columns when the
+ * block has toggles or rollovers.
+ * @param {object} block the table block
+ * @param {HTMLElement} table the `table`, which gets the matching classes
+ * @returns {HTMLElement} the `thead`
+ */
 function tableBuildHead(block, table) {
   const row = el('tr');
   block.colonnes.forEach((col) => {
@@ -491,12 +720,23 @@ function tableBuildHead(block, table) {
   head.appendChild(row);
   return head;
 }
+
+/**
+ * Builds the body cell of a table: a pill, or the text with the logo of its organisation in the
+ * first column.
+ * @param {{ block: object, pill: boolean[] }} table the block and its pill columns
+ * @param {{ row: Array, rowIndex: number, col: object, colIndex: number, total: boolean }} spot
+ *   the row, its index, the column, its index and whether the row is the total
+ * @returns {HTMLElement} the `td`
+ */
 function tableBuildCell(table, spot) {
   const { block, pill } = table;
   const { row, rowIndex, col, colIndex, total } = spot;
   const text = row[colIndex] == null ? '' : String(row[colIndex]);
   const cell = el('td', col.num ? 'n' : colIndex === 0 ? 'p' : 's');
   if (pill[colIndex] && text && !total) {
+    /* the dot only when the value has its own colour, the one of its chart (b.couleurs): a colour by
+       rank said nothing and contradicted the ring (ETF blue in the table, violet in the ring) */
     const color = block.couleurs && block.couleurs[text];
     const point = el('span', 'pastille-t' + (color ? ' c' : ''), text);
     if (color) point.style.setProperty('--c', 'var(--' + color + ')');
@@ -523,6 +763,12 @@ function tableBuildCell(table, spot) {
   }
   return cell;
 }
+
+/**
+ * When some rows of the first column show a logo, the others get a tile of the same size with the
+ * initial of their name: names stay aligned and a missing logo reads as a choice, not a hole.
+ * @param {HTMLElement} tbody the table body
+ */
 function tableAlignLogoColumn(tbody) {
   const rows = [...tbody.querySelectorAll('tr:not(.total):not(.rk-t-partie)')];
   const cells = rows.map((row) => row.querySelector('td:first-child'));
@@ -536,6 +782,14 @@ function tableAlignLogoColumn(tbody) {
     cell.classList.add('avec-logo');
   });
 }
+
+/**
+ * « Compte en » of an expense row: the month it counts in, as text; in the grey pill when it was
+ * moved to another month or hidden. No native select, as everywhere in the Budget.
+ * @param {HTMLTableCellElement} cell the « Compte en » cell
+ * @param {{mois: string, options: Array<Array<string>>}} report the row's months, [month, label]
+ * @param {BudgetOperation} [operation] the row's operation, kept up to date by the expense sheet
+ */
 function tableRenderCountedIn(cell, report, operation) {
   const month = operation ? budgetOperationMonths(operation).current : report.mois;
   const choice = report.options.filter((option) => option[0] === month)[0];
@@ -545,6 +799,15 @@ function tableRenderCountedIn(cell, report, operation) {
   else if (month !== report.options[0][0]) cell.appendChild(rkStatusBadge(label));
   else cell.textContent = label;
 }
+
+/**
+ * A row of « Tes dernières dépenses » opens the Budget's expense sheet (« Compter en »,
+ * « Catégorie », « Masquer cette dépense »); after an action the row shows the change at once, the
+ * server rebuilding the page meanwhile.
+ * @param {HTMLTableRowElement} row its cells: Dépense, Enveloppe, Jour, Montant, Compte en
+ * @param {{mois: string, options: Array<Array<string>>}} report the row's months
+ * @param {BudgetOperation} [operation] the row's operation (`ops` of the table block)
+ */
 function tableBindRecentExpense(row, report, operation) {
   const envelopeCell = row.children[1];
   const countCell = row.lastElementChild;
@@ -561,6 +824,13 @@ function tableBindRecentExpense(row, report, operation) {
     });
   });
 }
+
+/**
+ * Rewrites the « Total » cell from the toggles that count this month, so switching a direct debit
+ * on or off updates the total at once.
+ * @param {object} block the table block (wire key `bascules`)
+ * @param {HTMLElement|null} totalCell the numeric cell of the total row, null when there is none
+ */
 function tableRecountTotal(block, totalCell) {
   if (!totalCell) return;
   let sum = 0;
@@ -569,7 +839,19 @@ function tableRecountTotal(block, totalCell) {
   });
   totalCell.textContent = formatEuros(Math.round(sum));
 }
+
+/** First-cell label of a summary total row (« Total », « Patrimoine net total »…). */
 const TABLE_TOTAL_ROW_PATTERN = /^(?:total\b|.*\btotal$)/i;
+
+/**
+ * Builds a body row of a table: its cells, its « Dans le total » toggle and its « Compte en »
+ * cell; the numeric cell of the total row is kept in `totals` for the recount.
+ * @param {{ block: object, pill: boolean[], tints: object, totals: { cell: HTMLElement|null },
+ *   recount: () => void }} shared the block, its pill data, the total cell and the recount
+ * @param {Array} row the wire row
+ * @param {number} rowIndex its index in `lignes`
+ * @returns {HTMLTableRowElement} the `tr`
+ */
 function tableBuildBodyRow(shared, row, rowIndex) {
   const { block, totals, recount } = shared;
   const total = TABLE_TOTAL_ROW_PATTERN.test(String(row[0] || '').trim());
@@ -592,6 +874,16 @@ function tableBuildBodyRow(shared, row, rowIndex) {
   }
   return tr;
 }
+
+/**
+ * Renders a table block. `titres`: these rows open a section, large value and logo, in the same
+ * table to keep columns aligned. `marques`: the organisation of each row (Budget direct debits),
+ * whose logo takes precedence over any mentioned in the label. Readability: a column with a few
+ * repeated values becomes pills, the other text columns are dimmed, the « Total » row is set
+ * apart.
+ * @param {object} block the table block (wire keys `colonnes`, `lignes`, `titres`, `bascules`...)
+ * @returns {HTMLElement} the card
+ */
 function buildTableCard(block) {
   const card = el('div', 'carte defile' + (block.fixe ? ' t-fixe' : ''));
   const table = el('table', 't');
@@ -621,8 +913,16 @@ function buildTableCard(block) {
   card.appendChild(table);
   return card;
 }
+
+/** A longer table shows its first rows, its total, and opens whole in a sheet. */
 const TABLE_ROWS_MAX = 14;
 const TABLE_ROWS_SHOWN = 7;
+
+/**
+ * A table in the page: a long one is cut, except where its rows are switches or sections.
+ * @param {object} block the table block, see buildTableCard
+ * @returns {HTMLElement} the card
+ */
 function renderTableBlock(block) {
   if (block.soins) return renderBudgetRefundsList(block);
   const card = buildTableCard(block);
@@ -641,6 +941,13 @@ function renderTableBlock(block) {
   );
   return card;
 }
+
+/**
+ * Renders links without an image (documents, spreadsheets): one row per link, source logo, the
+ * entire row opens.
+ * @param {object} block the links block (wire keys `items`, `lien`, `source`, `resume`)
+ * @returns {HTMLElement} the list
+ */
 function rkRenderLinksList(block) {
   const list = el('ul', 'rk-liste rk-jl');
   const sameSource =
@@ -650,6 +957,16 @@ function rkRenderLinksList(block) {
   });
   return list;
 }
+
+/**
+ * Builds the row of one link of the plain list: its source on the right when the sources differ,
+ * the Google Sheets logo for a spreadsheet; the relative link opens in place when the page is
+ * served, the full one in a new tab otherwise.
+ * @param {object} item the link item (wire keys `lien`, `lien_relatif`, `source`, `titre`,
+ *   `resume`)
+ * @param {boolean} sameSource true when every link of the list comes from the same source
+ * @returns {HTMLElement} the row
+ */
 function linksBuildListRow(item, sameSource) {
   const link = safeUrl(item.lien);
   let trailing = null;
@@ -684,7 +1001,17 @@ function linksBuildListRow(item, sameSource) {
   } else if (item.source) rkApplyBrandBadge(iconBox, item.source);
   return row;
 }
+
+/** A remote-work bullet of an offer, dropped from the rows when every offer is remote. */
 const OFFERS_REMOTE_PATTERN = /télétravail/i;
+
+/**
+ * Puts the offer's logo (kept on the server by collecte-missions.py) in the picto box, falling
+ * back to the initial when the image fails.
+ * @param {HTMLElement} row the list row
+ * @param {object} offer the offer (wire key `logo`)
+ * @param {string} name the company name
+ */
 function offersApplyLogo(row, offer, name) {
   const picture = row.querySelector('.rk-li-pic');
   const before = [].slice.call(picture.childNodes);
@@ -705,6 +1032,13 @@ function offersApplyLogo(row, offer, name) {
   picture.appendChild(logo);
   picture.title = name;
 }
+
+/**
+ * Builds the row of one mission offer: company initial, daily rate on the right.
+ * @param {object} offer the offer (wire keys `puces`, `lien`, `resume`, `titre`, `date`)
+ * @param {boolean} allRemote true when every offer is remote, so the tag is dropped
+ * @returns {HTMLElement} the row
+ */
 function offersBuildRow(offer, allRemote) {
   const bullets = offer.puces || [];
   const rate = bullets.filter((bullet) => /TJM|€/.test(bullet))[0] || '';
@@ -739,6 +1073,13 @@ function offersBuildRow(offer, allRemote) {
   else if (brand) rkApplyBrandBadge(row.querySelector('.rk-li-pic'), itemName);
   return row;
 }
+
+/**
+ * Renders freelance mission offers: one row per offer in two columns, company initial, daily rate
+ * on the right.
+ * @param {object} block the offers block (wire keys `items`, `vide`, `titre`, `note`)
+ * @returns {HTMLElement} the card
+ */
 function renderOffersBlock(block) {
   const card = el('div', 'carte rk-of');
   const allRemote =
@@ -757,18 +1098,47 @@ function renderOffersBlock(block) {
   card.appendChild(list);
   return card;
 }
+
+/*
+ * Evening bets: at the top, the evening's verdict, « Aucun pari intéressant ce soir » first when no
+ * odds are favourable (never an invitation to bet); then one row per match: both flags side by
+ * side, teams and kickoff time, plain-text verdict (rkEtat, green dot for favourable odds, grey
+ * otherwise), the bet, aligned figures (odds, fair odds, edge on a small scale, confidence in three
+ * bars), two-line match reading, sources in small print; full analysis in the sheet. A missing
+ * logo: neutral shield, filled picto, never a coloured square with initials. Each row's id (it._id,
+ * parisIndex) preserves the « Pari : … » link from the TV guide.
+ */
 const BET_TONES = {
   favorable: 'vert',
 };
 const BET_PERCENT = 100;
 const BET_DAY_KEY_LENGTH = 10;
+
+/**
+ * Formats a number with two decimals and a comma.
+ * @param {number|null} value the number
+ * @returns {string} e.g. "1,85", or a dash when missing
+ */
 function betFormatNumber(value) {
   return value == null ? '—' : Number(value).toFixed(2).replace('.', ',');
 }
+
+/**
+ * Formats a ratio as a signed percentage.
+ * @param {number} ratio the ratio (0.05 = 5 %)
+ * @returns {string} e.g. "+5 %"
+ */
 function betFormatPercent(ratio) {
   const percent = Math.round(ratio * BET_PERCENT);
   return (percent > 0 ? '+' : percent < 0 ? '−' : '') + Math.abs(percent) + '\u00a0%';
 }
+
+/**
+ * Builds the crest of a team: its logo, or a neutral shield when none loads.
+ * @param {string} itemName the team name
+ * @param {string} [url] the logo URL given by the server
+ * @returns {HTMLElement} the crest
+ */
 function betRenderCrest(itemName, url) {
   const crest = el('span', 'pr-ecu');
   const club = url ? null : rkResolveClub(itemName);
@@ -792,12 +1162,24 @@ function betRenderCrest(itemName, url) {
   } else neutral();
   return crest;
 }
+
+/**
+ * Where the odds stand against the fair ones, in words.
+ * @param {number|null} edge the edge (0.05 = 5 %)
+ * @returns {string} e.g. "6 % de plus que la cote juste", empty when the edge is unknown
+ */
 function betEdgeText(edge) {
   if (edge == null) return '';
   const percent = Math.round(Math.abs(edge) * BET_PERCENT);
   if (!percent) return 'au niveau de la cote juste';
   return percent + '\u00a0% de ' + (edge > 0 ? 'plus' : 'moins') + ' que la cote juste';
 }
+
+/**
+ * The bet in one line: what it says, its odds and where.
+ * @param {object} bet the bet (wire keys `pari`, `titre`, `cote`, `operateur`)
+ * @returns {string} e.g. "Rennes gagne, à 2,15 chez Betclic"
+ */
 function betHeadline(bet) {
   const point = String(bet.pari || bet.titre || '');
   const operator = bet.operateur ? ' chez ' + bet.operateur : '';
@@ -807,6 +1189,12 @@ function betHeadline(bet) {
     (bet.cote ? ', à\u00a0' + betFormatNumber(bet.cote) + operator : '')
   );
 }
+
+/**
+ * The rows under the bet: fair odds, chances, confidence, other operators and what to check first.
+ * @param {object} bet the bet (wire keys `cote_juste`, `p`, `confiance`, `autres`, `a_verifier`)
+ * @returns {Array<SheetRow>} the rows; `rkSheetRows` skips the ones without a value
+ */
 function betSheetRows(bet) {
   const others = (bet.autres || []).map(
     ([operator, odds]) => operator + ' ' + betFormatNumber(odds)
@@ -827,6 +1215,12 @@ function betSheetRows(bet) {
     },
   ];
 }
+
+/**
+ * Appends the paragraphs of a bet's analysis: `**Title.**` opens a heading, `**x**` is bold.
+ * @param {HTMLElement} sheet the sheet body
+ * @param {string} analysis the analysis text (paragraphs split by blank lines)
+ */
 function betAppendAnalysis(sheet, analysis) {
   String(analysis || '')
     .split(/\n\s*\n/)
@@ -848,16 +1242,36 @@ function betAppendAnalysis(sheet, analysis) {
       sheet.appendChild(element);
     });
 }
+
+/**
+ * The two teams of a bet: its `equipes`, else read from its title.
+ * @param {object} bet the bet (wire keys `equipes`, `titre`)
+ * @returns {MatchTeams} the home and away team names
+ */
 function betTeams(bet) {
   if (bet.equipes && bet.equipes[0]) return { home: bet.equipes[0], away: bet.equipes[1] };
   return (
     tvExtractTeams((bet.titre || '').split(/\s*:\s*/)[0]) || { home: bet.titre || '', away: '' }
   );
 }
+
+/**
+ * The TV guide's programme of a bet's match, when the guide lists it.
+ * @param {MatchTeams} team the two teams
+ * @returns {object|null} the programme (`id`, `item.chaine`), or null
+ */
 function betFindProgramme(team) {
   const programmes = window.BRIEF_COURANT ? indexTvMatches(window.BRIEF_COURANT) : [];
   return programmes.filter((entry) => tvIsSameMatch(entry.teamPair, team))[0] || null;
 }
+
+/**
+ * Footer rows of a bet sheet: its calculation and analysis, the TV guide (when it lists the match)
+ * and the operator's odds page.
+ * @param {{ bet: object, team: MatchTeams, when: string }} options the bet, as for `openBetModal`
+ * @param {() => void} dismiss closes the sheet before leaving it
+ * @returns {DocumentFragment|null} the rows, or null when there is none
+ */
 function betBuildSheetFooter(options, dismiss) {
   const { bet, team } = options;
   const hasDetail = !!(bet.analyse || (bet.calcul && bet.calcul.length));
@@ -894,6 +1308,13 @@ function betBuildSheetFooter(options, dismiss) {
   }
   return actions;
 }
+
+/**
+ * Opens the sheet of a bet: both crests, the match and its channel, the bet in one sentence, then a
+ * plain list.
+ * @param {{ bet: object, team: MatchTeams, when: string }} options the bet, the two teams and the
+ *   kickoff text
+ */
 function openBetModal(options) {
   const { bet, team, when } = options;
   const { home, away } = team;
@@ -913,6 +1334,12 @@ function openBetModal(options) {
     },
   });
 }
+
+/**
+ * Opens the calculation, the analysis and the sources of a bet in a sheet of their own: nothing
+ * unfolds inside a sheet, which keeps its size. « Revenir au pari » goes back to the bet.
+ * @param {{ bet: object, team: MatchTeams, when: string }} options the bet, as for `openBetModal`
+ */
 function openBetDetailModal(options) {
   const { bet } = options;
   rkOpenSheetModal({
@@ -939,6 +1366,13 @@ function openBetDetailModal(options) {
     },
   });
 }
+
+/**
+ * Fills the sheet of a bet: the bet in one sentence, its verdict, the reading, then the figures as a
+ * list.
+ * @param {HTMLElement} sheet the sheet body
+ * @param {object} bet the bet (wire keys `etiquette`, `verdict`, `ecart`, `resume`...)
+ */
 function betFillSheet(sheet, bet) {
   const verdict = [bet.etiquette || 'Sans référence', betEdgeText(bet.ecart)];
   sheet.classList.add('pr-f');
@@ -949,7 +1383,19 @@ function betFillSheet(sheet, bet) {
   if (bet.resume) sheet.appendChild(el('p', 'pr-f-resume', bet.resume));
   rkSheetRows(sheet, betSheetRows(bet), { list: true });
 }
+
+/** Characters of an ISO date (YYYY-MM-DD) at the start of a kickoff. */
 const BET_ISO_DATE_LENGTH = 10;
+
+/**
+ * Builds the row of one bet in the layout of the sport events: both crests as the picture, « A vs B
+ * », the bet, odds and edge on the line under it, the verdict and the channel as chips, the kickoff
+ * time alone at the right edge, level with the teams, and a chevron; the figures, the reading and
+ * the links are in the analysis sheet it opens.
+ * @param {{ bet: object, index: number, oneDay: boolean }} options the bet, its position and
+ *   whether all bets fall on the same day
+ * @returns {HTMLElement} the row
+ */
 function renderBetRow(options) {
   const { bet, index, oneDay } = options;
   const team = betTeams(bet);
@@ -957,6 +1403,7 @@ function renderBetRow(options) {
   const point = String(bet.pari || bet.titre || '');
   const programme = betFindProgramme(team);
   const channelName = (programme && programme.item && programme.item.chaine) || bet.chaine || '';
+  /* the competition first, from the TV programme when it shows the match (« Serie A ») */
   const competition = (programme && programme.item && programme.item.sous_titre) || '';
   const detail = [
     competition,
@@ -995,6 +1442,12 @@ function renderBetRow(options) {
   if (bet.verdict) row.dataset.verdict = bet.verdict;
   return row;
 }
+
+/**
+ * Renders the evening bets card: the verdict header, then one row per match.
+ * @param {object} block the bets block (wire keys `items`, `tete`, `vide`, `titre`, `note`)
+ * @returns {HTMLElement} the card
+ */
 function renderBetsBlock(block) {
   const card = el('div', 'carte pr');
   const bets = block.items || [];
@@ -1020,6 +1473,7 @@ function renderBetsBlock(block) {
     if (bet.debut) days[String(bet.debut).slice(0, BET_DAY_KEY_LENGTH)] = 1;
   });
   const oneDay = Object.keys(days).length < 2;
+  /* the day once in the header, time only per match (« Dates ») */
   const list = el('ul', 'rk-liste rk-jl pr-liste');
   bets.forEach((bet, index) => {
     list.appendChild(renderBetRow({ bet, index, oneDay }));
@@ -1027,6 +1481,14 @@ function renderBetsBlock(block) {
   card.appendChild(list);
   return card;
 }
+
+/**
+ * Builds the unfolding analysis of a link card: the calculation, the text and the source link.
+ * @param {object} item the link item (wire keys `calcul`, `analyse`, `resume`)
+ * @param {object} block the links block (wire key `note`)
+ * @param {string|null} link the safe URL of the item
+ * @returns {HTMLElement} the analysis box
+ */
 function linksBuildAnalysis(item, block, link) {
   const analysis = el('div', 'analyse');
   if (item.calcul && item.calcul.length) {
@@ -1068,6 +1530,12 @@ function linksBuildAnalysis(item, block, link) {
   }
   return analysis;
 }
+
+/**
+ * Makes a link card unfold its analysis on click or Enter/Space.
+ * @param {HTMLElement} card the link card
+ * @param {HTMLElement} opens the « Voir l'analyse » label
+ */
 function linksBindToggle(card, opens) {
   function toggle() {
     const open = !card.classList.contains('ouvert');
@@ -1086,6 +1554,14 @@ function linksBindToggle(card, opens) {
     }
   });
 }
+
+/**
+ * Builds one card of the generic links list: label, title, route, summary, bullets, source and
+ * the unfolding analysis when there is one.
+ * @param {object} item the link item
+ * @param {object} block the links block
+ * @returns {HTMLElement} the card
+ */
 function linksBuildCard(item, block) {
   const link = safeUrl(item.lien);
   const collapsible = item.analyse || (item.calcul && item.calcul.length);
@@ -1132,6 +1608,12 @@ function linksBuildCard(item, block) {
   }
   return card;
 }
+
+/**
+ * Renders a links block: offers, the evening bets, a plain list, or cards.
+ * @param {object} block the links block (wire keys `items`, `style`, `titre`)
+ * @returns {HTMLElement} the block
+ */
 function renderLinksBlock(block) {
   if (block.style === 'offres') return renderOffersBlock(block);
   if (block.titre === 'Paris du soir') return renderBetsBlock(block);

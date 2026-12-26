@@ -5,7 +5,8 @@ from __future__ import annotations
 import re
 
 USUAL_NEWSPAPER = "Le Monde"
-CHOSEN_FEED = "choisis"
+CHOSEN_FEED = "choisis"  # the feed of web-data.json with the newspapers the person chose (collectors/web.py)
+# The sections a person can put a newspaper in, in this order; those they named come after, by name.
 CHOSEN_SECTIONS = (
     "À la une",
     "Ta région",

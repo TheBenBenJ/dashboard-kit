@@ -1,4 +1,8 @@
-"""Blocks of the Budget tab built from the tracking state: envelopes, Bankin' budget, weeks, recent expenses, alerts."""
+"""Blocks of the Budget tab built from the tracking state: envelopes, Bankin' budget, weeks, recent expenses, alerts.
+
+They read no store: `track_expenses` in `build/budget/tracking/__init__.py` reads the movements (the tests patch its
+`ROOT` and `recognized_merchants`) into a `_TrackingState` and assembles these blocks.
+"""
 
 from __future__ import annotations
 
@@ -56,8 +60,8 @@ from core.budget_models import (
 )
 from core.models import AnalysisPoint
 
-MAX_DEBIT_ALERTS_SHOWN = 3
-MAX_MONTH_DEBITS_SHOWN = 4
+MAX_DEBIT_ALERTS_SHOWN = 3  # debit differences named in the alert text
+MAX_MONTH_DEBITS_SHOWN = 4  # month debits named in the summary text
 OVERRUN_EPSILON_EUR = 0.5
 DEBIT_ALERT_DIFF_EUR = 5
 
@@ -167,7 +171,12 @@ def _build_envelopes_section(state: _TrackingState) -> tuple[EnvelopesBlock, Ana
 def _operation_of(
     state: _TrackingState, tx: dict[str, Any], *, kind: str, category: str, effective: datetime.date
 ) -> BudgetOperation:
-    """One movement as the expense sheets read it, the same for the budget block and the recent table."""
+    """One movement as the expense sheets read it, the same for the budget block and the recent table.
+
+    `kind` is `assign_budget_category`'s: an envelope or outside-budget expense can move to another month,
+    a fixed charge (`poste`) cannot, a refund of care counts against its envelope like an expense, and any other kind
+    kept here is money coming in. A movement of the health envelope carries its refund state.
+    """
     name, domain = display_name_of(tx["libelle"], state.logos.get(merchant_key(tx["libelle"])))
     return BudgetOperation(
         day_index=effective.day,

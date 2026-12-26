@@ -57,6 +57,7 @@ COUNTRIES_FR = {
     "georgie": "georgia",
     "chypre": "cyprus",
     "ukraine": "ukraine",
+    # Foreign clubs under their French names (TV guide, betting)
     "naples": "napoli",
     "parme": "parma",
     "turin": "torino",

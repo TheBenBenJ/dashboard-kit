@@ -10,12 +10,12 @@ from typing import Any
 
 from collectors.shared.weather import WeatherDay, WeatherForecast, WeatherHour
 
-ISO_DATE_CHARS = 10
-CLOCK_START, CLOCK_END = 11, 16
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+CLOCK_START, CLOCK_END = 11, 16  # HH:MM inside an ISO timestamp
 
 
 def given_weather(data: dict[str, Any], labels: Mapping[int, str], now: datetime.datetime) -> dict[str, Any]:
-    """The forecast of `weather.json`; `labels` names the WMO codes."""
+    """The forecast of `weather.json`; `labels` names the WMO codes. A service without hours gives days alone."""
     hours = [
         WeatherHour(
             time=hour["moment"][CLOCK_START:CLOCK_END],

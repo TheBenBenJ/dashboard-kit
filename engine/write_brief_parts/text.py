@@ -12,6 +12,7 @@ FINGERPRINT_CHARS = 16
 SLUG_DEFAULT_WORDS = 6
 
 _SOURCE_WORDS = r"(?:source|connecteur|gmail|serveur|site|api|service|flux|agenda|calendrier|sheet|relevé|données)"
+# A player "indisponible" is allowed: only data sources must not be reported as unavailable.
 FAILURE_PATTERN = re.compile(
     r"injoignable|faute de lecture|délai dépassé|n'a pas répondu|pas encore publié|aucun onze|"
     + _SOURCE_WORDS

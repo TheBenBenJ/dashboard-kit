@@ -1,4 +1,8 @@
-"""The loan and the wealth as somebody types them in the settings: what they leave out is worked out here."""
+"""The loan and the wealth as somebody types them in the settings: what they leave out is worked out here.
+
+A person types a few figures (an amount borrowed, a rate, what a flat is worth). The screens need more (a colour per
+loan, a total, a label), and a part nobody filled must be left out of them instead of failing. Pure functions.
+"""
 
 from __future__ import annotations
 
@@ -40,7 +44,11 @@ def duration_label(months: int) -> str:
 
 
 def wealth_settings(raw: dict[str, Any] | None, bank_savings: float, year: int) -> dict[str, Any]:
-    """The wealth with all its screen reads; a home without a value is None, so is a benchmark nothing tells."""
+    """The wealth with all its screen reads; a home without a value is None, so is a benchmark nothing tells.
+
+    `bank_savings`: the savings accounts of the bank, which stand for an amount nobody typed. `year`: the current one,
+    which gives an age to who told the year they were born.
+    """
     settings = raw or {}
     home = settings.get("immobilier") or {}
     savings, investments = settings.get("epargne") or {}, settings.get("placements") or {}

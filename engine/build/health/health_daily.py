@@ -1,4 +1,8 @@
-"""Daily sections of the Santé reading: steps, sleep, resting heart rate, weight and the live Garmin values."""
+"""Daily sections of the Santé reading: steps, sleep, resting heart rate, weight and the live Garmin values.
+
+They read no store: `build_health_theme` in `build/health/theme_health.py` reads the health data (the tests patch
+the readers there) and passes it in through `_HealthWindow`.
+"""
 
 from __future__ import annotations
 
@@ -19,19 +23,19 @@ from build.health.health_window import (
 )
 from core.models import AnalysisPoint, BarsBlock, BarSeries, KpiItem, LinesBlock, LineSeries
 
-MIN_TREND_POINTS = 3
-FORTNIGHT_DAYS = 14
-FC_REPOS_LOOKBACK_DAYS = 60
-CHART_DAYS = 14
-PHONE_ONLY_DAYS = 3
-GOOD_DELTA_PCT = 5
-SHORT_SLEEP_HOURS = 6.5
-SLEEP_NOTE_MIN_NIGHTS = 20
+MIN_TREND_POINTS = 3  # a trend needs at least this many points
+FORTNIGHT_DAYS = 14  # days in the two-week window
+FC_REPOS_LOOKBACK_DAYS = 60  # resting heart rate history used for the trend
+CHART_DAYS = 14  # length of the daily bar charts
+PHONE_ONLY_DAYS = 3  # phone-only step days from which the weekly count is flagged as under-counted
+GOOD_DELTA_PCT = 5  # week-over-month increase (%) that turns a point green
+SHORT_SLEEP_HOURS = 6.5  # average sleep under this raises the sleep alert
+SLEEP_NOTE_MIN_NIGHTS = 20  # nights of data after which the sleep point is always shown
 SLEEP_WINDOW_DAYS = 30
 SLEEP_SCORE_GOOD = 75
 SLEEP_SCORE_FAIR = 60
-RESTING_HR_SHIFT_BPM = 3
-WEIGHT_STALE_DAYS = 7
+RESTING_HR_SHIFT_BPM = 3  # week-vs-month resting heart-rate gap worth a point
+WEIGHT_STALE_DAYS = 7  # a weigh-in older than this is shown with its age
 
 
 def _add_steps_chart(window: _HealthWindow, acc: _HealthAccumulator) -> None:
@@ -56,7 +60,7 @@ def _add_steps_section(
     partials: list[dict[str, Any]],
     acc: _HealthAccumulator,
 ) -> float | None:
-    """Add 7-day steps reading point, KPI, and 14-day bar chart."""
+    """Add 7-day steps reading point, KPI, and 14-day bar chart. Returns `steps7`."""
     steps7, steps30 = _mean_field("pas", window.week_days), _mean_field("pas", window.prev_days)
     if not steps7:
         return None

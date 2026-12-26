@@ -9,7 +9,7 @@ from core.models import LinkItem
 from .shapes import Block, ThemeDict
 
 MIN_ILLUSTRATED_ITEMS = 6
-CHOSEN_FEED = "choisis"
+CHOSEN_FEED = "choisis"  # `news_pipeline.py` made the blocks from it
 
 
 def illustrated_first(items: list[Block]) -> list[Block]:
@@ -21,7 +21,7 @@ def _top_up_block(block: Block) -> None:
     """Fill one Actu link block with unseen illustrated articles of the matching RSS feed."""
     for item in block["items"]:
         item["date"] = article_date(item.get("date", ""), item.get("lien"))
-    if CHOSEN_FEED in WEB_DATA["flux"]:
+    if CHOSEN_FEED in WEB_DATA["flux"]:  # the newspapers the person chose: nothing to add from another one
         return
     feed_key = "actu_monde" if "monde" in (block.get("titre") or "").lower() else "actu_une"
     feed = WEB_DATA["flux"].get(feed_key, [])
@@ -29,6 +29,7 @@ def _top_up_block(block: Block) -> None:
     for article in feed:
         if len([i for i in block["items"] if i.get("image")]) >= MIN_ILLUSTRATED_ITEMS:
             break
+        # An image shared by several articles is a generic picture, not the article's own.
         is_own_image = article.get("image") and sum(1 for y in feed if y.get("image") == article["image"]) == 1
         if is_own_image and bare_link(article["lien"]) not in seen:
             block["items"].append(

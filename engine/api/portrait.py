@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from html import escape
 
-SIZE = 96
+SIZE = 96  # the page shows it at 40 px at most, twice that on a dense screen
 BACKGROUND, INK = "#2f56d9", "#ffffff"
 FIGURE = '<circle cx="48" cy="37" r="17"/><path d="M14 96c0-21 15-34 34-34s34 13 34 34z"/>'
 

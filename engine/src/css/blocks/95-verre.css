@@ -1,6 +1,20 @@
+/*
+ * Glass redesign: the design system on the whole Dashboard. A coloured ambient background, the sidebar as a
+ * floating glass card, the tabs as a glass capsule, every block a single translucent surface with a light rim, one
+ * glass tile per figure, very large figures, pictograms in round glass chips, buttons and badges as glass pills.
+ * Content and placement unchanged.
+ *
+ * The whole look lives in this file, loaded last, plus the smooth curves of 01e-analysis-charts.js. The way back:
+ * `git revert --no-edit avant-refonte-verre..refonte-verre` (see design-system/DESIGN_SYSTEM.md). Every selector
+ * starts with `:root` so that it never repeats a selector of an earlier layer.
+ */
+
+/* ---------- tokens ---------- */
 :root body.rk {
   --v-overscan: 600px;
-
+  /* What stays clear at the top of the screen. iOS normally starts the page under its status bar and says 0; now and
+     then it starts it at the very top, says the bar's height, and blurs that area and about 24 px below. The header
+     already keeps 9 px above its picture: 16 px more bring it out of the blur. */
   --rk-top-clear: calc(env(safe-area-inset-top, 0px) + min(16px, env(safe-area-inset-top, 0px)));
   --v-ambient:
     radial-gradient(1100px 760px at 8% var(--v-overscan), #b4c8ff 0%, rgba(180, 200, 255, 0) 62%),
@@ -74,7 +88,9 @@
   --surface: var(--v-glass);
   --surface-2: var(--v-glass-2);
 }
-
+/* Phone: scale the ambient glows to a narrow viewport so blue and violet do not collide into a flat purple band,
+   leaving the dark midnight base visible at the top right as on desktop, and anchor the top edge to the base colour so
+   the flat iOS notch strip (`theme-color`) meets the bar without a seam. */
 @media (max-width: 860px) {
   :root body.rk {
     --v-ambient:
@@ -128,9 +144,13 @@
   }
 }
 
+/* ---------- ambient page: a fixed layer behind everything (iOS ignores background-attachment: fixed). The page
+   (`html`) carries the base colour; `body`, the page and the header stay transparent, or their own background would
+   be painted over the layer. ---------- */
 :root:has(> body.rk) {
   overscroll-behavior-y: none;
-
+  /* also the notch's theme-color (rkSyncThemeColor): matches the top edge of --v-ambient on phones so that the flat
+     iOS notch band and the top bar meet without an edge */
   background: #eef2fb !important;
 }
 :root[data-theme='dark']:has(> body.rk) {
@@ -145,13 +165,17 @@
   content: '';
   display: block;
   position: fixed;
-
+  /* overscans the screen so that the rubber band of iOS (pulling the page past its top or bottom) shows more of the
+     same background, not the flat base colour behind a hard edge */
   inset: calc(-1 * var(--v-overscan)) 0;
   z-index: -1;
   pointer-events: none;
   background: var(--v-ambient);
 }
 
+/* ---------- what is pinned stays on the real screen when iOS shows the page shifted (04j-screen-follow.js). Not
+   inherited: a change on each scroll frame would restyle the whole page. No `translate` at rest, which would hold the
+   fixed descendants ---------- */
 @property --rk-screen-shift {
   syntax: '<length>';
   inherits: false;
@@ -167,12 +191,15 @@
   translate: 0 var(--rk-screen-shift);
 }
 
+/* ---------- top bar: no strip and no blur, `header.tete::after` hides what scrolls under it (`.page` matches
+   90-overrides) ---------- */
 :root body.rk .page .rk-barre {
   background: transparent !important;
   border-bottom: 0;
   box-shadow: none;
 }
 
+/* The wordmark and profile anchor the header. Only the section tabs share a glass surface. */
 :root body.rk .rk-filtres :is(.rk-maj, .rk-meteo, .rk-moi-pil) {
   background: transparent !important;
   border: 0 !important;
@@ -189,25 +216,26 @@
   border-radius: 50%;
   justify-content: center;
 }
-
+/* the picture answers the mouse and says that its menu is open with a thin ring */
 :root body.rk .rk-moi-pil > .rk-avatar {
   transition: box-shadow 0.15s;
 }
 :root body.rk .rk-moi-pil:is(:hover, [aria-expanded='true']) > .rk-avatar {
   box-shadow: 0 0 0 4px var(--v-glass-2);
 }
-
+/* what waits for the owner and the entry of the discussion: no outline nor ground, words alone; the pictogram comes
+   back with the bare count when the bar is narrow (90-overrides.css) */
 :root body.rk .rk-filtres > :is(.tk-pil, .rk-batt, .cx-open-bar) {
   height: 44px;
   padding: 0 4px;
   border: 0;
   background: transparent;
-  box-shadow: none !important; 
+  box-shadow: none !important; /* 89-polish raises every pill under the mouse */
   font-size: var(--fs-base);
   font-weight: 500;
   color: var(--rk-texte);
 }
-
+/* phone: without outlines the marks stand close, so that the name of the page stays whole beside them */
 @media (max-width: 480px) {
   :root body.rk .rk-barre .rk-filtres {
     gap: 2px;
@@ -229,8 +257,10 @@
   height: 30px;
 }
 
+/* ---------- section tabs: the second line of the top bar, not a capsule of their own. 07-responsive keeps the gutters
+   in the padding ---------- */
 :root body.rk .page .rk-onglets {
-
+  /* sticks exactly where it rests, right under the logo line */
   top: 74px;
   margin: 0;
   padding-block: 0 10px !important;
@@ -261,14 +291,15 @@
 :root body.rk .rk-onglets button[aria-selected='true']::after {
   display: none;
 }
-
+/* One identical gap between the top bar hairline and the first content element on every screen (Accueil, section
+   `.diapo`, Notes, Reading, Admin): 20 px on desktop, 14 px on phones. */
 :root body.rk :is(#journal, .scene) {
   margin-top: 0;
 }
 :root body.rk :is(#journal, .diapo) {
   padding-top: 20px !important;
 }
-
+/* Phone: the desktop bar, tighter. */
 @media (max-width: 860px) {
   :root body.rk .page .rk-barre {
     min-height: calc(48px + var(--rk-top-clear));
@@ -297,6 +328,13 @@
   }
 }
 
+/* ---------- phone tab bar (92-tab-bar.css): transparent liquid glass ---------- */
+/* true refraction: 04d-glass-lens.js bends the page along the rim, and the tint is a little stronger than before so
+   that the labels hold over it. The page shows through almost as is: a light neutral tint, a slight blur only (iOS
+   draws the backdrop filter the captures skip; a strong blur with a saturation boost made a frosted mint band, a 60 %
+   veil looked black in dark mode, 4 px were already too blurred), a bright rim that catches the light from the top left
+   and gives it back at the bottom right, and a top sheen; the group on screen sits on a nearly solid neutral bubble: at
+   45-55 % the content passing under it washed the blue out, whatever its shade. No saturation or dark halo */
 :root {
   --tb-blue: #0042ff;
   --tb-ink: var(--rk-t2);
@@ -332,21 +370,24 @@
   border: 1px solid var(--tb-edge);
   box-shadow: var(--tb-drop);
 }
-
+/* the veil lies over the bent copy of the page: its blur takes the copy and the real page alike */
 :root body.rk .rk-tb-capsule::before {
   background: var(--tb-sheen), var(--tb-glass);
   box-shadow: var(--tb-light);
   -webkit-backdrop-filter: var(--tb-blur);
   backdrop-filter: var(--tb-blur);
 }
-
+/* only the glass is transparent: pictograms and labels take the solid ink, never --v-text-2, whose 60 % let the page
+   through them. In light mode that ink is a grey, not black (« la même couleur que dans la barre d'en haut, donc plus
+   gris »), one step darker than the resting top tabs so that the labels hold over the glass */
 :root body.rk .rk-tb-btn {
   color: var(--tb-ink);
 }
 :root body.rk .rk-tb-btn .ico {
   color: inherit;
 }
-
+/* the active group turns blue, pictogram and label alike: the one exception to the no-blue-text rule, with a stronger
+   blue adjusted for each theme */
 :root body.rk .rk-tb-btn:is([aria-current='page'], [aria-pressed='true']) {
   color: var(--tb-blue);
   font-weight: 700;
@@ -354,15 +395,16 @@
 :root body.rk .rk-tb-bubble {
   background: var(--tb-bubble);
   box-shadow: var(--tb-light), var(--tb-lift);
-
+  /* a little glass shows through the bubble too, with the bar's slight blur */
   -webkit-backdrop-filter: var(--tb-blur);
   backdrop-filter: var(--tb-blur);
 }
-
+/* under the finger only, the bubble is clear glass; at rest it stays nearly solid, for the blue to hold */
 :root body.rk .rk-tb-carried > .rk-tb-bubble {
   background-color: var(--tb-carried);
 }
 
+/* ---------- sidebar: a floating glass card on the desktop (the phone has the tab bar instead) ---------- */
 :root body.rk nav.themes,
 :root[data-theme='dark'] body.rk nav.themes {
   background: var(--v-glass) !important;
@@ -373,7 +415,8 @@
 @media (min-width: 861px) {
   :root body.rk nav.themes,
   :root[data-theme='dark'] body.rk nav.themes {
-
+    /* pinned to the window, not sticky: a sticky card as tall as the screen is pushed up as soon as anything makes the
+       document longer than `.page`. Its width is the grid's first column (05-sidebar.css) less the left margin */
     position: fixed;
     top: 0;
     left: 0;
@@ -384,7 +427,7 @@
     border: 1px solid var(--v-rim) !important;
     box-shadow: var(--v-shadow) !important;
   }
-
+  /* a page shorter than the window keeps its rows' own heights: the header must not stretch to fill it */
   :root body.rk .page {
     align-content: start;
   }
@@ -451,6 +494,7 @@
   fill: var(--rk-bleu);
 }
 
+/* ---------- blocks: one translucent surface each, no inner white panel, no dot before the title ---------- */
 :root body.rk :is(.rk-cadre, .carte.journee:not(.hero), .carte.afaire) {
   border-radius: var(--r-xl) !important;
   outline: 1px solid var(--v-rim);
@@ -460,7 +504,10 @@
   background: transparent !important;
   box-shadow: none;
 }
-
+/* the white inner lists of the home cards: the card is the single surface (a glass panel inside « À recevoir, à
+   commander » put its outline 8 px inside the rows and their hover; a card whose photo is its background, the match
+   poster, keeps it; every day group of « À venir » too, so that their hover stays round at both ends). Standalone cards
+   (tickets, notes, Apprendre) keep --rk-panneau, a visible glass, as their own background */
 :root body.rk .carte.journee:not(.hero) .sem-jour > ol,
 :root body.rk .jour-agenda .sem-jour > ol:not(.ja-suite),
 :root body.rk .jour-agenda .sem-jour > ol.ja-suite > li.ja-tete > ol,
@@ -469,6 +516,7 @@
   background: transparent !important;
 }
 
+/* ---------- figures band: one glass tile per figure, very large figures ---------- */
 :root body.rk .rk-kpis:not(.plat),
 :root body.rk .rk-kpis:not(.plat) > .rk-kpis-in {
   background: transparent !important;
@@ -478,7 +526,8 @@
   padding: 0;
   border-radius: 0;
 }
-
+/* 90-overrides gives the band container the card shadow, whose inset top highlight ran across the gaps between the
+   tiles like a link: same specificity here, so that only the tiles carry a shadow */
 :root body.rk .page :is(.rk-kpis.accueil, .bloc > .rk-kpis:not(.plat)) {
   box-shadow: none !important;
 }
@@ -491,7 +540,7 @@
   border: 1px solid var(--v-rim) !important;
   border-radius: var(--r-xl) !important;
   box-shadow: var(--v-shadow) !important;
-
+  /* the mini chart bleeds to the edges by these two values: they follow the padding at every width */
   --kp-x: 22px;
   --kp-b: 20px;
   padding: var(--kp-b) var(--kp-x) !important;
@@ -514,13 +563,13 @@
   letter-spacing: -0.045em !important;
   line-height: 1.05 !important;
 }
-
+/* Long values such as dates need room for their full text in the glass KPI cells. */
 :root body.rk .rk-kpis:not(.plat) .rk-kpi-v b.long {
   font-size: var(--fs-2xl) !important;
   white-space: normal;
   overflow-wrap: normal;
 }
-
+/* narrower tiles (9:16 with the menu open, phone): the figure stays inside its tile */
 @media (max-width: 1180px) {
   :root body.rk .rk-kpis:not(.plat) .rk-kpi-v b {
     font-size: var(--fs-3xl) !important;
@@ -535,6 +584,7 @@
   color: var(--v-text-2);
 }
 
+/* ---------- pictograms: in round glass chips, in the colour of their subject ---------- */
 :root body.rk :is(.rk-kpi .rk-kpi-ic, .rk-kpi:first-child .rk-kpi-ic) {
   background: var(--v-glass-2) !important;
   border: 1px solid var(--v-rim) !important;
@@ -584,6 +634,7 @@
   letter-spacing: -0.035em;
 }
 
+/* ---------- buttons, segments, fields: glass pills. States and counts are plain text ---------- */
 :root body.rk :is(.rk-btn:not(.bleu), .rk-docs a, .rk-docs button) {
   background: var(--v-glass-2) !important;
   border: 1px solid var(--v-rim) !important;
@@ -593,7 +644,7 @@
 :root body.rk :is(.rk-btn:not(.bleu), .rk-docs a, .rk-docs button) {
   box-shadow: var(--v-pill-shadow) !important;
 }
-
+/* a count is a plain number too, never a pill */
 :root body.rk :is(.rk-badge, .compte:not(.vg-points)) {
   background: none;
   border: 0;
@@ -625,6 +676,8 @@
   border-color: var(--v-rim) !important;
 }
 
+/* ---------- what floats over the content (sheet, menus, tooltips): a nearly opaque frosted glass, so that the
+   text never mixes with what lies under it ---------- */
 :root body.rk :is(.rk-lect-pan, .rk-menu, .bulle, .sy-sch-b.sur) {
   background: var(--v-float) !important;
   -webkit-backdrop-filter: blur(30px) saturate(180%);
@@ -632,6 +685,8 @@
   border-color: var(--v-rim) !important;
 }
 
+/* ---------- charts: glass redesign ---------- */
+/* disable legacy 89-polish SVG relief/shadow filters on glass charts (prevents double shadow & gradient clipping) */
 :root
   body.rk
   :is(.carte.graphe, .carte.cote, .rk-ans-an, .anneau)
@@ -639,11 +694,12 @@
   :is(rect, path, polyline, circle) {
   filter: none !important;
 }
-
+/* 2.5 px smooth curves; ring arcs excluded so their 20-unit band stays full */
 :root body.rk .rk-cadre svg path[stroke-linecap='round'][fill='none']:not(.anneau > svg path) {
   stroke-width: 2.5px;
 }
 
+/* two-line glass chart header (title | key figure, period | variation pill) */
 :root body.rk .rk-cadre-t.rk-ch-ent {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -703,6 +759,7 @@
   margin-left: 0;
 }
 
+/* SVG value label & normal-zone label */
 :root body.rk .graphe svg .rk-g-pill text {
   fill: var(--rk-texte) !important;
   font-size: var(--fs-2xs) !important;
@@ -723,16 +780,18 @@
 :root body.rk .graphe svg line[stroke-dasharray='2 3'] {
   stroke-dasharray: 2 3;
 }
-
+/* keep focal last dot visible on single-line charts (06-ranketta hides all circles except :last-of-type) */
 :root body.rk .rk-cadre[data-type='ligne'] svg circle.rk-last-pt,
 :root body.rk .rk-cadre[data-type='ligne'] svg circle.rk-hover-dot {
   display: block;
 }
 
+/* the glow and the last point of a price curve may pass the edge of its short drawing */
 :root body.rk svg.rk-cours-courbe {
   overflow: visible;
 }
 
+/* legends of multi-series charts: a dot and plain text */
 :root body.rk .graphe > .legende {
   gap: 6px 14px !important;
   margin: 2px 0 10px !important;
@@ -743,6 +802,7 @@
   color: var(--v-text-2);
 }
 
+/* unified two-line glass tooltip */
 :root body.rk .bulle.bulle-v2 {
   padding: 7px 11px !important;
   border-radius: var(--r-md) !important;
@@ -788,6 +848,7 @@
   max-width: 240px;
 }
 
+/* donuts: flat-ended parts, a lone part (progress) with round ends, two-level legend rows */
 :root body.rk :is(.anneau svg path, .bk-an-seg) {
   stroke-linecap: butt;
 }
@@ -797,11 +858,11 @@
 :root body.rk :is(.anneau svg .rk-an-track, .bk-an-fond) {
   stroke: var(--v-track);
 }
-
+/* the glow of the arcs goes past the drawing: never cut square at its edge */
 :root body.rk :is(.anneau svg, .bk-anneau) {
   overflow: visible;
 }
-
+/* the progress ring of the headers (sportRenderRing): the Budget ring's track, glow past its edge and large figure */
 :root body.rk svg.sp-ring {
   overflow: visible;
 }
@@ -820,7 +881,8 @@
   font-weight: 500;
   fill: var(--v-text-2);
 }
-
+/* no grey disc inside the ring: the centre figure sits straight on the card */
+/* the figures keep the size chosen for their length: `.graphe svg text` made every chart text small and grey */
 :root body.rk .anneau svg :is(.rk-an-c1, .rk-an-c2) {
   font-size: var(--an-px);
   font-variant-numeric: tabular-nums;
@@ -851,7 +913,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50% !important;
-
+  /* on the first line of a name that wraps, not in the middle of its two lines */
   align-self: baseline;
   transform: translateY(-1px);
   margin: 0;
@@ -880,6 +942,8 @@
   color: var(--v-text-2);
 }
 
+/* Two-tone gauges: the filled value and the track share a colour. Every gauge of the Dashboard takes this look: shared
+   ones, Budget, envelopes, System; each one only sets `--t`. */
 :root body.rk .rk-prog {
   height: 14px;
   border-radius: var(--r-xs);
@@ -891,7 +955,7 @@
   position: relative;
   border-radius: var(--r-xs);
 }
-
+/* the figure stands at the end of its bar */
 :root body.rk .rk-prog-r {
   display: flex;
   align-items: center;
@@ -909,6 +973,7 @@
   color: var(--rk-texte);
 }
 
+/* Range bounds stay visible as fine marks over the value. */
 :root body.rk .rk-plage {
   height: 14px;
   border-radius: var(--r-xs);
@@ -928,7 +993,9 @@
   transform: translateX(-50%);
   background: var(--rk-fond);
 }
-
+/* Budget spending gauge: neutral frosted monochrome instead of screaming blue. Under 100 % a subtle pace tick marks
+   today's share of the period; over 100 % the bar rescales to total spent, marks the budget cap, and hatches the
+   overrun discreetly. */
 :root body.rk .dv-week-gauge,
 :root body.rk .bk-jauge {
   --t: var(--rk-t2);
@@ -1010,6 +1077,7 @@
   );
 }
 
+/* mini charts in banners: the past in a soft plain colour, the current bar lit and glowing, as the last point */
 :root body.rk .rk-mb span {
   border-radius: var(--r-2xs) var(--r-2xs) 0 0;
   background: var(--t, var(--rk-bleu));
@@ -1030,12 +1098,13 @@
     0 0 0 3px color-mix(in srgb, var(--t, var(--rk-bleu)) 26%, transparent),
     0 0 12px color-mix(in srgb, var(--t, var(--rk-bleu)) 60%, transparent);
 }
-
+/* the names of horizontal bars are what one reads first: never in the grey of an axis */
 :root body.rk .graphe svg .rk-hb-nm {
   fill: var(--rk-texte) !important;
   font-weight: 500;
 }
 
+/* Alimentation Piste A: one row per vendor with real brand logos, 3-month mini-bars & delta pill */
 :root body.rk .rk-alim {
   list-style: none;
   margin: 0;
@@ -1152,6 +1221,9 @@
   }
 }
 
+/* ---------- Télécommande: tiles without a slider, like the batteries; a highlight in the colour of the device says it
+   is on. The switch stays for the keyboard and screen readers (role=switch, aria-checked), invisible and spread over
+   the whole tile: a click anywhere on the tile switches the device. ---------- */
 :root body.rk .maison-acc-carte {
   position: relative;
   min-height: 72px;
@@ -1192,7 +1264,7 @@
   background: var(--v-glass-2) !important;
   color: var(--v-text-2) !important;
 }
-
+/* a scene launched in one touch: its button covers the tile the way the switch does */
 :root body.rk .maison-acc-carte > button.maison-lancer {
   position: absolute;
   inset: 0;
@@ -1208,7 +1280,8 @@
 :root body.rk .maison-acc-carte.scene-maison:not(.on) .tete i {
   color: var(--rk-obj-t, var(--v-text-2)) !important;
 }
-
+/* On a phone, two compact tiles per row, the size of the Home app's; a long name wraps on two lines, the ⟳ sits in the
+   top corner so the name keeps the width. */
 @media (max-width: 860px) {
   :root body.rk .maison-accs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1256,6 +1329,8 @@
   }
 }
 
+/* ---------- Batteries on Télécommande: same horizontal glass tile as the switches, with a green backlight scaled by
+   the charge level like a switched-on accessory ---------- */
 :root body.rk #rk-batteries .bt-an {
   position: relative;
   min-height: 72px;
@@ -1294,6 +1369,9 @@
   stroke: var(--v-line);
 }
 
+/* ---------- Workflows: the diagram legend sticks to the bottom of the screen over the diagram. On the glass panel its
+   --rk-panneau drew a square band under the rounded diagram: no background, a blur only, invisible at rest and enough
+   to read it over the boxes that scroll under it ---------- */
 @media (min-width: 861px) {
   :root body.rk .sy-sch-pied {
     background: transparent;
@@ -1302,10 +1380,14 @@
   }
 }
 
+/* « Traitées » is a label, not a strip */
 :root body.rk .afaire li.rk-faites {
   background: transparent;
 }
 
+/* ---------- what scrolls under the top bar and the tabs disappears, without any blur or veil. One fixed layer behind
+   both bars (and under the sidebar) repaints the ambient background in the very box of `body::before`, cut below the
+   tabs: the page shows no strip at rest, and what scrolls meets a clean cut, not a haze ---------- */
 :root body.rk header.tete::after {
   --v-head: 121px;
   --v-cut: calc(var(--v-overscan) + var(--v-head));
@@ -1322,13 +1404,15 @@
   );
   mask-image: linear-gradient(180deg, #000 calc(var(--v-cut) - 1px), transparent var(--v-cut));
 }
-
+/* Phone: the same bar as on desktop, less tall. */
 @media (max-width: 860px) {
   :root body.rk header.tete::after {
     --v-head: calc(103px + var(--rk-top-clear));
   }
 }
 
+/* ---------- mobile landscape: while scrolling, the entire top navbar (both the "dashboard perso" bar
+   and the section tabs) slides out without shifting the page flow ---------- */
 @media (orientation: landscape) and (max-height: 500px) {
   :root body.rk header.tete::after {
     --v-head: 121px;
@@ -1372,6 +1456,12 @@
   }
 }
 
+/* « Tes dernières dépenses »: the header sits outside the scrolling tbody (89-polish.css), so it stays transparent on
+   the glass card without rows ever passing behind it */
+
+/* « Ta dernière activité » (run and any other activity): each figure, the time per zone and the curve sit in their own
+   inner case, so the card reads in parts. Plain --rk-cadre cases, no shadow: they are parts of the card, not cards of
+   their own. A planned steady run (`.rk-sc-compact`) wears the same cases. */
 :root body.rk :is(.rk-sortie) .rk-kpis.plat > .rk-kpis-in {
   gap: 10px;
 }
@@ -1394,7 +1484,8 @@
 :root body.rk .rk-sortie .rk-so-inf > .rk-so-km > .rk-liste {
   background: none;
 }
-
+/* on a phone the cases go two by two, a last odd one across the row: four fixed columns squeezed the strength
+   session's figures to a few pixels */
 @media (max-width: 700px) {
   :root body.rk :is(.rk-sortie) .rk-kpis.plat > .rk-kpis-in {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -1407,6 +1498,8 @@
   }
 }
 
+/* On a phone the figures of the run stay as low as its map, so that the arrows never resize the card: compact cases,
+   the drawing in small at the top right. */
 @media (max-width: 860px) {
   :root body.rk .rk-sortie .rk-vues > .rk-so-inf,
   :root body.rk .rk-sortie .rk-vues .rk-kpis.plat {
@@ -1465,7 +1558,7 @@
   }
   :root body.rk .rk-sortie .rk-vues .rk-kpi > :is(.rk-viz, .rk-part-l, .rk-prog, .rk-prog-l) {
     position: absolute !important;
-    grid-area: auto !important; 
+    grid-area: auto !important; /* else the grid area, not the case, is its frame */
     inset: 8px 10px auto auto !important;
     width: 46px !important;
     height: 26px !important;
@@ -1480,16 +1573,18 @@
     width: 34px !important;
     height: 34px !important;
   }
-
+  /* the distance bar is always full: nothing to read in small */
   :root body.rk .rk-sortie .rk-vues .rk-kpi > .rk-viz:has(> .rk-prog.plein) {
     display: none;
   }
 }
 
+/* Drive order bars: no dark stroke around the figures on glass */
 :root body.rk .dv .rk-pc-viz .val:not(.dans) {
   stroke: none;
 }
 
+/* Audit Lot 3: no residual status dots (Rule 3), clean idle scene tiles */
 :root body.rk .rk-maj > .pt,
 :root body.rk .bk-pt-etat {
   display: none;
@@ -1499,6 +1594,7 @@
   display: none;
 }
 
+/* Wealth reading: blue-to-periwinkle Bankin' glow. */
 :root body.rk .rk-cadre.rk-wealth-reading-bankin {
   position: relative;
   isolation: isolate;
@@ -1526,6 +1622,8 @@
     linear-gradient(145deg, rgba(16, 40, 62, 0.68) 0%, rgba(22, 28, 52, 0.72) 100%);
 }
 
+/* Hand-made blue, white and red glow behind the Drive order, on the recipe and at the level of the wealth glow
+   above: wide translucent halos over a veil, the theme's own inks. A phone turns the flag to follow its height. */
 :root body.rk .rk-cadre[data-type='drive_carrefour'] {
   --drive-angle: 100deg;
   --drive-blue: 6% 88%;
@@ -1615,6 +1713,7 @@
   }
 }
 
+/* Reading, files, and vehicle source logos cover the full card while staying soft enough for text contrast. */
 :root
   body.rk
   .rk-cadre:is(
@@ -1640,7 +1739,7 @@
   filter: blur(44px) saturate(1.35) brightness(0.76);
   opacity: 0.3;
 }
-
+/* Body Battery stays neutral grey on the health card. */
 :root body.rk .rk-cadre[data-type='pacing_jour'] .rk-pc-bb {
   --su: #8a8f98;
   --rk-su-soutenu: #8a8f98;
@@ -1649,7 +1748,7 @@
   --su: #c9ccd2;
   --rk-su-soutenu: #c9ccd2;
 }
-
+/* Mobilize's logo is a transparent orange slash: paint a white base so the blurred wash reads white and orange. */
 :root body.rk .rk-cadre.rk-car-loan-reading-backdrop::before {
   background-color: rgba(255, 255, 255, 0.92);
   filter: blur(36px) saturate(1.35);
@@ -1660,7 +1759,7 @@
   filter: blur(36px) saturate(1.35) brightness(0.78);
   opacity: 0.3;
 }
-
+/* Zoom the narrow vertical Google Sheets icon so its green fills the whole activity card. */
 :root body.rk .rk-cadre.rk-freelance-reading-activity.rk-fond-img::before {
   --logo-grow: 0.45;
   inset: calc(var(--logo-grow) * -100%);
@@ -1669,6 +1768,7 @@
   background-position: center;
 }
 
+/* Match poster stadium backdrop: keep the stadium recognizable instead of a flat 40 px wash. */
 :root body.rk .carte.affiche.rk-fond-img:not(.rk-fond-logo)::before {
   inset: -16px;
   filter: blur(6px) saturate(1.22);
@@ -1683,6 +1783,7 @@
   color: var(--rk-t2) !important;
 }
 
+/* Lineups and squad card: soft blurred football pitch grass backdrop kept readable in light and dark modes. */
 :root body.rk .carte.compos {
   position: relative;
   isolation: isolate;
@@ -1709,6 +1810,8 @@
   color: var(--rk-t2);
 }
 
+/* Audit Lot 4: 2-line card subtitles without inline truncation, signed financial cells,
+   collapsible long tables, dashed free meal slots */
 :root body.rk table.t td.n.t-pos {
   color: var(--rk-vert) !important;
 }
@@ -1723,10 +1826,12 @@
   font-weight: 500;
 }
 
+/* Audit Lot 5: hidden .vide fix,
+   semantic folder tints & hairline in Fichiers, activity toggle */
 :root body.rk .rk-liste[hidden] {
   display: none !important;
 }
-
+/* Harmonized Carrefour list action bar & mobile Fichiers folder sheet */
 :root body.rk a.rk-btn {
   text-decoration: none;
 }
@@ -1749,6 +1854,7 @@
   line-height: 1;
 }
 
+/* Traitement: one column of rows, each a full card or a pair. */
 :root body.rk .pc-overview,
 :root body.rk .pc-row {
   display: grid;
@@ -1771,7 +1877,7 @@
   :root body.rk .pc-row.pair.heart {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
-
+  /* the shorter card of a pair fills its height: its charts or its rows grow, never a hole */
   :root body.rk .pc-row.pair > .rk-cadre {
     display: flex;
     flex-direction: column;
@@ -1830,7 +1936,8 @@
   justify-content: space-between;
   gap: 12px;
 }
-
+/* Two greys only, never the traffic-light colour: the number of filled segments tells the level. On a dark surface the
+   light grey fills; on a light one, the darker. */
 :root body.rk .rk-pc-segs {
   --seg-on: #7b808a;
   --seg-off: #c3c6cd;
@@ -1853,7 +1960,7 @@
 :root body.rk .rk-pc-segs .seg.on {
   background: var(--seg-on);
 }
-
+/* Narrow desktop columns still need room for the three energy readings and their units. */
 @container rk-cadre (max-width: 480px) {
   :root body.rk .pc-overview .rk-pc-jour .rk-kpis.plat .rk-kpi {
     --kp-x: 6px;
@@ -2095,7 +2202,8 @@
 :root body.rk .pc-day[aria-pressed='true'] .pc-light-mark:not([data-level]) {
   border-top-color: var(--rk-texte);
 }
-
+/* Treatments hero card: Carte Vitale emerald atmospheric glass backdrop with a soft,
+   off-text logo watermark tucked into the bottom-right corner so no label sits over muddy yellow. */
 :root body.rk .rk-cadre[data-type='pacing_traitements'] {
   position: relative;
   isolation: isolate;
@@ -2151,6 +2259,7 @@
   opacity: 0.34;
 }
 
+/* Refill and stock disclosure share a single Carte Vitale surface. */
 :root body.rk .rk-pc-trt .haut > .tx {
   min-width: 0;
   margin: 0;
@@ -2176,7 +2285,7 @@
   font-size: var(--fs-base);
   padding: 7px 12px;
 }
-
+/* The call pill faces the refill deadline, right-aligned on the same row. */
 :root body.rk .rk-pc-trt .haut {
   display: flex;
   align-items: center;
@@ -2229,6 +2338,8 @@
   }
 }
 
+/* Dark mode: a deep blue programme instead of black; translucent like the other cards, so that the page shows through.
+   */
 :root[data-theme='dark'] body.rk .rk-cadre[data-type='programme'] {
   --rk-programme-bleu-nuit: rgba(10, 23, 56, 0.45);
   --rk-programme-bleu-abysse: rgba(7, 15, 38, 0.45);
@@ -2238,7 +2349,8 @@
     var(--rk-programme-bleu-abysse) 100%
   );
 }
-
+/* A luminous veil behind the readings (blue Forme, turquoise Traitement, pink Santé, green and gold Courses), the
+   horizon behind the programmes. Gradients over the shared glass, no blur filter: the iPhone cuts it straight. */
 :root body.rk .rk-cadre:is(.rk-veil-blue, .rk-veil-turquoise, .rk-veil-pink, .rk-veil-market) {
   background:
     radial-gradient(60% 70% at 78% 8%, var(--veil-high), transparent 70%),
@@ -2253,7 +2365,7 @@
   --veil-high: rgba(56, 163, 245, 0.34);
   --veil-low: rgba(45, 212, 200, 0.3);
 }
-
+/* Pink over violet, never burgundy (refused). */
 :root body.rk .rk-veil-pink {
   --veil-high: rgba(150, 110, 255, 0.36);
   --veil-low: rgba(240, 105, 240, 0.28);
@@ -2268,7 +2380,7 @@
   --veil-high: rgba(250, 190, 70, 0.32);
   --veil-low: rgba(74, 205, 110, 0.26);
 }
-
+/* Courses: a kitchen garden under the list, a warm table under the meals. */
 :root body.rk .rk-cadre.rk-sky-garden {
   background:
     radial-gradient(120% 75% at 85% 115%, rgba(74, 205, 110, 0.32), transparent 70%),
@@ -2279,7 +2391,7 @@
     radial-gradient(120% 75% at 85% 115%, rgba(255, 150, 80, 0.36), transparent 70%),
     radial-gradient(90% 55% at 10% 112%, rgba(255, 200, 90, 0.24), transparent 72%), var(--rk-cadre);
 }
-
+/* Musique: stage lights under the playlists, an aurora under the discoveries. */
 :root body.rk .rk-cadre.rk-sky-stage {
   background:
     radial-gradient(110% 70% at 88% 112%, rgba(168, 85, 247, 0.34), transparent 70%),
@@ -2290,7 +2402,7 @@
     radial-gradient(110% 65% at 85% 112%, rgba(45, 212, 200, 0.3), transparent 70%),
     radial-gradient(90% 60% at 8% 114%, rgba(74, 205, 110, 0.24), transparent 72%), var(--rk-cadre);
 }
-
+/* The price of a meal: figures on the card itself, no box and no blurred logo (a grey slab in light). */
 :root body.rk .gr-overview [data-type='barres'] .rk-kpis-in {
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)) !important;
 }
@@ -2303,7 +2415,7 @@
 :root body.rk .gr-overview [data-type='barres'] .rk-kpi.rk-fond-img::before {
   display: none;
 }
-
+/* Beside several meal prices, the week fills the height of its card. */
 @media (min-width: 861px) {
   :root body.rk .gr-overview .pc-row.pair :is([data-type='repas'], .carte.repas, .rk-rp) {
     display: flex;
@@ -2313,14 +2425,14 @@
     flex: 1 1 auto;
   }
 }
-
+/* The hills of a run at the bottom of its reading. */
 :root body.rk .rk-cadre.rk-sky-trail {
   background:
     radial-gradient(110% 60% at 15% 112%, rgba(34, 197, 94, 0.3), transparent 70%),
     radial-gradient(100% 75% at 95% 115%, rgba(20, 184, 166, 0.34), transparent 70%),
     var(--rk-cadre);
 }
-
+/* Santé, Traitement, Forme: a night sky behind the night, the start of the day behind the energy. */
 :root body.rk .rk-cadre.rk-sky-night {
   background: linear-gradient(165deg, #dfe2ff, #d2cffc 60%, #e6d6f8);
 }
@@ -2359,7 +2471,7 @@
   font-weight: 700;
   letter-spacing: -0.015em;
 }
-
+/* Forme has no row grid: its titles carry their own space. */
 :root body.rk .diapo > .hl-title {
   margin-bottom: 16px;
 }
@@ -2381,7 +2493,7 @@
   padding: 4px 10px;
   font-size: var(--fs-sm);
 }
-
+/* compact horizontal adapted-run notice + tight vertical spacing across the card */
 :root body.rk .rk-prog-sport .rk-program-alert {
   display: flex;
   align-items: center;
@@ -2433,7 +2545,7 @@
   line-height: 1.35;
   color: var(--rk-t2);
 }
-
+/* 3 compact KPI cases above the grouped step list of a cardio run */
 :root body.rk .rk-prog-sport .rk-program-kpis.rk-program-session-kpis.rk-kpis.plat {
   margin: 0 0 14px;
 }
@@ -2469,7 +2581,7 @@
 :root body.rk .rk-prog-sport .rk-program-session-kpis.rk-kpis.plat .rk-kpi > .rk-viz {
   margin-top: 6px;
 }
-
+/* clean single-column hairline list inside the card (no nested boxes) */
 :root body.rk .rk-prog-sport .rk-program-steps {
   display: flex;
   flex-direction: column;
@@ -2532,7 +2644,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
+/* figures of a lived day: the value leads its row, and six rows keep the card's height */
 :root body.rk .rk-prog-sport .rk-program-steps.rk-program-figures > .rk-li {
   padding: 5px 2px;
 }
@@ -2683,7 +2795,7 @@
   color: var(--rk-t3);
   font-size: var(--fs-md);
 }
-
+/* Programme C, three tiers: the week's days, the session, the body map. */
 :root body.rk .rk-cadre[data-type='programme'] .rk-prog-sport {
   position: relative;
   display: flex;
@@ -2753,11 +2865,11 @@
   color: var(--rk-texte) !important;
 }
 :root body.rk .rk-week-days > * > small {
-  min-width: 2.4em; 
+  min-width: 2.4em; /* the numbers line up whatever the day */
   font-size: var(--fs-md);
   color: var(--rk-t3);
 }
-
+/* Filled pictogram on a neutral square, like the list rows. */
 :root body.rk .rk-week-day-ico {
   display: grid;
   place-items: center;
@@ -2785,7 +2897,7 @@
   background: var(--v-glass-2);
   box-shadow: var(--v-pill-shadow);
 }
-
+/* Today: the number in a blue disc, as in the month calendars. */
 :root body.rk .rk-week-days > * > b {
   display: grid;
   place-items: center;
@@ -2820,7 +2932,7 @@
   --li-x: 8px;
   min-width: 0;
 }
-
+/* the session tier reads at a larger size so the card does not look empty */
 :root body.rk .rk-prog-sport .rk-program-anatomy .rk-program-steps .rk-li-tx > b {
   font-size: var(--fs-lg);
 }
@@ -2844,7 +2956,8 @@
 :root body.rk .rk-program-content {
   min-width: 0;
 }
-
+/* Modal sheets already carry 18 px padding on .rk-fiche-corps; drop the card's 16 px padding
+   and give the inner alert, KPI strip and rounded step list clean, matching edges. */
 :root body.rk .rk-fiche-corps .rk-f-zone.rk-prog-sport {
   padding: 0 !important;
 }
@@ -2880,7 +2993,8 @@
   width: 100%;
   max-width: 420px;
 }
-
+/* Desktop: the body map no longer sets the card height and its figures fit the whole tier, reaching a little under the
+   session's empty right edge. */
 @media (min-width: 701px) {
   :root body.rk .rk-program-tiers > .rk-sc-g {
     position: relative;
@@ -2917,7 +3031,7 @@
   font-weight: 700;
 }
 @container (max-width: 700px) {
-
+  /* phone: the session takes the full width and the body map fills the space behind it */
   :root body.rk .rk-prog-sport .rk-program-tiers {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'days' 'session';
@@ -2999,6 +3113,10 @@
   }
 }
 
+/* Brand glows (`rkPaintGlow`, skill `card-backdrop`): the card keeps the plain glass of the others, only the coloured
+   shape of the logo shows. The images are already blurred and transparent: no filter here, iOS would cut it straight at
+   the outline of the shape. These two rules serve every brand: a glow that is too strong or too pale is corrected in
+   its image. */
 :root body.rk .rk-fond-img.rk-fond-logo.rk-fond-lueur::before {
   inset: 0;
   clip-path: inset(0 round var(--r-xl));
@@ -3006,7 +3124,7 @@
   filter: none;
   opacity: 0.44;
 }
-
+/* A logo without a colour of its own is a mask filled with the text ink: grey on both themes. */
 :root body.rk .rk-fond-img.rk-fond-logo.rk-fond-lueur.rk-fond-lueur-encre::before {
   background: var(--rk-texte);
   -webkit-mask: var(--rk-fond-img) center / 130% 155% no-repeat;
@@ -3014,6 +3132,9 @@
   opacity: 0.18;
 }
 
+/* Text fields at 16 px on a phone or a touch screen: iOS zooms into any field under 16 px when it takes the focus. Last
+ * and !important on purpose: several fields set a smaller size, some with !important, and this must win over all of
+ * them. */
 @media (max-width: 520px), (pointer: coarse) {
   :root
     body.rk
@@ -3026,6 +3147,7 @@
   }
 }
 
+/* Keep the energy readings compact, with sleep immediately after Body Battery. */
 :root body.rk .rk-pc-jour .rk-kpis-in:has(> .rk-kpi:nth-child(3):last-child) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -3052,6 +3174,7 @@
   }
 }
 
+/* Reserve the note row even when a reading has no note, aligning the charts. */
 :root body.rk .rk-pc-jour .rk-kpi > .rk-viz {
   grid-row: 4;
 }

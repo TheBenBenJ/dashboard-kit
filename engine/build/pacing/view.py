@@ -1,4 +1,8 @@
-"""KPIs, reading points and stage block of the pacing theme, built from the computed state."""
+"""KPIs, reading points and stage block of the pacing theme, built from the computed state.
+
+`build_pacing_theme` in `build/pacing/__init__.py` passes the state and configuration in through `_PacingViewContext`
+and keeps the blocks that read the stores the tests patch there (heart curve, journal timeline).
+"""
 
 from __future__ import annotations
 
@@ -32,12 +36,12 @@ from core.pacing_models import (
 )
 from core.pacing_plan import pacing_plan
 
-LIGHT_LEVELS = {"vert": 1, "orange": 2, "rouge": 3}
-MIN_COUNTED_MARKERS = 2
-MAX_SUMMARY_MARKERS = 3
-MAX_PACING_POINTS = 5
+LIGHT_LEVELS = {"vert": 1, "orange": 2, "rouge": 3}  # bar heights of the traffic light history
+MIN_COUNTED_MARKERS = 2  # out-of-range markers from which the light's note counts them instead of naming them
+MAX_SUMMARY_MARKERS = 3  # morning markers named in the one-line summary
+MAX_PACING_POINTS = 5  # reading points kept in the pacing analysis
 HOURS_PER_DAY = 24
-UPCOMING_RISK_DAYS = 3
+UPCOMING_RISK_DAYS = 3  # days ahead shown in the post-effort window strip
 
 
 @dataclass(slots=True)

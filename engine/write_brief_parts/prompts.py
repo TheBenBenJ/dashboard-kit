@@ -1,10 +1,12 @@
-"""Model prompts and JSON schemas of the daily reading and mail triage."""
+"""Model prompts and JSON schemas of the daily reading and mail triage. Wording is part of the contract:
+a change of text invalidates the cached readings (see `TEXT_VERSION` and `TRIAGE_VERSION`)."""
 
 from __future__ import annotations
 
 from core.owner import owner
 
 OWNER = owner()
+# Words that tell a work mail: the employer's name, then the usual tools of an office.
 WORK_SIGNS = ", ".join([*OWNER.employers, "Teams", "Jira", "Confluence", "collègues"])
 
 READING_SCHEMA = {
@@ -174,7 +176,7 @@ MESSAGE_EVENT_PROMPT = "\n".join(
     ]
 )
 
-MESSAGE_EVENT_MAX_EVENTS = 5
+MESSAGE_EVENT_MAX_EVENTS = 5  # events listed per conversation, the size of an answer the model can finish
 
 MESSAGE_EVENT_SCHEMA = {
     "type": "object",

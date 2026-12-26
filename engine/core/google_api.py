@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
+"""Google access of the Dashboard away from the Mac (the Linux server): calendar, TV wishes and Drive files.
 
+It goes through the Dashboard's grant (secrets google_oauth_app and google_dashboard, given by
+mac/dashboard-authorize-google.py of the home-server repository). On the Mac the calendar goes through EventKit and the
+Drive through Google Drive for desktop: this module is not used there.
+
+The google_dashboard key is not google_taches_jeton: the Tasks synchronisation stays inert on the server until
+the switch.
+"""
 
 from __future__ import annotations
 

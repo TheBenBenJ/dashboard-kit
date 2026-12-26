@@ -10,7 +10,7 @@ from typing import Any
 from core.given import GIVEN_SOURCE
 from core.paths import store_path
 
-ISO_DATE_CHARS = 10
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
 
 
 @dataclass(slots=True)

@@ -1,4 +1,9 @@
-"""Pure helpers of the agenda grid: sport marker matching, MMA evenings, France, Formula 1 and budget events."""
+"""Pure helpers of the agenda grid: sport marker matching, MMA evenings, France, Formula 1 and budget events.
+
+They read no store and no configuration: the orchestrators of `build/calendar/__init__.py` do and pass the data in,
+so the tests that patch `build.calendar` (CONFIG, DAY_DATA, WEB_DATA, store_path, mma_agenda_evenings) keep reaching
+every read. `build.calendar` re-exports the public names.
+"""
 
 from __future__ import annotations
 
@@ -12,14 +17,15 @@ from build.calendar.models import GridEvent, SportGridEvent
 from build.context import date_fr
 from build.formatters import HH_MM_LENGTH, MONTHS_PER_YEAR
 
-LAST_HOUR_OF_DAY = 23
-MAX_NAMED_BOUTS = 4
-MIN_MATCH_WORD_LENGTH = 4
-MATCH_WORD_PREFIX_LENGTH = 5
-BUDGET_GRID_FIRST_MONTH_OFFSET = -1
-BUDGET_GRID_LAST_MONTH_OFFSET = 6
-MATCH_DURATION_HOURS = 2
+LAST_HOUR_OF_DAY = 23  # "23:59" is the last slot of a day
+MAX_NAMED_BOUTS = 4  # MMA event cards name at most this many bouts
+MIN_MATCH_WORD_LENGTH = 4  # shorter words are too common to identify a match
+MATCH_WORD_PREFIX_LENGTH = 5  # words are compared on their first letters, to tolerate suffixes
+BUDGET_GRID_FIRST_MONTH_OFFSET = -1  # budget debits are projected onto the grid from last month...
+BUDGET_GRID_LAST_MONTH_OFFSET = 6  # ... through six months ahead
+MATCH_DURATION_HOURS = 2  # grid end time assumed for a match, a race or a bout card that gives none
 
+# MMA evening matching: a calendar entry belongs to an event when it starts between these offsets.
 MMA_EVENING_BEFORE_HOURS = 2
 MMA_EVENING_AFTER_HOURS = 10
 

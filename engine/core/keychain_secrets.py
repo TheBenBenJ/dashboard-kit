@@ -1,5 +1,19 @@
 #!/usr/bin/env python3
-"""The Dashboard's secrets: the macOS Keychain, never a project file, never iCloud."""
+"""The Dashboard's secrets: the macOS Keychain, never a project file, never iCloud.
+
+On a Linux server (no Keychain) each secret is one mode-600 file in `~/.config/dashboard/secrets` of the account.
+Callers read a secret by its name (`gmail`, `strava_jeton`, ...) and never care where it lives.
+
+The command words below are French on purpose: `setup.sh` and the README call them.
+
+  python3 core/keychain_secrets.py set gmail      # asks the address then the application password (hidden input)
+  python3 core/keychain_secrets.py set strava     # asks client_id and client_secret, then opens the authorization
+  python3 core/keychain_secrets.py set google <key.json>  # read-only Google service account (Freelance Sheet); the
+                                                          # file can be deleted afterwards
+  python3 core/keychain_secrets.py set google_taches  # OAuth "desktop application" client (client_id, client_secret),
+                                                      # then the Google Tasks authorization in the browser
+  python3 core/keychain_secrets.py etat           # says what is configured, never shows a value
+"""
 
 from __future__ import annotations
 
@@ -27,21 +41,22 @@ SERVICE = "dashboard"
 IS_MAC = sys.platform == "darwin"
 SECRETS_DIR = Path("~/.config/dashboard/secrets").expanduser()
 TOKEN_REQUEST_TIMEOUT_SECONDS = 20
-OAUTH_LISTENER_TIMEOUT_SECONDS = 5
+OAUTH_LISTENER_TIMEOUT_SECONDS = 5  # an idle connection opened ahead by the browser must not block the listener
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_AUTHORIZE_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TASKS_SCOPE = "https://www.googleapis.com/auth/tasks"
 STRAVA_AUTHORIZE_URL = "https://www.strava.com/oauth/authorize"
 STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token"
-PRIVATE_DIRECTORY_MODE = 0o700
-PRIVATE_FILE_MODE = 0o600
+PRIVATE_DIRECTORY_MODE = 0o700  # owner only: the folder holds OAuth tokens
+PRIVATE_FILE_MODE = 0o600  # owner read/write only
 HTTP_OK = 200
 PKCE_VERIFIER_BYTES = 48
 OAUTH_STATE_BYTES = 16
 STRAVA_SCOPE = "read,activity:read_all"
 STRAVA_REDIRECT_URI = "http://localhost/echange"
 SERVICE_ACCOUNT_FIELDS = ("client_email", "private_key", "token_uri")
-SET_GOOGLE_ARGC = 3
+SET_GOOGLE_ARGC = 3  # set google <service-account key file>
+# What `etat` reports, in this order.
 STATUS_SECRETS = (
     "gmail",
     "strava_app",
@@ -72,7 +87,7 @@ def read_secret(name: str) -> str | None:
 
 def write_secret(name: str, value: str) -> None:
     """Store (or replace) the secret `name`; used for renewed tokens and for the Keep copy as well."""
-    if not IS_MAC:
+    if not IS_MAC:  # the file is replaced in one step, so a reader never sees half a secret
         secrets_dir = Path(SECRETS_DIR)
         secrets_dir.mkdir(mode=PRIVATE_DIRECTORY_MODE, parents=True, exist_ok=True)
         temporary = secrets_dir / f".{name}"
@@ -155,7 +170,10 @@ def _say(text: str) -> None:
 
 
 def authorize_google_tasks(app: dict[str, str]) -> None:
-    """Authorize Google Tasks for an OAuth "desktop application" client."""
+    """Authorize Google Tasks for an OAuth "desktop application" client.
+
+    Google comes back to a local port, so nothing has to be copied and pasted.
+    """
     received: dict[str, str] = {}
     listener = http.server.HTTPServer(("127.0.0.1", 0), _redirect_catcher(received))
     redirect_uri = f"http://127.0.0.1:{listener.server_port}/"

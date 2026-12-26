@@ -53,9 +53,9 @@ from core.owner import owner
 from core.paths import store_path
 from core.training_program import read_program
 
-MAX_EXERCISE_NAMES_SHOWN = 4
-WEEK_LOOKBACK_COUNT = 4
-NO_TIME_SORT_KEY = -999
+MAX_EXERCISE_NAMES_SHOWN = 4  # exercises named in a session summary
+WEEK_LOOKBACK_COUNT = 4  # weeks of workouts looked back over
+NO_TIME_SORT_KEY = -999  # sorts a workout without a time before every timed one
 
 ACTIVITY_GENRES = {
     "Course": ("course", "Course à pied"),
@@ -65,7 +65,7 @@ ACTIVITY_GENRES = {
 }
 
 _DEFAULT_SPORT_CALENDARS = [owner().calendar]
-_CALENDAR_SESSIONS = ("Soccer", "Ski")
+_CALENDAR_SESSIONS = ("Soccer", "Ski")  # the owner's own calendar events, shown without waiting for the watch
 _SOCCER_SESSION_DEF = {
     "nom": "Soccer",
     "cat": "cardio",
@@ -129,7 +129,7 @@ def _read_calendar_days() -> list[dict[str, Any]]:
 
 DAYS_PER_WEEK = 7
 PROGRAM_NOTE_MAX_CHARS = 60
-SIMILAR_RUN_RATIO_MIN = 0.8
+SIMILAR_RUN_RATIO_MIN = 0.8  # previous run counts as similar within this distance ratio band
 SIMILAR_RUN_RATIO_MAX = 1.25
 GARMIN_MATCH_TOLERANCE_MIN = 12
 MIN_SUMMARY_RUN_KM = 2
@@ -453,7 +453,7 @@ def _done_sessions_by_weekday(
 
 
 def _done_elsewhere(state: _WeekPlanState, recorded: dict[int, str]) -> dict[str, datetime.date]:
-
+    """Program sessions Strava saw done on another day this week, for the Google Calendar sync."""
     return core_weekly_workouts.sessions_done_elsewhere(
         state.plan,
         categories={name: session["cat"] for name, session in state.by_name.items()},
@@ -484,7 +484,10 @@ def _apply_soccer_overrides(state: _WeekPlanState) -> None:
 
 
 def _sessions_out_of_week(state: _WeekPlanState) -> set[str]:
+    """Sessions removed by hand, or replaced by soccer or ski: a calendar copy must not bring them back.
 
+    The calendar grid keeps its past days frozen, so the copy the Dashboard wrote outlives its deletion in Google.
+    """
     saved = weekly_workouts.read_state().get(core_weekly_workouts.week_key(state.monday)) or {}
     removed = {name for name, session in saved.items() if session.get("retiree")}
     return removed | {name for _, name in state.removed_runs} | set(state.ski_removed)
@@ -523,7 +526,10 @@ def _apply_ski_and_noted_overrides(state: _WeekPlanState) -> None:
 
 
 def _drop_unrecorded_past(state: _WeekPlanState, recorded: set[tuple[str, str]]) -> None:
-    """Take out of the week the past program sessions without a Strava or watch activity of their category."""
+    """Take out of the week the past program sessions without a Strava or watch activity of their category.
+
+    Soccer and ski stay: they are the owner's own calendar events, not sessions the Dashboard planned.
+    """
     for weekday, name in list(state.plan.items()):
         day = state.monday + datetime.timedelta(days=weekday)
         if day >= state.today or name in _CALENDAR_SESSIONS:
@@ -532,7 +538,7 @@ def _drop_unrecorded_past(state: _WeekPlanState, recorded: set[tuple[str, str]])
         done = state.done_by_day.setdefault(weekday, [])
         if any(session["cat"] == category for session in done):
             continue
-        if (day.isoformat(), category) in recorded:
+        if (day.isoformat(), category) in recorded:  # on the watch only: done, though Strava does not know it
             done.append({"cat": category, "libelle": name})
         else:
             state.plan.pop(weekday)

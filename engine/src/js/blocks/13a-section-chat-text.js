@@ -1,11 +1,31 @@
+/**
+ * The model's words in the « Discuter » panel: paragraphs, dash lists, small tables and bold, built
+ * node by node. Anything else stays plain text: no HTML is interpreted, no link nor image is
+ * loaded.
+ */
+
 const CHAT_LIST_LINE = /^\s*[-*•]\s+/;
 const CHAT_TABLE_LINE = /^\s*\|.*\|\s*$/;
 const CHAT_TABLE_RULE = /^\s*\|[\s:|-]+\|\s*$/;
 const CHAT_HEADING_MARK = /^#{1,6}\s+/;
+/** The space French puts before these marks: made unbreakable, so none starts a line. */
 const CHAT_SPACED_MARK = / (?=[?!:;»])/g;
+
+/**
+ * A text whose « ? » or « : » never starts a line.
+ * @param {string} text
+ * @returns {string}
+ */
 function chatKeepMarks(text) {
   return text.replace(CHAT_SPACED_MARK, '\u00a0');
 }
+
+/**
+ * Appends a line of text, its `**…**` parts in bold.
+ * @param {HTMLElement} parent
+ * @param {string} text
+ * @returns {HTMLElement} the parent
+ */
 function chatAppendInline(parent, text) {
   chatKeepMarks(text)
     .replace(CHAT_HEADING_MARK, '')
@@ -17,13 +37,26 @@ function chatAppendInline(parent, text) {
     });
   return parent;
 }
+
+/**
+ * The kind of a line of the answer.
+ * @param {string} line
+ * @returns {'vide'|'table'|'liste'|'titre'|'texte'}
+ */
 function chatLineKind(line) {
   if (!line.trim()) return 'vide';
   if (CHAT_TABLE_LINE.test(line)) return 'table';
   if (CHAT_HEADING_MARK.test(line)) return 'titre';
   return CHAT_LIST_LINE.test(line) ? 'liste' : 'texte';
 }
+
+/**
+ * Consecutive lines of the same kind, blank lines left out.
+ * @param {string} text
+ * @returns {Array<ChatTextGroup>}
+ */
 function chatLineGroups(text) {
+  /** @type {Array<ChatTextGroup>} */
   const groups = [];
   let previous = 'vide';
   text.split('\n').forEach((line) => {
@@ -36,6 +69,12 @@ function chatLineGroups(text) {
   });
   return groups;
 }
+
+/**
+ * A Markdown table, its first row as the header; it scrolls sideways when too wide.
+ * @param {Array<string>} lines
+ * @returns {HTMLElement}
+ */
 function chatTable(lines) {
   const frame = el('div', 'cx-table');
   const table = frame.appendChild(el('table'));
@@ -50,6 +89,13 @@ function chatTable(lines) {
     });
   return frame;
 }
+
+/**
+ * Draws an answer of the model.
+ * @param {HTMLElement} parent
+ * @param {string} text
+ * @returns {void}
+ */
 function chatRenderText(parent, text) {
   chatLineGroups(text).forEach(({ kind, lines }) => {
     if (kind === 'table') {

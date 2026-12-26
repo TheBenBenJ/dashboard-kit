@@ -266,6 +266,7 @@ def split_fitness(health: dict[str, Any] | None) -> tuple[dict[str, Any] | None,
 
     today_session = prog["aujourdhui"] if prog else {"etat": "repos"}
     for pt in fitness_points:
+        # every cell opens its full sentence, so all of them light up under the pointer
         pt["detail"] = True
         if pt["titre"] == "Aujourd'hui." and today_session.get("cat"):
             pt["teinte"] = "rk-sc-cardio" if today_session["cat"] == "cardio" else "rk-sc-muscu"

@@ -1,4 +1,13 @@
+"""Health refunds: CPAM and mutual insurance credits matched against the care the owner paid.
 
+Bankin' sends every credit, as it does for every debit. A credit from a health payer is a refund of the « Santé et
+bien-être » envelope, not an income: it counts as negative spending there. Each refundable care (doctor, pharmacy,
+dentist…) is matched with the refunds that came after it, oldest care first, so the Budget can say what is still
+awaited. The owner can tick a care by hand (`remboursements-pointage.json`): refunded, nothing to expect, or awaited
+when its Bankin' category does not say it is a care.
+
+Everything here is pure: the movements, the marks and the day come in as arguments.
+"""
 
 from __future__ import annotations
 
@@ -10,8 +19,11 @@ from typing import Any
 from build.formatters import plural
 from core.budget_models import REFUND_MARK_AUTO, REFUND_MARKS, RefundStatus
 
+# Who refunds care: the health insurance and the mutual insurance (Alan's premium is a debit, never matched here).
 HEALTH_PAYER = re.compile(r"\b(?:cpam|c\.p\.a\.m|caisse primaire|assurance maladie|ameli|alan|mutuelle)\b", re.I)
+# Above this, a CPAM credit is a daily sickness allowance, an income, not the refund of a care.
 HEALTH_REFUND_MAX_EUR = 150.0
+# Bankin' categories of a care the insurance refunds (a hairdresser or a spa is health and well-being, not care).
 REFUNDABLE_CARE_WORDS = (
     "médecin",
     "medecin",
@@ -31,15 +43,19 @@ REFUNDABLE_CARE_WORDS = (
     "santé",
     "sante",
 )
+# Marks of `remboursements-pointage.json`; « auto » is the absence of a mark.
 MARK_AUTO = REFUND_MARK_AUTO
 MARK_AWAITED, MARK_REFUNDED, MARK_NOTHING = REFUND_MARKS[1:]
 MARKS = REFUND_MARKS
+# Wire states of a care.
 STATE_AWAITED = "attente"
 STATE_PARTIAL = "partiel"
 STATE_REFUNDED = "rembourse"
 STATE_NOTHING = "sans"
-STATE_RECEIVED = "recu"
+STATE_RECEIVED = "recu"  # a refund itself
+# A refund this close to the amount paid settles the care.
 SETTLED_TOLERANCE_EUR = 0.01
+# A care awaited longer than this is late (CPAM pays within a week, the mutual insurance within two).
 REFUND_LATE_DAYS = 30
 
 
@@ -100,8 +116,8 @@ class RefundMatch:
     """The result of the matching: the cares followed (oldest first) and what each refund was matched to."""
 
     cares: list[CareRefund]
-    refunds: dict[str, list[str]]
-    unmatched: float
+    refunds: dict[str, list[str]]  # refund id -> care ids
+    unmatched: float  # euros of refunds that found no open care
 
     def statuses(self, today: datetime.date, labels: dict[str, str]) -> dict[str, RefundStatus]:
         """Status of every care and refund by movement id; `labels` names a care in a refund's text."""
@@ -133,7 +149,10 @@ def _followed_cares(cares: list[dict[str, Any]], marks: dict[str, str]) -> list[
 
 
 def match_refunds(cares: list[dict[str, Any]], refunds: list[dict[str, Any]], marks: dict[str, str]) -> RefundMatch:
-    """Match each refund, oldest first, to the oldest open cares paid on or before its day."""
+    """Match each refund, oldest first, to the oldest open cares paid on or before its day.
+
+    A refund may settle several cares, and a care be settled by several refunds (CPAM, then the mutual insurance).
+    """
     followed = _followed_cares(cares, marks)
     matched: dict[str, list[str]] = {}
     unmatched = 0.0

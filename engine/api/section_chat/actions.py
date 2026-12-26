@@ -1,4 +1,8 @@
+"""Run what was validated in the « Discuter » panel: a task, an appointment or a draft ticket.
 
+Each goes through the door the page already uses (weekly tasks, Google Calendar grant, `ticket` command). Adding to the
+memory card stays in the service, which owns that store.
+"""
 
 from __future__ import annotations
 
@@ -22,18 +26,18 @@ from core.message_calendar import (
 from core.paths import config_path
 from core.section_chat_actions import EVENT, TASK, TICKET, FieldError, Proposal
 
-EVENT_ID_PREFIX = "chat"
+EVENT_ID_PREFIX = "chat"  # Google accepts an id made of 0-9 and a-v: the same proposal can only be added once
 TICKET_REPO = "dashboard"
 
 
 def add_task(proposal: Proposal, today: datetime.date) -> str:
     """A task of the page, copied to Google Tasks; with a due date it shows on the page from the Monday of its week."""
-    from api.write import modify_tasks
+    from api.write import modify_tasks  # api.write imports this package for its route
 
     modify_tasks(
         {
             "action": "ajouter",
-            "assistant": True,
+            "assistant": True,  # kept until it is ticked, with a due date
             "libelle": proposal.value("titre"),
             "echeance": proposal.value("jour"),
         }
@@ -66,13 +70,13 @@ def add_event(proposal: Proposal, key: str) -> str:
     try:
         default_calendar_call(calendar_id_from_config(config))("", "POST", body)
     except urllib.error.HTTPError as error:
-        if error.code != HTTPStatus.CONFLICT:
+        if error.code != HTTPStatus.CONFLICT:  # already there: its first answer was lost on the way
             raise
     return "Ajouté à ton agenda"
 
 
 def add_ticket(proposal: Proposal, section: str) -> str:
-
+    """A draft: no agent starts on it before the owner says so. The coding agents read it, so references are masked."""
     create = addon_action("create_ticket")
     if create is None:
         raise FieldError("il n'y a pas de tickets sur ce Dashboard")

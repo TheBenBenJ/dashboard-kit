@@ -1,0 +1,96 @@
+{
+  "_note": "What the papers of an invented car loan say; the amounts are in the store emprunt-voiture.json.",
+  "lender": "Crédit Auto Exemple",
+  "notices": [
+    {
+      "tone": "info",
+      "title": "Pas une LOA.",
+      "subtitle": "crédit affecté : la dernière échéance est due",
+      "text": "Ton contrat est un crédit affecté : aucune option d'achat, la dernière échéance est due."
+    },
+    {
+      "tone": "alerte",
+      "title": "Franchise en cas de sinistre.",
+      "subtitle": "300 € restent à ta charge",
+      "text": "L'assurance rembourse la réparation, moins une franchise de 300 €."
+    }
+  ],
+  "inspection_detail": "Aucun procès-verbal dans tes papiers : à ignorer s'il est déjà fait.",
+  "last_payment_detail": "Le gage est levé une fois le crédit soldé.",
+  "kind_detail": "avec une reprise possible",
+  "capital_detail": "apport de 1 000 €",
+  "security_detail": "inscrit par le prêteur, levé à la fin du crédit",
+  "debit": "Le 5 du mois, sur le compte courant",
+  "options": [
+    {
+      "monthly": "fa_plus",
+      "label": "Perte financière",
+      "in_a_sentence": "d'assurance perte financière",
+      "color": "serie-3"
+    },
+    {
+      "monthly": "extension",
+      "label": "Extension de garantie",
+      "in_a_sentence": "d'extension de garantie",
+      "color": "cat-4"
+    }
+  ],
+  "covers": [
+    {
+      "name": "Assurance auto (Assureur Exemple)",
+      "cost": "À part, dans Budget",
+      "detail": "Contrat n° EXEMPLE-1, obligatoire."
+    },
+    {
+      "name": "Perte financière (Garant Exemple)",
+      "monthly": "fa_plus",
+      "detail": "Vol ou destruction totale : complète l'indemnité de ton assureur, jusqu'au capital restant dû."
+    },
+    {
+      "name": "Extension de garantie (Garant Exemple)",
+      "monthly": "extension",
+      "detail": "Pannes aléatoires, avec assistance. Accord avant réparation."
+    },
+    {
+      "name": "Assurance de l'emprunteur",
+      "cost": "Comprise",
+      "detail": "Comprise dans l'échéance."
+    }
+  ],
+  "settling": "Demander un décompte au prêteur, valable 15 jours.",
+  "changes": [
+    {
+      "name": "Rembourser une partie",
+      "detail": "Possible à tout moment."
+    },
+    {
+      "name": "Changer de jour de prélèvement",
+      "detail": "À demander au prêteur."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Crédit (Crédit Auto Exemple)",
+      "detail": "credit@example.com"
+    },
+    {
+      "name": "Sinistre (Assureur Exemple)",
+      "detail": "sinistre@example.com"
+    }
+  ],
+  "documents": {
+    "folder": "Véhicule/",
+    "place": "Dans tes documents, Véhicule",
+    "files": [
+      {
+        "name": "Contrat complet",
+        "file": "2025-03-14 Contrat.pdf"
+      },
+      {
+        "name": "Relevé annuel",
+        "file": "2025-12-31 Relevé annuel.pdf"
+      }
+    ]
+  },
+  "schedule_note": "D'après le plan de financement. Il fixe la dernière échéance au {last}. Échéance comptée payée à sa date."
+}

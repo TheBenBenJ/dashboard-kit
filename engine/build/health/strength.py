@@ -135,7 +135,10 @@ def garmin_exercises(series: list[Any] | None) -> list[dict[str, Any]]:
 
 
 def read_exercises(text: str | None) -> list[dict[str, Any]]:
-    """Parse exercises logged in a Strava workout description (e.g. '- x4 54kg 8RM rowing')."""
+    """Parse exercises logged in a Strava workout description (e.g. '- x4 54kg 8RM rowing').
+
+    Negative weights ('délesté -30kg') represent assistance and are excluded from tonnage.
+    """
     out: list[LoggedExercise] = []
     for raw_line in (text or "").splitlines():
         line = raw_line.strip().lstrip("-•*·").strip()

@@ -1,4 +1,4 @@
-"""Portfolio valuation helpers for the Finances / Markets tab (N26 holdings and P&L)."""
+"""Portfolio valuation helpers for the Finances / Markets tab (the holdings typed in the settings and their P&L)."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def quote_unit(quote: dict[str, Any]) -> str | None:
 
 
 def euros_exact(amount: float, *, signed: bool = False) -> str:
-    """Format a euro amount with two decimals and French grouping ('11 356,41 €', '+428,49 €')."""
+    """Format a euro amount with two decimals and French grouping ('12 345,60 €', '+123,40 €')."""
     fmt = f"{amount:+,.2f} €" if signed else f"{amount:,.2f} €"
     return fmt.replace(",", " ").replace(".", ",").replace("-", "\u2212")
 
@@ -75,7 +75,13 @@ def _euro_ratio(quote: dict[str, Any], by_symbol: dict[str, dict[str, Any]], day
 
 
 def revalue_portfolio(quotes: list[dict[str, Any]], finances_cfg: dict[str, Any]) -> list[dict[str, Any]]:
-    """Value every held line at its last price instead of the amount read on the N26 statement."""
+    """Value every held line at its last price instead of the amount read on the broker's statement.
+
+    Why: the statement is typed from screenshots and stayed frozen until the next one. The quantity held is the
+    statement's value over that day's price, so the value follows the price ratio; the cost does not move. The ratio
+    is read in the split-adjusted history, which a stored quantity would not survive. A line whose price on the
+    statement day is unknown keeps its statement value.
+    """
     day = str(finances_cfg.get("portefeuille_date") or "")
     held = {line["symbole"]: line for line in finances_cfg["lignes"] if line.get("valeur")}
     by_symbol = {quote["symbole"]: quote for quote in quotes if "symbole" in quote}
@@ -96,7 +102,11 @@ def revalue_portfolio(quotes: list[dict[str, Any]], finances_cfg: dict[str, Any]
 
 
 def portfolio_worth(quotes: list[dict[str, Any]], finances_cfg: dict[str, Any]) -> float | None:
-    """Worth of every held line at its last price, None when the configuration holds no line."""
+    """Worth of every held line at its last price, None when the configuration holds no line.
+
+    A line whose quote is missing from the last collection counts for its statement value: a source that fails for
+    one symbol must not make the net worth drop by the whole line.
+    """
     held = {line["symbole"]: line["valeur"] for line in finances_cfg.get("lignes", []) if line.get("valeur")}
     if not held:
         return None
@@ -137,7 +147,7 @@ def enrich_market_quotes(quotes: list[dict[str, Any]], config_lines: list[dict[s
 
 
 def portfolio_point(valued_lines: list[dict[str, Any]], statement_label: str) -> AnalysisPoint:
-    """Reading point summarizing the N26 portfolio at the last known prices, and its unrealized P&L."""
+    """Reading point summarizing the portfolio at the last known prices, and its unrealized P&L."""
     date_label = valuation_date_label(valued_lines, statement_label)
     total_val, total_pnl, total_pct = portfolio_totals(valued_lines)
     by_class: dict[str, tuple[float, float]] = {}

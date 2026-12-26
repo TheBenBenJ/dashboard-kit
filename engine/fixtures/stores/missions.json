@@ -1,0 +1,22 @@
+{
+ "releve_a": "2026-11-24T08:00",
+ "lues": 12,
+ "mots_cles": [
+  "Python",
+  "PHP"
+ ],
+ "offres": [
+  {
+   "titre": "Développeur Python / PHP senior",
+   "entreprise": "Société Synthétique",
+   "lieu": "Lyon",
+   "teletravail": "100 % télétravail",
+   "tjm": "580 €/j",
+   "tjm_min": 550,
+   "tjm_max": 600,
+   "duree": "6 mois",
+   "publie_le": "2026-11-20",
+   "lien": "https://example.test/mission/1"
+  }
+ ]
+}

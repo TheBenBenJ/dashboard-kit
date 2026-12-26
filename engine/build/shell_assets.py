@@ -1,4 +1,9 @@
-"""Assemble the lightweight HTML shell, hashed static CSS/JS assets, PWA manifest and Service Worker."""
+"""Assemble the lightweight HTML shell, hashed static CSS/JS assets, PWA manifest and Service Worker.
+
+`build_site.py` still writes standalone `brief.html` for static exports (`--publier`) and fallback, while
+`server.py` serves this split shell so mobile browsers cache CSS and JS across reloads (`immutable`) and
+fetch only today's compact JSON data in parallel.
+"""
 
 from __future__ import annotations
 
@@ -144,6 +149,7 @@ def build_shell_assets(root: Path = ROOT) -> ShellAssets:
     css_text = slim_css(collect_sources(root / "src" / "css", ".css"))
     js_sources = slim_js(collect_sources(root / "src" / "js", ".js"))
 
+    # Keep the exact template hash contract shared with build_pipeline/output.py (`__GABARIT__`).
     inline_template = assemble_template(root)
     template_hash = hashlib.md5(inline_template.encode("utf-8")).hexdigest()[:TEMPLATE_HASH_CHARS]
 

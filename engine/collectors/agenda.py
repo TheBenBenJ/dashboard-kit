@@ -1,5 +1,27 @@
 #!/usr/bin/env python3
+"""Read the next days of the Mac's calendars (every account synced there) and write agenda.json.
 
+On the Linux server (no EventKit): the calendars of the Google account, through its API and the Dashboard's
+authorization (core/google_api.py).
+
+No connector, no credentials. Main way: EventKit, through the small "Dashboard perso" app compiled from
+collectors/mac/collecte-agenda.swift, without opening the Calendar app; macOS unfolds the recurrences there, moved or
+deleted occurrences included. Fallback: the Calendar app through AppleScript, started in the background for the time of
+the reading if it is closed; it only returns the first occurrence of a recurring event, unfolded here, without the
+deleted or moved occurrences, and ignores any series that started before today. If both fail, agenda.json keeps the
+last reading and its time: the page build then reports a stale agenda.
+
+agenda-calendrier.json feeds the Agenda block's grid: several months ahead, public holidays included. EventKit only
+reads from today on, so the past days are kept there from one reading to the next.
+
+  python3 collectors/agenda.py               normal reading (refresh.py, every 15 min)
+  python3 collectors/agenda.py --historique  fill the grid's past from the Calendar app's database (run it from a
+                                             terminal with full disk access; launchd never touches it, so no access
+                                             request pops up)
+
+The JSON keys (`jours`, `evenements`, `heure`, `titre`, `trajet_min`...) and the printed lines (shown by the refresh
+journal) are a French contract and are not renamed.
+"""
 
 from __future__ import annotations
 
@@ -22,20 +44,21 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+# A collector started by its path has only collectors/ on sys.path: the server's Google reading imports `core`.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.given.calendar import given_events
-from collectors.shared.incident_log import report_incident
-from collectors.shared.mac_apps import adopt_legacy_apps, app_path
-from core.given import GIVEN_SOURCE, given
-from core.owner import owner
-from core.paths import cache_path, config_path, mac_collector_path, store_path
+from collectors.given.calendar import given_events  # noqa: E402
+from collectors.shared.incident_log import report_incident  # noqa: E402
+from collectors.shared.mac_apps import adopt_legacy_apps, app_path  # noqa: E402
+from core.given import GIVEN_SOURCE, given  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import cache_path, config_path, mac_collector_path, store_path  # noqa: E402
 
 CFG = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))["agenda"]
 GRID_FILE = store_path("agenda-calendrier.json", ensure=True)
 CALENDAR_DB = Path.home() / "Library" / "Group Containers" / "group.com.apple.calendar" / "Calendar.sqlitedb"
-CORE_DATA_EPOCH = 978307200
+CORE_DATA_EPOCH = 978307200  # 1 January 2001, origin of Core Data dates
 WEEKDAY_CODES = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
 DAY_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MONTH_NAMES = [
@@ -55,14 +78,14 @@ MONTH_NAMES = [
 HTTP_HEADERS = {"User-Agent": "brief-perso/1.0 (tableau de bord personnel, usage privé)"}
 TRIP_CACHE = cache_path("trajets-cache.json", ensure=True)
 READER_APP = app_path("Dashboard perso.app")
-Event = dict[str, Any]
+Event = dict[str, Any]  # one entry of agenda.json: heure, fin, titre, lieu, adresse, calendrier, sport, recurrent
 EventsByDay = dict[datetime.date, list[Event]]
 REQUEST_TIMEOUT_SECONDS = 12
-GEOCODER_PAUSE_SECONDS = 1.1
+GEOCODER_PAUSE_SECONDS = 1.1  # Nominatim allows one request per second
 FAILED_GEOCODING_RETRY_DAYS = 7
 EARTH_RADIUS_KM = 6371
 DESCRIPTION_MAX_LENGTH = 280
-MIN_ADDRESS_LENGTH = 4
+MIN_ADDRESS_LENGTH = 4  # a shorter candidate is not worth a request
 SWIFT_BUILD_TIMEOUT_SECONDS = 300
 EVENTKIT_TIMEOUT_SECONDS = 75
 APPLESCRIPT_TIMEOUT_SECONDS = 60
@@ -72,20 +95,23 @@ MINUTES_PER_HOUR = 60
 SECONDS_PER_MINUTE = 60
 METERS_PER_KM = 1000
 MONTHS_PER_YEAR = 12
-DEFAULT_MIN_TRIP_KM = 0.3
-DEFAULT_DEPARTURE_MARGIN_MINUTES = 5
-DEFAULT_TRIP_RADIUS_KM = 150
-GOOGLE_CALENDAR_MAX_RESULTS = 2500
-DEFAULT_HISTORY_GRID_DAYS = 400
+DEFAULT_MIN_TRIP_KM = 0.3  # closer places need no travel time (config `distance_min_km`)
+DEFAULT_DEPARTURE_MARGIN_MINUTES = 5  # minutes kept between leaving home and the event (config `marge_min`)
+DEFAULT_TRIP_RADIUS_KM = 150  # geocoded places further from home are rejected (config `rayon_max_km`)
+GOOGLE_CALENDAR_MAX_RESULTS = 2500  # largest page the Google Calendar events.list API accepts
+DEFAULT_HISTORY_GRID_DAYS = 400  # how far back the grid's past is filled (config `historique_grille_jours`)
 OPEN_CALENDAR_TIMEOUT_SECONDS = 30
 QUIT_CALENDAR_TIMEOUT_SECONDS = 15
-APPLESCRIPT_ERROR_TAIL_CHARS = 200
-SWIFT_ERROR_TAIL_CHARS = 300
-EXPORT_ROW_MIN_CELLS = 8
+APPLESCRIPT_ERROR_TAIL_CHARS = 200  # end of the AppleScript stderr kept in the error message
+SWIFT_ERROR_TAIL_CHARS = 300  # end of the Swift build stderr kept in the error message
+EXPORT_ROW_MIN_CELLS = 8  # tab-separated fields the AppleScript export writes for one event
+# Columns of one event in that export (collecte-agenda.applescript): calendar, title, date, start and end in
+# seconds since midnight, all-day flag, place, recurrence rule.
 EXPORT_CALENDAR, EXPORT_TITLE, EXPORT_DATE, EXPORT_START, EXPORT_END = 0, 1, 2, 3, 4
 EXPORT_ALL_DAY, EXPORT_PLACE, EXPORT_RULE = 5, 6, 7
-ICS_DATE_CHARS = 8
+ICS_DATE_CHARS = 8  # YYYYMMDD at the start of an RRULE's UNTIL
 READER_NAMES = {"eventkit": "EventKit", "google": "l'API Google Agenda", GIVEN_SOURCE: "un service branché"}
+# What a reader or a request can raise: the network, a command, a malformed answer, the SQLite base.
 READ_ERRORS = (
     RuntimeError,
     OSError,
@@ -180,7 +206,9 @@ def _address_candidates(address: str) -> list[str]:
     if parenthesis:
         candidates += [parenthesis.group(1).strip(), address.split("(")[0].strip()]
     segments = [x.strip() for x in re.sub(r"[()]", ",", address).split(",") if x.strip()]
+    # "Name of a house, street, town": the place's name hinders Nominatim, it is dropped.
     candidates += [", ".join(segments[i:]) for i in range(1, len(segments) - 1)]
+    # Street + town, without the shopping centre or the shop's name.
     candidates += [segments[i] + ", " + segments[-1] for i in range(len(segments) - 1)]
     return list(dict.fromkeys(candidates))
 
@@ -199,7 +227,10 @@ def _nominatim(query: str) -> list[dict[str, Any]]:
 
 
 def geocode(address: str, cache: dict[str, Any], home: dict[str, Any]) -> dict[str, Any] | None:
-    """Nominatim (OpenStreetMap), one request per second, result cached (failures too, for 7 days)."""
+    """Nominatim (OpenStreetMap), one request per second, result cached (failures too, for 7 days).
+
+    Tries the whole address, then the content of the parentheses, then the start.
+    """
     retry_after = (datetime.date.today() - datetime.timedelta(days=FAILED_GEOCODING_RETRY_DAYS)).isoformat()
     if address in cache and (
         cache[address] or cache[address] is None and cache.get(address + "#le", "") >= retry_after
@@ -241,7 +272,10 @@ def route(origin: dict[str, Any], destination: dict[str, Any], mode: str) -> tup
 
 
 def maps_link(event: Event) -> bool:
-    """Put the Plans link on the event (replaced by the coordinates if trip() geocodes the address)."""
+    """Put the Plans link on the event (replaced by the coordinates if trip() geocodes the address).
+
+    False when its place is not an address.
+    """
     ignored = {x.lower() for x in CFG.get("trajets", {}).get("adresses_ignorees", [])}
     if not event.get("adresse") or (
         event["adresse"].split(",")[0].strip().lower() in ignored and "," not in event["adresse"]
@@ -293,7 +327,9 @@ def trip(event: Event) -> None:
 
 
 def prepare_reader() -> None:
-
+    """Compile collectors/mac/collecte-agenda.swift into an app, once: started by `open`, it carries its own Calendars
+    authorization. Recompiling changes its ad hoc signature and macOS asks for the access again: delete the app to
+    rebuild it."""
     binary = READER_APP / "Contents" / "MacOS" / "collecte-agenda"
     adopt_legacy_apps()
     if binary.exists():
@@ -329,7 +365,8 @@ def prepare_reader() -> None:
 
 
 def excluded(calendar: str, title: str, grid: bool = False) -> bool:
-    """Whether the event is left out."""
+    """Whether the event is left out. `grid`: the calendar grid also keeps `calendriers_grille` (public holidays),
+    left out everywhere else."""
     if title.strip() in CFG.get("titres_exclus", []):
         return True
     return calendar in CFG["calendriers_exclus"] and not (grid and calendar in CFG.get("calendriers_grille", []))
@@ -347,7 +384,7 @@ def _clean_description(raw: object) -> str:
 def build_event(
     calendar: str, title: str, place: str, hours: tuple[str, str], recurring: bool, description: str = ""
 ) -> Event:
-    """One event of agenda.json."""
+    """One event of agenda.json. `hours`: (start "HH:MM", end "HH:MM"), "" for a whole-day event."""
     place = re.sub(r"\s*\n\s*", ", ", place).strip()
     cleaned = _clean_description(description)
     item = {
@@ -396,7 +433,7 @@ def file_event(
 def read_eventkit(first_day: datetime.date, last_day: datetime.date) -> EventsByDay:
     """Main way: the compiled EventKit app, started by `open`, writes the events to a file."""
     prepare_reader()
-    output = Path.home() / "Library" / "Caches" / f"dashboard-agenda-{os.getpid()}.json"
+    output = Path.home() / "Library" / "Caches" / f"dashboard-agenda-{os.getpid()}.json"  # one file per launch
     subprocess.run(
         ["open", "-W", "-g", "-j", "-n", str(READER_APP), "--args", str((last_day - first_day).days), str(output)],
         capture_output=True,
@@ -440,7 +477,11 @@ def _google_event_bounds(event: dict[str, Any]) -> tuple[datetime.datetime, date
 
 
 def read_google(first_day: datetime.date, last_day: datetime.date) -> EventsByDay:
+    """On the Linux server: the Google account's calendars, recurrences unfolded by Google, same names as on the Mac.
 
+    What the Mac reads outside Google is not there (Apple contacts' birthdays; the grid's public holidays come from
+    Google's calendar).
+    """
     from core import google_api as google
 
     def bound(day: datetime.date) -> str:
@@ -580,11 +621,16 @@ def _database_items() -> tuple[list[tuple[Any, ...]], dict[int, list[tuple[float
 
 
 def read_calendar_database(first_day: datetime.date, last_day: datetime.date) -> EventsByDay:
-    """The Calendar app's database, copied then read alone, for what EventKit does not return here: the past."""
+    """The Calendar app's database, copied then read alone, for what EventKit does not return here: the past.
+
+    PermissionError without full disk access.
+    """
     items, by_item = _database_items()
 
     def bounds(start: float, end: float | None, whole_day: object) -> tuple[datetime.datetime, datetime.datetime]:
         """Convert Core Data seconds to local (start, end) datetimes."""
+        # Mac time; a whole day, stored at midnight or without a zone, restarts at midnight of the right day and keeps
+        # its length.
         begin = datetime.datetime.fromtimestamp(start + CORE_DATA_EPOCH)
         begin = begin.replace(hour=0, minute=0, second=0) if whole_day else begin
         return begin, begin + datetime.timedelta(seconds=(end or start) - start)
@@ -613,7 +659,8 @@ def read_calendar_database(first_day: datetime.date, last_day: datetime.date) ->
 
 
 def write_grid(by_day: EventsByDay, first_day: datetime.date, read_until: datetime.date) -> None:
-    """The page's grid."""
+    """The page's grid. The days read replace what was known; the past, which EventKit no longer returns, stays from the
+    previous reading, over `historique_grille_jours`."""
     try:
         known = {j["date"]: j["evenements"] for j in json.loads(GRID_FILE.read_text(encoding="utf-8"))["jours"]}
     except FileNotFoundError:
@@ -627,6 +674,7 @@ def write_grid(by_day: EventsByDay, first_day: datetime.date, read_until: dateti
             event.get("itineraire") or maps_link(event)
         days[day.isoformat()] = sorted(by_day[day], key=lambda e: e["heure"])
     GRID_FILE.parent.mkdir(parents=True, exist_ok=True)
+    # In one go: the routine and launchd may cross, and a failed reading would lose the past.
     temporary = GRID_FILE.with_suffix(".tmp")
     temporary.write_text(
         json.dumps(
@@ -659,7 +707,11 @@ def import_history() -> None:
 def _read_days(
     first_day: datetime.date, last_day: datetime.date, grid_last_day: datetime.date, on_mac: bool
 ) -> tuple[EventsByDay, str, str, datetime.date]:
+    """(events by day, source, fallback note, last day read): EventKit (Mac) or Google (server), else the Calendar app.
 
+    When every reader fails, the last reading stays with the error and the script exits with both reasons. What a
+    plugged service already read is taken as it is.
+    """
     plugged = given("calendar")
     if plugged is not None:
         return read_given(plugged, first_day, grid_last_day), GIVEN_SOURCE, "", grid_last_day
@@ -667,14 +719,14 @@ def _read_days(
         reader = read_eventkit if on_mac else read_google
         return reader(first_day, grid_last_day), "eventkit" if on_mac else "google", "", grid_last_day
     except READ_ERRORS as eventkit_error:
-        try:
+        try:  # the slow fallback sticks to the next days: the rest of the grid keeps its last reading
             if not on_mac:
                 raise RuntimeError("pas d'app Calendrier hors du Mac")
             note = f" (EventKit : {eventkit_error})"
             return read_calendar_app(first_day, last_day), "calendrier", note, last_day
         except READ_ERRORS as calendar_error:
             path = store_path("agenda.json", ensure=True)
-            if path.exists():
+            if path.exists():  # the last reading stays shown; the page build calls it stale, with this reason
                 previous = {**json.loads(path.read_text(encoding="utf-8")), "erreur": str(eventkit_error)}
                 path.write_text(json.dumps(previous, ensure_ascii=False, indent=1), encoding="utf-8")
             sys.exit(f"Agenda illisible. EventKit : {eventkit_error}. App Calendrier : {calendar_error}")

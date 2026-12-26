@@ -1,4 +1,9 @@
-"""Centralized diagnostic logging and unprefixed CLI stdout emission for the Dashboard."""
+"""Centralized diagnostic logging and unprefixed CLI stdout emission for the Dashboard.
+
+Diagnostic loggers write formatted lines to dynamic `sys.stderr` so `RefreshRun.run_script()` stdout summary
+capture and `contextlib.redirect_stdout` tests remain clean and byte-for-byte predictable. CLI entrypoints emit
+unprefixed lines to dynamic `sys.stdout` through `cli_emit` instead of raw `sys.stdout.write`.
+"""
 
 from __future__ import annotations
 

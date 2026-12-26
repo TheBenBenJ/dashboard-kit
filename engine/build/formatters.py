@@ -13,32 +13,34 @@ from build.context import DAY_DATA, ROOT, WEB_DATA
 from core.dates_fr import date_fr
 from core.paths import cache_path as _cache_path
 
-PERCENT = 100
-INDEX_BASE = 100
-ISO_YEAR_LENGTH = 4
-ISO_MONTH_SLICE = slice(5, 7)
-HH_MM_LENGTH = 5
-SHORT_DATE_PARTS_WITHOUT_YEAR = 2
-SHORT_DATE_PARTS_WITH_YEAR = 3
-ISO_SHORT_YEAR_SLICE = slice(2, 4)
-HH_MM_HOUR_SLICE = slice(0, 2)
-HH_MM_MINUTE_SLICE = slice(3, 5)
-THOUSAND = 1000
+# Shared unit constants for the builders (see the named constants of each module for the rest).
+PERCENT = 100  # a ratio multiplied by 100 gives a percentage
+INDEX_BASE = 100  # `basket()` index: the first quote of every line is worth 100
+ISO_YEAR_LENGTH = 4  # "2026" is the first 4 characters of an ISO date
+ISO_MONTH_SLICE = slice(5, 7)  # "11" inside "2026-11-24"
+HH_MM_LENGTH = 5  # "08:30" is 5 characters long
+SHORT_DATE_PARTS_WITHOUT_YEAR = 2  # "11 oct." has day and month only
+SHORT_DATE_PARTS_WITH_YEAR = 3  # a day, a month and a year
+ISO_SHORT_YEAR_SLICE = slice(2, 4)  # "26" inside "2026-11-24"
+HH_MM_HOUR_SLICE = slice(0, 2)  # "08" inside "08:30"
+HH_MM_MINUTE_SLICE = slice(3, 5)  # "30" inside "08:30"
+THOUSAND = 1000  # amounts and step counts are shown in thousands
 
+# Calendar arithmetic shared by the builders.
 DAYS_PER_WEEK = 7
 MONTHS_PER_YEAR = 12
-SUNDAY = 6
-DAYS_TO_NEXT_MONTH = 32
-ISO_MONTH_LENGTH = 7
-ISO_DATE_LENGTH = 10
-ISO_TIME_HHMM = slice(11, 16)
-DAY_OF_MONTH_SLICE = slice(8, 10)
+SUNDAY = 6  # `date.weekday()` of Sunday, also the offset from a Monday to the Sunday of its week
+DAYS_TO_NEXT_MONTH = 32  # first of the month + 32 days always lands in the following month
+ISO_MONTH_LENGTH = 7  # "2026-11" is the first 7 characters of an ISO date
+ISO_DATE_LENGTH = 10  # "2026-11-24" is the first 10 characters of an ISO timestamp
+ISO_TIME_HHMM = slice(11, 16)  # "08:30" inside "2026-11-24T08:30:00"
+DAY_OF_MONTH_SLICE = slice(8, 10)  # "24" inside "2026-11-24"
 SECONDS_PER_MINUTE = 60
 MINUTES_PER_HOUR = 60
 SECONDS_PER_HOUR = 3600
 METERS_PER_KM = 1000
-NO_DAY_SORTS_LAST = 99
-LAST_COMMON_MONTH_DAY = 28
+NO_DAY_SORTS_LAST = 99  # sort key of a debit without a day of the month
+LAST_COMMON_MONTH_DAY = 28  # every month has a 28th: later debit days are clamped to it
 DEFAULT_SIMULATION_DAYS = (90, 60, 30)
 NEXT_YEAR_GRACE_DAYS = 7
 IMAGE_CACHE_RETENTION_DAYS = 10
@@ -139,7 +141,10 @@ def simulation(lines: list[dict[str, Any]], days: tuple[int, ...] = DEFAULT_SIMU
 
 
 def short_date(text: str, reference: datetime.date) -> datetime.date | None:
-    """Parse a French short date ('11 oct.', '1er nov.', 'dim. 22 nov.', '6 déc. 2026'); None if unrecognized."""
+    """Parse a French short date ('11 oct.', '1er nov.', 'dim. 22 nov.', '6 déc. 2026'); None if unrecognized.
+
+    When the year is omitted, picks the next occurrence relative to `reference` (with a 7-day past grace window).
+    """
     parts = text.replace(".", "").replace("1er", "1").split()
     if parts and parts[0].lower() in WEEKDAY_PREFIXES:
         parts = parts[1:]

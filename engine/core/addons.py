@@ -1,4 +1,16 @@
-"""The modules added to this program (`addons/<name>/`): found at start, asked by role, never named by the program."""
+"""The modules added to this program (`addons/<name>/`): found at start, asked by role, never named by the program.
+
+The generic Dashboard (dashboard-kit) and the owner's run the same code; what makes sense on one machine alone, such as
+the admin screens, is a module beside it. A module is a folder with any of these files:
+
+- `themes.py`: `THEMES`, screen id -> builder of its themes, and the names `api/screens.py` shows;
+- `routes.py`: `GET_ROUTES`, `GET_PREFIXES` and `POST_ROUTES`, the same shapes as in `api/`;
+- `actions.py`: `ACTIONS`, what the rest of the program may ask of it, by name;
+- `steps.py`: `SCRIPTS`, a script of the refresh pass this program may lack -> the module that does it;
+- `js/*.js` and `css/*.css`: what it adds to the page (`build/assemble.py`).
+
+Each part is imported when it is first needed, so that building the page never loads the server.
+"""
 
 from __future__ import annotations
 

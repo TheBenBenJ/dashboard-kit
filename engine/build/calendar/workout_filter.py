@@ -1,4 +1,10 @@
-"""Keep only the programme workouts that took place, or are still ahead, on the agenda grid."""
+"""Keep only the programme workouts that took place, or are still ahead, on the agenda grid.
+
+The Dashboard writes every planned session into Google Calendar and the grid keeps its past days frozen, so a session
+never done, or removed after its day, stayed on the grid. An activity on the watch says that the session took place; a
+session removed no longer shows, not even greyed. Pure: the orchestrator in `build/calendar/__init__.py` reads the
+stores and passes them in.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +17,12 @@ from core.weekly_workouts import monday_of, normalize_title, week_key
 
 @dataclass(slots=True, frozen=True)
 class WorkoutEvidence:
-    """What decides whether a programme workout of the grid is shown."""
+    """What decides whether a programme workout of the grid is shown.
+
+    `categories`: normalized programme session name -> `'muscu'` or `'cardio'`.
+    `recorded`: `(ISO date, category)` of every workout the watch recorded.
+    `removed`: `(ISO week key, normalized session name)` of the sessions removed from their week.
+    """
 
     categories: dict[str, str]
     recorded: frozenset[tuple[str, str]]

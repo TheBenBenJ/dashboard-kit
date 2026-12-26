@@ -1,4 +1,8 @@
-"""The year of a freelance who types their months in the settings, in the shape of the `freelance` block of the Sheet."""
+"""The year of a freelance who types their months in the settings, in the shape of the `freelance` block of the Sheet.
+
+One amount per month is enough: what is left out (the net income, what goes to URSSAF each quarter) is worked out from
+the two rates the person gives. A figure nobody typed is not shown: no savings, no declaration. Pure functions.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ from core.models import KpiItem
 VAT_RATE = 0.20
 MONTHS_PER_QUARTER = 3
 QUARTERLY = "trimestre"
+# When the turnover of each quarter is declared and its contributions leave (URSSAF, quarterly declaration): month, day.
 DECLARED_ON = ((4, 30), (7, 31), (10, 31), (1, 31))
 QUARTER_LABELS = ("1er trimestre", "2e trimestre", "3e trimestre", "4e trimestre")
 
@@ -39,7 +44,7 @@ class Rates:
 
 @dataclass(frozen=True, slots=True)
 class ActivityMonth:
-    """One month in euros."""
+    """One month in euros. The savings are no part of it: the Patrimoine screen has them."""
 
     name: str
     days: float = 0

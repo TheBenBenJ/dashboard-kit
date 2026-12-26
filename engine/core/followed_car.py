@@ -1,4 +1,10 @@
-"""The car this installation follows, whoever says it."""
+"""The car this installation follows, whoever says it.
+
+`config/owner.json` describes the owner's car, read through the bridge of its maker (`api/home/car.py`). Without it, the
+car is the one typed in the settings of Voiture: its name, its plate, the day it was bought, the fixed charges that are
+hers. A service plugged in around this program (Home Assistant…) may add its reading (`car.json`,
+docs/workflows/given.md), and its name when nobody typed one.
+"""
 
 from __future__ import annotations
 
@@ -14,8 +20,8 @@ from core.paths import config_path
 
 SETTINGS_FILE, SECTION = "routine-config.json", "voiture"
 CAR = "car"
-MODEL_WORDS = 2
-VEHICLE_KEYS = ("immatriculation", "achat", "km_achat")
+MODEL_WORDS = 2  # « Renault Zoé R135 »: the maker, the model, then the version
+VEHICLE_KEYS = ("immatriculation", "achat", "km_achat")  # the lasting facts, as the logbook names them
 
 
 def is_described() -> bool:

@@ -1,4 +1,8 @@
+"""The health refunds of the Budget tab: the hand marks, the refund state of each movement of the shared health
+envelope, the « Remboursements santé » table and the reading point on what is late.
 
+The matching itself is pure (`build.budget.refunds`); this module reads the marks store and lays the result out.
+"""
 
 from __future__ import annotations
 
@@ -30,6 +34,7 @@ MARKS_STORE = "remboursements-pointage.json"
 HEALTH_ENVELOPE_NAMES = frozenset(
     {budget_categories.SHARED_HEALTH_CATEGORY, budget_categories.SHARED_HEALTH_CATEGORY + UNLIMITED_SUFFIX}
 )
+# The cares shown: every open one, and the settled ones of the last weeks.
 SETTLED_SHOWN_DAYS = 45
 REFUNDS_TABLE_LIMIT = 20
 STATE_LABELS = {
@@ -86,7 +91,10 @@ def _shown_cares(match: RefundMatch, statuses: dict[str, RefundStatus], today: d
 def build_refunds_table(
     match: RefundMatch, statuses: dict[str, RefundStatus], today: datetime.date, operations: dict[str, Any]
 ) -> TableBlock | None:
-    """« Remboursements santé »: one row per care, its state as a pill; None when no care is followed."""
+    """« Remboursements santé »: one row per care, its state as a pill; None when no care is followed.
+
+    `operations` gives each care's budget operation, so a row opens the same expense sheet as the Budget.
+    """
     cares = _shown_cares(match, statuses, today)
     if not cares:
         return None
@@ -130,7 +138,8 @@ def build_refunds_point(match: RefundMatch, statuses: dict[str, RefundStatus]) -
         f"({oldest.label})."
     )
     if late:
-        text += f" En attente depuis plus d'un mois : {plural(len(late), 'soin')}, à vérifier sur ameli ou chez Alan."
+        waiting = plural(len(late), "soin")
+        text += f" En attente depuis plus d'un mois : {waiting}, à vérifier sur ameli ou auprès de ta mutuelle."
     return AnalysisPoint(
         tone="alerte" if late else "info",
         title="Remboursements santé.",

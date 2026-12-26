@@ -1,4 +1,8 @@
+"""Every match of the night, whatever the competition, from the ESPN scoreboards.
 
+The TV guide only lists the channels it knows; most night matches (NBA, NHL, American football, American and Asian
+football) are on none of them. They are added from 22:00 to 08:00, with the channel when the guide has the match.
+"""
 
 from __future__ import annotations
 
@@ -20,9 +24,9 @@ from collectors.sports.tv_schedule.model import (
 )
 from core.tv_evenings import is_night
 
-NIGHT_FETCH_TIMEOUT_S = 6
-NIGHT_FETCH_WORKERS = 4
-NO_CHANNEL_RANK = 999
+NIGHT_FETCH_TIMEOUT_S = 6  # nine scoreboards a day: a dead ESPN must leave the step time to finish
+NIGHT_FETCH_WORKERS = 4  # leagues read at the same time: one by one took half a minute
+NO_CHANNEL_RANK = 999  # after every channel of the list at the same time
 CANCELLED_STATUSES = frozenset({"STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_ABANDONED"})
 
 
@@ -37,7 +41,7 @@ class NightLeague:
 
 
 NIGHT_LEAGUES = (
-    NightLeague("soccer/all", "Football", "", 115),
+    NightLeague("soccer/all", "Football", "", 115),  # every football competition: each match names its own
     NightLeague("rugby/all", "Rugby", "", 110),
     NightLeague("basketball/nba", "Basket-ball", "NBA", 150),
     NightLeague("basketball/wnba", "Basket-ball", "WNBA", 135),
@@ -49,6 +53,7 @@ NIGHT_LEAGUES = (
 )
 
 
+# French wording of the ESPN competition notes; a name left out is shown as ESPN writes it.
 COMPETITION_WORDS_FR = (
     (r"^Japanese (.+)", r"\1 (Japon)"),
     (r"^A-League Men", "A-League (Australie)"),
@@ -174,6 +179,7 @@ class NightMatches(BroadcastGrid):
     def _add_night_matches(self, xml_root: ET.Element, days_grid: dict[str, list[dict]]) -> None:
         """Add to the grid the night matches the guide did not already give, and the crests to those it did."""
         first, last = (datetime.date.fromisoformat(day) for day in (min(days_grid), max(days_grid)))
+        # ESPN files a match under its American day: a 2 a.m. match in Paris is under the day before
         span = range(-1, (last - first).days + 1)
         matches = self._fetch_night_matches([first + datetime.timedelta(days=offset) for offset in span])
         matches = [match for match in matches if match.kickoff.date().isoformat() in days_grid]

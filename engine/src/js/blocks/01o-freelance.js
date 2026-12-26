@@ -1,3 +1,8 @@
+/*
+ * Freelance › Activité: what stays and what is about to go out side by side, then the year month
+ * by month, and the references behind three lines. It rearranges the framed blocks of the part,
+ * whose data also feeds Home and the Reading view.
+ */
 const FREELANCE_PART = 'activite';
 const FREELANCE_TITLES = {
   revenue: "Chiffre d'affaires HT et revenu net",
@@ -6,6 +11,15 @@ const FREELANCE_TITLES = {
   quarters: 'Déclarations trimestrielles',
 };
 const FREELANCE_YEAR_END_POINT = "Fin d'année.";
+
+/**
+ * Lays out the part. Without the months' chart (no reading of the Sheet), the blocks stay as they
+ * are.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ */
 function layoutFreelance(section, theme, wrappers) {
   const cards = theme.blocs
     .map((block, index) => ({ block, wrapper: wrappers[index] }))
@@ -48,9 +62,22 @@ function layoutFreelance(section, theme, wrappers) {
   if (references.length) page.appendChild(buildLoanReferences(references));
   cards.forEach((card) => card.wrapper.remove());
 }
+/**
+ * @param {string} short - « janv », « mai »
+ * @returns {string} « janvier », « mai »
+ */
 function freelanceMonth(short) {
   return rkMonthName(short);
 }
+/**
+ * The months with their totals; the months from `billed` on are a forecast.
+ *
+ * @param {BarsBlock} revenue - series: billed excluding VAT, net income
+ * @param {BarsBlock} [days]
+ * @param {LineBlock} [savings]
+ * @returns {{months: Array<{name: string, short: string, billed: number, net: number,
+ *   days: number, savings: number|null}>, billed: number, colors: Array<string>}}
+ */
 function freelanceYear(revenue, days, savings) {
   const [billed, net] = revenue.series;
   const months = revenue.categories.map((short, index) => ({
@@ -68,9 +95,21 @@ function freelanceYear(revenue, days, savings) {
     colors: [billed.couleur, net.couleur],
   };
 }
+/**
+ * @param {Array<Object>} months - see freelanceYear
+ * @param {string} key
+ * @returns {number}
+ */
 function freelanceSum(months, key) {
   return months.reduce((sum, month) => sum + month[key], 0);
 }
+/**
+ * « Ce que tu gagnes »: the mean net income of the billed months, and where 100 € billed go.
+ *
+ * @param {Object} year - see freelanceYear
+ * @param {HTMLElement|null} chart - the split of 100 € already drawn
+ * @returns {HTMLElement}
+ */
 function buildFreelanceIncome({ months, billed }, chart) {
   const done = months.slice(0, billed);
   const mean = done.length ? freelanceSum(done, 'net') / done.length : 0;
@@ -81,11 +120,23 @@ function buildFreelanceIncome({ months, billed }, chart) {
   if (chart) content.appendChild(chart);
   return rkCard({ className: 'bk-ana', title: 'Ce que tu gagnes', content });
 }
+/**
+ * @param {string} amount
+ * @returns {HTMLElement}
+ */
 function freelanceLead(amount) {
   const lead = el('div', 'bk-gros');
   lead.appendChild(el('b', null, amount));
   return lead;
 }
+/**
+ * « Ce qui va sortir »: the coming debits, with the savings the Sheet forecasts. It does not
+ * subtract one from the other: the Sheet does not say whether its savings already count them.
+ *
+ * @param {Array<Object>} items - the deadlines (wire keys)
+ * @param {Object} year - see freelanceYear
+ * @returns {HTMLElement}
+ */
 function buildFreelanceDue(items, { months, billed }) {
   const content = el('div', 'rk-contenu');
   const total = items.reduce((sum, item) => sum + item.valeur, 0);
@@ -121,6 +172,14 @@ function buildFreelanceDue(items, { months, billed }) {
   content.appendChild(list);
   return rkCard({ className: 'bk-ana', title: 'Ce qui va sortir', content });
 }
+/**
+ * « Ton année »: what is billed and what is left, then a column per month.
+ *
+ * @param {Object} year - see freelanceYear
+ * @param {string} source - what names the year: the Sheet's tab, or the months' chart
+ * @param {string} note - a remark on the end of the year, or nothing
+ * @returns {HTMLElement}
+ */
 function buildFreelanceYear({ months, billed, colors }, source, note) {
   const [year] = source.match(/\d{4}/) || [];
   const done = months.slice(0, billed);
@@ -166,6 +225,11 @@ function buildFreelanceYear({ months, billed, colors }, source, note) {
   content.appendChild(chart);
   return rkCard({ title: 'Ton année' + (year ? ' ' + year : ''), content });
 }
+/**
+ * @param {{table: HTMLElement|null, savings: {chart: HTMLElement}|null, year: Object,
+ *   linkItem: LinkItem|null}} parts
+ * @returns {Array<Object>} see buildLoanReferences
+ */
 function freelanceReferences({ table, savings, year, linkItem }) {
   const references = [];
   if (table) {

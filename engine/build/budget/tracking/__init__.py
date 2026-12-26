@@ -1,4 +1,9 @@
-"""Weekly & monthly Bankin' expense tracking against configured budget envelopes."""
+"""Weekly & monthly Bankin' expense tracking against configured budget envelopes.
+
+This module keeps the store readers and writers (the tests patch `ROOT` and `recognized_merchants` here) and the
+assembly of the tab; the tracking state lives in `build/budget/tracking/state.py`, the weekly KPI strip in `week.py`
+and the other blocks in `views.py`. `is_debited_in` is re-exported for `build.budget.finances`.
+"""
 
 from __future__ import annotations
 
@@ -261,13 +266,14 @@ def month_savings_kpi() -> KpiItem | None:
         return None
     today = datetime.date.fromisoformat(DAY_DATA["date"])
     period = last_full_month(today)
+    # the whole history: a debit of an earlier month may be deferred into the one counted
     _, active_mvts, _, deferrals, _ = _load_expense_inputs("", DAY_DATA["date"])
     flow = month_cash_flow(active_mvts, tracking_cfg, budget_cfg.get("postes", []), period, deferrals)
     return month_savings_item(flow, period)
 
 
 def track_expenses() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Track real Bankin' expenses against weekly/monthly envelopes."""
+    """Track real Bankin' expenses against weekly/monthly envelopes. Returns `(blocks, points)`."""
     budget_cfg = CONFIG["finances"].get("budget", {})
     tracking_cfg = budget_cfg.get("suivi")
     if not _is_tracked(tracking_cfg):

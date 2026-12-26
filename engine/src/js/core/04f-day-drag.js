@@ -1,6 +1,21 @@
-const DAY_DRAG_CLASS = 'rk-tri-en-cours';
-const DAY_DRAG_GHOST_GAP_PX = 14;
+/*
+ * Moving something to another day by dragging it: one way for the workouts, the tasks and the
+ * reminders. A mouse drags at once, a finger after a long press, like the order of the task lists.
+ * The days are those the card already shows, else a tray of days that opens while something is
+ * dragged. Each move shows « Annuler » for a few seconds. Exports rkDayDragStart, rkBindDayDrag,
+ * rkDayChoices and rkUndoBar; depends on the TASKS_* press settings (05-home-control.js), rkButton
+ * and rkMiniSegments.
+ */
+
+const DAY_DRAG_CLASS = 'rk-tri-en-cours'; // the page neither selects text nor shows another cursor
+const DAY_DRAG_GHOST_GAP_PX = 14; // the label stays visible above a finger
 const UNDO_BAR_MS = 8000;
+
+/**
+ * The tray of days, for what is dragged out of a list.
+ * @param {Array<DayTarget>} days
+ * @returns {{ tray: HTMLElement, targets: Array<DayTarget> }}
+ */
 function dayDragTray(days) {
   const tray = el('div', 'rk-day-tray');
   const targets = days.map((day) => {
@@ -14,6 +29,12 @@ function dayDragTray(days) {
   document.body.appendChild(tray);
   return { tray, targets };
 }
+
+/**
+ * Starts a drag towards a day. The caller follows the pointer and calls `move`, then `end`.
+ * @param {{ label: string, days: Array<DayTarget> }} options `days` without a `node` open the tray
+ * @returns {DayDrag}
+ */
 function rkDayDragStart({ label, days }) {
   const opened = days[0].node ? null : dayDragTray(days);
   const targets = (opened ? opened.targets : days).filter((day) => !day.disabled);
@@ -47,10 +68,10 @@ function rkDayDragStart({ label, days }) {
     move(x, y) {
       aim(targets.find(({ node }) => isUnder(node, x, y)) || null);
       const inTray = Boolean(opened && isUnder(opened.tray, x, y));
-      const above = inTray ? opened.tray.getBoundingClientRect().top : y;
+      const above = inTray ? opened.tray.getBoundingClientRect().top : y; // never over the days
       ghost.style.transform =
         'translate(' + x + 'px, ' + (above - DAY_DRAG_GHOST_GAP_PX) + 'px) translate(-50%, -100%)';
-      ghost.hidden = Boolean(opened) && !inTray;
+      ghost.hidden = Boolean(opened) && !inTray; // a list already moves its own row
       return inTray || Boolean(over);
     },
     end() {
@@ -61,12 +82,28 @@ function rkDayDragStart({ label, days }) {
     cancel,
   };
 }
+
+/**
+ * Whether a pointer went further than a tolerance from where it was pressed.
+ * @param {{ clientX: number, clientY: number }} from
+ * @param {{ clientX: number, clientY: number }} to
+ * @param {number} tolerancePx
+ * @returns {boolean}
+ */
 function dayDragMovedBeyond(from, to, tolerancePx) {
   return (
     Math.abs(to.clientX - from.clientX) > tolerancePx ||
     Math.abs(to.clientY - from.clientY) > tolerancePx
   );
 }
+
+/**
+ * Lets the nodes of a card be dragged to a day: a mouse press that moves, or a long press.
+ * @param {HTMLElement} host - the node that holds what can be dragged
+ * @param {{ pick: function(Element): ({ label: string, days: Array<DayTarget>,
+ *   onDrop: function(string): void }|null) }} options `pick` says what a pressed node drags
+ * @returns {void}
+ */
 function rkBindDayDrag(host, { pick }) {
   const press = { item: null, from: null, drag: null, timer: 0, endedAt: 0 };
   const start = () => {
@@ -87,6 +124,7 @@ function rkBindDayDrag(host, { pick }) {
   dayDragBindMouse(host, { press, pick, start, finish });
   dayDragBindTouch(host, { press, pick, start, finish });
   host.addEventListener('dragstart', (event) => event.preventDefault());
+  /* releasing a drag is not a click */
   host.addEventListener(
     'click',
     (event) => {
@@ -97,6 +135,13 @@ function rkBindDayDrag(host, { pick }) {
     true
   );
 }
+
+/**
+ * The mouse side of rkBindDayDrag; Escape gives up.
+ * @param {HTMLElement} host
+ * @param {Object} binding - `press` state, `pick`, `start` and `finish` of rkBindDayDrag
+ * @returns {void}
+ */
 function dayDragBindMouse(host, { press, pick, start, finish }) {
   host.addEventListener('mousedown', (event) => {
     if (event.button) return;
@@ -121,6 +166,13 @@ function dayDragBindMouse(host, { press, pick, start, finish }) {
     document.addEventListener('keydown', giveUp);
   });
 }
+
+/**
+ * The finger side of rkBindDayDrag: a finger that moves before the long press scrolls the page.
+ * @param {HTMLElement} host
+ * @param {Object} binding - `press` state, `pick`, `start` and `finish` of rkBindDayDrag
+ * @returns {void}
+ */
 function dayDragBindTouch(host, { press, pick, start, finish }) {
   const follow = (event) => {
     const touch = event.touches[0];
@@ -155,6 +207,14 @@ function dayDragBindTouch(host, { press, pick, start, finish }) {
     if (press.drag) event.preventDefault();
   });
 }
+
+/**
+ * The same days as buttons, for the keyboard and the sheets.
+ * @param {Array<DayTarget>} days
+ * @param {string|null} value - the date already chosen
+ * @param {function(string): void} onChange
+ * @returns {HTMLElement}
+ */
 function rkDayChoices(days, value, onChange) {
   const choices = days.map((day) => {
     const content = el('span');
@@ -170,6 +230,13 @@ function rkDayChoices(days, value, onChange) {
   });
   return rkMiniSegments(choices, value, onChange, { className: 'rk-day-choices', label: 'Jour' });
 }
+
+/**
+ * Says what was just done, with « Annuler » for a few seconds. One bar at a time.
+ * @param {string} text
+ * @param {(function(): void)|null} [onUndo] - no button without it (a refusal)
+ * @returns {void}
+ */
 function rkUndoBar(text, onUndo) {
   document.querySelector('.rk-undo')?.remove();
   const bar = el('div', 'rk-undo');

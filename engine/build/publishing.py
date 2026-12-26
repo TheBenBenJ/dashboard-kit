@@ -32,7 +32,10 @@ KEEP_PUBLIC_TABLE_TITLE = f"{owner().club.name} : prochains matchs"
 
 @dataclass(slots=True)
 class PublicMissionsTheme:
-    """The Freelance tab as published: its public Missions part only, without summary."""
+    """The Freelance tab as published: its public Missions part only, without summary.
+
+    Wire keys in order: id, titre, resume (always None), blocs.
+    """
 
     theme_id: str
     title: str
@@ -45,7 +48,11 @@ class PublicMissionsTheme:
 
 @dataclass(slots=True)
 class PublishedDay:
-    """A day of the published light page: no weather, no tiles, no agenda, public sources and themes only."""
+    """A day of the published light page: no weather, no tiles, no agenda, public sources and themes only.
+
+    Wire keys in order: date, genere_a, jour_libelle, meteo (empty), tuiles (empty), sans_agenda (true), sources,
+    themes.
+    """
 
     date: str
     generated_at: str
@@ -97,7 +104,7 @@ def embedded_image(url: str) -> str | None:
                     check=True,
                     capture_output=True,
                 )
-            else:
+            else:  # Linux server: Pillow matches sips sizing and JPEG quality.
                 from PIL import Image
 
                 with Image.open(raw_path) as image:
@@ -176,6 +183,7 @@ def light_version(day: dict[str, Any]) -> dict[str, Any]:
         for theme in day["themes"]
         if theme["id"] in PUBLIC_THEME_IDS
     ]
+    # From the Freelance tab, only the public Missions section may leave the machine.
     themes += [
         PublicMissionsTheme(
             theme_id=theme["id"],

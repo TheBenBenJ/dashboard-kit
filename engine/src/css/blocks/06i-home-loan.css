@@ -1,7 +1,10 @@
+/* Patrimoine › Emprunt maison and Emprunt voiture, Freelance › Activité (01m-home-loan.js, 01n-car-loan.js,
+   01o-freelance.js): the balance and its
+   curve, two cards, and the lines that open a sheet. */
 body.rk .pret .pret-courbe {
   min-width: 0;
 }
-
+/* the labels sit above the line: the plot keeps their height free at the top */
 body.rk .pret .pret-trace {
   position: relative;
   height: 210px;
@@ -26,7 +29,7 @@ body.rk .pret .pret-trace .reste {
   stroke-dasharray: 2 7;
   opacity: 0.7;
 }
-
+/* the last payment made at once, and its amount beside it */
 body.rk .pret .pret-trace .chute {
   stroke: var(--cat-2);
   stroke-width: 5;
@@ -93,7 +96,7 @@ body.rk .pret .pret-axe {
   justify-content: space-between;
   margin-top: 8px;
 }
-
+/* one name under each column */
 body.rk .pret .pret-axe.noms span {
   flex: 1;
   overflow: hidden;
@@ -117,7 +120,7 @@ body.rk .pret .pret-point {
   border-radius: 50%;
   vertical-align: 1px;
 }
-
+/* a sentence above the rows of a sheet */
 :root body.rk .rk-fiche.bk-fiche .rk-f-zone > .note + :is(.pret-dossier, .pret-restant) {
   margin-top: 14px;
 }
@@ -178,7 +181,7 @@ body.rk .pret .pret-renvois {
   }
 }
 @media (max-width: 560px) {
-
+  /* the car's remaining schedule: its rank and its interest go, the price to settle stays */
   body.rk .bk-fiche .pret-restant table.t tr > :is(:nth-child(1), :nth-child(4)) {
     display: none;
   }
@@ -188,7 +191,8 @@ body.rk .pret .pret-renvois {
   body.rk .bk-fiche .pret-restant table.t th {
     white-space: normal;
   }
-
+  /* in its sheet, the schedule keeps its total on screen and its filters readable */
+  /* the six columns of the quarters fit the sheet */
   :root body.rk .rk-fiche.bk-fiche .pret-trimestres table.t tr > :is(th, td) {
     padding: 9px 2px;
     font-size: var(--fs-xs);
@@ -215,7 +219,7 @@ body.rk .pret .pret-renvois {
   body.rk .rk-fiche .carte.em-bloc > table.t-echeancier tr {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.05fr);
   }
-
+  /* « Prochaine » and « Palier » go under the month, which stays whole */
   body.rk .rk-fiche .carte.em-bloc > table.t-echeancier td.em-per {
     flex-direction: column;
     align-items: flex-start;

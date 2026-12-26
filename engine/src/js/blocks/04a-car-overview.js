@@ -1,6 +1,17 @@
+/*
+ * Voiture: the car over the map of where it is parked, its commands just under it, then one card
+ * per subject. Télécommande > Voiture is the same top of page (04b-car-remote.js). What a card
+ * cannot show opens in a sheet. Exports: carBuildHero(data, options) and
+ * renderCarOverviewBlock(block), the latter used by 00-registry.js. Depends on 04-car.js (readings,
+ * rows, sheets), 04b-car-remote.js (commands) and 01l-wealth.js (columns).
+ */
+/** Rows a card shows before the rest opens in a sheet: cards side by side end on the same line. */
 const CAR_CARD_ROWS = { dues: 4, costs: 4, services: 3, documents: 3, charges: 4 };
+/** Few cards share one row, as wide as the screen; more make two rows. */
 const CAR_CARDS_PER_ROW = 3;
+/** Trips drawn as columns, the last ones. */
 const CAR_TRIP_COLUMNS = 5;
+/** Site of a maker, by the first word of the car's name: whose logo stands beside it. */
 const CAR_MAKER_SITES = {
   alfa: 'alfaromeo.fr',
   audi: 'audi.fr',
@@ -37,10 +48,23 @@ const CAR_MAKER_SITES = {
   volvo: 'volvocars.com',
   vw: 'volkswagen.fr',
 };
+
+/**
+ * Splits the name of the car: « Renault Clio E-Tech 145 » is a model, then its version.
+ * @param {string} name
+ * @returns {{ model: string, version: string }}
+ */
 function carSplitName(name) {
   const [, model, version] = name.match(/^(\S+ \S+)\s*(.*)$/) || [null, name, ''];
   return { model, version };
 }
+
+/**
+ * Opens the lasting facts of the car, only the ones we have.
+ * @param {object} data - GET /car
+ * @param {string} name - the car's name
+ * @returns {void}
+ */
 function openCarFactsModal(data, name) {
   const state = data.etat || {};
   const vehicle = (data.carnet || {}).vehicule || {};
@@ -72,11 +96,23 @@ function openCarFactsModal(data, name) {
     },
   });
 }
+
+/**
+ * The shield of the car's brand, cut out in the ink of the theme.
+ * @param {string} brand - a kept logo, or the site of the brand
+ * @returns {HTMLElement}
+ */
 function carBuildShield(brand) {
   const shield = el('i');
   shield.style.setProperty('--ecusson', 'url("' + rkRenderBrandIcon(brand) + '")');
   return shield;
 }
+
+/**
+ * The logo of the maker, for a car whose shield the page does not keep; a car without it.
+ * @param {string} name - the car's name, which starts with its maker
+ * @returns {HTMLElement}
+ */
 function carBuildBrandPicture(name) {
   const picture = el('span', 'rk-li-pic');
   picture.appendChild(createIcon('voiture'));
@@ -85,6 +121,13 @@ function carBuildBrandPicture(name) {
     rkApplyBrandBadge(picture, name, { domain: CAR_MAKER_SITES[maker] });
   return picture;
 }
+
+/**
+ * The name of the car beside the shield of its brand, in the ink of the theme; it opens the facts.
+ * @param {object} data - GET /car
+ * @param {string} name - the car's name
+ * @returns {HTMLElement}
+ */
 function carBuildNameplate(data, name) {
   const vehicle = (data.carnet || {}).vehicule || {};
   const km = (data.etat || {}).km;
@@ -103,6 +146,13 @@ function carBuildNameplate(data, name) {
   });
   return nameplate;
 }
+
+/**
+ * The reserves in figures: electric in green, fuel in orange, red when it runs low. Each says its
+ * range when there are two; a single one has it just above.
+ * @param {object} state - `etat` of GET /car
+ * @returns {HTMLElement|null} null when no level is known
+ */
 function carBuildReserves(state) {
   const low = state.carburant != null && state.carburant < CAR_FUEL_ALERT_PERCENT;
   const reserves = [
@@ -135,6 +185,15 @@ function carBuildReserves(state) {
   });
   return row;
 }
+
+/**
+ * The top of both screens: name, range, states and reserves over the map. Without a position the
+ * card is compact; a kept reading, when the bridge stops responding, is dated and shows no live
+ * state.
+ * @param {object} data - GET /car
+ * @param {{ name: string, action?: HTMLElement|null }} options - `action`: the button beside the name
+ * @returns {HTMLElement}
+ */
 function carBuildHero(data, { name, action }) {
   const state = data.etat || {};
   const connected = data.connexion === 'ok' || data.connexion === 'service';
@@ -164,10 +223,23 @@ function carBuildHero(data, { name, action }) {
     content: [map, info],
   });
 }
+
+/**
+ * A subject card: its title, its main figure on the right, its rows.
+ * @param {{ part: string, title: string, side?: string|HTMLElement|null,
+ *   content: HTMLElement|Array<HTMLElement|null> }} options - a text on the right is the main figure
+ * @returns {HTMLElement}
+ */
 function carBuildSubjectCard({ part, title, side, content }) {
   const figure = typeof side === 'string' ? el('span', 'vt-total', side) : side;
   return rkCard({ part, halo: null, title, side: figure, content });
 }
+
+/**
+ * « À prévoir »: the due dates, the next one first; one to check opens its sheet.
+ * @param {object} data - GET /car
+ * @returns {HTMLElement|null} null when nothing is planned, unless they are typed here (`saisie`)
+ */
 function carBuildDuesCard(data) {
   const dues = carSortedDues(data);
   if (!dues.length && !data.saisie) return null;
@@ -183,6 +255,12 @@ function carBuildDuesCard(data) {
   const side = data.saisie ? rkButton('Ajouter', { onClick: openCarAddDueModal }) : null;
   return carBuildSubjectCard({ part: 'prevoir', title: 'À prévoir', side, content });
 }
+
+/**
+ * « Chaque mois »: the month's total, then one row per cost with its logo.
+ * @param {Array<object>} costs - `couts` of GET /car
+ * @returns {HTMLElement|null} null without a cost
+ */
 function carBuildCostsCard(costs) {
   if (!costs.length) return null;
   const cents = costs.reduce(
@@ -199,6 +277,13 @@ function carBuildCostsCard(costs) {
   const side = carFormatEuros(cents / CAR_CENTS_PER_EURO);
   return carBuildSubjectCard({ part: 'couts', title: 'Chaque mois', side, content });
 }
+
+/**
+ * The rows of a history, the latest first.
+ * @param {Array<object>} items - oldest first, as the bridge gives them
+ * @param {(item: object) => HTMLElement} build
+ * @returns {HTMLElement}
+ */
 function carBuildHistoryList(items, build) {
   const list = el('ul', 'rk-liste');
   items
@@ -209,6 +294,14 @@ function carBuildHistoryList(items, build) {
     });
   return list;
 }
+
+/**
+ * « Tes trajets »: the last ones as columns, green without petrol, orange with. The sheet lists them,
+ * then the charges.
+ * @param {Array<object>} trips - `trajets` of GET /car, oldest first
+ * @param {Array<object>} charges - `charges` of GET /car, oldest first
+ * @returns {HTMLElement|null} null without a trip
+ */
 function carBuildTripsCard(trips, charges) {
   if (!trips.length) return null;
   const shown = trips.slice(-CAR_TRIP_COLUMNS);
@@ -243,6 +336,12 @@ function carBuildTripsCard(trips, charges) {
     content: [chart, more],
   });
 }
+
+/**
+ * « Tes charges », only while no trip is known: otherwise they are in the sheet of the trips.
+ * @param {Array<object>} charges - `charges` of GET /car, oldest first
+ * @returns {HTMLElement|null} null without a charge
+ */
 function carBuildChargesCard(charges) {
   if (!charges.length) return null;
   const content = rkShortList({
@@ -254,6 +353,12 @@ function carBuildChargesCard(charges) {
   });
   return carBuildSubjectCard({ part: 'charges', title: 'Tes charges', content });
 }
+
+/**
+ * « Carnet d’entretien »: the last services, and the button that notes one.
+ * @param {Array<object>} services - `carnet.entretiens` of GET /car
+ * @returns {HTMLElement}
+ */
 function carBuildLogbookCard(services) {
   const latestFirst = services
     .slice()
@@ -270,6 +375,12 @@ function carBuildLogbookCard(services) {
   const side = rkButton('Ajouter', { onClick: openCarAddServiceModal });
   return carBuildSubjectCard({ part: 'carnet', title: 'Carnet d’entretien', side, content });
 }
+
+/**
+ * « Papiers »: one row per document, which opens it.
+ * @param {Array<object>} docs - `documents` of GET /car
+ * @returns {HTMLElement|null} null without a document
+ */
 function carBuildDocumentsCard(docs) {
   if (!docs.length) return null;
   const content = rkShortList({
@@ -281,6 +392,12 @@ function carBuildDocumentsCard(docs) {
   });
   return carBuildSubjectCard({ part: 'papiers', title: 'Papiers', content });
 }
+
+/**
+ * Cards side by side, as many columns as there are cards.
+ * @param {Array<HTMLElement|null>} cards - null for a subject without data
+ * @returns {HTMLElement|null} null when no card remains
+ */
 function carBuildCardRow(cards) {
   const known = cards.filter(Boolean);
   if (!known.length) return null;
@@ -290,6 +407,14 @@ function carBuildCardRow(cards) {
   });
   return row;
 }
+
+/**
+ * Fills the Voiture screen: the car, its commands, then its subjects.
+ * @param {HTMLElement} page
+ * @param {object} data - GET /car
+ * @param {{ name: string, refresh: { timer: number|null } }} options
+ * @returns {void}
+ */
 function carFillOverview(page, data, options) {
   const trips = data.trajets || [];
   const charges = data.charges || [];
@@ -311,6 +436,12 @@ function carFillOverview(page, data, options) {
       page.appendChild(row);
     });
 }
+
+/**
+ * Block "voiture_tete": the whole Voiture screen, redrawn on each reading.
+ * @param {object} block - its title is the name of the car
+ * @returns {HTMLElement}
+ */
 function renderCarOverviewBlock(block) {
   const refresh = { timer: null };
   const page = carCreateBlock(

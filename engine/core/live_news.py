@@ -1,4 +1,4 @@
-"""The live news thread: the feeds of several newsrooms merged into one list, the newest first."""
+"""The live news thread: the feeds of several newsrooms merged into one list, the newest first. Pure, no network."""
 
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ from core.rss import FeedArticle
 
 MAX_AGE = datetime.timedelta(hours=24)
 MAX_STORIES = 30
-MIN_WORD_CHARS = 4
-SAME_STORY_WORDS = 4
-SAME_STORY_SHARE = 0.6
+MIN_WORD_CHARS = 4  # shorter words (articles, prepositions) say nothing about the subject
+SAME_STORY_WORDS = 4  # below that, two titles only share a place or a name
+SAME_STORY_SHARE = 0.6  # two newsrooms tell the same story when their titles share this part of their words
 ID_CHARS = 12
 
 
@@ -89,7 +89,7 @@ def _published_at(date: str) -> datetime.datetime | None:
 
 
 def read_stories(articles: Iterable[FeedArticle], source: str, now: datetime.datetime) -> list[LiveStory]:
-    """The dispatches of one newsroom over the last day."""
+    """The dispatches of one newsroom over the last day. An entry without a date cannot take its place in a thread."""
     stories = []
     for article in articles:
         published = _published_at(article.date)
@@ -102,14 +102,14 @@ def read_stories(articles: Iterable[FeedArticle], source: str, now: datetime.dat
                 source=source,
                 url=article.link,
                 image=article.image,
-                published=int(min(published, now).timestamp()),
+                published=int(min(published, now).timestamp()),  # a few newsrooms date their dispatches ahead
             )
         )
     return stories
 
 
 def merge_stories(stories: Iterable[LiveStory], limit: int = MAX_STORIES) -> list[LiveStory]:
-    """One thread, the newest first."""
+    """One thread, the newest first. The first newsroom to tell a story keeps it: a later copy is no news."""
     kept: list[tuple[LiveStory, frozenset[str]]] = []
     addresses: set[str] = set()
     for story in sorted(stories, key=lambda entry: (entry.published, entry.url)):

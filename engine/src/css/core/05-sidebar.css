@@ -1,3 +1,4 @@
+/* ---- blue sidebar ---- */
 @media (min-width: 861px) {
   body.rk .page {
     grid-template-columns: 252px minmax(0, 1fr);
@@ -145,7 +146,7 @@
     padding: 0 !important;
   }
 }
-
+/* ---- tab sections (Assets: Balance sheet, Home loan, Car loan) ---- */
 body.rk .rk-parties {
   display: inline-flex;
   gap: 2px;
@@ -180,7 +181,7 @@ body.rk .rk-parties button[aria-pressed='true'] {
 body.rk .diapo > [data-partie][hidden] {
   display: none;
 }
-
+/* ---- page header: title and filter pills, then underlined tabs ---- */
 body.rk .rk-barre {
   grid-column: 2;
   position: sticky;
@@ -219,7 +220,7 @@ body.rk .rk-menu svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
+/* brand in place of section name, which the tabs below already state */
 body.rk .rk-espace {
   display: flex;
   align-items: center;
@@ -395,4 +396,4 @@ body.rk .rk-badge {
   font-weight: 500;
   color: var(--rk-t3);
 }
-
+/* ---- phone: blue bottom bar, compact header ---- */

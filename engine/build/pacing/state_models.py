@@ -1,4 +1,10 @@
-"""Typed shapes of the pacing state computed by `build/pacing/__init__.py` once per build."""
+"""Typed shapes of the pacing state computed by `build/pacing/__init__.py` once per build.
+
+The pacing state feeds the Pacing screen, the recovery index, the morning check and the home card, and parts of it
+reach `src/js` as they are, so its keys stay French; the attributes are English. Each `to_dict()` writes the keys in
+the order the former hand-built dicts did (a field left at `OMITTED` is not written), so `brief-data.json` stays
+byte for byte the same. The wire blocks of the Pacing screen itself are in `core/pacing_models.py`.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +16,11 @@ from build.wire_fields import OMITTED, add_set
 
 @dataclass(slots=True)
 class NightBaselines:
-    """Medians of the clean nights of the 42 days before a day, and the lowest resting heart rate of its week."""
+    """Medians of the clean nights of the 42 days before a day, and the lowest resting heart rate of its week.
+
+    Wire keys in order: nuits, fc_sommeil, vfc, profond, recharge, stress, respiration, sommeil, fc_repos,
+    fc_semaine. A median is None until enough clean nights qualify.
+    """
 
     nights: int
     sleep_hr: float | None
@@ -41,7 +51,11 @@ class NightBaselines:
 
 @dataclass(slots=True)
 class NightMarker:
-    """A morning marker judged against a threshold (night-check markers and the wake Body Battery)."""
+    """A morning marker judged against a threshold (night-check markers and the wake Body Battery).
+
+    Wire keys in order: cle, nom, valeur, repere, base, ok, zone, attente (`base`, `zone` and `attente` only when
+    set). The heart-rate, HRV and sleep markers write `base` after `ok`: see `MeasuredNightMarker`.
+    """
 
     key: str
     label: str
@@ -63,7 +77,10 @@ class NightMarker:
 
 @dataclass(slots=True)
 class MeasuredNightMarker:
-    """The HRV, resting heart-rate or sleep marker: it writes `base` after `ok`, unlike `NightMarker`."""
+    """The HRV, resting heart-rate or sleep marker: it writes `base` after `ok`, unlike `NightMarker`.
+
+    Wire keys in order: cle, nom, valeur, repere, ok, base, zone, long (the last three only when set).
+    """
 
     key: str
     label: str
@@ -89,7 +106,11 @@ class MeasuredNightMarker:
 
 @dataclass(slots=True)
 class PacingTimelineDay:
-    """One day of the 28-day pacing timeline, before the risk flags are added."""
+    """One day of the 28-day pacing timeline, before the risk flags are added.
+
+    Wire keys in order: date, min_plafond, pas, fc_repos, fc_max, vfc, lourd, cause, journal (`risque` and
+    `fenetre_depuis` are appended afterwards on the dict, once every day is known).
+    """
 
     date: str
     minutes_above_ceiling: Any
@@ -118,7 +139,10 @@ class PacingTimelineDay:
 
 @dataclass(slots=True)
 class PostEffortWindow:
-    """The post-effort window opened by the most recent heavy day or logged crash."""
+    """The post-effort window opened by the most recent heavy day or logged crash.
+
+    Wire keys in order: depuis, jusqua, fin, cause, malaise, min, ecran_h.
+    """
 
     since: str
     until: str
@@ -143,7 +167,7 @@ class PostEffortWindow:
 
 @dataclass(slots=True)
 class LastBodyBattery:
-    """Latest Body Battery reading of the 7-day curve."""
+    """Latest Body Battery reading of the 7-day curve. Wire keys in order: valeur, quand."""
 
     value: Any
     when: str
@@ -155,7 +179,10 @@ class LastBodyBattery:
 
 @dataclass(slots=True)
 class RecoveryTrends:
-    """Seven-night recovery series and 7-day Body Battery curve of 'Ton énergie'."""
+    """Seven-night recovery series and 7-day Body Battery curve of 'Ton énergie'.
+
+    Wire keys in order: noms, vfc, fc, sommeil, fc_ref, vfc_plage, vfc_moyenne, score, bb, bb_dernier.
+    """
 
     names: list[str]
     hrv: list[Any]
@@ -186,7 +213,10 @@ class RecoveryTrends:
 
 @dataclass(slots=True)
 class TodayYesterdayFields:
-    """Heart curve, sleep window, minutes above the ceiling and steps of today and yesterday."""
+    """Heart curve, sleep window, minutes above the ceiling and steps of today and yesterday.
+
+    Wire keys in order: courbe, courbe_hier, sommeil_auj, sommeil_hier, min_auj, min_hier, pas_auj.
+    """
 
     curve: list[Any]
     yesterday_curve: list[Any]
@@ -211,7 +241,12 @@ class TodayYesterdayFields:
 
 @dataclass(slots=True)
 class PacingState:
-    """Today's pacing state: light, markers, timeline, window, trends, journal and baselines."""
+    """Today's pacing state: light, markers, timeline, window, trends, journal and baselines.
+
+    Wire keys in order: cfg, feu, pourquoi, conseil, marqueurs, jours, fenetre, risque, tendances, symptomes_forts,
+    journal_auj, journal_hier, jours_sans, depuis, renseignes, dernier_mpe, chargees7, the `TodayYesterdayFields`
+    keys, bases, nuit, provisoires, pas_moy7, vfc, vfc_semaine, feux.
+    """
 
     cfg: dict[str, Any]
     light: str

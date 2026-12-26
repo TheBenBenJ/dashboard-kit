@@ -1,5 +1,19 @@
+/*
+ * The car face of the stand: the music, the next trip and the car, in very large print and without
+ * anything that moves by itself. No alert passes here.
+ *
+ * Declares: buildStandCar. Depends on 14-stand.js, 14a-stand-desk.js (the house) and
+ * 14c-stand-rules.js.
+ */
 const STAND_CAR_POLL_MS = 300000;
+/** A trip is only announced this long before. */
 const STAND_TRIP_AHEAD_MS = 36 * 3600000;
+
+/**
+ * The like of the track on air, beside the three large buttons.
+ * @param {object} player see musicBuildPlayer
+ * @returns {{ button: HTMLButtonElement, sync: function(): void }}
+ */
 function standBuildLike(player) {
   const button = el('button', 'mq-key sk-like');
   button.type = 'button';
@@ -25,6 +39,13 @@ function standBuildLike(player) {
   sync();
   return { button, sync };
 }
+
+/**
+ * The next trip: when, where, and the two apps that lead there.
+ * @param {StandAppointment|null} trip
+ * @param {Date} now
+ * @returns {Array<HTMLElement>}
+ */
 function standBuildTrip(trip, now) {
   if (!trip) return [standCreatePoint({ label: 'Trajet', text: 'Rien de prévu' })];
   const { event } = trip;
@@ -49,6 +70,13 @@ function standBuildTrip(trip, now) {
     });
   return [point, ways];
 }
+
+/**
+ * The range of the car and the sky at the end of the trip.
+ * @param {StandAppointment|null} trip
+ * @param {Date} now
+ * @returns {Array<HTMLElement>}
+ */
 function standBuildCarFigures(trip, now) {
   const points = [];
   const state = CAR_STATE.data?.etat;
@@ -72,6 +100,13 @@ function standBuildCarFigures(trip, now) {
     });
   return points.map(standCreatePoint);
 }
+
+/**
+ * Lights the lamps of the way home, one after the other.
+ * @param {StandHouse} house
+ * @param {Array<object>} lamps
+ * @returns {Promise<number>} how many did not answer
+ */
 async function standLightHome(house, lamps) {
   let missing = 0;
   for (const lamp of lamps) {
@@ -80,6 +115,11 @@ async function standLightHome(house, lamps) {
   }
   return missing;
 }
+
+/**
+ * « Je rentre »: only there once the lamps are known.
+ * @param {HTMLElement} place
+ */
 function standAddComingHome(place) {
   standLoadHome()
     .then((house) => {
@@ -94,8 +134,13 @@ function standAddComingHome(place) {
       });
       place.append(button, status);
     })
-    .catch(() => {});
+    .catch(() => {}); // the house does not answer: no button that would do nothing
 }
+
+/**
+ * @param {StandView} view
+ * @returns {StandFace}
+ */
 function buildStandCar(view) {
   const remote = el('div', 'carte mq-lecteur');
   const trip = el('div', 'sk-trip');

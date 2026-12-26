@@ -1,0 +1,25 @@
+{
+ "activated": "2026-11-10T07:30:00+00:00",
+ "calendars": {
+  "agenda-exemple@example.test": {
+   "checkpoint": "2026-11-24T07:20:00+00:00",
+   "seen": [
+    "evt-kine-0001",
+    "evt-padel-0002",
+    "evt-match-0003"
+   ],
+   "colors": {
+    "evt-kine-0001": "4",
+    "evt-padel-0002": "6",
+    "evt-match-0003": "3"
+   },
+   "refused": []
+  }
+ },
+ "backfill": {
+  "version": 1,
+  "done": [
+   "agenda-exemple@example.test"
+  ]
+ }
+}

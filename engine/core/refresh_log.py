@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""The refresh journal shown in the profile menu (GET /actualisations): what starts and what ends, as it happens."""
+"""The refresh journal shown in the profile menu (GET /actualisations): what starts and what ends, as it happens.
+
+`actualisations.log` holds one JSON line per event, written by refresh.py and server.py and kept 3 days.
+`actualiser.log` stays the text journal of the diagnostics. A "run" is a refresh (launchd, the page's button) or what
+follows a tick or a setting. Its plan lists its steps in order: a step of the plan that never ran was skipped (its
+reading was still fresh), which `read_runs()` deduces. A run never closed whose process is gone was interrupted.
+
+The names of the keys in the file and in the JSON served to the page (`passage`, `debut`, `fin`, `etapes`, `etat`…)
+are a contract with the page and with panels/system/, and old lines must stay readable: only the Python names are
+English.
+"""
 
 from __future__ import annotations
 
@@ -14,24 +24,31 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, TypeVar
 
 from core.addons import added_script
 from core.clock import paris_now, paris_today, paris_wall_now
 from core.paths import ROOT, log_path
+
+T = TypeVar("T")
 
 logger = logging.getLogger(__name__)
 
 JOURNAL_PATH = log_path("actualisations.log")
 RETENTION_SECONDS = 3 * 24 * 3600
 INCIDENT_RETENTION_DAYS = 30
+# launchd starts refresh.py again 10 minutes after the end of the previous run (setup.sh's plist)
 AUTO_INTERVAL_SECONDS = 600
+# Set for the scripts a run starts: outside_run() then knows it has nothing to log. The value is a name that scripts
+# started before a deployment still know: keep it.
 RUN_ENV_VAR = "JOURNAL_PASSAGE"
+# No step stays this long without writing a line (write_brief.py, the longest, takes 330 s): beyond it, a run never
+# closed is no longer believed alive, even if its process number was reused.
 MAX_SILENCE_SECONDS = 600
 REBUILD_TIMEOUT_SECONDS = 120
 SUMMARY_MAX_CHARS = 300
 ERROR_MAX_CHARS = 300
-DEFAULT_RUNS_SHOWN = 30
+DEFAULT_RUNS_SHOWN = 30  # runs the profile menu's journal asks for by default
 REBUILD_PLAN = ["build_site.py"]
 OUTSIDE_RUN_ORIGIN = "Routine ou session Claude"
 
@@ -182,6 +199,7 @@ class RefreshRun:
             summary = (completed.stdout.strip().splitlines() or [""])[-1]
             error = completed.stderr.strip()
         except subprocess.TimeoutExpired:
+            # a stuck script must stop neither the next ones nor the rebuild of the page
             ok, summary, error = False, "", f"rien rendu en {timeout} s"
         duration = time.time() - started
         last_error_line = (error.splitlines() or [""])[-1]
@@ -209,7 +227,10 @@ def rebuild_page(origin: str) -> None:
 
 
 def outside_run(script: str, action: Callable[[], T]) -> T:
-    """Run `action` for a script started outside refresh.py and server.py (a Claude routine, a session): it logs itself."""
+    """Run `action` for a script started outside refresh.py and server.py (a Claude routine, a session): it logs itself.
+
+    The journal then says why the page changed between two runs.
+    """
     if os.environ.get(RUN_ENV_VAR):
         return action()
     run = RefreshRun(OUTSIDE_RUN_ORIGIN, [script])
@@ -217,6 +238,7 @@ def outside_run(script: str, action: Callable[[], T]) -> T:
     log_event(e="debut", p=run.run_id, s=script)
     try:
         return action()
+    # Must catch BaseException because build_site.py signals refusals via sys.exit(...), which must be logged first.
     except BaseException as caught:
         error = str(caught)[:ERROR_MAX_CHARS] or type(caught).__name__
         raise
@@ -334,7 +356,7 @@ def _fold_events(lines: list[str]) -> tuple[dict[str, RunRecord], dict[str, floa
 
 
 def _settle_open_runs(runs: list[RunRecord], last_finished: dict[str, float], now: float) -> list[str]:
-    """Give a state to the runs never closed: running, or interrupted if their process is gone."""
+    """Give a state to the runs never closed: running, or interrupted if their process is gone. Returns the live ids."""
     live: list[str] = []
     for run in runs:
         if run.state is not None:
@@ -348,7 +370,11 @@ def _settle_open_runs(runs: list[RunRecord], last_finished: dict[str, float], no
 
 
 def read_runs(version: str | None = None, count: int = DEFAULT_RUNS_SHOWN) -> dict[str, Any]:
-    """The `count` latest runs, newest first, and today's in short for the timeline; only {"version"} if unchanged."""
+    """The `count` latest runs, newest first, and today's in short for the timeline; only {"version"} if unchanged.
+
+    `version` is what the page got last time: the file's mark plus the running ids, so that a poll costs nothing while
+    nothing moves.
+    """
     now = time.time()
     lines, mark = _read_journal()
     runs, last_finished = _fold_events(lines)

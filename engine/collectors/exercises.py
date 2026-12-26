@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Pictures of the strength exercises, without AI."""
+"""Pictures of the strength exercises, without AI.
+
+For every exercise of the programme (`core/training_program.py`) that carries a `ref` (identifier in
+free-exercise-db, a public-domain database), downloads the two photos (start and end position), shrinks them to 520 px
+with sips (a Mac tool; Pillow on the server) into the exercices/ cache folder, served by server.py on /exercises/, and
+writes exercices.json: main and secondary muscles (in French and as keys for the muscle map), equipment, local paths
+and original addresses (fallback when the page is not served by the Mac). Started by refresh.py once a day; only
+downloads what is missing.
+"""
 
 from __future__ import annotations
 
@@ -19,8 +27,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.paths import cache_path, store_path
-from core.training_program import read_program
+from core.paths import cache_path, store_path  # noqa: E402
+from core.training_program import read_program  # noqa: E402
 
 PICTURES_DIR = cache_path("exercices", ensure=True)
 FREE_EXERCISE_DB = "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/"
@@ -30,10 +38,12 @@ FETCH_TIMEOUT_S = 30
 RESIZE_TIMEOUT_S = 60
 PICTURE_MAX_PX = 520
 PICTURE_JPEG_QUALITY = 72
-PICTURES_PER_EXERCISE = 2
-ERROR_MESSAGE_MAX_CHARS = 160
+PICTURES_PER_EXERCISE = 2  # start and end position
+ERROR_MESSAGE_MAX_CHARS = 160  # how much of an exception message the refresh journal line shows
+# wger muscle layers: 1 biceps, 2 front deltoid, 3 serratus, 4 pectorals, 5 triceps, 6 abdominals, 7 calves, 8 glutes,
+# 9 trapezius, 10 quadriceps, 11 hamstrings, 12 latissimus, 13 brachialis, 14 obliques, 15 soleus
 WGER_MUSCLE_IDS = range(1, 16)
-PRIMARY_COLOR, SECONDARY_COLOR = "#3B63E6", "#8AA4F5"
+PRIMARY_COLOR, SECONDARY_COLOR = "#3B63E6", "#8AA4F5"  # wger draws them red and orange
 FETCH_ERRORS = (urllib.error.URLError, http.client.HTTPException, OSError, ValueError)
 IMAGE_ERRORS = (*FETCH_ERRORS, subprocess.SubprocessError, ImportError)
 MAIN_ERRORS = (*IMAGE_ERRORS, LookupError, TypeError, AttributeError, RuntimeError)
@@ -167,7 +177,10 @@ def download_muscle_layers(folder: Path) -> tuple[int, list[str]]:
 
 
 def download_muscle_board() -> tuple[int, list[str]]:
-    """wger's anatomical board (front and back drawings, one layer per muscle), kept in exercices/muscles/."""
+    """wger's anatomical board (front and back drawings, one layer per muscle), kept in exercices/muscles/.
+
+    Downloaded once. Returns (files written, error messages).
+    """
     folder = PICTURES_DIR / "muscles"
     folder.mkdir(parents=True, exist_ok=True)
     outline_written, outline_errors = download_board_outline(folder)
@@ -195,7 +208,7 @@ def resize_picture(raw: Path, target: Path) -> None:
             timeout=RESIZE_TIMEOUT_S,
         )
         failed = bool(done.returncode)
-    else:
+    else:  # Linux server: Pillow (python3-pil package), same settings as sips
         from PIL import Image
 
         with Image.open(raw) as image:

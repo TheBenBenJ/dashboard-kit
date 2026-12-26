@@ -1,4 +1,9 @@
-"""One answer of Claude for the « Discuter » panel: the `claude` program with no tool, read as it writes."""
+"""One answer of Claude for the « Discuter » panel: the `claude` program with no tool, read as it writes.
+
+Private figures go in through standard input, never in the arguments, which any account of the server can list. The
+program gets no tool, no MCP server, no settings file and saves no session; its first event says what it loaded, and an
+answer is refused if it announces anything else.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +34,10 @@ _SIGNED_OUT_RE = re.compile(r"/login|not logged in|authenticat|oauth|invalid api
 
 
 def chat_rules() -> str:
-    """The rules of the conversation: the template with the owner's name, and their health note when there is one."""
+    """The rules of the conversation: the template with the owner's name, and their health note when there is one.
+
+    The rules about effort stay for everyone: a settings file that cannot be read must never lift them.
+    """
     text = prompt_path("section-chat.md").read_text(encoding="utf-8")
     who = owner()
     health = f"{who.first_name} {who.health_note}\n" if who.health_note else ""
@@ -75,11 +83,11 @@ class Outcome:
     status: str
     text: str = ""
     resumes_at: int | None = None
-    reason: str = ""
+    reason: str = ""  # for the incident journal: never a text of the conversation
 
 
 class EventReader:
-    """Folds the program's JSON lines into the text written so far and the way it ended."""
+    """Folds the program's JSON lines into the text written so far and the way it ended. No I/O."""
 
     def __init__(self) -> None:
         self.text = ""
@@ -199,7 +207,7 @@ class ClaudeAnswer:
             with process.stdin as stdin:
                 stdin.write(self._prompt)
         except BrokenPipeError:
-            pass
+            pass  # it stopped before reading: its output or its exit code says why
         with process.stdout as stdout:
             for line in stdout:
                 before = reader.text
@@ -217,7 +225,7 @@ class ClaudeAnswer:
         return reader.outcome(returncode)
 
     def stop(self) -> None:
-
+        """End the answer at the owner's request."""
         with self._lock:
             self._stopped = True
         self._kill()

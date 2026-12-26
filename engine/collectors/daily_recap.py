@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
-"""Write today's recap into iCloud: a small JSON for voice assistants (the `recap` command of ~/siri-assistants)."""
+"""Write today's recap into iCloud: a small JSON for voice assistants (the `recap` command of ~/siri-assistants).
+
+`a_dire` is the text to read aloud, the rest answers follow-up questions.
+
+  python3 collectors/daily_recap.py            # 05 Assistants/Recap du jour.json
+  python3 collectors/daily_recap.py <file>     # elsewhere (trial)
+
+Started by refresh.py after build_site.py, without AI, from brief-data.json. Kept out of build_site.py: a worktree that
+builds its page must not touch iCloud. The file is only rewritten when the recap changed, and at least once an hour:
+`genere_a` then says until when the dashboard ran. `a_dire` is read aloud without anyone asking for anything precise:
+the sport session is not in it (never push toward effort; it stays in `seance_prevue`, for whoever asks).
+The file goes to iCloud and to the models: no medicine names, no balances, no health figures.
+"""
 
 from __future__ import annotations
 
@@ -17,8 +29,10 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.paths import output_path
+from core.paths import output_path  # noqa: E402
 
+# Linux server: written next to the Dashboard (DASHBOARD_RECAP), where the assistants read it; iCloud is read-only
+# there.
 TARGET = Path(
     os.environ.get("DASHBOARD_RECAP")
     or Path.home() / "Library/Mobile Documents/com~apple~CloudDocs/05 Assistants/Recap du jour.json"
@@ -43,22 +57,22 @@ MONTHS = [
     "décembre",
 ]
 WORKOUT_CATEGORIES = ("cardio", "muscu")
-NEEDS_ACTION = {"alerte": 1, "a_faire": 2}
+NEEDS_ACTION = {"alerte": 1, "a_faire": 2}  # today's marks that ask for a gesture, and their rank among the to-dos
 HIGH_PRIORITY_RANK = 0
 TILE_RANK = 3
-MAIL_TILE_RANK = 4
-MAX_SPOKEN_ITEMS = 5
+MAIL_TILE_RANK = 4  # a tile of the "a-traiter" theme comes last
+MAX_SPOKEN_ITEMS = 5  # per spoken section; the file keeps everything
 MAX_UPCOMING = 12
 DETAIL_MAX_CHARS = 120
 MAIL_TITLE_MAX_CHARS = 90
-STILL_UPCOMING = datetime.timedelta(minutes=30)
-HEARTBEAT = datetime.timedelta(hours=1)
-SHARED_WORDS_FOR_DUPLICATE = 2
+STILL_UPCOMING = datetime.timedelta(minutes=30)  # an appointment started less long ago is still spoken
+HEARTBEAT = datetime.timedelta(hours=1)  # the file is rewritten at least this often, changed or not
+SHARED_WORDS_FOR_DUPLICATE = 2  # two shared words of 4+ letters: same subject
 LONG_WORD = re.compile(r"[a-zà-ü0-9]{4,}")
 EMOJIS = re.compile("[\U0001f000-\U0001faff☀-➿️]")
 TIME_RANGE = re.compile(r"\s*\d{1,2} h \d{2}\s*[-–]\s*\d{1,2} h \d{2}")
 DELAY = re.compile(r"(dans|à faire depuis) (\d+) j")
-READ_ERRORS = (OSError, ValueError, KeyError, TypeError)
+READ_ERRORS = (OSError, ValueError, KeyError, TypeError)  # absent, unreadable or still in the cloud: redo the file
 
 
 @dataclass(slots=True)
@@ -200,7 +214,10 @@ def is_private_tile(tile: dict[str, Any]) -> bool:
 
 
 def todo_lines(brief: dict[str, Any], marks: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """In the order to say it: what presses, what only holds today, reminders, system upkeep."""
+    """In the order to say it: what presses, what only holds today, reminders, system upkeep.
+
+    Low-priority tiles stay on the page. Private reasons (balances, medicines) are never read.
+    """
     ranked: list[tuple[int, dict[str, str]]] = []
     for tile in brief.get("tuiles", []):
         if not tile.get("fait") and tile.get("priorite") != "basse":
@@ -332,7 +349,10 @@ def spoken_text(recap: Recap, appointment: dict[str, Any] | None) -> str:
 
 
 def build_recap(brief: dict[str, Any], now: datetime.datetime) -> dict[str, Any]:
-    """The recap file's content from the first brief of brief-data.json."""
+    """The recap file's content from the first brief of brief-data.json.
+
+    When the brief is late (its first day is not today) nothing is past yet, and the recap says so.
+    """
     days = brief["semaine"]["jours"]
     today, tomorrow = days[0], days[1]
     is_today = today["date"] == now.date().isoformat()
@@ -376,7 +396,10 @@ def is_unchanged(recap: dict[str, Any], target: Path) -> bool:
 
 
 def may_create_parents(target: Path) -> bool:
-    """Create the folder only inside the repository or at the DASHBOARD_RECAP location."""
+    """Create the folder only inside the repository or at the DASHBOARD_RECAP location.
+
+    Without iCloud Drive, failing is better than creating a fake folder.
+    """
     configured = os.environ.get("DASHBOARD_RECAP")
     return target.resolve().is_relative_to(ROOT.resolve()) or (
         bool(configured) and target.resolve() == Path(configured or "").expanduser().resolve()
@@ -384,7 +407,10 @@ def may_create_parents(target: Path) -> bool:
 
 
 def write_recap(recap: dict[str, Any], target: Path = TARGET) -> bool:
-    """True when the file was rewritten."""
+    """True when the file was rewritten.
+
+    Goes through a hidden file: an assistant never reads a half-written recap.
+    """
     if is_unchanged(recap, target):
         return False
     target.parent.mkdir(parents=may_create_parents(target), exist_ok=True)

@@ -1,3 +1,4 @@
+/* Télécommande, the scenes in large: 05a-remote-overview.js for the home; the car is in 04-car.css. */
 body.rk .tl-page {
   display: grid;
   gap: 18px;
@@ -12,7 +13,7 @@ body.rk .tl-grille {
   gap: 18px;
   align-content: start;
 }
-
+/* on a phone, one column: the rooms, the batteries, then the PC */
 body.rk .tl-colonne {
   display: contents;
 }
@@ -43,6 +44,7 @@ body.rk .tl-page [data-type='mode_jeu'] {
   --halo-2: var(--rk-c-rose);
 }
 
+/* scenes: the picto on top, the name under it, the halo in the colour of the mood */
 :root body.rk .tl-scenes > .maison-accs {
   display: flex;
   flex-wrap: wrap;
@@ -64,7 +66,7 @@ body.rk .tl-page [data-type='mode_jeu'] {
       color-mix(in srgb, var(--halo) var(--halo-force), transparent),
       transparent 68%
     ),
-    var(--v-glass) !important; 
+    var(--v-glass) !important; /* the glass of the tiles is itself declared !important (95-verre) */
 }
 :root body.rk .tl-scenes > .maison-accs > .maison-acc-carte.on {
   --halo-force: 72%;
@@ -101,14 +103,14 @@ body.rk .tl-page [data-type='mode_jeu'] {
   body.rk .tl-colonne:only-child {
     grid-column: 1 / -1;
   }
-
+  /* a home without batteries beside it: the rooms go two by two, a room of two lamps leaves no void */
   body.rk .tl-colonne:only-child .maison-corps {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     gap: 20px 28px;
   }
-
+  /* both columns end on the same line: the shorter card grows, its tiles keep the height of a switch */
   body.rk .tl-colonne {
     display: flex;
     flex-direction: column;
@@ -124,7 +126,7 @@ body.rk .tl-page [data-type='mode_jeu'] {
   body.rk .tl-page #rk-batteries .bt-anneaux {
     grid-template-columns: minmax(0, 1fr);
   }
-
+  /* two per row: the level goes under the name, as on a phone */
   body.rk .tl-page #rk-batteries .bt-anneaux.nombreuses {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -143,7 +145,7 @@ body.rk .tl-page [data-type='mode_jeu'] {
     max-width: 100%;
   }
   body.rk .tl-page #rk-batteries .nombreuses .bt-nom {
-    font-size: var(--fs-base); 
+    font-size: var(--fs-base); /* « Télécommande » fits whole */
     letter-spacing: -0.01em;
   }
   body.rk .tl-page #rk-batteries .nombreuses .bt-n {

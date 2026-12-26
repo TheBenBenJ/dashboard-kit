@@ -1,4 +1,9 @@
-"""The home driven by a service plugged in around this program (Home Assistant, Homebridge…), as `GET /home` says it."""
+"""The home driven by a service plugged in around this program (Home Assistant, Homebridge…), as `GET /home` says it.
+
+The page knows a home as the shortcuts of a Mac: one to turn an accessory on, one to turn it off, one per scene, each
+with its line in an index. The devices told around take that shape here, so the same screen drives them; what is on
+changes at any time and is never written (`home.json` only says that a home is there).
+"""
 
 from __future__ import annotations
 

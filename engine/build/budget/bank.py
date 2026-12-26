@@ -28,8 +28,9 @@ MONTHLY_AMOUNT_TOLERANCE = 0.02
 VOWELS = re.compile(r"[aeiouyàâäéèêëîïôöùûü]", re.I)
 LINKING_WORDS = frozenset({"de", "du", "des", "la", "le", "les", "et", "au", "aux", "en", "sur", "chez"})
 
-SAVINGS_ENVELOPE = f"Épargne{owner().banks.held_at}"
+SAVINGS_ENVELOPE = f"Épargne{owner().banks.held_at}"  # the fixed plans of the owner's investments
 
+# Consistent color per budget category across every chart in Budget.
 BUDGET_COLORS = {
     "Charges fixes": "cat-2",
     SAVINGS_ENVELOPE: "serie-3",
@@ -49,6 +50,7 @@ BUDGET_COLORS = {
     "Hors budget": "rk-hors-budget",
 }
 
+# Shared data-type color tokens (--d-<type>) across Health, Pacing, and Fitness.
 DATA_COLORS = {
     token: "d-" + token
     for token in (
@@ -162,7 +164,10 @@ def _match_fixed_item(
 def assign_budget_category(
     tx: dict[str, Any], tracking: dict[str, Any], fixed_items: list[dict[str, Any]]
 ) -> tuple[str, Any]:
-    """Classify a Bankin' transaction into `('exclu'|'poste'|'enveloppe'|'hors'|'remboursement', target)`."""
+    """Classify a Bankin' transaction into `('exclu'|'poste'|'enveloppe'|'hors'|'remboursement', target)`.
+
+    A refund of care (`remboursement`) belongs to the shared health envelope, where it counts as negative spending.
+    """
     label = tx["libelle"].lower()
     category = (tx.get("categorie") or "").lower()
 

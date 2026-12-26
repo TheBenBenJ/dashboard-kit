@@ -1,0 +1,38 @@
+{
+ "maj": "2026-11-24T08:15",
+ "jours": 3,
+ "mouvements": [
+  {
+   "id": "tx1",
+   "recu": "2026-11-24T07:58",
+   "date": "2026-11-24",
+   "libelle": "CARREFOUR DRIVE RENNES",
+   "montant": -64.5,
+   "compte": "Compte courant",
+   "banque": "Banque Exemple",
+   "categorie": "Alimentation",
+   "lien": null
+  },
+  {
+   "id": "mv2",
+   "recu": "2026-11-23T19:12",
+   "date": "2026-11-23",
+   "libelle": "CAFE DE LA GARE",
+   "montant": -4.2,
+   "compte": "Compte courant",
+   "banque": "Banque Exemple",
+   "categorie": "Loisirs",
+   "lien": null
+  }
+ ],
+ "alertes": [
+  {
+   "recu": "2026-11-24T07:58",
+   "type": "solde",
+   "compte": "Compte courant",
+   "banque": "Banque Exemple",
+   "solde": 1840.35,
+   "lien": null
+  }
+ ]
+}

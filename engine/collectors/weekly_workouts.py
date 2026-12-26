@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Week sessions moved or removed, and their mirror in Google Calendar."""
+"""Week sessions moved or removed, and their mirror in Google Calendar.
+
+A session moved or removed on the page is moved or removed in the calendar, for the week on screen.
+
+Domain and sync logic live in `core/weekly_workouts.py`. This module keeps the collector CLI entrypoint (`main`)
+and backward-compatible forwarding wrappers/aliases until M2/M3 migrate remaining callers directly to `core`.
+
+  python3 collectors/weekly_workouts.py     one sync pass (refresh.py, at every pass)
+"""
 
 from __future__ import annotations
 
@@ -9,13 +17,14 @@ from pathlib import Path
 from typing import Any, Unpack
 
 ROOT = Path(__file__).resolve().parent.parent
+# A collector started by its path has only collectors/ on sys.path: the Google calls import `core`.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import weekly_workouts as _core
-from core import workout_planning
-from core.paths import store_path
-from core.weekly_workouts import (
+from core import weekly_workouts as _core  # noqa: E402
+from core import workout_planning  # noqa: E402
+from core.paths import store_path  # noqa: E402
+from core.weekly_workouts import (  # noqa: E402
     CALENDAR_API,
     DAYS_PER_WEEK,
     DEFAULT_CALENDAR,
@@ -33,7 +42,7 @@ from core.weekly_workouts import (
     normalize_title,
     week_key,
 )
-from core.weekly_workouts import GOOGLE_ERRORS as _GOOGLE_ERRORS
+from core.weekly_workouts import GOOGLE_ERRORS as _GOOGLE_ERRORS  # noqa: E402
 
 STATE_FILE = store_path(STATE_FILENAME)
 PLAN_FILE = store_path(PLAN_FILENAME)
@@ -153,6 +162,7 @@ def main() -> int:
     return 0
 
 
+# Former French names, still called by api/write/__init__.py.
 deplacer = move_session
 retirer = remove_session
 

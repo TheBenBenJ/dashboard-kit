@@ -1,6 +1,8 @@
+/* « Discuter » panel: glass on the right of the page on a wide screen, the page narrowed next to it; opaque and full
+   screen on a phone. */
 body.rk .cx {
   position: fixed;
-  z-index: 80; 
+  z-index: 80; /* over the tab bar (60); a sheet has the same value and comes later in the page */
   box-sizing: border-box;
   color: var(--rk-texte);
 }
@@ -53,7 +55,7 @@ body.rk .cx-list {
 body.rk .cx-list > * {
   flex: none;
 }
-
+/* a short conversation sits just above the message field, not at the top of an empty screen */
 body.rk .cx-list > .cx-you:first-child {
   margin-top: auto;
 }
@@ -129,7 +131,7 @@ body.rk .cx-busy {
     opacity: 0.45;
   }
 }
-
+/* grey lines where the first words of the answer will come */
 body.rk .cx-wait {
   display: grid;
   gap: 10px;
@@ -174,12 +176,12 @@ body.rk .cx-chart .carte.graphe {
   box-shadow: none;
 }
 :root body.rk .cx-chart .graphe > h4 {
-  display: block; 
+  display: block; /* the page hides it: there, the card's header says it */
   margin: 0 0 6px;
   font-size: var(--fs-base);
   font-weight: 600;
 }
-
+/* the page's tiles at the panel's scale: no pictogram, the figure first */
 :root body.rk .cx .cx-figures .rk-kpis-in {
   gap: 10px;
 }
@@ -198,9 +200,9 @@ body.rk .cx-chart .carte.graphe {
 :root body.rk .cx .cx-figures .rk-kpis .rk-kpi-v b {
   font-size: var(
     --fs-xl
-  ) !important; 
+  ) !important; /* the wide screen's strips force a size made for a whole row */
 }
-
+/* what the model offers to do: a form to correct, one button */
 body.rk .cx-proposal {
   margin: 4px 0 14px;
   padding: 14px;
@@ -224,7 +226,7 @@ body.rk .cx-fields .rk-ch {
 :root body.rk .cx .cx-fields :is(input, textarea) {
   min-width: 0;
   height: auto;
-  border: 0; 
+  border: 0; /* the rim of 95-verre is lost on a white form: a grey ground instead */
   background: color-mix(in srgb, var(--rk-texte) 6%, transparent);
   text-align: left;
 }
@@ -232,7 +234,7 @@ body.rk .cx-fields .rk-ch {
   height: 44px;
 }
 body.rk .cx-fields input::-webkit-date-and-time-value {
-  text-align: left; 
+  text-align: left; /* iOS centres it */
 }
 :root body.rk .cx .cx-fields :is(input, textarea):focus {
   background: color-mix(in srgb, var(--rk-texte) 11%, transparent);
@@ -316,7 +318,7 @@ body.rk .cx-composer {
   padding: 4px 6px 10px;
   border: 0;
   outline: 0;
-  background: transparent !important; 
+  background: transparent !important; /* the field is the whole frame; 95-verre paints every textarea */
   color: var(--rk-texte);
   font: inherit;
   font-size: var(--fs-lg);
@@ -395,7 +397,7 @@ body.rk .cx-card-foot {
     display: none;
   }
 }
-
+/* the page makes room only where enough is left for its cards; under that the panel floats over it */
 @media (min-width: 1200px) {
   :root body.rk.cx-on .page {
     padding-right: 450px;
@@ -410,14 +412,14 @@ body.rk .cx-card-foot {
     padding: var(--rk-top-clear) 0 max(0px, env(safe-area-inset-bottom) - 14px);
     background: var(--cx-ground);
   }
-
+  /* the keyboard already covers the home indicator */
   body.rk .cx.cx-typing {
     padding-bottom: 0;
   }
   body.rk .cx.cx-typing .cx-composer {
     margin-bottom: 10px;
   }
-
+  /* the iPhone keyboard is translucent and the panel ends above it: nothing of the page may show through */
   :root:has(> body.cx-on) {
     --cx-ground: #eef2fb;
     overflow: hidden;
@@ -428,7 +430,7 @@ body.rk .cx-card-foot {
   }
   :root body.rk.cx-on {
     overflow: hidden;
-    background: var(--cx-ground) !important; 
+    background: var(--cx-ground) !important; /* 95-verre paints the body */
   }
   :root body.rk.cx-on::before,
   body.rk.cx-on > :is(.page, .rk-tabbar) {

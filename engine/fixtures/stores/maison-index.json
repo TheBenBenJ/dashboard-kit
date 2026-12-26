@@ -1,0 +1,402 @@
+{
+ "releve_a": "2026-11-24T07:00",
+ "maison": "Maison exemple",
+ "pieces": [
+  "Séjour",
+  "Chambre",
+  "Garage"
+ ],
+ "themes": [
+  [
+   "journee",
+   "Journée"
+  ],
+  [
+   "soiree",
+   "Soirée"
+  ],
+  [
+   "nuit",
+   "Nuit"
+  ]
+ ],
+ "raccourcis": {
+  "Scène Feu de cheminée": {
+   "genre": "scene",
+   "libelle": "Feu de cheminée",
+   "theme": "soiree",
+   "type": "UserDefined",
+   "picto": "flamme"
+  },
+  "Scène Relaxation": {
+   "genre": "scene",
+   "libelle": "Relaxation",
+   "theme": "soiree",
+   "type": "UserDefined",
+   "picto": "rk-coeur"
+  },
+  "Scène Cinéma séjour": {
+   "genre": "scene",
+   "libelle": "Cinéma séjour",
+   "theme": "soiree",
+   "type": "UserDefined",
+   "picto": "tv"
+  },
+  "Scène Sortie de la maison": {
+   "genre": "scene",
+   "libelle": "Sortie de la maison",
+   "theme": "journee",
+   "type": "UserDefined",
+   "picto": "accueil"
+  },
+  "Scène Bonjour": {
+   "genre": "scene",
+   "libelle": "Bonjour",
+   "theme": "journee",
+   "type": "UserDefined",
+   "picto": "sun"
+  },
+  "Scène Couché": {
+   "genre": "scene",
+   "libelle": "Couché",
+   "theme": "nuit",
+   "type": "UserDefined",
+   "picto": "lune"
+  },
+  "Scène Journée": {
+   "genre": "scene",
+   "libelle": "Journée",
+   "theme": "journee",
+   "type": "UserDefined",
+   "picto": "sun"
+  },
+  "Scène Bonne nuit": {
+   "genre": "scene",
+   "libelle": "Bonne nuit",
+   "theme": "nuit",
+   "type": "UserDefined",
+   "picto": "lune"
+  },
+  "Scène Reset barre de son": {
+   "genre": "scene",
+   "libelle": "Reset barre de son",
+   "theme": "journee",
+   "type": "UserDefined",
+   "picto": "accueil"
+  },
+  "Allumer TV Séjour": {
+   "genre": "accessoire",
+   "libelle": "TV",
+   "etat": "on",
+   "accessoire": "TV Séjour",
+   "piece": "Séjour",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "Éteindre TV Séjour": {
+   "genre": "accessoire",
+   "libelle": "TV",
+   "etat": "off",
+   "accessoire": "TV Séjour",
+   "piece": "Séjour",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "État TV Séjour": {
+   "genre": "etat",
+   "libelle": "TV Séjour",
+   "accessoire": "TV Séjour",
+   "piece": "Séjour",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "Allumer Apple TV Séjour": {
+   "genre": "accessoire",
+   "libelle": "Apple TV",
+   "etat": "on",
+   "accessoire": "Apple TV Séjour",
+   "piece": "Séjour",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "Éteindre Apple TV Séjour": {
+   "genre": "accessoire",
+   "libelle": "Apple TV",
+   "etat": "off",
+   "accessoire": "Apple TV Séjour",
+   "piece": "Séjour",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "État Apple TV Séjour": {
+   "genre": "etat",
+   "libelle": "Apple TV Séjour",
+   "accessoire": "Apple TV Séjour",
+   "piece": "Séjour",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "Allumer Barre de son": {
+   "genre": "accessoire",
+   "libelle": "Barre de son",
+   "etat": "on",
+   "accessoire": "Barre de son",
+   "piece": "Séjour",
+   "categorie": "interrupteur",
+   "picto": "enceinte",
+   "redemarrage": 10
+  },
+  "Éteindre Barre de son": {
+   "genre": "accessoire",
+   "libelle": "Barre de son",
+   "etat": "off",
+   "accessoire": "Barre de son",
+   "piece": "Séjour",
+   "categorie": "interrupteur",
+   "picto": "enceinte",
+   "redemarrage": 10
+  },
+  "État Barre de son": {
+   "genre": "etat",
+   "libelle": "Barre de son",
+   "accessoire": "Barre de son",
+   "piece": "Séjour",
+   "categorie": "interrupteur",
+   "picto": "enceinte"
+  },
+  "Allumer Ambilight": {
+   "genre": "accessoire",
+   "libelle": "Ambilight",
+   "etat": "on",
+   "accessoire": "Ambilight",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Éteindre Ambilight": {
+   "genre": "accessoire",
+   "libelle": "Ambilight",
+   "etat": "off",
+   "accessoire": "Ambilight",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "État Ambilight": {
+   "genre": "etat",
+   "libelle": "Ambilight",
+   "accessoire": "Ambilight",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Allumer Lampe bureau": {
+   "genre": "accessoire",
+   "libelle": "Lampe bureau",
+   "etat": "on",
+   "accessoire": "Lampe bureau",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Éteindre Lampe bureau": {
+   "genre": "accessoire",
+   "libelle": "Lampe bureau",
+   "etat": "off",
+   "accessoire": "Lampe bureau",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "État Lampe bureau": {
+   "genre": "etat",
+   "libelle": "Lampe bureau",
+   "accessoire": "Lampe bureau",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Allumer Lampe TV": {
+   "genre": "accessoire",
+   "libelle": "Lampe TV",
+   "etat": "on",
+   "accessoire": "Lampe TV",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Éteindre Lampe TV": {
+   "genre": "accessoire",
+   "libelle": "Lampe TV",
+   "etat": "off",
+   "accessoire": "Lampe TV",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "État Lampe TV": {
+   "genre": "etat",
+   "libelle": "Lampe TV",
+   "accessoire": "Lampe TV",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Allumer Séjour": {
+   "genre": "accessoire",
+   "libelle": "Séjour",
+   "etat": "on",
+   "accessoire": "Séjour",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Éteindre Séjour": {
+   "genre": "accessoire",
+   "libelle": "Séjour",
+   "etat": "off",
+   "accessoire": "Séjour",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "État Séjour": {
+   "genre": "etat",
+   "libelle": "Séjour",
+   "accessoire": "Séjour",
+   "piece": "Séjour",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Allumer TV Chambre": {
+   "genre": "accessoire",
+   "libelle": "TV",
+   "etat": "on",
+   "accessoire": "TV Chambre",
+   "piece": "Chambre",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "Éteindre TV Chambre": {
+   "genre": "accessoire",
+   "libelle": "TV",
+   "etat": "off",
+   "accessoire": "TV Chambre",
+   "piece": "Chambre",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "État TV Chambre": {
+   "genre": "etat",
+   "libelle": "TV Chambre",
+   "accessoire": "TV Chambre",
+   "piece": "Chambre",
+   "categorie": "télé",
+   "picto": "tv"
+  },
+  "Allumer Chambre": {
+   "genre": "accessoire",
+   "libelle": "Chambre",
+   "etat": "on",
+   "accessoire": "Chambre",
+   "piece": "Chambre",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Éteindre Chambre": {
+   "genre": "accessoire",
+   "libelle": "Chambre",
+   "etat": "off",
+   "accessoire": "Chambre",
+   "piece": "Chambre",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "État Chambre": {
+   "genre": "etat",
+   "libelle": "Chambre",
+   "accessoire": "Chambre",
+   "piece": "Chambre",
+   "categorie": "lampe",
+   "picto": "maison"
+  },
+  "Allumer Ventilateur": {
+   "genre": "accessoire",
+   "libelle": "Ventilateur",
+   "etat": "on",
+   "accessoire": "Ventilateur",
+   "piece": "Chambre",
+   "categorie": "ventilateur",
+   "picto": "sun"
+  },
+  "Éteindre Ventilateur": {
+   "genre": "accessoire",
+   "libelle": "Ventilateur",
+   "etat": "off",
+   "accessoire": "Ventilateur",
+   "piece": "Chambre",
+   "categorie": "ventilateur",
+   "picto": "sun"
+  },
+  "État Ventilateur": {
+   "genre": "etat",
+   "libelle": "Ventilateur",
+   "accessoire": "Ventilateur",
+   "piece": "Chambre",
+   "categorie": "ventilateur",
+   "picto": "sun"
+  },
+  "Verrouiller Serrure": {
+   "genre": "accessoire",
+   "libelle": "Serrure",
+   "etat": "on",
+   "accessoire": "Serrure",
+   "piece": "Garage",
+   "categorie": "serrure",
+   "picto": "vt-cadenas"
+  },
+  "Déverrouiller Serrure": {
+   "genre": "accessoire",
+   "libelle": "Serrure",
+   "etat": "off",
+   "accessoire": "Serrure",
+   "piece": "Garage",
+   "categorie": "serrure",
+   "picto": "vt-cadenas"
+  },
+  "État Serrure": {
+   "genre": "etat",
+   "libelle": "Serrure",
+   "accessoire": "Serrure",
+   "piece": "Garage",
+   "categorie": "serrure",
+   "picto": "vt-cadenas"
+  },
+  "Allumer Clim de la voiture": {
+   "genre": "accessoire",
+   "libelle": "Clim de la voiture",
+   "etat": "on",
+   "accessoire": "Clim de la voiture",
+   "piece": "Garage",
+   "categorie": "interrupteur",
+   "picto": "prise"
+  },
+  "Éteindre Clim de la voiture": {
+   "genre": "accessoire",
+   "libelle": "Clim de la voiture",
+   "etat": "off",
+   "accessoire": "Clim de la voiture",
+   "piece": "Garage",
+   "categorie": "interrupteur",
+   "picto": "prise"
+  },
+  "État Clim de la voiture": {
+   "genre": "etat",
+   "libelle": "Clim de la voiture",
+   "accessoire": "Clim de la voiture",
+   "piece": "Garage",
+   "categorie": "interrupteur",
+   "picto": "prise"
+  }
+ }
+}

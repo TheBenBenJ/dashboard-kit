@@ -1,4 +1,15 @@
-"""The to-do, file-tidying and Outlook tiles of the admin tabs (read from the files the routines write)."""
+"""The to-do, file-tidying and Outlook tiles of the admin tabs (read from the files the routines write).
+
+"To do" of the home screen, files to tidy and Outlook mails to check, item by item: each tile carries its sheet
+(`afFiche` in the template).
+
+A state is read where it is live, whoever builds the page. While the Mac hosts (home-server docs/host-switch.md), the
+units' variables point at the state the switch exported (hosted-apps/data), but file-sorter's audit writes next to its
+own code, and only the Outlook pass still writes the count of mails to check (mail-state.json, which carried it, is no
+longer written).
+
+The dict keys of the tiles and the French texts are the page's wire contract and copy: they are not renamed here.
+"""
 
 from __future__ import annotations
 
@@ -21,10 +32,12 @@ from build.store_incidents import report_store_failure
 from build.wire_fields import OMITTED, add_set
 from core.paths import store_path
 
+# Beyond this age (hours), a figure is dated on its tile and the gap goes to incidents.json.
 MAX_STATE_AGE_HOURS = {"files": 6, "outlook": 3}
 TODO_STATE_FILE = store_path(
     "a-faire-etat.json"
-)
+)  # the Outlook mails already identified and the subfolders listed (not in git)
+# A folder is listed again after 6 h: on the server, each listing is a call to Apple or Google.
 SUBFOLDER_CACHE_SECONDS = 6 * SECONDS_PER_HOUR
 SUBFOLDER_NAMES_SHOWN = 6
 DRIVE_ID_TIMEOUT_SECONDS = 5
@@ -43,7 +56,7 @@ FRENCH_SPACING_KEYS = (
     "motif",
     "reason",
 )
-SHOWN_NAME_FLAWS = 2
+SHOWN_NAME_FLAWS = 2  # reasons given for one badly named file
 
 
 def candidate_dirs(variable: str, *others: Any) -> list[Path]:
@@ -59,7 +72,10 @@ def candidate_dirs(variable: str, *others: Any) -> list[Path]:
 def freshest_copy(
     name: str, dirs: list[Path], key: str | None = None
 ) -> tuple[Any, datetime.datetime | None, Path | None]:
-    """The freshest copy of `name` in dirs: (data, naive local datetime, path), or (None, None, None)."""
+    """The freshest copy of `name` in dirs: (data, naive local datetime, path), or (None, None, None).
+
+    Freshness is the date written in the file under `key`, else the file's own.
+    """
     best: tuple[Any, datetime.datetime | None, Path | None] = (None, None, None)
     for directory in dirs:
         try:
@@ -78,17 +94,23 @@ def freshest_copy(
 
 
 def when_text(when: datetime.datetime) -> str:
-    """"lun. 16 nov., 22 h 20" (charter "Dates")."""
+    """ "lun. 16 nov., 22 h 20" (charter "Dates")."""
     return date_fr(when)
 
 
 def page_safe_text(text: Any) -> str | None:
-    """A text written by someone else (a spam's subject, a model's reason), safe to put in the page's data."""
+    """A text written by someone else (a spam's subject, a model's reason), safe to put in the page's data.
+
+    Never "</script" in it: the build would refuse the whole page.
+    """
     return str(text).replace("<", "‹") if text is not None else None
 
 
 def french_spacing(node: Any, keys: tuple[str, ...] = FRENCH_SPACING_KEYS) -> Any:
-    """French spacing in the texts of a tile and its sheet, in place."""
+    """French spacing in the texts of a tile and its sheet, in place.
+
+    No line starts with ":", ";", "»", "%" or a month, none ends with "«".
+    """
     if isinstance(node, list):
         for child in node:
             french_spacing(child, keys)
@@ -135,7 +157,7 @@ def write_state_part(part: str, value: Any) -> None:
         sys.stdout.write(f"accueil : a-faire-etat.json non écrit, {error}\n")
 
 
-TIDY_KINDS = (
+TIDY_KINDS = (  # file-sorter's audit (audit.py): its key, the sheet's group, what to do; in the sheet's order
     (
         "vrac",
         "En vrac, à côté de sous-dossiers",
@@ -167,9 +189,11 @@ TIDY_PLACES = {
     "iCloud": ("iCloud Drive", "iCloud"),
     "Drive": ("Google Drive", "Drive"),
     "Téléchargements": ("Mac › Téléchargements", "Mac"),
-}
+}  # path, tile
 
 
+# Why the audit (audit.py, SUSPECT_NAME, case-insensitive) finds a name outside the convention, the most telling
+# first; {} is the part that matched.
 TIDY_NAME_FLAWS = (
     (r"\(\d+\)", "« {} » : même nom qu'un autre document"),
     (r"^(?:Document|Scan|Numériser|image|téléchargement)\b", "nom donné par le scanner ou le navigateur"),
@@ -185,11 +209,15 @@ REVIEW_DECISIONS = (
     "archiver",
     "garder",
     "supprimer",
-)
+)  # the review of the theme folders (file-sorter, review.json), proposals while it is on trial
 
 
 def tidy_name_flaw(name: str) -> str:
-    """Why the audit flags this name."""
+    """Why the audit flags this name.
+
+    A name in the convention ("AAAA-MM-JJ Émetteur - Objet") flagged only for a number that looks like an identifier
+    (an invoice's "02F8EBBC-0002") is the audit's mistake, said as such.
+    """
     matches = [(re.search(pattern, name, re.I), text) for pattern, text in TIDY_NAME_FLAWS]
     flaws = [text.format(match.group(0)) for match, text in matches if match]
     only_identifier = bool(flaws) and all("passe pour un identifiant" in flaw for flaw in flaws)
@@ -270,7 +298,7 @@ class _TidyContext:
             )
         if where == "Téléchargements" and os.path.isdir(
             self.roots[where] / rel
-        ):
+        ):  # a folder left there (an unzipped export)
             entry["folder_item"] = True
         decision = self.review.get(({"iCloud": "icloud", "Drive": "drive"}.get(where), rel))
         if decision:
@@ -317,7 +345,7 @@ def _loose_files_group(group: dict[str, Any], paths: list[str], context: _TidyCo
         where, _, rel = path.partition("/")
         entry = context.item(where, rel)
         entry.pop("folder")
-        entry.pop("files_app", None)
+        entry.pop("files_app", None)  # said once, by its folder
         by_folder.setdefault((where, rel.rpartition("/")[0]), []).append(entry)
     group["folders"] = []
     for (where, folder), files in sorted(by_folder.items(), key=lambda x: (-len(x[1]), x[0])):
@@ -338,7 +366,7 @@ def _loose_files_group(group: dict[str, Any], paths: list[str], context: _TidyCo
 
 
 def _old_file_meta(path: Path) -> str | None:
-    """"1,2 Mo · depuis le 3 nov." for a file left in "00 À trier": its size and how long it has been there."""
+    """ "1,2 Mo · depuis le 3 nov." for a file left in "00 À trier": its size and how long it has been there."""
     try:
         stat = path.stat()
     except OSError:
@@ -359,7 +387,7 @@ def _listed_files_group(group: dict[str, Any], key: str, paths: list[str], conte
         entry = context.item(where, rel)
         if key == "noms":
             entry["why"] = tidy_name_flaw(entry["name"])
-        elif key == "a_trier_vieux" and where in context.roots:
+        elif key == "a_trier_vieux" and where in context.roots:  # its size and how long it has been there, to decide
             meta = _old_file_meta(context.roots[where] / rel)
             if meta:
                 entry["meta"] = meta
@@ -416,7 +444,13 @@ def _tidy_roots(home: Path, papers: dict[str, Any]) -> dict[str, Path]:
 
 
 def tidy_tile() -> dict[str, Any] | None:
-    """The "files to tidy" tile and its sheet, or None."""
+    """The "files to tidy" tile and its sheet, or None.
+
+    Sources: file-sorter's audit (tidiness-state.json, written by every pass of the Mac's sorting and relayed to the
+    server every 5 minutes by mac-relay), the review's proposals (review.json, the server's sorting; the copy the switch
+    exported while the Mac hosts), the folders themselves for their subfolders, and Google Drive for desktop for the
+    Drive's links (Mac).
+    """
     home = Path.home()
     audit, when, _ = freshest_copy(
         "tidiness-state.json",
@@ -428,7 +462,7 @@ def tidy_tile() -> dict[str, Any] | None:
         ),
         "date",
     )
-    if not audit or not audit.get("total") or when is None:
+    if not audit or not audit.get("total") or when is None:  # `when` is None only when no audit copy was found
         return None
     papers = CONFIG.get("papiers") or {}
     review_dirs = candidate_dirs(
@@ -437,7 +471,7 @@ def tidy_tile() -> dict[str, Any] | None:
     review_data, review_when, _ = freshest_copy("review.json", review_dirs)
     context = _TidyContext(
         roots=_tidy_roots(home, papers),
-        served_extensions={e.lower() for e in papers.get("extensions", ["pdf"])},
+        served_extensions={e.lower() for e in papers.get("extensions", ["pdf"])},  # what /documents/ serves (server.py)
         hidden_folders=set(papers.get("dossiers_exclus", [])),
         review=_read_review(review_data),
         cache=read_state_part("subfolders"),
@@ -467,7 +501,7 @@ def tidy_tile() -> dict[str, Any] | None:
 OUTLOOK_JUNK, OUTLOOK_INBOX = (
     "Courrier indésirable",
     "Boîte de réception Outlook",
-)
+)  # the pass's names for its folders (imap-pass.py, PLACE)
 
 
 OUTLOOK_GONE = {
@@ -475,7 +509,7 @@ OUTLOOK_GONE = {
     "spam supprimé",
     "archivé",
     "récupéré dans Gmail",
-}
+}  # the pass moved the mail: it no longer waits
 
 
 OUTLOOK_FOLDERS = {
@@ -486,7 +520,10 @@ OUTLOOK_FOLDERS = {
 
 @dataclass(slots=True)
 class OutlookTile:
-    """A home tile of the Outlook pass, in the "À traiter" section with the Outlook brand."""
+    """A home tile of the Outlook pass, in the "À traiter" section with the Outlook brand.
+
+    Wire keys in order: theme, rubrique, ico, marque, titre, motif, priorite, then fiche when the tile opens a sheet.
+    """
 
     title: str
     reason: str
@@ -508,6 +545,7 @@ class OutlookTile:
         return out
 
 
+# (folder, verdict, the group's title, what to look at, why the mail waits), in the sheet's order.
 OUTLOOK_GROUPS = (
     (
         "junk",
@@ -576,7 +614,7 @@ OUTLOOK_GROUPS = (
 )
 
 
-OUTLOOK_OTHERS = (
+OUTLOOK_OTHERS = (  # a verdict not above
     ("junk", None, "Courrier indésirable · à vérifier", "Lis-le avant de choisir.", ""),
     ("inbox", None, "Boîte de réception · à vérifier", "Lis-le avant de choisir.", ""),
 )
@@ -603,9 +641,10 @@ def _verdict_of(rest: str, match: re.Match[str] | None) -> str:
 
 
 def _read_activity(lines: list[str]) -> tuple[list[dict[str, Any]], str | None]:
-    """Every mail the journal saw waiting, in order of arrival (flagged closed once the pass moved it), and the time of the last complete pass."""
+    """Every mail the journal saw waiting, in order of arrival (flagged closed once the pass moved it), and the time
+    of the last complete pass."""
     mails: list[dict[str, Any]] = []
-    by_identity: dict[tuple[Any, str, str], list[dict[str, Any]]] = {}
+    by_identity: dict[tuple[Any, str, str], list[dict[str, Any]]] = {}  # (place, sender, subject) -> still waiting
     last = None
     for line in lines:
         try:
@@ -625,6 +664,7 @@ def _read_activity(lines: list[str]) -> tuple[list[dict[str, Any]], str | None]:
             continue
         match = re.search(r"jugé (légitime|douteux|spam) \(sûr à (\d+) %\)", rest)
         verdict = _verdict_of(rest, match)
+        # A mail already waiting is logged again only when its verdict changes: the same verdict again is another mail.
         row = next((r for r in mine if r["run"] != event.get("run") and r["verdict"] != verdict), None)
         if row is None:
             row = {
@@ -651,7 +691,11 @@ def _read_activity(lines: list[str]) -> tuple[list[dict[str, Any]], str | None]:
 
 
 def _bind_keys_to_mails(keys: list[tuple[str, str, str]], waiting: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Bind each waiting (folder, UID) once to a journal mail, by order of arrival and verdict; the binding is kept."""
+    """Bind each waiting (folder, UID) once to a journal mail, by order of arrival and verdict; the binding is kept.
+
+    The events carry no UID, but a folder's UIDs grow with it: a mail the owner deletes themselves (which logs nothing)
+    never shifts the others.
+    """
     wanted = {f"{f}:{u}" for f, u, _ in keys}
     bound = {k: v for k, v in read_state_part("outlook").items() if k in wanted and isinstance(v, dict)}
     taken = {_signature(v) for v in bound.values() if all(x in v for x in ("place", "sender", "subject", "since"))}
@@ -660,16 +704,16 @@ def _bind_keys_to_mails(keys: list[tuple[str, str, str]], waiting: list[dict[str
             (k for k in keys if _place_of(k[0]) == where and f"{k[0]}:{k[1]}" not in bound), key=lambda k: int(k[1])
         )
         candidates = [r for r in waiting if r["place"] == where and _signature(r) not in taken]
-        first, position = [], 0
+        first, position = [], 0  # the earliest place of each key, the keys before it placed as early as possible
         for key in unbound:
             while position < len(candidates) and candidates[position]["verdict"] != key[2]:
                 position += 1
             first.append(position)
             position += 1
         if not unbound or first[-1] >= len(candidates):
-            continue
+            continue  # no binding in order and by verdict: these mails are listed without their details
         end = len(candidates)
-        for i in range(len(unbound) - 1, -1, -1):
+        for i in range(len(unbound) - 1, -1, -1):  # then each as late as it can: unbound keys are the latest mails
             position = end - 1
             while position > first[i] and candidates[position]["verdict"] != unbound[i][2]:
                 position -= 1
@@ -734,7 +778,12 @@ class OutlookGroup:
 
 
 def outlook_waiting(directory: Path) -> tuple[list[dict[str, Any]], datetime.datetime | None]:
-    """The mails the last Outlook pass left "à vérifier", one by one, and the time of its last complete pass."""
+    """The mails the last Outlook pass left "à vérifier", one by one, and the time of its last complete pass.
+
+    activity-waiting.json gives each one's folder, IMAP UID and verdict (imap-pass.py, save_waiting); activity.jsonl its
+    sender, subject and reason, logged when it starts waiting or its verdict changes (review_once), and its end when the
+    pass moves it (OUTLOOK_GONE). The binding of UIDs to events is kept in a-faire-etat.json.
+    """
     try:
         raw_keys = json.loads((directory / "activity-waiting.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -806,7 +855,8 @@ def outlook_groups(mails: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 @dataclass(slots=True)
 class ReconnectSheet:
-    """Sheet of a tile asking for a sign-in: the page opens the « Se reconnecter » steps of `key` (RK_RECONNECTIONS of src/js/blocks/10c-reconnect.js), the same sheet as the car and the problems."""
+    """Sheet of a tile asking for a sign-in: the page opens the « Se reconnecter » steps of `key`
+    (RK_RECONNECTIONS of src/js/blocks/10c-reconnect.js), the same sheet as the car and the problems."""
 
     key: str
 
@@ -863,9 +913,13 @@ def _outlook_sheet(mails: list[dict[str, Any]], to_check: int) -> dict[str, Any]
 
 
 def outlook_tiles() -> list[dict[str, Any]]:
-    """The Outlook tiles: the mails to check, with their sheet, and the reconnection once the grant has expired."""
+    """The Outlook tiles: the mails to check, with their sheet, and the reconnection once the grant has expired.
+
+    The state is the Outlook pass's own (outlook-state.json, every hour at :20), in its data folder, next to mail
+    sorting's on both hosts (data/outlook-sorting).
+    """
     state, when, state_path = _freshest_outlook_state()
-    if not state or when is None or state_path is None:
+    if not state or when is None or state_path is None:  # a parsed copy always has a date and a path
         return []
     tiles: list[dict[str, Any]] = []
     failure = state.get("echec") or ""
@@ -877,8 +931,9 @@ def outlook_tiles() -> list[dict[str, Any]]:
     if not to_check:
         return tiles
     mails, last = outlook_waiting(state_path.parent)
+    # A failed pass rewrites the state's date, not its count: the last complete pass says how old the count is.
     last = last or when
-    per_folder = {k: sum(m["folder"] == k for m in mails) for k in OUTLOOK_FOLDERS}
+    per_folder = {k: sum(m["folder"] == k for m in mails) for k in OUTLOOK_FOLDERS}  # where they are, details or not
     mails = sorted((m for m in mails if m["subject"] is not None), key=lambda m: m.pop("order"))
     reason = ", ".join(f"{per_folder[k]} dans {OUTLOOK_FOLDERS[k][0]}" for k in ("junk", "inbox") if per_folder[k])
     sheet = _outlook_sheet(mails, to_check)

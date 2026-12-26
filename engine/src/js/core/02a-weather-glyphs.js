@@ -1,4 +1,12 @@
+// Weather glyphs of the home weather card: a small set of layered, coloured drawings (sun, moon,
+// cloud, rain, snow, storm, fog) picked from a WMO code or from a French forecast label.
+// Exports (globals): weatherKindOfCode, weatherKindOfLabel, createWeatherGlyph. The cloud colours
+// come from CSS variables (`--mt-nuage-*`), so a glyph stays readable on glass and on white.
+// Depends on core/00-dom-utils.js (svg).
+
+/** Viewbox side of a glyph, in SVG units. */
 const WEATHER_GLYPH_SIZE = 48;
+/** First WMO code of each family, highest first: a code belongs to the first entry it reaches. */
 const WEATHER_CODE_KINDS = [
   { from: 95, kind: 'storm' },
   { from: 85, kind: 'snow' },
@@ -13,6 +21,7 @@ const WEATHER_CODE_KINDS = [
   { from: 1, kind: 'partly' },
   { from: 0, kind: 'clear' },
 ];
+/** The forecast labels of `collectors/web.py` (`WMO`), most specific first. */
 const WEATHER_LABEL_KINDS = [
   { pattern: /orage/, kind: 'storm' },
   { pattern: /neige/, kind: 'snow' },
@@ -23,22 +32,48 @@ const WEATHER_LABEL_KINDS = [
   { pattern: /couvert/, kind: 'cloud' },
   { pattern: /nuageux|variable/, kind: 'partly' },
 ];
+
+/** Outline of the main cloud, and of the smaller one behind it. */
 const WEATHER_CLOUD_PATH =
   'M14.5 35.5a8.5 8.5 0 0 1-.9-16.95A11 11 0 0 1 34.6 17.4a9.1 9.1 0 0 1-.6 18.1Z';
 const WEATHER_BACK_CLOUD_PATH =
   'M27 22.5a6 6 0 0 1-.4-11.99A8 8 0 0 1 41.9 10.6a6.1 6.1 0 0 1-.6 11.9Z';
+/** Lifts the cloud so that rain, snow, lightning or mist fits below it. */
 const WEATHER_CLOUD_LIFT = 'translate(0 -6)';
+
+/** Number of glyphs drawn so far: each has its own gradient ids. */
 let weatherGlyphCount = 0;
+
+/**
+ * The glyph of a WMO weather code.
+ *
+ * @param {number|null|undefined} code - a WMO code (Open-Meteo `weather_code`)
+ * @returns {string|null} null when the code is unknown
+ */
 function weatherKindOfCode(code) {
   if (code === null || code === undefined) return null;
   const family = WEATHER_CODE_KINDS.find(({ from }) => code >= from);
   return family ? family.kind : null;
 }
+
+/**
+ * The glyph of a forecast label (clear sky by default), the same one as its words.
+ *
+ * @param {string} label - e.g. « pluie faible »
+ * @returns {string}
+ */
 function weatherKindOfLabel(label) {
   const lowered = (label || '').toLowerCase();
   const match = WEATHER_LABEL_KINDS.find(({ pattern }) => pattern.test(lowered));
   return match ? match.kind : 'clear';
 }
+
+/**
+ * A gradient definition with two stops; the colours may be CSS variables.
+ *
+ * @param {{id: string, type: string, from: string, to: string, place?: Object}} gradient
+ * @returns {SVGElement}
+ */
 function weatherGradient({ id, type, from, to, place }) {
   const gradient = svg(type, Object.assign({ id }, place || {}));
   const start = svg('stop', { offset: '0' });
@@ -48,6 +83,13 @@ function weatherGradient({ id, type, from, to, place }) {
   gradient.append(start, end);
   return gradient;
 }
+
+/**
+ * The gradients of one glyph: sun, moon, both clouds and water.
+ *
+ * @param {string} prefix - the id prefix of this glyph
+ * @returns {SVGElement}
+ */
 function weatherGlyphDefs(prefix) {
   const vertical = { x1: 0, y1: 0, x2: 0, y2: 1 };
   const defs = svg('defs', {});
@@ -61,6 +103,14 @@ function weatherGlyphDefs(prefix) {
   add('water', 'linearGradient', 'var(--mt-eau-1)', 'var(--mt-eau-2)', vertical);
   return defs;
 }
+
+/**
+ * The sun: a disc with a ring of rounded rays.
+ *
+ * @param {string} prefix - the id prefix of the glyph
+ * @param {{x: number, y: number, radius: number}} place
+ * @returns {SVGElement}
+ */
 function weatherSun(prefix, { x, y, radius }) {
   const RAY_COUNT = 8;
   const FULL_TURN_DEGREES = 360;
@@ -78,6 +128,14 @@ function weatherSun(prefix, { x, y, radius }) {
   group.appendChild(svg('circle', { r: radius, fill: 'url(#' + prefix + 'sun)' }));
   return group;
 }
+
+/**
+ * The moon: a crescent.
+ *
+ * @param {string} prefix - the id prefix of the glyph
+ * @param {{x: number, y: number, scale: number}} place
+ * @returns {SVGElement}
+ */
 function weatherMoon(prefix, { x, y, scale }) {
   return svg('path', {
     d: 'M3.6-12.4A12.6 12.6 0 1 0 12.9 4.2 10.4 10.4 0 0 1 3.6-12.4Z',
@@ -85,6 +143,14 @@ function weatherMoon(prefix, { x, y, scale }) {
     fill: 'url(#' + prefix + 'moon)',
   });
 }
+
+/**
+ * A row of falling marks (drops or flakes) under the cloud.
+ *
+ * @param {string} prefix - the id prefix of the glyph
+ * @param {{x: number, y: number, length: number}[]} drops - the top of each drop and its length
+ * @returns {SVGElement[]}
+ */
 function weatherDrops(prefix, drops) {
   const SLANT = 0.32;
   return drops.map(({ x, y, length }) => {
@@ -92,10 +158,19 @@ function weatherDrops(prefix, drops) {
     return svg('path', {
       d: 'M' + x + ' ' + y + 'L' + bottomX + ' ' + (y + length),
       class: 'mt-goutte',
+      // a vertical gradient needs a box with a width: the slant gives it one
       stroke: 'url(#' + prefix + 'water)',
     });
   });
 }
+
+/**
+ * What falls under, or hides, the cloud.
+ *
+ * @param {string} kind - the glyph kind
+ * @param {string} prefix - the id prefix of the glyph
+ * @returns {SVGElement[]}
+ */
 function weatherFallout(kind, prefix) {
   const drop = (x, y, length) => ({ x, y, length });
   if (kind === 'drizzle') return weatherDrops(prefix, [drop(20, 34, 7), drop(30.5, 34, 7)]);
@@ -125,6 +200,15 @@ function weatherFallout(kind, prefix) {
     ].map((line) => svg('line', Object.assign({ class: 'mt-brume' }, line)));
   return [];
 }
+
+/**
+ * The drawing of a weather kind, with the moon instead of the sun at night.
+ *
+ * @param {string} kind - `clear`, `partly`, `cloud`, `drizzle`, `rain`, `heavy`, `snow`, `storm`
+ *   or `fog`
+ * @param {boolean} [night]
+ * @returns {SVGSVGElement}
+ */
 function createWeatherGlyph(kind, night) {
   weatherGlyphCount += 1;
   const prefix = 'mt' + weatherGlyphCount;
@@ -161,6 +245,13 @@ function createWeatherGlyph(kind, night) {
   glyph.append(...fallout);
   return glyph;
 }
+
+/**
+ * The sun on the horizon, rising or setting.
+ *
+ * @param {boolean} rising
+ * @returns {SVGSVGElement}
+ */
 function createHorizonGlyph(rising) {
   const glyph = svg('svg', { viewBox: '0 0 24 24', class: 'mt-horizon', 'aria-hidden': 'true' });
   glyph.append(

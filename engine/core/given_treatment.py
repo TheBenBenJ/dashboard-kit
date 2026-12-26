@@ -1,4 +1,8 @@
-"""The medicines of the list kept around this program, as the content of `traitements.json`."""
+"""The medicines of the list kept around this program, as the content of `traitements.json`.
+
+Run inside dashboard-kit, the person writes their medicines in a list of the kit instead of that file. One translation
+here, and the same screen, reminders and forecasts serve both. It counts boxes and days, it never advises anything.
+"""
 
 from __future__ import annotations
 
@@ -6,10 +10,10 @@ import datetime
 from dataclasses import dataclass, fields
 from typing import Any
 
-TREATMENT = "treatment"
-CHANGE_PATH = "/treatment"
+TREATMENT = "treatment"  # the kind of data, for `core/given.py`
+CHANGE_PATH = "/treatment"  # where a change of the list is asked, for `core/around.py`
 EVERY = {1: "par jour", 7: "par semaine", 30: "par mois"}
-SEVERAL = 2
+SEVERAL = 2  # French counts « 1,5 comprimé » in the singular
 NAMELESS_PRESCRIPTION = "Ordonnance"
 NAMELESS_PHARMACY = "la pharmacie"
 FORM_KEYS = ("name", "usage", "unit", "amount", "period", "box", "prescriber", "until", "stops")
@@ -35,8 +39,8 @@ class ListedMedicine:
     left_day: str = ""
     box: int | None = None
     prescriber: str = ""
-    until: str = ""
-    stops: str = ""
+    until: str = ""  # last day of the prescription
+    stops: str = ""  # last day of the treatment, when it has one
     who: str = ""
 
     @classmethod

@@ -1,7 +1,22 @@
+/*
+ * Budget › Comptes & Prélèvements: the balances and their curve in one card, the month beside the
+ * fixed charges, the calendar of debits with its detail in a sheet. It rearranges the framed blocks
+ * of the part, whose data also feeds Home and the Reading view.
+ */
+/** The eyebrow and titles that tell apart the blocks this layout looks for. */
 const BUDGET_ACCOUNTS_EYEBROW = "Tes comptes aujourd'hui";
 const BUDGET_DEBT_POINT_TITLE = 'Dette.';
 const BUDGET_DEBT_KIND = 'Dette';
+/** The figures kept under the month's ring; the others repeat the two rings. */
 const BUDGET_MONTH_FIGURES = ['Marge par jour', 'Épargne du mois dernier'];
+
+/**
+ * Lays out the part. A block it does not know stays below, in its own card.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the budget theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ */
 function layoutBudgetAccounts(section, theme, wrappers) {
   const cards = theme.blocs
     .map((block, index) => ({ block, wrapper: wrappers[index] }))
@@ -31,6 +46,13 @@ function layoutBudgetAccounts(section, theme, wrappers) {
     find((block) => block.type === 'table' && block.bascules)
   );
 }
+/**
+ * « Tes comptes »: the reading, the balances and the 60-day curve become one card.
+ *
+ * @param {HTMLElement} page
+ * @param {{block: Object, wrapper: HTMLElement}} [accounts]
+ * @param {{block: Object, wrapper: HTMLElement}} [curve]
+ */
 function budgetMergeAccounts(page, accounts, curve) {
   if (!accounts) return;
   const reading = accounts.block.blocs.find((child) => child.type === 'analyse');
@@ -51,6 +73,13 @@ function budgetMergeAccounts(page, accounts, curve) {
   accounts.wrapper.remove();
   page.prepend(card);
 }
+/**
+ * What is available, how it moved, then one row per account; the loans open from their sum.
+ *
+ * @param {AnalysisBlock} reading - its title starts with the amount
+ * @param {TableBlock} balances - rows: Banque, Compte, Type, Solde
+ * @returns {HTMLElement}
+ */
 function buildBudgetBalances(reading, balances) {
   const box = el('div');
   const [, amount, rest] = reading.titre.match(/^([^€]*€)\s*(.*)$/) || [null, reading.titre, ''];
@@ -84,6 +113,12 @@ function buildBudgetBalances(reading, balances) {
     );
   return box;
 }
+/**
+ * One row per account: the bank's logo and name, the account under it, its balance.
+ *
+ * @param {Array<Array<string>>} rows - Banque, Compte, Type, Solde
+ * @returns {HTMLElement}
+ */
 function buildBudgetAccountList(rows) {
   const list = el('ul', 'rk-liste');
   rows.forEach(([bank, account, kind, balance]) => {
@@ -99,6 +134,12 @@ function buildBudgetAccountList(rows) {
   });
   return list;
 }
+/**
+ * A row of small figures at the bottom of a card: label, amount, and what it means under it.
+ *
+ * @param {Array<{label: string, value: string, note?: string, title?: string}>} figures
+ * @returns {HTMLElement}
+ */
 function buildBudgetFigureRow(figures) {
   const row = el('div', 'bk-chiffres');
   figures.forEach(({ label, value, note, title }) => {
@@ -111,6 +152,13 @@ function buildBudgetFigureRow(figures) {
   });
   return row;
 }
+/**
+ * The month's split comes first, with the daily margin and last month's savings under its ring;
+ * the strip of figures goes away.
+ *
+ * @param {{block: Object, wrapper: HTMLElement}} [month] - the two rings side by side
+ * @param {{block: KpiBlock, wrapper: HTMLElement}} [strip]
+ */
 function budgetCompleteMonth(month, strip) {
   if (!month || !strip) return;
   const columns = month.wrapper.querySelector('.deux');
@@ -125,6 +173,12 @@ function budgetCompleteMonth(month, strip) {
   columns.prepend(frame);
   strip.wrapper.remove();
 }
+/**
+ * The detail of the debits, with its « Dans le total » switches, opens from under their calendar.
+ *
+ * @param {{wrapper: HTMLElement}} [calendar]
+ * @param {{block: TableBlock, wrapper: HTMLElement}} [detail]
+ */
 function budgetAttachDebits(calendar, detail) {
   if (!calendar || !detail) return;
   const count = detail.block.bascules.length + ' prélèvements';

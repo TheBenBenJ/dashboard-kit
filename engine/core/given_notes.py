@@ -1,4 +1,8 @@
-"""The notes of the services plugged in around this program, in the shape of `GET /notes`."""
+"""The notes of the services plugged in around this program, in the shape of `GET /notes`.
+
+A note may hold a password: the program around keeps them in its memory and nothing is written here. It tells only that
+notes exist and in which lists the page may write (`notes.json`); the notes themselves are asked when the screen opens.
+"""
 
 from __future__ import annotations
 

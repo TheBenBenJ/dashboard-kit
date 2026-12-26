@@ -1,4 +1,9 @@
-"""Bankin' account balances for the Budget tab: balance table, liquidity trend and reading points."""
+"""Bankin' account balances for the Budget tab: balance table, liquidity trend and reading points.
+
+Input is the `jours` map of `banque-soldes.json` (ISO day -> list of accounts with `banque`,
+`compte`, `genre` and `solde`). Output is the serialized block list that `build_site` inserts
+after the monthly budget block.
+"""
 
 from __future__ import annotations
 
@@ -101,7 +106,7 @@ def _yesterday_point(delta: float, liquidity: float, day_label: str) -> Analysis
         tint="serie-1",
         text=(
             f"{_signed_euros(delta)} sur tes comptes courants et livrets, "
-            f"à {format_eur2(liquidity)} au {day_label.rstrip('.')}."
+            f"à {format_eur2(liquidity)} au {day_label.rstrip('.')}."  # « nov. » ends the sentence once
         ),
     )
 
@@ -180,7 +185,7 @@ def _balance_points(history: _BalanceHistory, day_label: str) -> list[AnalysisPo
 def build_balance_blocks(days_map: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Serialized blocks: balances table with reading, and the 60-day liquidity line."""
     history = _BalanceHistory(days_map)
-    day_label = date_fr(history.latest, "date")
+    day_label = date_fr(history.latest, "date")  # « mer. 25 nov. », never « 25/11 » (Dates charter)
     liquid_accounts = sum(1 for c in days_map[history.latest] if c["genre"] != DEBT_KIND)
     return serialize(
         [

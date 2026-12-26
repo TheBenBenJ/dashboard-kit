@@ -51,6 +51,7 @@ def read_json(name: str | Path) -> Any:
     return json.loads(_resolve_json_path(name).read_text(encoding="utf-8"))
 
 
+# What the build reads of the public collectors before their first pass has ended.
 _NO_WEB_DATA: dict[str, Any] = {"flux": {}, "cours": [], "erreurs": []}
 
 

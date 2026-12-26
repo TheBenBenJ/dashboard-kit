@@ -1,4 +1,7 @@
-"""Weekly meals of the groceries tab: the 14 meals of the week, who covers them, and the cost per meal."""
+"""Weekly meals of the groceries tab: the 14 meals of the week, who covers them, and the cost per meal.
+
+Reads no store: `build/groceries/__init__.py` reads them (the tests patch its `store_path`) and passes the data in.
+"""
 
 from __future__ import annotations
 
@@ -14,12 +17,15 @@ from build.groceries.drive import drive_amount
 from core.groceries_models import MealDay, MealSlot, WeeklyMealsBlock
 from core.models import AnalysisPoint, BarsBlock, KpiItem
 
-MEALS_PER_WEEK = 14
-HELLOFRESH_DEFAULT_MEALS = 4
-PREPMYMEAL_DEFAULT_MEALS = 8
-DRIVE_ORDERS_FOR_FOOD_SHARE = 4
-UBER_EATS_PRICE_SAMPLE = 20
-UBER_EATS_FREQUENT_ORDERS = 4
+# Rules of the groceries theme (HelloFresh, PrepMyMeal, Carrefour Drive, Uber Eats). The values were coded with the
+# theme; no instruction from the owner is recorded for them (CLAUDE.md, decisions.md, changelog), so change one only
+# after asking them. Config keys (`courses.*`, `finances.budget.box_repas`) override the defaults.
+MEALS_PER_WEEK = 14  # two meals a day: what the boxes and the Drive have to cover between them
+HELLOFRESH_DEFAULT_MEALS = 4  # meals per HelloFresh box when `hellofresh.repas` is unset
+PREPMYMEAL_DEFAULT_MEALS = 8  # meals per PrepMyMeal week when `prepmymeal.repas` is unset
+DRIVE_ORDERS_FOR_FOOD_SHARE = 4  # latest Drive orders averaged for the food share of the cost per meal
+UBER_EATS_PRICE_SAMPLE = 20  # latest orders averaged for the Uber Eats cost per meal
+UBER_EATS_FREQUENT_ORDERS = 4  # orders in the window from which the analysis flags the habit
 
 _MEAL_SOURCE_LABELS: dict[str | None, str] = {"prepmymeal": "PrepMyMeal", "hellofresh": "HelloFresh", "drive": "Drive"}
 

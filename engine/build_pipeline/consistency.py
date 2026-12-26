@@ -1,4 +1,11 @@
-"""Home consistency: reconcile, deduplicate, and validate the three home sections."""
+"""Home consistency: reconcile, deduplicate, and validate the three home sections.
+
+This module ensures that the three home blocks — "À faire" (`tuiles`), "Aujourd'hui, à venir"
+(`semaine`), and "Tâches" (`taches_semaine`) — do not contain duplicates and that handled
+or checked items never reappear.
+
+python3 -I tests/test_home_consistency.py
+"""
 
 from __future__ import annotations
 
@@ -11,7 +18,19 @@ def reconcile_home_items(
     *,
     handled_mails: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Reconcile and deduplicate the three home sections in-place, returning `brief`."""
+    """Reconcile and deduplicate the three home sections in-place, returning `brief`.
+
+    Rules:
+    1. A checked task (``fait`` is ``True`` in ``taches_semaine``) is removed from ``tuiles``
+       when a tile's ``ref`` matches the task's ``cle``.
+    2. Mails already handled (``mails.traites``) are excluded from ``tuiles``.
+    3. When the same item appears in multiple sections, keep the most detailed version
+       and drop duplicates from tiles (deduplication by normalised title + key).
+    4. A tile ``a-traiter`` with a ``ref`` must point to an existing item in
+       ``taches_semaine`` (by ``cle``) or ``brief["themes"]`` (by ``items[].id``).
+
+    This is a pure function: no I/O, no clock, no network.
+    """
     tiles: list[dict[str, Any]] = brief.setdefault("tuiles", [])
     week_days: list[dict[str, Any]] = (brief.get("semaine") or {}).get("jours", [])
     taches = (brief.get("taches_semaine") or {}).get("items") or []
@@ -34,6 +53,11 @@ def _norm_title(title: str) -> str:
     return " ".join(no_accents.split())
 
 
+# ---------------------------------------------------------------------------
+# Rule 1: checked tasks removed from tiles
+# ---------------------------------------------------------------------------
+
+
 def _remove_checked_tasks(
     tiles: list[dict[str, Any]],
     taches: list[dict[str, Any]],
@@ -45,6 +69,11 @@ def _remove_checked_tasks(
     if not checked_cles:
         return
     tiles[:] = [t for t in tiles if t.get("ref") not in checked_cles]
+
+
+# ---------------------------------------------------------------------------
+# Rule 2: handled mails excluded from tiles
+# ---------------------------------------------------------------------------
 
 
 def _collect_item_cles_by_id(themes: list[dict[str, Any]]) -> dict[str, str]:
@@ -71,7 +100,12 @@ def _remove_handled_mails(
     handled: list[dict[str, Any]],
     themes: list[dict[str, Any]],
 ) -> None:
-    """Remove tiles for mails already handled (ticked within retention window)."""
+    """Remove tiles for mails already handled (ticked within retention window).
+
+    A handled mail entry has ``cle`` (e.g. ``mail:...``). A tile's ``ref`` points to
+    ``items[].id`` in the ``a-traiter`` theme. We cross-reference by mapping ``id`` to
+    ``cle`` through the themes structure, then matching handled ``cle`` values.
+    """
     if not handled:
         return
     handled_cles: set[str] = _collect_handled_cles(handled)
@@ -82,6 +116,11 @@ def _remove_handled_mails(
     if not handled_refs:
         return
     tiles[:] = [t for t in tiles if t.get("ref") not in handled_refs]
+
+
+# ---------------------------------------------------------------------------
+# Rule 3: deduplication by normalised title + key
+# ---------------------------------------------------------------------------
 
 
 def _collect_semaine_keys(week_days: list[dict[str, Any]]) -> dict[str, str]:
@@ -128,6 +167,11 @@ def _deduplicate_tiles(
         )
         or (tile.get("ref") or "") in valid_cles
     ]
+
+
+# ---------------------------------------------------------------------------
+# Rule 4: validate a-traiter refs point to existing items
+# ---------------------------------------------------------------------------
 
 
 def _collect_tache_cles(taches: list[dict[str, Any]]) -> set[str]:

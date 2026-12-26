@@ -1,4 +1,10 @@
-"""Last month's savings: what came in minus what went out on the bank accounts over the last complete month."""
+"""Last month's savings: what came in minus what went out on the bank accounts over the last complete month.
+
+The last complete month, since the month under way only holds a few days. Every Bankin' movement counts, taxes and
+URSSAF included, except the moves between the owner's accounts and to savings, which are neither income nor spending. A
+debit deferred to another month counts in that month, as in the rest of the expense tracking. A refund of care lowers
+the spending instead of adding income. Pure functions: the caller loads the movements.
+"""
 
 from __future__ import annotations
 
@@ -12,10 +18,12 @@ from build.formatters import MONTH_NAMES, PERCENT, euros
 from core.budget_models import GaugeVisual
 from core.models import KpiItem
 
+# Exclusion motifs (`finances.budget.suivi.exclure` of the configuration) that move money between own accounts.
 INTERNAL_MOTIFS = frozenset({"virement entre tes comptes", "épargne"})
+# Colour of the savings, in the Budget band and on the home banner.
 SAVINGS_COLOR = "rk-vert"
 SAVINGS_LABEL = "Épargne du mois dernier"
-MINUS = "\u2212"
+MINUS = "\u2212"  # typographic minus of a negative amount
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +82,7 @@ def month_cash_flow(
     period: MonthPeriod,
     deferrals: dict[Any, str],
 ) -> MonthCashFlow:
-    """Sum the credits and debits that count in `period`, leaving out the moves between his accounts."""
+    """Sum the credits and debits that count in `period`, leaving out the moves between own accounts."""
     income = spending = 0.0
     for tx in movements:
         if tx.get("montant") is None or not period.start <= _counts_on(tx, deferrals) <= period.end:
@@ -90,12 +98,13 @@ def month_cash_flow(
 
 
 def _signed_euros(amount: float) -> str:
-    """Round euros with a typographic minus when negative ('−340 €')."""
+    """Round euros with a typographic minus when negative ('\u2212340 €')."""
     return euros(round(amount)).replace("-", MINUS)
 
 
 def month_savings_item(flow: MonthCashFlow, period: MonthPeriod) -> KpiItem:
-    """The KPI cell of a month's savings: the amount, income and spending in the note, a green gauge of the share of the income kept, named after the month (empty when nothing came in or when more went out)."""
+    """The KPI cell of a month's savings: the amount, income and spending in the note, a green gauge of the share of
+    the income kept, named after the month (empty when nothing came in or when more went out)."""
     rate = flow.savings_rate
     gauge = GaugeVisual(
         percent=round(min(PERCENT, max(0.0, rate)), 1) if rate is not None else 0.0,

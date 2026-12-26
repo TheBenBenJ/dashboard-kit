@@ -1,4 +1,8 @@
-"""French labels of days and post-effort windows used by the pacing theme and the health builders."""
+"""French labels of days and post-effort windows used by the pacing theme and the health builders.
+
+Today comes from `datetime.date.today()`, which the tests patch through `datetime.date`. `build.pacing`
+re-exports every name.
+"""
 
 from __future__ import annotations
 
@@ -80,7 +84,11 @@ def current_window_label(window: dict[str, Any]) -> str:
 
 
 def stage_held(days_without: int, target_days: int) -> bool:
-    """Whether the stage's count of days without malaise has reached its target."""
+    """Whether the stage's count of days without malaise has reached its target.
+
+    Past the target the count keeps going: shown as « 28 / 21 » it read as a counter gone wrong, so the figures say the
+    days and that the stage is held instead.
+    """
     return target_days > 0 and days_without >= target_days
 
 

@@ -1,5 +1,28 @@
 #!/usr/bin/env python3
-"""Generate `jour.json` without Claude on each `refresh.py` pass, immediately before `build_site.py`."""
+"""Generate `jour.json` without Claude on each `refresh.py` pass, immediately before `build_site.py`.
+
+A local model (`core/local_ai.py`, served by mlx-serve) handles judgment-heavy work: mail
+classification and the daily action, sports, and news summaries. Deterministic rules handle
+banking activity, freelance data, action tiles, article selection, weather, the header, and
+incidents. The Claude routine's betting summary is merged here. On matchday,
+use the club's match summary when available; otherwise summarize collected facts.
+
+Call the model only when relevant input changes and the minimum interval has elapsed, within
+`redaction.budget_s`. Reject invalid generated text twice, then use today's cached text or a
+deterministic fallback. Record source failures in `incidents` for `build_site.py` to write to
+`incidents.json`; never expose them in the dashboard text.
+
+Pure parts (prompts, mail rules, fallbacks, section builders) live in `write_brief_parts/`;
+this file runs the pass: lock, assembly of `jour.json`, outputs.
+
+    python3 write_brief.py              # normal pass
+    python3 write_brief.py --fusion     # rebuild from cached text without calling the model
+    python3 write_brief.py --forcer     # regenerate summaries without waiting for their interval
+
+Runtime state (clock, settings, caches, incidents) lives in `write_brief_parts.context.RunContext`,
+created by `main` and passed to the pipeline modules: `action_summary`, `generated_text`,
+`mail_pipeline`, `day_data`, `sports_pipeline`, `news_pipeline`.
+"""
 
 from __future__ import annotations
 
@@ -15,11 +38,11 @@ from typing import IO
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from core import local_ai
-from core.paths import cache_path, log_path, migrate_legacy_layout, store_path
-from write_brief_parts.action_summary import build_action_summary
-from write_brief_parts.context import RunContext
-from write_brief_parts.day_data import (
+from core import local_ai  # noqa: E402,F401  (tests patch `local_ai` through this module)
+from core.paths import cache_path, log_path, migrate_legacy_layout, store_path  # noqa: E402
+from write_brief_parts.action_summary import build_action_summary  # noqa: E402
+from write_brief_parts.context import RunContext  # noqa: E402
+from write_brief_parts.day_data import (  # noqa: E402
     bank_activity,
     build_tiles,
     build_weather_summary,
@@ -28,28 +51,28 @@ from write_brief_parts.day_data import (
     upcoming_payments,
     without_short_alert_fields,
 )
-from write_brief_parts.fallbacks import (
+from write_brief_parts.fallbacks import (  # noqa: E402
     fallback_action_summary,
     fallback_news_summary,
     fallback_sports_summary,
     format_rank,
     summarize_form,
 )
-from write_brief_parts.generated_text import format_day_label
-from write_brief_parts.mail_pipeline import inbox_items
-from write_brief_parts.mail_rules import classify_by_rules, email_domain, email_key, sender_brand
-from write_brief_parts.message_pipeline import merge_inbox, message_items
-from write_brief_parts.news_constants import news_category_from_url
-from write_brief_parts.news_pipeline import _build_news_summary, news_headlines
-from write_brief_parts.shapes import JsonDict
-from write_brief_parts.sports_pipeline import (
+from write_brief_parts.generated_text import format_day_label  # noqa: E402
+from write_brief_parts.mail_pipeline import inbox_items  # noqa: E402
+from write_brief_parts.mail_rules import classify_by_rules, email_domain, email_key, sender_brand  # noqa: E402
+from write_brief_parts.message_pipeline import merge_inbox, message_items  # noqa: E402
+from write_brief_parts.news_constants import news_category_from_url  # noqa: E402
+from write_brief_parts.news_pipeline import _build_news_summary, news_headlines  # noqa: E402
+from write_brief_parts.shapes import JsonDict  # noqa: E402
+from write_brief_parts.sports_pipeline import (  # noqa: E402
     build_match_analysis,
     build_sports_theme,
     evening_sports_matches,
     followed_team,
     select_football_articles,
 )
-from write_brief_parts.text import (
+from write_brief_parts.text import (  # noqa: E402
     data_fingerprint,
     format_euros,
     missing_proper_names,
@@ -59,7 +82,7 @@ from write_brief_parts.text import (
     slugify,
     split_words,
 )
-from write_brief_parts.tunables import LOCK_POLL_S, LOCK_WAIT_S
+from write_brief_parts.tunables import LOCK_POLL_S, LOCK_WAIT_S  # noqa: E402
 
 __all__ = [
     "classify_by_rules",
@@ -97,9 +120,13 @@ def _migrate_legacy_files() -> None:
 
 
 def acquire_lock(ctx: RunContext) -> IO[str] | None:
-    """Acquire the generation lock and reload state after any concurrent writer finishes."""
+    """Acquire the generation lock and reload state after any concurrent writer finishes.
+
+    Returns the open lock file (the lock lives as long as it is referenced), or None after waiting
+    six minutes.
+    """
     migrate_legacy_layout()
-    lock_file = open(log_path(".rediger.verrou", ensure=True), "w", encoding="utf-8")
+    lock_file = open(log_path(".rediger.verrou", ensure=True), "w", encoding="utf-8")  # noqa: SIM115  kept open on purpose
     waiting_since = time.time()
     while True:
         try:
@@ -210,7 +237,7 @@ def _assemble_day(ctx: RunContext, parts: DayParts) -> JsonDict:
 
 
 def main(ctx: RunContext | None = None) -> int:
-    """Write `jour.json`: model-assisted readings with deterministic fallbacks."""
+    """Write `jour.json`: model-assisted readings with deterministic fallbacks. Returns the exit code."""
     _migrate_legacy_files()
     ctx = ctx or RunContext.from_environment()
     lock = acquire_lock(ctx)

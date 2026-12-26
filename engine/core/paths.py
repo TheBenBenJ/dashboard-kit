@@ -1,4 +1,18 @@
-"""Canonical filesystem paths for the Dashboard application."""
+"""Canonical filesystem paths for the Dashboard application.
+
+Separates tracked static resources (`config/`, `templates/`, `assets/`, `prompts/`,
+`collectors/mac/`) from runtime state under `data/` (overridable via `DASHBOARD_DATA`):
+
+- `data/stores/`  persistent domain stores and collector snapshots
+- `data/cache/`   rebuildable caches and downloaded media (tiles, logos, exercises)
+- `data/logs/`    logs, activity journal, incidents, and lock files
+- `data/output/`  generated pages and daily recap (`brief.html`, `brief-data.json`, ...)
+
+`DASHBOARD_CONFIG` moves `config/` as well: the same program then serves someone else, with settings of their own.
+
+Call `migrate_legacy_layout()` at process startup to seamlessly move any runtime files
+left at the legacy flat root into `data/{stores,cache,logs,output}/` without data loss.
+"""
 
 from __future__ import annotations
 
@@ -160,7 +174,10 @@ def asset_path(*parts: str, root: Path = ROOT) -> Path:
 
 
 def documents_root(papers: dict[str, Any]) -> Path | None:
-    """The folder of the owner's documents (`papiers.racine` of the settings), None when they chose none."""
+    """The folder of the owner's documents (`papiers.racine` of the settings), None when they chose none.
+
+    An empty value must never reach `Path`: it would mean the folder the program runs in, and serve its files.
+    """
     told = str(papers.get("racine") or "").strip()
     return Path(told).expanduser() if told else None
 
@@ -171,12 +188,13 @@ def prompt_path(name: str, root: Path = ROOT) -> Path:
 
 
 def mac_collector_path(name: str, root: Path = ROOT) -> Path:
-
+    """Return a tracked macOS collector script path under `collectors/mac/`."""
     return root / "collectors" / "mac" / name
 
 
 def mac_relay_path(name: str) -> Path:
-
+    """Return a file of the Mac relays: where the relay drops it on the server (`DASHBOARD_MAC_RELAY`), else the
+    user's caches, where the Mac writes it for the relay to take (`~/Library/Caches` on macOS)."""
     folder = os.environ.get("DASHBOARD_MAC_RELAY", "").strip()
     if folder:
         return Path(folder).expanduser() / name
@@ -258,7 +276,11 @@ def _migrate_exercises_cache(root: Path, cache_root: Path, moved: list[tuple[Pat
 
 
 def migrate_legacy_layout(root: Path = ROOT, target_data: Path | None = None) -> list[tuple[Path, Path]]:
-    """Idempotently move runtime files from the flat root into `data/{stores,cache,logs,output}/`."""
+    """Idempotently move runtime files from the flat root into `data/{stores,cache,logs,output}/`.
+
+    Never overwrites a destination that already exists. Safe to invoke on every process startup.
+    Returns the list of `(source, destination)` pairs moved during this call.
+    """
     base = ensure_data_dirs(root, target_data)
     moved: list[tuple[Path, Path]] = []
 

@@ -1,5 +1,16 @@
+/* Body and workouts: session titles, body map, exercise photos and the week's programme for the
+   Forme screen. Exports rkKm, rkSessionHeader and rkWorkoutProgram;
+   depends on the core components (el, svg, createIcon, rkListRow, rkButton, rkStatusBadge…),
+   attachTooltip (00-charts), pacingUpdate (03a). */
+/* ======== Fitness: formats, exercise photos (free-exercise-db), muscle map ======== */
 const RK_KM_TENTHS_PER_KM = 10;
 const RK_PLAN_SECONDS_PER_MINUTE = 60;
+
+/**
+ * Distance in km with one decimal and a French comma, the unit of every run figure.
+ * @param {number} distanceKm Distance in kilometres.
+ * @returns {string} « 5,2 km ».
+ */
 function rkKm(distanceKm) {
   return (
     (Math.round(distanceKm * RK_KM_TENTHS_PER_KM) / RK_KM_TENTHS_PER_KM)
@@ -7,9 +18,16 @@ function rkKm(distanceKm) {
       .replace('.', ',') + ' km'
   );
 }
+
+/**
+ * Length of a step of a planned session: its seconds matter, unlike those of a whole session.
+ * @param {number|null} minutes
+ * @returns {string} « 3 min 30 », or empty when the step has no length
+ */
 function rkProgramSegmentLength(minutes) {
   return minutes > 0 ? rkDuration(minutes * RK_PLAN_SECONDS_PER_MINUTE, { precise: true }) : '';
 }
+
 const RK_MUSCLES = {
   chest: 'Pectoraux',
   shoulders: 'Épaules',
@@ -29,6 +47,10 @@ const RK_MUSCLES = {
   abductors: 'Abducteurs',
   neck: 'Cou',
 };
+/* muscle diagram in the spirit of Strava: rounded-block silhouette, worked muscles in bright
+   orange, secondary in pale orange. Paths from react-native-body-highlighter (HichamELBSI, MIT
+   licence, exercices/muscles/corps.json): body outline in the background then one path per muscle
+   group, front (f, viewBox 0 0 724 1448) and back (b, 724 0 724 1448). */
 const RK_BODY_PATHS = {
   contour: {
     f:
@@ -1225,6 +1247,8 @@ const RK_BODY_PATHS = {
     },
   },
 };
+/* where each free-exercise-db muscle sits on the artwork: its view ('f' front, 'b' back) and the
+   path group of RK_BODY_PATHS that draws it */
 const RK_BODY_MUSCLE_MAP = {
   chest: [{ view: 'f', group: 'chest' }],
   shoulders: [
@@ -1267,6 +1291,7 @@ const RK_BODY_MUSCLE_MAP = {
   ],
   abductors: [{ view: 'b', group: 'gluteal' }],
 };
+/* the two views of the artwork, side by side in one drawing: each svg shows its half */
 const RK_BODY_VIEWS = [
   { key: 'f', caption: 'Face', viewBox: '0 0 724 1448' },
   { key: 'b', caption: 'Dos', viewBox: '724 0 724 1448' },
@@ -1275,6 +1300,14 @@ const RK_BODY_SVG_NS = 'http://www.w3.org/2000/svg';
 const RK_BODY_PRIMARY_COLOR = 'var(--rk-sc-muscu)';
 const RK_BODY_SECONDARY_COLOR = 'color-mix(in srgb,var(--rk-sc-muscu) 42%,var(--rk-panneau))';
 let RK_BODY_DIAGRAM_COUNT = 0;
+
+/**
+ * State of each path group of the artwork, per view, so that one muscle listed twice is drawn
+ * once: 's' for a secondary muscle, 'p' for a primary one (primary wins).
+ * @param {string[]|null} primary Primary muscles (free-exercise-db names).
+ * @param {string[]|null} secondary Secondary muscles.
+ * @returns {{f: Object<string, string>, b: Object<string, string>}} State by view and group.
+ */
 function rkBodyStates(primary, secondary) {
   const states = {
     f: {},
@@ -1292,10 +1325,19 @@ function rkBodyStates(primary, secondary) {
   });
   return states;
 }
+
+/**
+ * Muscle paths of one view, each classed by its state ('p', 's', 'm' for a muscle at rest).
+ * @param {{key: string}} view View of RK_BODY_VIEWS.
+ * @param {Object<string, string>} viewStates States of this view's groups.
+ * @returns {SVGGElement} The group of muscle paths.
+ */
 function rkBodyMuscles(view, viewStates) {
   const muscleGroups = document.createElementNS(RK_BODY_SVG_NS, 'g');
   muscleGroups.setAttribute('class', 'muscles');
   const viewPaths = RK_BODY_PATHS[view.key];
+  /* primary muscle fill is set via inline style: a CSS rule would override the fill attribute
+     (pecs outline-only); flat orange, no gradient or glow */
   Object.keys(viewPaths).forEach((groupName) => {
     const muscleState = groupName === 'hair' ? 'hair' : viewStates[groupName] || 'm';
     Object.keys(viewPaths[groupName]).forEach((half) => {
@@ -1311,6 +1353,14 @@ function rkBodyMuscles(view, viewStates) {
   });
   return muscleGroups;
 }
+
+/**
+ * One view of the body map: the outline in the background, the muscles over it, its caption.
+ * @param {{key: string, caption: string, viewBox: string}} view View of RK_BODY_VIEWS.
+ * @param {{f: Object<string, string>, b: Object<string, string>}} states Result of rkBodyStates.
+ * @param {boolean} [small] Thumbnail: no caption.
+ * @returns {HTMLElement} The figure.
+ */
 function rkBodyView(view, states, small) {
   const figure = el('figure', 'rk-corps-vue');
   const stack = el('div', 'pile');
@@ -1331,6 +1381,16 @@ function rkBodyView(view, states, small) {
   if (!small) figure.appendChild(el('figcaption', null, view.caption));
   return figure;
 }
+
+/**
+ * Muscle diagram of a strength session or exercise, front and back, so the worked muscles are seen
+ * at a glance rather than read in a list.
+ * @param {{primary: string[]|null, secondary: string[]|null, small?: boolean}} options Diagram options.
+ * @param {string[]|null} options.primary Primary muscles (free-exercise-db names).
+ * @param {string[]|null} options.secondary Secondary muscles.
+ * @param {boolean} [options.small] Thumbnail size, without captions.
+ * @returns {HTMLElement} The diagram.
+ */
 function rkBodyDiagram({ primary, secondary, small, heart }) {
   const wrap = el('div', 'rk-corps' + (small ? ' petit' : ''));
   const states = rkBodyStates(primary, secondary);
@@ -1341,6 +1401,13 @@ function rkBodyDiagram({ primary, secondary, small, heart }) {
   });
   return wrap;
 }
+
+/*
+ * The heart as an organ, not a pictogram: ventricles with the apex towards the viewer's right, the
+ * right atrium, the aortic arch and its three branches, the pulmonary trunk, the superior vena cava
+ * and the interventricular groove. Drawn in a 100 × 110 box, then placed on the left of the chest
+ * (the viewer's right) in the front view's units.
+ */
 const RK_BODY_HEART_PARTS = [
   { tone: 'vessel', d: 'M26 46V12c0-2 1-3 3-3h4c2 0 3 1 3 3v32z' },
   {
@@ -1362,6 +1429,7 @@ const RK_BODY_HEART_PARTS = [
 ];
 const RK_BODY_HEART_TRANSFORM = 'translate(345 326) scale(1.1)';
 const RK_BODY_HEART_COLOR = 'var(--coeur)';
+/* the vessels and the atria in darker shades of the heart colour, the grooves as light lines */
 const RK_BODY_HEART_TONES = {
   muscle: { fill: RK_BODY_HEART_COLOR },
   atrium: { fill: 'color-mix(in srgb, var(--coeur) 84%, #000)' },
@@ -1373,6 +1441,11 @@ const RK_BODY_HEART_TONES = {
     strokeLinecap: 'round',
   },
 };
+
+/**
+ * Heart drawn over the chest, so a run shows that it works the heart first.
+ * @returns {SVGGElement} The heart, one path per anatomical part.
+ */
 function rkBodyHeart() {
   const heart = document.createElementNS(RK_BODY_SVG_NS, 'g');
   heart.setAttribute('transform', RK_BODY_HEART_TRANSFORM);
@@ -1385,7 +1458,19 @@ function rkBodyHeart() {
   });
   return heart;
 }
+
+/* at most four pills (primary first), the rest summarised as « +n » with the list in a tooltip:
+   five pills always fit on the two reserved lines (56 px), six overflowed the frame with Full body */
 const RK_BODY_LEGEND_MAX_PILLS = 4;
+
+/**
+ * Legend of the muscle diagram: named pills with the colour of their state, so the orange shades
+ * of the drawing can be read.
+ * @param {string[]|null} primary Primary muscles (free-exercise-db names).
+ * @param {string[]|null} secondary Secondary muscles.
+ * @param {string} [color] Unused: the colours come from the charter (`--rk-sc-muscu`).
+ * @returns {HTMLElement} The legend.
+ */
 function rkBodyLegend(primary, secondary, color) {
   const wrap = el('div', 'rk-corps-leg');
   function legendChip(muscleKey, chipKind) {
@@ -1412,7 +1497,18 @@ function rkBodyLegend(primary, secondary, color) {
   }
   return wrap;
 }
+
+/* default lower bounds of the five heart-rate zones of a watch */
 const RK_WATCH_DEFAULT_ZONE_FLOORS_BPM = [101, 121, 141, 161, 181];
+
+/**
+ * Name the heart-rate zone(s) a value or range falls in, in a watch's zone scale, so the plan
+ * speaks the words the watch shows during the run.
+ * @param {number} lowBpm Low heart rate.
+ * @param {number|null} highBpm High heart rate (null for a single value).
+ * @param {number[]} [zoneOf] Lower bound of each zone.
+ * @returns {string} « zone 2 » or « zones 2 et 3 ».
+ */
 function rkWatchZone(lowBpm, highBpm, zoneOf) {
   zoneOf = zoneOf || RK_WATCH_DEFAULT_ZONE_FLOORS_BPM;
   function zoneNumber(heartRateBpm) {
@@ -1426,6 +1522,12 @@ function rkWatchZone(lowBpm, highBpm, zoneOf) {
   const zoneEnd = zoneNumber(highBpm == null ? lowBpm : highBpm);
   return zoneStart === zoneEnd ? 'zone ' + zoneStart : 'zones ' + zoneStart + ' et ' + zoneEnd;
 }
+
+/**
+ * Header of a session or run: calendar sheet, name, one line, state, the same on every sport card.
+ * @param {SessionHeaderOptions} options The date, name, line and badge of the session.
+ * @returns {HTMLElement} The header.
+ */
 function rkSessionHeader({ date, title, subtitle, badge }) {
   const header = el('div', 'rk-sc-tete');
   const textEl = el('div', 'rk-sc-nom');
@@ -1438,6 +1540,8 @@ function rkSessionHeader({ date, title, subtitle, badge }) {
   header.appendChild(textEl);
   return header;
 }
+
+/* the wire's short day names, spelled out in the status badges (« Faite mardi ») */
 const RK_PROGRAM_DAY_NAMES = {
   lun: 'lundi',
   mar: 'mardi',
@@ -1447,6 +1551,7 @@ const RK_PROGRAM_DAY_NAMES = {
   sam: 'samedi',
   dim: 'dimanche',
 };
+/* never the same picto twice in the list (rule 7) */
 const RK_PROGRAM_PICTO_BY_KEY = {
   allure: 'rk-chrono',
   cœur: 'rk-coeur',
@@ -1458,9 +1563,20 @@ const RK_PROGRAM_PICTO_BY_KEY = {
 };
 const RK_PROGRAM_LONG_MARKER_CHARS = 22;
 const RK_PROGRAM_MUSCLES_PER_ROW = 2;
+/** Pace scale of the « Allure » case: its quickest and slowest ends, in s per km. */
 const RK_PROGRAM_PACE_SCALE_S = { quickest: 300, slowest: 600 };
+/** A steady run is one unbroken block: its duration gauge is full. */
 const RK_PROGRAM_FULL_PERCENT = 100;
+/** Figure cases on one row of a steady run. */
 const RK_PROGRAM_FIGURE_COLUMNS = 3;
+
+/**
+ * State of a session on its day of the week, kept under the wire's own keys because the header,
+ * the badge and the actions read it like a day.
+ * @param {object} day Day of the week holding the session.
+ * @returns {{date: string, auj: boolean, fait: boolean, rate: boolean,
+ *   jour: string, num: number, adapte: (object|null)}} State (`rate`: missed).
+ */
 function rkProgramDayState(day) {
   return {
     date: day.date,
@@ -1472,9 +1588,16 @@ function rkProgramDayState(day) {
     adapte: day.fait ? null : day.adapte,
   };
 }
+
+/**
+ * Index the week's days by the session they hold, so each programme session knows its status.
+ * @param {Array<object>} week Days of the week (wire shape).
+ * @returns {Object<string, object>} State of each session name.
+ */
 function rkProgramSessionStates(week) {
   const stateOf = {};
   week.forEach((day) => {
+    /* the adapted run of the week is the one shown */
     if (
       day.seance &&
       (!stateOf[day.seance] ||
@@ -1485,6 +1608,13 @@ function rkProgramSessionStates(week) {
   });
   return stateOf;
 }
+
+/**
+ * Status badge of a session: the calendar sheet already states the day, so only add information.
+ * @param {Object<string, object>} stateOf Result of rkProgramSessionStates.
+ * @param {string} name Session name.
+ * @returns {{text: string, tone: string}} Badge text and tone (empty text = no badge).
+ */
 function rkProgramStatusLabel(stateOf, name) {
   const state = stateOf[name];
   if (!state) return { text: 'Pas cette semaine', tone: '' };
@@ -1494,27 +1624,65 @@ function rkProgramStatusLabel(stateOf, name) {
   if (state.auj) return { text: 'Aujourd’hui', tone: 'bleu' };
   return { text: '', tone: '' };
 }
+
+/**
+ * Badge beside the session name: its status, or the day it falls on, since the programme shows no
+ * calendar sheet.
+ * @param {{text: string, tone: string}} status Result of rkProgramStatusLabel.
+ * @param {object|undefined} state State of the session this week.
+ * @returns {HTMLElement|null} The badge.
+ */
 function rkProgramBadge(status, state) {
   if (status.text) return rkStatusBadge(status.text, status.tone);
   if (!state || !state.jour) return null;
   return rkStatusBadge(state.jour.charAt(0).toUpperCase() + state.jour.slice(1), '');
 }
+
+/**
+ * Buttons for the programme sessions absent this week (rotation), which stay reachable.
+ * @param {Array<object>} outside Sessions without a state this week.
+ * @param {function(string): void} show Opens a session by name.
+ * @returns {HTMLElement} The segmented control.
+ */
 function rkProgramOutsideButtons(outside, show) {
   const choices = outside.map(({ nom }) => ({ value: nom, label: nom.replace(/^Séance /, '') }));
   return rkMiniSegments(choices, null, show, { className: 'rk-sc-hors' });
 }
+
+/**
+ * Session open by default: today's, else the next one, else the first.
+ * @param {{today: object, byName: Object<string, object>, week: Array<object>, sessions: Array<object>}} options Selection options.
+ * @param {object} options.today The block's `aujourdhui` entry.
+ * @param {Object<string, object>} options.byName Sessions by name.
+ * @param {Array<object>} options.week Days of the week.
+ * @param {Array<object>} options.sessions Programme sessions.
+ * @returns {string|undefined} Name of the session to show first.
+ */
 function rkProgramInitialSelection({ today, byName, week, sessions }) {
   const selected = (today.libelle || '').replace(/^Rattrapage : /, '');
   if (byName[selected]) return selected;
   const next = week.filter((day) => day.seance && byName[day.seance] && !day.passe && !day.fait)[0];
   return next ? next.seance : (sessions[0] || {}).nom;
 }
+
+/**
+ * Subtitle of a session: only when it was last done.
+ * @param {object} session Programme session (`derniere`, else `derniere_cat` for its category).
+ * @param {string} category 'cardio' or 'muscu'.
+ * @returns {string} The date in words, empty when nothing was recorded.
+ */
 function rkProgramSubtitle(session, category) {
   const last = session.derniere || session.derniere_cat;
   if (!last) return '';
   const kind = category === 'cardio' ? 'course' : 'muscu';
   return 'Dernière ' + (session.derniere ? 'fois' : kind) + ' : ' + rkShortDate(last.date);
 }
+
+/**
+ * Compact banner explaining why today's run was adapted to today's conclusion.
+ * @param {object} adjusted The `adapte` entry of the session state.
+ * @returns {HTMLElement} Alert row placed above the session plan.
+ */
 function rkProgramAdaptedRow(adjusted) {
   const alert = el('div', 'rk-program-alert');
   const iconBox = el('i', 'rk-program-alert-pic');
@@ -1526,6 +1694,12 @@ function rkProgramAdaptedRow(adjusted) {
   alert.appendChild(textBox);
   return alert;
 }
+
+/**
+ * Target heart-rate marker of a planned run.
+ * @param {object} session Cardio session with a plan.
+ * @returns {{groupe: string, nom: string, sous: string}} Marker.
+ */
 function rkProgramHeartMarker(session) {
   const plan = session.plan;
   if (plan.bpm_bloc)
@@ -1546,6 +1720,12 @@ function rkProgramHeartMarker(session) {
       (plan.allure_facile_s ? ' · vers ' + rkMmss(plan.allure_facile_s) + '/km ces temps-ci' : ''),
   };
 }
+
+/**
+ * Markers of a cardio session: its exercises, the heart-rate zone and the progression.
+ * @param {object} session Cardio session.
+ * @returns {Array<{groupe: string, nom: string, sous?: string}>} Markers in display order.
+ */
 function rkProgramCardioMarkers(session) {
   const markers = (session.exercices || [])
     .filter((exercise) => !/^format$/i.test(exercise.groupe || ''))
@@ -1566,6 +1746,13 @@ function rkProgramCardioMarkers(session) {
     });
   return markers;
 }
+
+/**
+ * Fill the list of a cardio session with one row per marker.
+ * @param {HTMLElement} list The session's list.
+ * @param {Array<{groupe: string, nom: string, sous?: string, icon?: string, tint?: string}>} markers
+ *   Markers to show; `tint` names the colour token of the pictogram.
+ */
 function rkProgramAppendMarkers(list, markers) {
   markers.forEach((marker) => {
     const isLong = (marker.nom || '').length > RK_PROGRAM_LONG_MARKER_CHARS;
@@ -1588,6 +1775,13 @@ function rkProgramAppendMarkers(list, markers) {
     if (marker.tint) row.style.setProperty('--rk-sujet', 'var(--' + marker.tint + ')');
   });
 }
+
+/**
+ * Whether two interval effort segments match closely enough to collapse into « N × label ».
+ * @param {object} first First segment.
+ * @param {object} second Second segment.
+ * @returns {boolean} True when both share type, label and bpm target.
+ */
 function rkProgramSameEffort(first, second) {
   return Boolean(
     first &&
@@ -1598,6 +1792,13 @@ function rkProgramSameEffort(first, second) {
       (first.bpm || []).join('-') === (second.bpm || []).join('-')
   );
 }
+
+/**
+ * Whether two recovery pauses match closely enough to belong to the same repeated interval set.
+ * @param {object} first First pause.
+ * @param {object} second Second pause.
+ * @returns {boolean} True when both are pauses of the same length.
+ */
 function rkProgramSamePause(first, second) {
   return Boolean(
     first &&
@@ -1608,6 +1809,13 @@ function rkProgramSamePause(first, second) {
       first.label === second.label
   );
 }
+
+/**
+ * Collapse repeated « effort + pause » sequences into compact groups so 5 × 1000 m renders as one
+ * clear row instead of nine identical cards.
+ * @param {Array<object>} segments Plan segments in order.
+ * @returns {Array<object>} Grouped entries (`{kind: 'repeat', count, effort, pause}` or `{kind: 'single', segment}`).
+ */
 function rkProgramCollapseIntervals(segments) {
   const entries = [];
   let index = 0;
@@ -1638,6 +1846,13 @@ function rkProgramCollapseIntervals(segments) {
   }
   return entries;
 }
+
+/**
+ * Build the short recovery detail folded into a repeated interval row (e.g. « récup 2 min 30 au trot »).
+ * @param {object|null} pause Repeated pause segment.
+ * @param {object|undefined} recoveryExercise Optional `Récupération` exercise text.
+ * @returns {{text: string, folded: boolean}} Recovery label and whether the trailing exercise was consumed.
+ */
 function rkProgramIntervalRecovery(pause, recoveryExercise) {
   const pauseLabel = pause && (pause.label || rkProgramSegmentLength(pause.min));
   const recText = recoveryExercise && recoveryExercise.nom ? recoveryExercise.nom.trim() : '';
@@ -1647,6 +1862,14 @@ function rkProgramIntervalRecovery(pause, recoveryExercise) {
   if (pauseLabel) return { text: 'récup ' + pauseLabel, folded: false };
   return { text: '', folded: false };
 }
+
+/**
+ * Convert a single non-repeated segment into a clean horizontal marker row.
+ * @param {object} segment Plan segment.
+ * @param {object} session Cardio session.
+ * @param {object} defaultLabels Fallback names by segment type.
+ * @returns {{groupe: string, nom: string, sous: string, icon: string, tint: string}} Marker row.
+ */
 function rkProgramSingleStep(segment, session, defaultLabels) {
   const plan = session.plan || {};
   const duration = rkProgramSegmentLength(segment.min);
@@ -1699,6 +1922,13 @@ function rkProgramSingleStep(segment, session, defaultLabels) {
     tint: 'coeur',
   };
 }
+
+/**
+ * Build the ordered, grouped steps of a run from its plan and its own instructions.
+ * Repeated intervals collapse into one clear row; durations stay in French with no decimal dots.
+ * @param {object} session Cardio session.
+ * @returns {Array<{groupe: string, nom: string, sous?: string, icon?: string, tint?: string}>} Step rows.
+ */
 function rkProgramRunSteps(session) {
   const steps = [];
   const plan = session.plan;
@@ -1735,7 +1965,7 @@ function rkProgramRunSteps(session) {
   }
   exercises.forEach((exercise) => {
     const group = exercise.groupe || '';
-    if (plan && /^(allure|format)$/i.test(group)) return;
+    if (plan && /^(allure|format)$/i.test(group)) return; // its steps and figures say them
     if (/^récupération$/i.test(group) && foldedRecovery) return;
     const isStrengthRec =
       /récupération/i.test(group) &&
@@ -1750,6 +1980,14 @@ function rkProgramRunSteps(session) {
   });
   return steps.length ? steps : rkProgramCardioMarkers(session);
 }
+
+/**
+ * Three compact KPI cases for a structured running session: total duration with effort share,
+ * target pace, and block heart-rate zone. Reuses the canonical `rkKpiBanner`, `rkMiniProgress`,
+ * `rkMiniRange` and `rkMiniBars` components.
+ * @param {object} session Cardio session with `plan.segments`.
+ * @returns {Array<KpiItem>} Up to 3 KPI items, or empty when the plan is missing.
+ */
 function rkProgramSessionKpis(session) {
   const plan = session.plan;
   if (!plan || !plan.total_min) return [];
@@ -1822,6 +2060,12 @@ function rkProgramSessionKpis(session) {
   }
   return figures;
 }
+
+/**
+ * Render the 3-case KPI banner above the grouped step list of a structured running session.
+ * @param {object} session Cardio session with `plan.segments`.
+ * @returns {HTMLElement|null} Canonical KPI banner, or null for unstructured/single-segment runs.
+ */
 function rkProgramBuildSessionKpis(session) {
   const figures = rkProgramSessionKpis(session);
   if (!figures.length) return null;
@@ -1829,6 +2073,14 @@ function rkProgramBuildSessionKpis(session) {
   banner.classList.add('plat', 'rk-program-kpis', 'rk-program-session-kpis');
   return banner;
 }
+
+/**
+ * Open the session's anatomical body chart (heart/legs or strength muscles) inside the canonical
+ * sheet modal on click, keeping the programme card compact.
+ * @param {object} session Programme session (may be empty for a lived cardio day).
+ * @param {string} category 'cardio' or 'muscu'.
+ * @param {string} subtitle Session or activity title shown under the sheet heading.
+ */
 function rkProgramOpenBodySheet(session, category, subtitle) {
   const title = category === 'muscu' ? 'Muscles travaillés' : 'Ce qui travaille';
   rkOpenSheetModal({
@@ -1842,6 +2094,13 @@ function rkProgramOpenBodySheet(session, category, subtitle) {
     },
   });
 }
+
+/**
+ * Right-hand visual of a session: muscle chart for strength, timeline for cardio.
+ * @param {HTMLElement} visual The visual container.
+ * @param {object} session Programme session.
+ * @param {string} category 'cardio' or 'muscu'.
+ */
 function rkProgramFillVisual(visual, session, category) {
   visual.textContent = '';
   if (category === 'muscu' && session.muscles) {
@@ -1855,7 +2114,14 @@ function rkProgramFillVisual(visual, session, category) {
     visual.appendChild(rkBodyLegend(session.muscles.principaux, session.muscles.secondaires));
   } else if (category === 'cardio') rkProgramRunBody(visual);
 }
+
+/* a run works the legs a little and the heart a lot: legs as secondary muscles, heart on top */
 const RK_PROGRAM_RUN_LEG_MUSCLES = ['quadriceps', 'hamstrings', 'calves'];
+
+/**
+ * Body chart of a run: the heart strongly, the legs lightly.
+ * @param {HTMLElement} visual The visual container, already emptied.
+ */
 function rkProgramRunBody(visual) {
   visual.appendChild(el('h5', null, 'Ce qui travaille'));
   visual.appendChild(
@@ -1870,6 +2136,13 @@ function rkProgramRunBody(visual) {
   legend.insertBefore(heartChip, legend.firstChild);
   visual.appendChild(legend);
 }
+
+/**
+ * The target pace as the canonical range gauge, on a scale of easy paces, so the range reads
+ * without its figures (strokes are not a gauge of the design system).
+ * @param {number[]} range Quickest and slowest pace, in s per km (wire `zone_s`).
+ * @returns {HTMLElement} Range gauge.
+ */
 function rkProgramPaceScale([quickest, slowest]) {
   const scale = RK_PROGRAM_PACE_SCALE_S;
   return rkMiniRange(slowest, quickest, slowest, {
@@ -1879,6 +2152,12 @@ function rkProgramPaceScale([quickest, slowest]) {
     rightText: rkMmss(scale.slowest),
   });
 }
+
+/**
+ * The watch's five zones as rising bars, the target one lit.
+ * @param {object} session Cardio session with a plan.
+ * @returns {HTMLElement} Mini bars.
+ */
 function rkProgramZoneBars(session) {
   const floors = session.zones_fc || RK_WATCH_DEFAULT_ZONE_FLOORS_BPM;
   const target = floors.filter((floorBpm) => session.plan.seuil >= floorBpm).length;
@@ -1887,11 +2166,15 @@ function rkProgramZoneBars(session) {
     { position: Math.max(target, 1) - 1 }
   );
 }
+
+/** Mark the selection in the strip of days and in the sessions out of the week. */
 function rkProgramMarkSelected(ctx, name) {
   if (ctx.measuring) return;
   ctx.strip?.update(name);
   ctx.outsideSegment?.update(name);
 }
+
+/** Show the recorded day when available, otherwise the selected programme session. */
 function rkProgramShow(ctx, name) {
   const livedDay = rkProgramDayOfKey(ctx.week, name);
   if (livedDay) {
@@ -1903,6 +2186,13 @@ function rkProgramShow(ctx, name) {
   rkProgramMarkSelected(ctx, name);
   rkProgramRenderSession(ctx, name);
 }
+
+/**
+ * Programme C in three tiers (days, session, body map); the sessions out of the week in a sheet.
+ * @param {Object} programBlock - the `programme` block
+ * @param {string} [name] - the session to open on, after a change of the week
+ * @returns {HTMLElement}
+ */
 function rkWorkoutProgram(programBlock, name) {
   const card = el('div', 'carte rk-prog-sport');
   const week = programBlock.semaine || [];

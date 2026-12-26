@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Merge the imported history (sante-historique.json) and the files of the iPhone shortcut "Brief santé", then write sante.json."""
+"""Merge the imported history (sante-historique.json) and the files of the iPhone shortcut "Brief santé", then write
+sante.json.
+
+Summary file, one line per day: date|pas|distance_km|energie_kcal|exercice_min|fc_repos|poids_kg Values may carry a unit
+or a decimal comma, a missing value stays empty. When a day appears several times, the last line wins. In Garmin-only
+mode (`sante.source == "garmin"`) the shortcut's files are not read, Garmin's live file and the hand-written entries are
+merged. The other modes read the shortcut.
+
+The JSON keys (`pas`, `fc_repos`, `sommeil_h`, `appareil_pas`...), the printed line (shown by the refresh journal) and
+the settings keys of routine-config.json are a French contract and are not renamed.
+"""
 
 from __future__ import annotations
 
@@ -15,24 +25,24 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.given.health import given_days
-from core.given import given
-from core.paths import config_path, store_path
+from collectors.given.health import given_days  # noqa: E402
+from core.given import given  # noqa: E402
+from core.paths import config_path, store_path  # noqa: E402
 
 SETTINGS = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))["sante"]
 FIELDS = ["pas", "distance_km", "energie_kcal", "exercice_min", "fc_repos", "poids_kg"]
-CUMULATIVE_FIELDS = ("pas", "distance_km", "energie_kcal", "energie_repos_kcal")
-LAST_PASS_WINDOW_SECONDS = 120
+CUMULATIVE_FIELDS = ("pas", "distance_km", "energie_kcal", "energie_repos_kcal")  # totals of the day, not averages
+LAST_PASS_WINDOW_SECONDS = 120  # files written this close to the newest one belong to the same shortcut pass
 MINUTES_PER_HOUR = 60
 SECONDS_PER_MINUTE = 60
-MIN_FIELDS_PER_LINE = 4
-SHORT_MONTH_CHARS, LONG_MONTH_CHARS = 3, 4
+MIN_FIELDS_PER_LINE = 4  # a line needs start, end, a source or phase, and a value
+SHORT_MONTH_CHARS, LONG_MONTH_CHARS = 3, 4  # MONTHS knows "oct" and "juil", "sept", "févr"
 MORNING_HOUR = 12
 KEPT_HEART_RATE_DAYS = 5
-MIN_ASLEEP_MINUTES = 30
-NIGHT_START_OFFSET_HOURS = 15
+MIN_ASLEEP_MINUTES = 30  # a night with less sleep is not recorded
+NIGHT_START_OFFSET_HOURS = 15  # a phase starting before 15:00 belongs to the night that ends that day
 GARMIN_SKIPPED_KEYS = ("date", "fc_heures", "bb_courbe", "stress_heures")
-GARMIN_ONLY_CUMULATIVE = ("pas", "distance_km", "energie_kcal")
+GARMIN_ONLY_CUMULATIVE = ("pas", "distance_km", "energie_kcal")  # hand entries keep the larger of the two
 ISO_MOMENT = re.compile(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})")
 NUMERIC_MOMENT = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})\D+(\d{1,2})[:h](\d{2})")
 FRENCH_MOMENT = re.compile(r"(\d{1,2})\s+([a-zéûô]+)\.?\s+(\d{4})\D+(\d{1,2})[:h](\d{2})")
@@ -53,6 +63,7 @@ MONTHS = {
     "déc": 12,
     "dec": 12,
 }
+# Sleep phases as the shortcut writes them (several languages and spellings) -> the phase kept.
 SLEEP_PHASES = {
     "core": "leger",
     "light": "leger",
@@ -110,14 +121,19 @@ def _day_totals_of_shortcut_folder(folder: Path) -> dict[str, list[tuple[float, 
 
 
 def shortcut_folder_readings(root: Path, measures: dict[str, str] | None = None, shift_days: int = 0) -> dict[str, Any]:
-    """The shortcut saves each measure in a "brief-<measure>.txt" folder: one file per value, named after it."""
+    """The shortcut saves each measure in a "brief-<measure>.txt" folder: one file per value, named after it.
+
+    The files pile up from one evening to the next. For each day only those of the last pass (written within two minutes
+    of the newest) count, and the largest value is kept: the day's total. The value is read from the file name, without
+    opening it, so iCloud is not forced to download everything.
+    """
     result: dict[str, Any] = {}
     for name, field in (measures if measures is not None else SETTINGS["mesures"]).items():
         folder = root / name
         if not folder.is_dir():
             continue
         by_day = _day_totals_of_shortcut_folder(folder)
-        for written_day in sorted(by_day):
+        for written_day in sorted(by_day):  # oldest first: a later valid pass replaces the earlier one for the same day
             files = by_day[written_day]
             newest = max(stamp for stamp, _ in files)
             batch = [value for stamp, value in files if newest - stamp <= LAST_PASS_WINDOW_SECONDS]
@@ -125,8 +141,10 @@ def shortcut_folder_readings(root: Path, measures: dict[str, str] | None = None,
             morning = datetime.datetime.fromtimestamp(newest).hour < MORNING_HOUR
             cumulative = field in CUMULATIVE_FIELDS
             if sum(1 for value in batch if value) > 1 and not (shifted and morning and cumulative):
+                # Several days mixed in one pass and no safe way to recognise yesterday (never for an average such as
+                # the resting heart rate).
                 continue
-            total = max(batch)
+            total = max(batch)  # in the morning the largest value of a total is yesterday's whole day
             day = (
                 datetime.date.fromisoformat(written_day) - datetime.timedelta(days=shift_days if shifted else 0)
             ).isoformat()
@@ -137,7 +155,7 @@ def shortcut_folder_readings(root: Path, measures: dict[str, str] | None = None,
 
 
 def _day_and_hour(when: str) -> tuple[str, str] | None:
-
+    """("2026-10-08", "07:45") from "2026-10-08T07:45", day/month/year or "8 oct. 2026 à 07:45", else None."""
     iso = ISO_MOMENT.search(when)
     numeric = NUMERIC_MOMENT.search(when)
     french = FRENCH_MOMENT.search(when.lower())
@@ -177,7 +195,7 @@ def heart_rate_detail(path: Path) -> dict[str, list[list[Any]]]:
 
 
 def parse_moment(text: str) -> datetime.datetime | None:
-
+    """ "2026-10-08T07:45", "8 oct. 2026 à 07:45" or day/month/year -> datetime, else None."""
     iso = ISO_MOMENT.search(text)
     numeric = NUMERIC_MOMENT.search(text)
     french = FRENCH_MOMENT.search(text.lower())
@@ -236,7 +254,7 @@ def _day_total(day_samples: list[Any]) -> tuple[float, dict[str, float]]:
             for other_priority, other_start, other_end in kept
             if other_priority < priority
         ):
-            continue
+            continue  # overlaps a sample of a priority source: already counted (same rule as the Health app)
         kept.append((priority, start, end))
         total += value
         by_source[source] = by_source.get(source, 0) + value
@@ -244,7 +262,12 @@ def _day_total(day_samples: list[Any]) -> tuple[float, dict[str, float]]:
 
 
 def merge_sources(root: Path, files: dict[str, str], priority: list[str]) -> dict[str, Any]:
-    """Files "brief-<measure>-detail.txt": one line "start|end|source|value" per Health sample, all sources mixed."""
+    """Files "brief-<measure>-detail.txt": one line "start|end|source|value" per Health sample, all sources mixed.
+
+    Same rule as the iPhone's Health app: sources are ranked by priority (the watch first) and a sample of a lower
+    priority source only counts when it overlaps no sample already kept. The watch on the wrist wins; the phone fills
+    the hours when it recorded nothing (charger, forgotten). Nothing is counted twice.
+    """
     result: dict[str, Any] = {}
     rank = {source.lower(): i for i, source in enumerate(priority)}
     for name, field in files.items():
@@ -278,7 +301,10 @@ def _night_summary(night: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def sleep_nights(path: Path) -> dict[str, dict[str, Any]]:
-    """File "brief-sleep.txt": one line "start|end|source|phase" per sleep phase (Core, Deep, REM, Awake, In Bed)."""
+    """File "brief-sleep.txt": one line "start|end|source|phase" per sleep phase (Core, Deep, REM, Awake, In Bed).
+
+    A night belongs to the date of the wake-up. Sleep time = Core + Deep + REM; "In Bed" gives bedtime and wake-up time.
+    """
     nights: dict[str, dict[str, Any]] = {}
     if not path.is_file():
         return nights
@@ -303,7 +329,10 @@ def sleep_nights(path: Path) -> dict[str, dict[str, Any]]:
 
 
 def dated_readings(root: Path, files: dict[str, str]) -> dict[str, Any]:
-    """Files "brief-<measure>-jours.txt" of the shortcut: one line "date|value" per day ("Group by: Day")."""
+    """Files "brief-<measure>-jours.txt" of the shortcut: one line "date|value" per day ("Group by: Day").
+
+    The date is in the line: no ambiguity, and every pass corrects the days already read.
+    """
     result: dict[str, Any] = {}
     for name, field in files.items():
         path = root / name
@@ -461,7 +490,10 @@ def _apply_given(merge: _Merge) -> None:
 
 
 def _apply_manual_entries_garmin_only(merge: _Merge) -> None:
-    """Garmin only: hand entries fill what the watch did not see (forgotten, flat battery)."""
+    """Garmin only: hand entries fill what the watch did not see (forgotten, flat battery).
+
+    A day's total keeps the larger of the two, a one-off measure (weight, resting heart rate) only fills a gap.
+    """
     for entry in SETTINGS.get("saisies", []):
         day = merge.day(entry["date"])
         for field, value in entry.items():
@@ -483,6 +515,7 @@ def _heart_rate_by_day(base: dict[str, Any], garmin_rates: dict[str, Any], garmi
 
 def main() -> None:
     """Merge every source into sante.json and print the summary line."""
+    # Everything comes from the Garmin watch, the iPhone shortcut is no longer read.
     garmin_only = SETTINGS.get("source") == "garmin"
     history = store_path("sante-historique.json")
     base = json.loads(history.read_text(encoding="utf-8")) if history.exists() else {"jours": [], "seances": []}

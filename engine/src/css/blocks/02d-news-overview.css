@@ -1,3 +1,4 @@
+/* Actu: the first story beside the reading, then two compact lists */
 :root body.rk .nw-poster {
   display: grid;
   align-content: end;
@@ -46,7 +47,7 @@
   background: var(--nw-tint);
 }
 @media (max-width: 860px) {
-
+  /* the lists share one cell, under one control that takes the place of their titles */
   :root body.rk .nw-lists > * {
     grid-area: 1 / 1;
   }

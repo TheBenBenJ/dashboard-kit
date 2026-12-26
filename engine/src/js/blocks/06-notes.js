@@ -1,9 +1,23 @@
+/*
+ * Notes block: a read-only copy of Google Keep, or the notes plugged in around the program, read
+ * live from GET /notes. Nothing of it is in the published page. Exports: renderNotesBlock(block), used by 00-registry.js.
+ * Depends on: 00-dom-utils.js, 02-components.js, car formatting (04-car.js), 06a-note-form.js
+ * (a note written from the page).
+ */
+
+/* A sensitive note (codes, passwords) arrives without its content: the « Afficher » button fetches
+   it from GET /notes/<id>, and it leaves the screen again after NOTE_REVEAL_MS, so it is not left
+   open on a shared screen. */
 const NOTE_REVEAL_MS = 60000;
+/* Checklist items shown on a tile before the rest is folded into "+ N autres". */
 const NOTE_PREVIEW_ITEMS = 8;
+/* Column count of the masonry wall follows the window width (CSS pixels). */
 const NOTE_WIDE_WINDOW_PX = 1280;
 const NOTE_MEDIUM_WINDOW_PX = 760;
+/* Characters per line used to estimate a note's height, for a 2-column and a wider layout. */
 const NOTE_CHARS_PER_LINE_NARROW = 20;
 const NOTE_CHARS_PER_LINE_WIDE = 34;
+/* Height estimates, in lines. */
 const NOTE_TITLE_CHARS_RATIO = 0.75;
 const NOTE_IMAGE_LINES = 8;
 const NOTE_LINK_LINES = 3;
@@ -11,19 +25,34 @@ const NOTE_SENSITIVE_LINES = 5;
 const NOTE_TEXT_MAX_LINES = 16;
 const NOTE_CHECKLIST_MAX_LINES = 8;
 const NOTE_CARD_BASE_LINES = 2;
+/* Masonry column counts for a wide, a medium and a narrow window. */
 const NOTE_WIDE_COLUMNS = 4;
 const NOTE_MEDIUM_COLUMNS = 3;
 const NOTE_NARROW_COLUMNS = 2;
+
+/**
+ * Lower-cases a text and removes its accents, so that a search matches « été » with « ete ».
+ * @param {string | null | undefined} text
+ * @returns {string}
+ */
 function noteFlattenText(text) {
   return String(text || '')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
 }
+
+/**
+ * Appends a text to a node, turning every web address into a link that does not open the tile.
+ * @param {HTMLElement} parent
+ * @param {string} text
+ * @returns {HTMLElement} the parent, for chaining
+ */
 function noteFormatText(parent, text) {
   String(text)
     .split(/(https?:\/\/[^\s<>"']+)/)
     .forEach((segment, position) => {
+      // odd indexes of a split with a capturing group are the captured addresses
       if (!(position % 2)) {
         if (segment) parent.appendChild(document.createTextNode(segment));
         return;
@@ -39,6 +68,15 @@ function noteFormatText(parent, text) {
     });
   return parent;
 }
+
+/**
+ * Appends the checklist of a note: unchecked items (the first eight on a tile), the count of the
+ * hidden ones and, on a tile, the count of the checked ones.
+ * @param {DocumentFragment} fragment
+ * @param {object} note - note as sent by GET /notes
+ * @param {boolean} whole - true for the full sheet, false for the tile preview
+ * @returns {void}
+ */
 function noteAppendChecklist(fragment, note, whole) {
   const list = el('ul', 'nt-cases');
   const unchecked = note.items.filter((entry) => !entry.c);
@@ -73,6 +111,12 @@ function noteAppendChecklist(fragment, note, whole) {
       )
     );
 }
+
+/**
+ * Builds the link of a note, showing its title and its host.
+ * @param {{ url: string, titre?: string }} entry - a link of the note
+ * @returns {HTMLElement|null} null when the address is not a safe URL
+ */
 function noteBuildLink(entry) {
   const href = safeUrl(entry.url);
   let host = '';
@@ -80,6 +124,7 @@ function noteBuildLink(entry) {
   try {
     host = new URL(href).hostname.replace(/^www\./, '');
   } catch {
+    // keep the empty host: the link is still shown with its title
   }
   const anchor = el('a', 'nt-lien');
   anchor.href = href;
@@ -92,6 +137,14 @@ function noteBuildLink(entry) {
   if (entry.titre) anchor.appendChild(el('small', null, host));
   return anchor;
 }
+
+/**
+ * Builds the body of a note: images, text, checklist and links. The tile shows the start only, like
+ * Keep; the sheet shows everything.
+ * @param {object} note - note as sent by GET /notes
+ * @param {boolean} whole - true for the full sheet, false for the tile preview
+ * @returns {DocumentFragment}
+ */
 function noteRenderContent(note, whole) {
   const fragment = document.createDocumentFragment();
   (note.images || []).forEach((src) => {
@@ -111,6 +164,12 @@ function noteRenderContent(note, whole) {
   });
   return fragment;
 }
+
+/**
+ * Opens the full note in a sheet, with its dates and a link back to where it was written.
+ * @param {object} note - note as sent by GET /notes
+ * @returns {void}
+ */
 function openNoteModal(note) {
   if (note.saisie !== undefined) return openWrittenNote(note);
   const status = note.archive ? 'Archive' : note.epingle ? 'Épinglée' : '';
@@ -134,6 +193,13 @@ function openNoteModal(note) {
     },
   });
 }
+
+/**
+ * Draws a note tile: its title and either its content, a « Afficher » button (sensitive note not
+ * yet fetched) or a « Masquer » button (sensitive note shown).
+ * @param {{ note: object, tile: HTMLElement, revealed: object|null, timer: number|null }} state
+ * @returns {void}
+ */
 function noteDrawTile(state) {
   const { note, tile } = state;
   tile.textContent = '';
@@ -167,11 +233,23 @@ function noteDrawTile(state) {
       })
     );
 }
+
+/**
+ * Hides a revealed sensitive note again.
+ * @param {object} state - see noteDrawTile
+ * @returns {void}
+ */
 function noteHideTile(state) {
   state.revealed = null;
   clearTimeout(state.timer);
   noteDrawTile(state);
 }
+
+/**
+ * Fetches the content of a sensitive note and shows it until NOTE_REVEAL_MS has passed.
+ * @param {object} state - see noteDrawTile
+ * @returns {void}
+ */
 function noteRevealTile(state) {
   const button = state.tile.querySelector('.rk-btn');
   button.disabled = true;
@@ -195,6 +273,13 @@ function noteRevealTile(state) {
       button.textContent = 'Échec';
     });
 }
+
+/**
+ * Builds one note tile. A sensitive note shows a « Afficher » button until its content is fetched;
+ * the tile then carries a timer that hides it again.
+ * @param {object} note - note as sent by GET /notes
+ * @returns {HTMLElement}
+ */
 function noteRenderTile(note) {
   const state = { note, tile: el('article', 'nt-carte'), revealed: null, timer: null };
   const { tile } = state;
@@ -214,12 +299,25 @@ function noteRenderTile(note) {
   noteDrawTile(state);
   return tile;
 }
+
+/**
+ * Number of masonry columns for the current window width.
+ * @returns {number}
+ */
 function noteColumnCount() {
   const width = window.innerWidth;
   if (width >= NOTE_WIDE_WINDOW_PX) return NOTE_WIDE_COLUMNS;
   if (width >= NOTE_MEDIUM_WINDOW_PX) return NOTE_MEDIUM_COLUMNS;
   return NOTE_NARROW_COLUMNS;
 }
+
+/**
+ * Estimates a note's height in lines. The section lays itself out while hidden, so nothing can be
+ * measured: each note goes into the shortest column, like the masonry wall of Keep.
+ * @param {object} note - note as sent by GET /notes
+ * @param {number} cols - number of columns on screen
+ * @returns {number} estimated height, in lines
+ */
 function noteEstimateHeight(note, cols) {
   const charsPerLine =
     cols === NOTE_NARROW_COLUMNS ? NOTE_CHARS_PER_LINE_NARROW : NOTE_CHARS_PER_LINE_WIDE;
@@ -242,6 +340,12 @@ function noteEstimateHeight(note, cols) {
     height += Math.min(NOTE_CHECKLIST_MAX_LINES, note.items.filter((entry) => !entry.c).length) + 1;
   return height + (note.liens || []).length * NOTE_LINK_LINES + NOTE_CARD_BASE_LINES;
 }
+
+/**
+ * Lays notes out in a masonry wall: each note goes into the shortest column.
+ * @param {object[]} matching - notes to show, in order
+ * @returns {HTMLElement}
+ */
 function noteRenderMasonry(matching) {
   const cols = noteColumnCount();
   const wall = el('div', 'nt-mur');
@@ -258,6 +362,12 @@ function noteRenderMasonry(matching) {
   });
   return wall;
 }
+
+/**
+ * The card of the pinned notes, above the wall.
+ * @param {object[]} pinned - notes to show, in order
+ * @returns {HTMLElement}
+ */
 function noteBuildPinned(pinned) {
   return rkCard({
     part: 'epingles',
@@ -266,11 +376,26 @@ function noteBuildPinned(pinned) {
     content: pinned.map(noteRenderTile),
   });
 }
+
+/**
+ * Whether a note belongs to the selected segment (regular notes, sensitive vault or archive).
+ * @param {object} note - note entry from GET /notes
+ * @param {string} view - 'notes' | 'coffre' | 'archive'
+ * @param {boolean} hasQuery - search includes active sensitive notes so matches are never hidden
+ * @returns {boolean}
+ */
 function noteMatchesView(note, view, hasQuery) {
   if (view === 'archive') return Boolean(note.archive);
   if (view === 'coffre') return !note.archive && Boolean(note.sensible);
   return !note.archive && (hasQuery || !note.sensible);
 }
+
+/**
+ * Redraws the notes wall from the notes, the search text and the notes / vault / archive switch.
+ * @param {{ notes: object[], view: string, field: HTMLInputElement, segments: HTMLElement,
+ *   body: HTMLElement }} state - the block's elements and what it shows
+ * @returns {void}
+ */
 function noteDrawWall(state) {
   const { notes, view, field, segments, body } = state;
   segments.update(view);
@@ -295,6 +420,13 @@ function noteDrawWall(state) {
     if (others.length) body.appendChild(noteRenderMasonry(others));
   } else body.appendChild(noteRenderMasonry(matching));
 }
+
+/**
+ * Rebuilds the segmented control with the live count of sensitive notes in the vault.
+ * @param {object} state - block state
+ * @param {() => void} draw - wall redraw callback
+ * @returns {void}
+ */
 function noteSyncSegments(state, draw) {
   const vaultCount = state.notes.filter((note) => !note.archive && note.sensible).length;
   const items = [{ value: 'notes', label: 'Notes' }];
@@ -312,6 +444,12 @@ function noteSyncSegments(state, draw) {
     { into: state.segments, label: 'Notes, coffre-fort ou archive' }
   );
 }
+
+/**
+ * Fills the toolbar: search field, notes / vault / archive switch and the reading date.
+ * @param {{ state: object, bar: HTMLElement, readAt: HTMLElement, draw: () => void }} options
+ * @returns {void}
+ */
 function noteFillBar(options) {
   const { state, bar, readAt, draw } = options;
   const { field, segments } = state;
@@ -320,6 +458,14 @@ function noteFillBar(options) {
   bar.appendChild(segments);
   bar.appendChild(readAt);
 }
+
+/**
+ * Builds the notes block: search field, notes/archive switch, masonry wall. Notes are fetched once
+ * and filtered on screen, without another request.
+ * @param {{ listes?: Array<{ id: string, nom: string }> }} block - the lists the page may write in,
+ *   absent for Keep; the notes themselves come from GET /notes
+ * @returns {HTMLElement}
+ */
 function renderNotesBlock(block) {
   const wrapper = el('div', 'nt');
   if (!SYNC_ENABLED) {
@@ -350,6 +496,8 @@ function renderNotesBlock(block) {
     bar.appendChild(rkButton('Nouvelle note', { onClick: () => openNoteForm(null, block.listes) }));
   wrapper.appendChild(bar);
   wrapper.appendChild(body);
+  // the wall is rebuilt only when the column count changes; the listener stops once the block
+  // leaves the page
   function onResize() {
     if (!document.contains(wrapper)) {
       window.removeEventListener('resize', onResize);

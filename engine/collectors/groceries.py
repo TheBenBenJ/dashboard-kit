@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Groceries without AI: reads the Carrefour Drive, PrepMyMeal, HelloFresh and Uber Eats orders in Gmail (IMAP, read-only), or among the mails the program around this one has read (`core/given.py`)."""
+"""Groceries without AI: reads the Carrefour Drive, PrepMyMeal, HelloFresh and Uber Eats orders in Gmail (IMAP,
+read-only), or among the mails the program around this one has read (`core/given.py`).
+
+Completes courses-carrefour.json and courses-suivi.json in the format the routine used to write (no
+duplicate, existing entries kept).
+
+Only the mails not yet known are read in full. Started by refresh.py every 30 minutes. Prints one summary line, which
+the refresh journal shows; a failure prints `courses : échec ...` and exits 1.
+"""
 
 from __future__ import annotations
 
@@ -22,19 +30,20 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import gmail_imap
-from core.given import GROCERIES, given
-from core.keychain_secrets import read_json_secret
-from core.paths import store_path
+from core import gmail_imap  # noqa: E402
+from core.given import GROCERIES, given  # noqa: E402
+from core.keychain_secrets import read_json_secret  # noqa: E402
+from core.paths import store_path  # noqa: E402
 
 ALL_MAIL = '"[Gmail]/Tous les messages"'
 SOURCE_ERRORS = (imaplib.IMAP4.error, OSError, ValueError, LookupError, TypeError, AttributeError, RuntimeError)
 CARREFOUR_LOOKBACK_DAYS = 21
 FOLLOW_UP_LOOKBACK_DAYS = 30
-MESSAGE_NUMBER_BYTES = 8
-MAX_REMEMBERED_MAILS = 500
+MESSAGE_NUMBER_BYTES = 8  # the size of the identifiers Gmail gives
+MAX_REMEMBERED_MAILS = 500  # Uber Eats mails already read, kept in courses-suivi.json
+# A mail's month more than this many months away from the reference date is read as the other year's.
 MONTHS_AROUND_REFERENCE = 6
-ERROR_TEXT_MAX_CHARS = 160
+ERROR_TEXT_MAX_CHARS = 160  # error text kept in a log line
 SOURCE_TAG = "collectors/groceries.py"
 MONTHS = {
     "janv": 1,
@@ -61,6 +70,7 @@ SLOT = re.compile(
     r"((?:Retrait|Livraison)[^.]{0,60}?)\s+(Lun|Mar|Mer|Jeu|Ven|Sam|Dim)\.\s+(\d{1,2})\s+([a-zéû]+)\.?\s+"
     r"(\d{1,2})h(\d{2})\s*-\s*(\d{1,2})h(\d{2})"
 )
+# Groups of SLOT: mode label, weekday, day, month, then the slot's start and end as hour and minute.
 SLOT_MODE, SLOT_WEEKDAY, SLOT_DAY, SLOT_MONTH = 1, 2, 3, 4
 SLOT_START_HOUR, SLOT_START_MINUTE, SLOT_END_HOUR, SLOT_END_MINUTE = 5, 6, 7, 8
 STORE_LINE = re.compile(r"Annuler ma commande\s+(Carrefour .+?)\s+Voir l'itinéraire")
@@ -71,9 +81,10 @@ STORE_AND_ADDRESS = re.compile(
 PRODUCT_ROW = re.compile(r"\s*(.{2,140}?) (\d{1,3}) (\d+,\d{2}) ?€ (-?\d+,\d{2}) ?€")
 TABLE_FOOTER = re.compile(r"\b(total|sous-total|montant|frais|tva|cagnotte|remise|vignettes)\b", re.I)
 UNPAID_SUBJECT = re.compile(r"impayée|paiement .{0,20}a échoué|régler votre facture")
-PRODUCT_NAME, PRODUCT_QUANTITY, PRODUCT_UNIT_PRICE = 1, 2, 3
-SHORT_MONTH_CHARS, LONG_MONTH_CHARS = 3, 4
-DOTTED_DAY, DOTTED_MONTH, DOTTED_YEAR = 1, 2, 3
+PRODUCT_NAME, PRODUCT_QUANTITY, PRODUCT_UNIT_PRICE = 1, 2, 3  # groups of PRODUCT_ROW
+SHORT_MONTH_CHARS, LONG_MONTH_CHARS = 3, 4  # MONTHS knows "oct" and "juil", "sept", "févr"
+DOTTED_DAY, DOTTED_MONTH, DOTTED_YEAR = 1, 2, 3  # groups of a PrepMyMeal delivery date, dd.mm.yyyy
+# Groups of the moment heading an Uber Eats receipt: "24 oct. 2026 19:05".
 RECEIPT_DAY, RECEIPT_MONTH, RECEIPT_HOUR, RECEIPT_MINUTE = 1, 2, 4, 5
 
 
@@ -249,7 +260,7 @@ def gmail_link(address: str, thread_id: str | None, message_id: str | None = Non
 
 
 def date_in_year(day: str, month_text: str, reference: datetime.date) -> datetime.date | None:
-
+    """`24 oct.` of a mail of the same day -> 2026-10-24; a January date read in December is next year's."""
     month = MONTHS.get(month_text.lower().rstrip(".")[:LONG_MONTH_CHARS]) or MONTHS.get(
         month_text.lower().rstrip(".")[:SHORT_MONTH_CHARS]
     )
@@ -275,7 +286,10 @@ class Mailbox:
         self.imap.select(ALL_MAIL, readonly=True)
 
     def headers(self, sender: str, days: int, *, subject: str = "") -> list[MailHeader]:
-        """Headers of the mails of `sender` from the last `days` days, with `subject` in theirs when it is told."""
+        """Headers of the mails of `sender` from the last `days` days, with `subject` in theirs when it is told.
+
+        Mails without a valid date are skipped.
+        """
         criterion = f'FROM "{sender}"' + (f' SUBJECT "{subject}"' if subject else "")
         since = (datetime.date.today() - datetime.timedelta(days=days)).strftime("%d-%b-%Y")
         _status, data = self.imap.search(None, f'({criterion} SINCE "{since}")')
@@ -305,8 +319,9 @@ class Mailbox:
 
     def body(self, header: MailHeader) -> str:
         """The visible text of the whole mail (without marking it read)."""
-        status, raw = self.imap.fetch(header.number, "(BODY.PEEK[])")
-        return mail_text(email.message_from_bytes(raw[0][1])) if status == "OK" else ""
+        status, raw = self.imap.fetch(header.number, "(BODY.PEEK[])")  # type: ignore[arg-type]  # typeshed says str; imaplib accepts the bytes id it listed
+        # typeshed types the answer as a loose union; a good FETCH answer starts with an (envelope, payload) tuple
+        return mail_text(email.message_from_bytes(raw[0][1])) if status == "OK" else ""  # type: ignore[index, arg-type]
 
     def link(self, header: MailHeader, *, message: bool = False) -> str:
         """The page of Gmail that opens its thread, or that message of it."""
@@ -327,7 +342,7 @@ class GivenMailbox:
         self.mails = mails
 
     def headers(self, sender: str, days: int, *, subject: str = "") -> list[MailHeader]:
-        """The mails of a sender."""
+        """The mails of a sender. How far back they go was chosen where they are read, not by `days`."""
         found = []
         for position, mail in enumerate(self.mails):
             if sender.lower() not in mail["sender"].lower() or subject.lower() not in mail["subject"].lower():

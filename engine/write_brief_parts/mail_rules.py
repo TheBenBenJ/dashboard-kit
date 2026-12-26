@@ -14,8 +14,8 @@ FALLBACK_TITLE_CHARS = 60
 BRAND_MATCH_CHARS = 5
 BRAND_SLUG_WORDS = 3
 SECOND_LEVEL_SUFFIXES = ("gouv.fr", "co.uk", "com.au")
-DOMAIN_LABELS = 2
-SUFFIXED_DOMAIN_LABELS = 3
+DOMAIN_LABELS = 2  # example.com
+SUFFIXED_DOMAIN_LABELS = 3  # example.co.uk, under one of SECOND_LEVEL_SUFFIXES
 
 
 def email_domain(address: str) -> str:

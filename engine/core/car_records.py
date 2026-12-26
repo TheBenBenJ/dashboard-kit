@@ -1,4 +1,8 @@
-"""The car's papers written or imported in the program around this one, in the words of the logbook."""
+"""The car's papers written or imported in the program around this one, in the words of the logbook.
+
+What the records say is added to `voiture.json`, never written in it: they are changed where they were written, which
+`fiche` tells the page. Pure functions.
+"""
 
 from __future__ import annotations
 
@@ -8,14 +12,14 @@ from typing import Any
 
 from core.given_records import GivenRecord, latest_first
 
-DONE_EARLY_DAYS = 180
+DONE_EARLY_DAYS = 180  # a due date is behind once the same thing was done this long before it
 VEHICLE_KEYS = {"plate": "immatriculation", "bought": "achat", "bought_km": "km_achat", "seller": "vendeur", "km": "km"}
 MONTHLY = 1
 
 
 @dataclass(frozen=True, slots=True)
 class RecordedDue:
-    """Something to plan; `at_km` is the mileage to reach."""
+    """Something to plan; `at_km` is the mileage to reach. Wire keys: id, titre, date, a_km, note, fiche."""
 
     id: str
     title: str
@@ -31,7 +35,7 @@ class RecordedDue:
 
 @dataclass(frozen=True, slots=True)
 class RecordedService:
-    """Something done to the car."""
+    """Something done to the car. Wire keys: uid, objet, date, garage, km, montant, note, fiche."""
 
     id: str
     subject: str

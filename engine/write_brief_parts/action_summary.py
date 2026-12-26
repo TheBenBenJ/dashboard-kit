@@ -21,11 +21,19 @@ def verify(
     data: JsonDict,
     events: list[JsonDict],
 ) -> list[str]:
-    """Problems of a generated mail reading: pressure, advice or invented facts (empty when valid)."""
+    """Problems of a generated mail reading: pressure, advice or invented facts (empty when valid).
+
+    This is the extracted verification logic that was previously nested inside
+    ``build_action_summary``.  External callers (tests, CI hooks) can invoke it
+    directly without going through the full pipeline.
+    """
     problems: list[str] = []
     pressure = PRESSURE_PATTERN.search(text)
     if pressure:
         problems.append(f"invitation à l'effort interdite (pacing) : « {pressure.group(0)} »")
+    # Guard against mistaking personal non-sports appointments (e.g. "Coupe premium") for
+    # sports matches.  Also recognize sport/sportif/sportive/tournoi/compétition in data_blob
+    # so legitimate sports events pass verification.
     data_blob = json.dumps(data, ensure_ascii=False).lower()
     if re.search(r"\b(match|se joue|rencontre sportive|compétition)\b", text, re.I) and not re.search(
         r"\b(match|stade|ligue|football|tennis|rugby|sport|sportif|sportive|tournoi|compétition)\b",
@@ -70,4 +78,5 @@ def build_action_summary(
     )
 
 
+# Compatibility re-export for callers that still reference the old name.
 _build_action_summary = build_action_summary

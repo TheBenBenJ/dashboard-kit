@@ -1,8 +1,11 @@
+/* The day and the week share scores, but their latest observations can be on different dates. */
 const PACING_WEEK_LENGTH = 7;
 const PACING_LOAD_DAYS = 14;
 const PACING_SCORE_MAX = 100;
 const PACING_PLOT_STEP = 48;
 const PACING_PLOT_BASE = 110;
+
+/** Join the two histories by calendar date, retaining missing nights as gaps. */
 function pacingRecoveryWeek(light, recovery) {
   const lights = light.visuel;
   const scores = recovery?.visuel;
@@ -18,11 +21,15 @@ function pacingRecoveryWeek(light, recovery) {
     };
   });
 }
+
+/** Use the timeline's actual reading, including zero, when today's counter is unavailable. */
 function pacingHeartFigure(heart, days) {
   const previous = days[days.length - 2]?.min_plafond;
   if (heart.valeur !== '—') return heart.valeur;
   return previous == null ? 'Non relevé' : previous + ' min hier';
 }
+
+/** Keep the original explanations, including the end of the post-effort window, in the sheet. */
 function pacingOverviewSheet(items) {
   rkOpenSheetModal({
     title: 'Aujourd’hui',
@@ -37,6 +44,8 @@ function pacingOverviewSheet(items) {
     },
   });
 }
+
+/** Keep the SVG numeric so even a three-digit score clears the inner edge. */
 function pacingScoreRing(score, date) {
   if (score == null) return null;
   return sportRenderRing({
@@ -48,15 +57,24 @@ function pacingScoreRing(score, date) {
     color: 'rk-c-sarcelle',
   });
 }
+
+/**
+ * Frame of the Récupération card on the neutral glass surface: its white Garmin backdrop went to «
+ * Lecture du pacing ».
+ */
 function pacingSourceFrame(card, title, period) {
   const className = 'pc-source';
   return rkCard({ title, side: period, sky: 'rk-sky-night', className, content: card });
 }
+
+/** Render one neutral grey variation bar (height and opacity reflect level, dash if missing). */
 function pacingLightMark(tone) {
   const mark = el('i', 'pc-light-mark');
   if (tone) mark.dataset.level = tone;
   return mark;
 }
+
+/** The light history runs through today even when no recovery curve is available. */
 function pacingLightStrip(history) {
   const strip = el('div', 'pc-lights');
   const dates = history.dates.slice(-PACING_WEEK_LENGTH);
@@ -72,6 +90,8 @@ function pacingLightStrip(history) {
   });
   return strip;
 }
+
+/** Render the days-without-malaise row inside the merged recovery card. */
 function pacingStreakRow(items, openSheet) {
   const streak = items.find((item) => item.ico === 'rk-bouclier');
   if (!streak) return null;
@@ -83,6 +103,8 @@ function pacingStreakRow(items, openSheet) {
   if (openSheet) rkMakeFocusableAction(row, openSheet);
   return row;
 }
+
+/** Build the label and context line for the selected day in the merged recovery header. */
 function pacingRecoveryStatus(day, light) {
   const dates = light.visuel?.dates || [];
   const isToday = day.date === dates.at(-1);
@@ -96,6 +118,8 @@ function pacingRecoveryStatus(day, light) {
     subtitle: rkShortDate(day.date) + suffix,
   };
 }
+
+/** Until the first sync of the day the brief can omit the step KPI entirely. */
 function pacingStepsFigure(steps, days) {
   const today = days.at(-1)?.pas;
   const previous = days.at(-2)?.pas;
@@ -113,6 +137,8 @@ function pacingStepsFigure(steps, days) {
     sans_visuel: true,
   };
 }
+
+/** Reuse the two shared miniature charts, leaving secondary notes in the summary sheet. */
 function pacingOverviewFigures(items, days) {
   const heart = items.find((item) => item.ico === 'rk-coeur');
   const steps = items.find((item) => item.libelle.startsWith('Pas '));
@@ -139,6 +165,8 @@ function pacingOverviewFigures(items, days) {
   figures.push(pacingStepsFigure(steps, days));
   return figures;
 }
+
+/** Break paths at missing samples. Single readings are dots, never interpolated lines. */
 function pacingScoreRuns(week) {
   const runs = [];
   let run = [];
@@ -153,6 +181,8 @@ function pacingScoreRuns(week) {
   });
   return runs;
 }
+
+/** The horizontal positions use the same seven equal cells as the day controls. */
 function pacingScorePlot(week) {
   const width = week.length * PACING_PLOT_STEP;
   const chart = svg('svg', {
@@ -172,6 +202,8 @@ function pacingScorePlot(week) {
   }
   return chart;
 }
+
+/** Each keyboard-accessible column aligns the curve dot, grey variation bar and day label. */
 function pacingWeekButton(day) {
   const button = el('button', 'pc-day');
   button.type = 'button';
@@ -189,6 +221,8 @@ function pacingWeekButton(day) {
   button.append(barSlot, el('span', 'pc-day-label', date.slice(0, 3)));
   return button;
 }
+
+/** Fill the merged recovery header with the compact score ring and day verdict. */
 function pacingUpdateRecoveryHeader(header, day, light) {
   const { title, subtitle } = pacingRecoveryStatus(day, light);
   const ring = pacingScoreRing(day.score, day.date);
@@ -197,6 +231,8 @@ function pacingUpdateRecoveryHeader(header, day, light) {
   if (ring) header.replaceChildren(ring, status);
   else header.replaceChildren(status);
 }
+
+/** Build the merged Récupération card: compact ring, verdict, curve, grey bars and streak. */
 function pacingRecoveryCard(week, items, light) {
   const card = el('div', 'carte pc-week pc-today');
   const openSheet = () => pacingOverviewSheet(items);
@@ -234,6 +270,14 @@ function pacingRecoveryCard(week, items, light) {
   if (streak) card.appendChild(streak);
   return pacingSourceFrame(card, 'Récupération', period);
 }
+
+/**
+ * One row of the Traitement page. A row whose neighbour is missing keeps the card alone, in full
+ * width; an empty row is not drawn.
+ * @param {Array<HTMLElement|null|undefined>} cards the cards of the row, left to right
+ * @param {string} [variant] extra class of a pair with its own proportions
+ * @returns {HTMLElement|null} the row
+ */
 function pacingRow(cards, variant) {
   const present = cards.filter(Boolean);
   if (!present.length) return null;
@@ -245,10 +289,25 @@ function pacingRow(cards, variant) {
   row.append(...present);
   return row;
 }
+
+/**
+ * One part of Traitement or Santé: its title, then its rows; nothing when it has no row.
+ * @param {string} title
+ * @param {Array<HTMLElement|null>} rows
+ * @returns {Array<HTMLElement>}
+ */
 function overviewPart(title, rows) {
   const present = rows.filter(Boolean);
   return present.length ? [el('h2', 'hl-title', title), ...present] : [];
 }
+
+/**
+ * Layout of Traitement: the reading in full width, then Ton énergie | Récupération, Ton cœur | the
+ * two figures, Pharmacie | Journal, the programme, and the doctor dossier at the very end of the
+ * page.
+ * @param {HTMLElement} section
+ * @param {Theme} theme
+ */
 function pacingOverview(section, theme) {
   const band = section.querySelector(':scope > .bloc[data-type="kpis"]');
   const items = theme.blocs.find((block) => block.type === 'kpis')?.items || [];

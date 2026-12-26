@@ -1,0 +1,31 @@
+{
+ "commandes": [
+  {
+   "numero": "CMD-001",
+   "commande_le": "2026-11-16",
+   "retrait": "2026-11-17",
+   "montant": 64.5,
+   "produits": [
+    {
+     "nom": "Lait demi-écrémé",
+     "qte": 2,
+     "rayon": "Frais"
+    }
+   ]
+  },
+  {
+   "numero": "CMD-002",
+   "commande_le": "2026-11-23",
+   "retrait": "2026-11-24",
+   "creneau": "17:00 - 18:00",
+   "montant": 68.0,
+   "produits": [
+    {
+     "nom": "Lait demi-écrémé",
+     "qte": 2,
+     "rayon": "Frais"
+    }
+   ]
+  }
+ ]
+}

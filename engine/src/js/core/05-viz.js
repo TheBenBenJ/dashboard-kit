@@ -1,3 +1,13 @@
+/*
+ * Lively visuals: coloured pictograms, mini-charts under the figures, rolling numbers and the
+ * illustrated readings. Exports (globals): rkRealVisual, rkDataVisual, rkAnimateCounters,
+ * rkApplyAllIcons, the rkMini* chart builders and the RK_PICTOGRAMS table. Depends on
+ * core/00-dom-utils.js (el, createIcon, formatNumber).
+ */
+/**
+ * Stroked pictograms of the key figures, by name; each one is registered in ICONS as `rk-<name>`
+ * so that createIcon finds it like any other icon.
+ */
 const RK_PICTOGRAMS = {
   oeil: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   nuque: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
@@ -53,6 +63,9 @@ const RK_PICTOGRAMS = {
 Object.keys(RK_PICTOGRAMS).forEach((pictogramName) => {
   ICONS['rk-' + pictogramName] = RK_PICTOGRAMS[pictogramName];
 });
+/**
+ * One palette, with its dark values in the CSS variables --rk-c-*: never a hard-coded hex.
+ */
 const RK_COLORS = {
   rouge: 'var(--rk-c-rouge)',
   indigo: 'var(--rk-c-indigo)',
@@ -67,6 +80,10 @@ const RK_COLORS = {
   cyan: 'var(--rk-c-cyan)',
   pourpre: 'var(--rk-c-pourpre)',
 };
+/**
+ * Tone of the default pictogram of each section: a single accent colour, the bar's blue; grey for
+ * the rest.
+ */
 const RK_SECTION_ICONS = {
   deplacements: 'bleu',
   musique: 'bleu',
@@ -94,6 +111,10 @@ const RK_SECTION_ICONS = {
   actu: 'bleu',
   papiers: 'bleu',
 };
+/**
+ * Pictogram and tone called for by the words of a text, tried in order (rkApplyAllIcons). Money,
+ * admin and monitoring are in blue, the blue of the nav bar.
+ */
 const RK_ICON_RULES = [
   { pattern: /^kilométrage\b/, icon: 'voiture', tone: 'bleu' },
   { pattern: /^prochaine révision\b/, icon: 'vt-cle', tone: 'bleu' },
@@ -174,6 +195,9 @@ const RK_ICON_RULES = [
     tone: 'ardoise',
   },
 ];
+/**
+ * Data-type colour token of a chart, from the words of its title, tried in order (rkChartColor).
+ */
 const RK_CHART_COLORS = [
   { pattern: /variabilit|\bvfc\b/, token: 'd-vfc' },
   { pattern: /body battery/, token: 'd-energie' },
@@ -191,18 +215,47 @@ const RK_CHART_COLORS = [
   { pattern: /épargne en fin/, token: 'serie-3' },
   { pattern: /jours factur/, token: 'cat-1' },
 ];
+/**
+ * Milliseconds in a day (a day-by-day series steps by this much; DST shifts are absorbed by noon).
+ */
 const RK_DAY_MS = 86400000;
+/** Hour of the day, as a suffix, at which day-by-day series dates are read (avoids DST edges). */
 const RK_NOON_SUFFIX = 'T12:00:00';
+/** Default count of bars of a mini bar chart. */
 const RK_MINI_BARS_DEFAULT_COUNT = 14;
+/** Fewest known values a mini chart needs to be drawn. */
 const RK_MINI_CHART_MIN_POINTS = 3;
+/** Smallest bar height, in percent of the chart, so that a small value stays visible. */
 const RK_MINI_BAR_MIN_HEIGHT_PCT = 6;
+/** Delay, in ms, between two bars growing one after the other. */
 const RK_MINI_BAR_STAGGER_MS = 28;
+/** Smallest filled share, in percent, of a progress bar (a bare track would read as empty). */
 const RK_MINI_PROGRESS_MIN_PCT = 3;
+/**
+ * Data-type colour token of a chart, from its title and subtitle (HRV and Body Battery before heart
+ * rate and sleep, which they also name). Freelance: savings in the green of Wealth cash, billed
+ * days in sky blue, next to blue revenue. Fitness and Sport: charts that aren't all blue; Health,
+ * Pacing, Fitness: the data-type token.
+ *
+ * @param {string} [text] - the chart's title and subtitle
+ * @returns {string|null} a CSS token name (`d-coeur`…), null when none matches
+ */
 function rkChartColor(text) {
   const lowered = String(text || '').toLowerCase();
   const rule = RK_CHART_COLORS.find(({ pattern }) => pattern.test(lowered));
   return rule ? rule.token : null;
 }
+/**
+ * Tints a chart frame with the colour of its data type (pink heart rate, indigo sleep, fuchsia
+ * calories, teal steps…), in the section frame; calendar and workout
+ * ring use the category colours (orange cardio, violet strength) inside the chart only.
+ *
+ * @param {HTMLElement} frame - the card frame
+ * @param {{type?: string, title?: string, subtitle?: string}} [options]
+ * @param {string} [options.type] - the block type; only chart types are tinted
+ * @param {string} [options.title]
+ * @param {string} [options.subtitle]
+ */
 function rkChartTint(frame, { type, title, subtitle } = {}) {
   if (
     !/^(barres|ligne|lignes|aires|journee|anneau|fourchettes|allure|calendrier)$/.test(type || '')
@@ -225,6 +278,12 @@ function rkChartTint(frame, { type, title, subtitle } = {}) {
     frame.style.setProperty('--rk-muscu', 'var(--rk-sc-muscu)');
   }
 }
+/**
+ * Every pictogram the words of a text call for, one per pictogram, in rule order.
+ *
+ * @param {string} [text]
+ * @returns {Array<{icon: string, tone: string}>} `tone` is a key of RK_COLORS
+ */
 function rkApplyAllIcons(text) {
   const lowered = String(text || '').toLowerCase();
   const found = [];
@@ -236,6 +295,13 @@ function rkApplyAllIcons(text) {
   });
   return found;
 }
+/**
+ * Pictogram of a sport session, the same on every screen: the runner for a run, the footsteps for a
+ * walk, the bicycle, the racket, the dumbbell for strength.
+ * @param {string} category - wire category of the session: "muscu" or "cardio"
+ * @param {string} [name] - name of the activity, which tells a walk or football from a run
+ * @returns {string} a key of FILLED_ICONS
+ */
 function rkSportIcon(category, name) {
   if (category === 'muscu') return 'rk-halt';
   if (/foot(?!ing)|soccer/i.test(name || '')) return 'ballon';
@@ -243,6 +309,9 @@ function rkSportIcon(category, name) {
   if (/tennis|padel/i.test(name || '')) return 'tennis';
   return /marche|randonn/i.test(name || '') ? 'rk-pas' : 'rk-course';
 }
+/**
+ * Pictogram pool per section, so a band never shows the same one twice.
+ */
 const RK_FALLBACK_ICONS = {
   voiture: ['voiture', 'rk-horloge', 'rk-batterie', 'rk-flamme', 'euro', 'rk-docs'],
   pacing: ['rk-batterie', 'rk-coeur', 'rk-horloge', 'rk-cible', 'rk-lune', 'rk-pas'],
@@ -278,6 +347,9 @@ const RK_FALLBACK_ICONS = {
   actu: ['actu', 'rk-info', 'rk-alerte', 'rk-bouclier'],
   maison: ['maison', 'prise', 'rk-lune', 'rk-flamme'],
 };
+/**
+ * Sport cells: five different pictograms, never twice the same (the F1 cell shows its logo first).
+ */
 const RK_FOOT_KPI_ICONS = [
   { pattern: /prochain match/i, icon: 'ballon' },
   { pattern: /dernier match/i, icon: 'rk-trophee' },
@@ -285,6 +357,15 @@ const RK_FOOT_KPI_ICONS = [
   { pattern: /\bbleus?\b/i, icon: 'rk-drapeau' },
   { pattern: /prochain gp/i, icon: 'volant' },
 ];
+/**
+ * Pictogram of a KPI cell that no other cell of its band already uses: the cell's own words first,
+ * then a per-section pool.
+ *
+ * @param {KpiItem} item
+ * @param {string} section - section id
+ * @param {Object} taken - icons already used in the band; updated here
+ * @returns {{icon: string, tone: string}}
+ */
 function rkPickIcon(item, section, taken) {
   const fixed =
     section === 'foot' && RK_FOOT_KPI_ICONS.find(({ pattern }) => pattern.test(item.libelle));
@@ -304,12 +385,24 @@ function rkPickIcon(item, section, taken) {
   taken[free.icon] = 1;
   return free;
 }
+/**
+ * First number of a displayed text (« −1,5 % », « 12 400 pas »), or null.
+ *
+ * @param {*} text
+ * @returns {number|null}
+ */
 function rkParseNumber(text) {
   const match = String(text == null ? '' : text)
     .replace(/[  ]/g, '')
     .match(/[+\-−]?\d+(?:[,.]\d+)?/);
   return match ? parseFloat(match[0].replace('−', '-').replace(',', '.')) : null;
 }
+/**
+ * Calls `visit` on every block of a list, going into the two-column blocks.
+ *
+ * @param {Array<Object>} [blocks]
+ * @param {function(Object): void} visit
+ */
 function rkWalkBlocks(blocks, visit) {
   (blocks || []).forEach((block) => {
     if (block.type === 'deux') {
@@ -319,6 +412,13 @@ function rkWalkBlocks(blocks, visit) {
     visit(block);
   });
 }
+/**
+ * Chart blocks (and the workout programme) of the brief, cached on it: the series that the
+ * key-figure mini charts are drawn from.
+ *
+ * @param {Brief} brief
+ * @returns {Array<Object>}
+ */
 function rkCollectBlocks(brief) {
   if (brief._rkSeries) return brief._rkSeries;
   const found = [];
@@ -330,9 +430,22 @@ function rkCollectBlocks(brief) {
   brief._rkSeries = found;
   return found;
 }
+/**
+ * First chart block whose title matches.
+ *
+ * @param {Brief} brief
+ * @param {RegExp} pattern
+ * @returns {Object|undefined}
+ */
 function rkFindBlock(brief, pattern) {
   return rkCollectBlocks(brief).find((block) => pattern.test(block.titre || ''));
 }
+/**
+ * Values of a dated series with one slot per calendar day (null where the day has no reading).
+ *
+ * @param {Array<Array<*>>} points - `[iso day, value]` pairs, in date order
+ * @returns {Array<number|null>}
+ */
 function rkDailyValues(points) {
   const byDay = {};
   points.forEach(([day, value]) => {
@@ -352,6 +465,13 @@ function rkDailyValues(points) {
   }
   return values;
 }
+/**
+ * The plain values of a chart block, whatever its type, to feed a mini chart.
+ *
+ * @param {Object} [block]
+ * @param {RegExp} [seriesName] - picks the series of a multi-line block
+ * @returns {Array<number|null>|null}
+ */
 function rkExtractSeriesValues(block, seriesName) {
   if (!block) return null;
   if (block.type === 'ligne') return block.points.map(([, value]) => value);
@@ -373,6 +493,14 @@ function rkExtractSeriesValues(block, seriesName) {
   }
   return null;
 }
+/**
+ * Two-tone progress bar, its figure at the end of the bar and an optional caption under it.
+ *
+ * @param {number} percent - filled share, 0 to 100 (a full bar turns solid)
+ * @param {string} [rightText] - figure at the end of the bar
+ * @param {string} [leftText] - caption under the bar
+ * @returns {HTMLElement}
+ */
 function rkMiniProgress(percent, rightText, leftText) {
   const wrapper = el('div', 'rk-viz');
   const track = el('div', 'rk-prog' + (percent >= 100 ? ' plein' : ''));
@@ -392,9 +520,22 @@ function rkMiniProgress(percent, rightText, leftText) {
   }
   return wrapper;
 }
+/**
+ * Puts a dashed limit (threshold, base, budget) behind what is already drawn: a limit never crosses
+ * the bars or the curve it limits.
+ *
+ * @param {SVGElement} chart
+ * @param {SVGElement} line
+ */
 function rkDrawBehind(chart, line) {
   chart.insertBefore(line, chart.firstChild);
 }
+/**
+ * CSS state of a mini bar relative to the highlighted position (before, current, after).
+ *
+ * @param {{value: *, index: number, here: number, hasPosition: boolean, strong: boolean}} bar
+ * @returns {string}
+ */
 function rkMiniBarClass({ value, index, here, hasPosition, strong }) {
   let state = '';
   if (index === here) state = ' der';
@@ -402,6 +543,13 @@ function rkMiniBarClass({ value, index, here, hasPosition, strong }) {
   else if (hasPosition) state = ' avant';
   return (value == null ? 'rk-nul' : '') + state + (strong ? ' fort' : '');
 }
+/**
+ * Mini bar chart of the last values; a missing value is drawn at the average height.
+ *
+ * @param {Array<number|null>} values
+ * @param {MiniBarsOptions} [options] - how many bars, which one is highlighted, emphasis, threshold
+ * @returns {HTMLElement|null} null when fewer than three values are known
+ */
 function rkMiniBars(values, options = {}) {
   const { count, position, strong, threshold } = options;
   const recent = (values || []).slice(-(count || RK_MINI_BARS_DEFAULT_COUNT));
@@ -430,40 +578,72 @@ function rkMiniBars(values, options = {}) {
   if (threshold > 0) {
     const tick = el('i', 'rk-mb-seuil');
     tick.style.bottom = (threshold / maxValue) * 100 + '%';
-    wrapper.appendChild(tick);
+    wrapper.appendChild(tick); /* before the bars: a limit stays behind what it limits */
   }
   wrapper.appendChild(row);
   return wrapper;
 }
+/** Width of the sparkline viewBox, in user units. */
 const RK_SPARK_WIDTH = 100;
+/** Height of the sparkline viewBox, in user units. */
 const RK_SPARK_HEIGHT = 32;
+/** Margin, in user units, kept above and below the lowest and highest points of a sparkline. */
 const RK_SPARK_MARGIN = 6;
+/** Height, in user units, taken from the plot by the two margins. */
 const RK_SPARK_PLOT_LOSS = 13;
+/** Length of the invisible stroke that draws a lone dot (a round cap turns it into a dot). */
 const RK_SPARK_DOT_LENGTH = 0.01;
+/** Look of a lone known point of a gapped sparkline: a round dot in the curve's colour. */
 const RK_SPARK_LONE_DOT_STYLE = 'stroke:currentColor;stroke-width:5;stroke-linecap:round';
+/** Months in a year: the « mois de charges » gauge is full at a year. */
 const RK_MONTHS_PER_YEAR = 12;
+/** Size of the small budget ring, in user units. */
 const RK_RING_SIZE = 60;
+/** Centre of the small budget ring, in user units. */
 const RK_RING_CENTRE = 30;
+/** Radius of the small budget ring, in user units. */
 const RK_RING_RADIUS = 23;
+/** Stroke width of the small budget ring, in user units. */
 const RK_RING_STROKE = 11;
+/** Angle, in radians, by which neighbouring ring segments overlap so that no seam shows. */
 const RK_RING_OVERLAP_RAD = 0.01;
+/**
+ * Angle, in radians, that keeps a full ring from closing on itself (a closed arc draws nothing).
+ */
 const RK_RING_CLOSE_GUARD_RAD = 0.001;
+/** Pictogram of each traffic-light colour. */
 const RK_LIGHT_ICONS = {
   rouge: 'rk-batterie',
   orange: 'rk-pas',
   vert: 'rk-eclair',
 };
+/** Colour of each traffic light in a chart. */
 const RK_LIGHT_COLORS = {
   rouge: 'var(--rk-rouge)',
   orange: 'var(--rk-ambre-p)',
   vert: 'var(--rk-vert)',
 };
+/** Hour of the day, local time, taken as the end of a heavy day: a post-effort window opens. */
 const RK_WINDOW_START_TIME = 'T18:00:00';
+/** Hour of the morning, local time, taken as the wake-up that closes a post-effort window. */
 const RK_WINDOW_END_TIME = 'T08:00:00';
+/** Default right end of a range track, as a multiple of the band's high end... */
 const RK_RANGE_TOP_OVER_HIGH_RATIO = 1.25;
+/** ...or of the value, whichever is further right. */
 const RK_RANGE_TOP_OVER_VALUE_RATIO = 1.1;
+/** Default left end of a range track, as a multiple of the band's low end... */
 const RK_RANGE_BOTTOM_UNDER_LOW_RATIO = 0.6;
+/** ...or of the value, whichever is further left. */
 const RK_RANGE_BOTTOM_UNDER_VALUE_RATIO = 0.9;
+/**
+ * Skips the lone readings before a hole at the start of a series: on the left edge a lone dot is
+ * cut in half. They stay when the curve would be left with too few points.
+ *
+ * @param {Array<number|null>} values
+ * @param {number} first - index of the first known value
+ * @param {number} last - index of the last known value
+ * @returns {number} index where the curve starts
+ */
 function rkSparkCurveStart(values, first, last) {
   let start = first;
   while (start < last && values[start + 1] == null) {
@@ -473,6 +653,14 @@ function rkSparkCurveStart(values, first, last) {
   const kept = values.slice(start, last + 1).filter((value) => value != null);
   return kept.length >= RK_MINI_CHART_MIN_POINTS ? start : first;
 }
+/**
+ * What the sparkline draws: the known values, and when the series has holes inside its range,
+ * the full body with its nulls (the curve breaks there).
+ *
+ * @param {Array<number|null>} [values]
+ * @param {number} [position] - highlighted point; a series with a position never has gaps
+ * @returns {{values: Array<number>, gaps: Array<number|null>|null, average: number}}
+ */
 function rkSparklineData(values, position) {
   let gaps = null;
   let average = 0;
@@ -486,6 +674,8 @@ function rkSparklineData(values, position) {
     const body = values.slice(first, last + 1);
     const actuals = body.filter((value) => value != null);
     known = actuals;
+    // a day without a reading in the range keeps its slot: grey dot at the average, the curve
+    // breaks there
     if (actuals.length >= RK_MINI_CHART_MIN_POINTS && actuals.length < body.length) {
       gaps = body;
       average = actuals.reduce((sum, value) => sum + value, 0) / actuals.length;
@@ -494,6 +684,13 @@ function rkSparklineData(values, position) {
   if (!gaps) known = (known || []).filter((value) => value != null);
   return { values: known, gaps, average };
 }
+/**
+ * Vertical position of a value in the sparkline's viewBox.
+ *
+ * @param {number} value
+ * @param {{min: number, range: number}} scale
+ * @returns {number}
+ */
 function rkSparkY(value, { min, range }) {
   return (
     RK_SPARK_HEIGHT -
@@ -501,6 +698,14 @@ function rkSparkY(value, { min, range }) {
     ((value - min) / range) * (RK_SPARK_HEIGHT - RK_SPARK_PLOT_LOSS)
   );
 }
+/**
+ * A dot drawn as a zero-length round-capped stroke.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {{style: string, class: string}} look
+ * @returns {SVGElement}
+ */
 function rkSparkDot(x, y, { style, class: className }) {
   return svg('line', {
     x1: x,
@@ -512,6 +717,13 @@ function rkSparkDot(x, y, { style, class: className }) {
     class: className,
   });
 }
+/**
+ * Draws one unbroken stretch of a gapped sparkline: a lone point is a dot, longer ones a curve
+ * with its filled area.
+ *
+ * @param {SVGElement} chart
+ * @param {Array<ChartPoint>} segment
+ */
 function rkSparkSegment(chart, segment) {
   const { x: firstX, y: firstY } = segment[0];
   if (segment.length < 2) {
@@ -528,12 +740,25 @@ function rkSparkSegment(chart, segment) {
   );
   chart.appendChild(svg('path', { d: path, class: 'l' }));
 }
+/**
+ * Round "last value" dot laid over the sparkline. At the right end it is marked `fin`: a cell that
+ * the curve fills to its edges hides it there, where it would be cut in half.
+ *
+ * @param {number} x - in user units (the sparkline is 100 wide, so also a percentage)
+ * @param {number} y
+ * @returns {HTMLElement}
+ */
 function rkSparkLastDot(x, y) {
   const dot = el('i', x >= RK_SPARK_WIDTH ? 'pt fin' : 'pt');
   dot.style.left = x + '%';
   dot.style.top = (y / RK_SPARK_HEIGHT) * 100 + '%';
   return dot;
 }
+/**
+ * Empty sparkline SVG at the shared viewBox.
+ *
+ * @returns {SVGElement}
+ */
 function rkSparkCanvas() {
   return svg('svg', {
     viewBox: '0 0 ' + RK_SPARK_WIDTH + ' ' + RK_SPARK_HEIGHT,
@@ -541,6 +766,13 @@ function rkSparkCanvas() {
     class: 'rk-spark',
   });
 }
+/**
+ * Sparkline of a series with holes: the curve breaks cleanly at each hole without grey dots.
+ *
+ * @param {Array<number|null>} gaps
+ * @param {{min: number, range: number}} scale
+ * @returns {HTMLElement}
+ */
 function rkSparklineWithGaps(gaps, scale) {
   const wrapper = el('div', 'rk-viz rk-sw');
   const chart = rkSparkCanvas();
@@ -568,6 +800,14 @@ function rkSparklineWithGaps(gaps, scale) {
   wrapper.appendChild(rkSparkLastDot(lastPoint.x, lastPoint.y));
   return wrapper;
 }
+/**
+ * Sparkline of an unbroken series, with its future part (after `position`) drawn faded.
+ *
+ * @param {Array<number>} values
+ * @param {number|undefined} position - highlighted point
+ * @param {{min: number, range: number}} scale
+ * @returns {HTMLElement}
+ */
 function rkSparklineContinuous(values, position, scale) {
   const future = position != null && position > 0 && position < values.length - 1;
   const points = values.map((value, index) => ({
@@ -610,6 +850,15 @@ function rkSparklineContinuous(values, position, scale) {
   wrapper.appendChild(rkSparkLastDot(lastX, lastY));
   return wrapper;
 }
+/**
+ * Smoothed mini line chart with its last point marked; with a `position`, the points after it
+ * are the faded future. A threshold elsewhere is a grey dashed reference (the weekly budget),
+ * like the Pacing run threshold and the budget in « Tes semaines contre le budget ».
+ *
+ * @param {Array<number|null>} [values]
+ * @param {number} [position] - highlighted point (disables hole handling)
+ * @returns {HTMLElement|null} null when fewer than three values are known
+ */
 function rkMiniSparkline(values, position) {
   const data = rkSparklineData(values, position);
   if (data.values.length < RK_MINI_CHART_MIN_POINTS) return null;
@@ -619,6 +868,14 @@ function rkMiniSparkline(values, position) {
   if (data.gaps) return rkSparklineWithGaps(data.gaps, scale);
   return rkSparklineContinuous(data.values, position, scale);
 }
+/**
+ * The small ring of the Budget: thick, square ends, no separator; it replaces the small stacked
+ * bars of the cells. A total greater than the sum leaves the remainder as a grey track.
+ *
+ * @param {Array<{valeur: number, couleur: string}>} segments
+ * @param {number} [base] - total the ring stands for
+ * @returns {SVGElement}
+ */
 function rkMiniRing(segments, base) {
   const ring = svg('svg', {
     viewBox: '0 0 ' + RK_RING_SIZE + ' ' + RK_RING_SIZE,
@@ -660,6 +917,13 @@ function rkMiniRing(segments, base) {
   });
   return ring;
 }
+/**
+ * The search field at the top of a screen or a sheet: a plain pill, its placeholder says what it
+ * searches (Fichiers and Notes).
+ *
+ * @param {{ label: string, onInput: function(string): void }} options
+ * @returns {HTMLInputElement}
+ */
 function rkSearchField({ label, onInput }) {
   const field = el('input', 'rk-search');
   field.type = 'search';
@@ -670,6 +934,16 @@ function rkSearchField({ label, onInput }) {
   };
   return field;
 }
+/**
+ * The segmented control of every Month / Week, view or period switch. The returned node's
+ * `update(value)` moves the pressed button.
+ *
+ * @param {Array<SegmentChoice>} items
+ * @param {*} value - the pressed value
+ * @param {function(*): void} [onChange]
+ * @param {MiniSegmentsOptions} [options]
+ * @returns {HTMLElement & {update: function(*): void}}
+ */
 function rkMiniSegments(items, value, onChange, options) {
   const settings = options || {};
   const group = settings.into || el('div', 'rk-seg');
@@ -706,6 +980,14 @@ function rkMiniSegments(items, value, onChange, options) {
   group.update(value);
   return group;
 }
+/**
+ * The on/off switch of the page: a `button.maison-switch` with role=switch, its knob and its
+ * accessible name. The caller keeps what a click does; the returned node's `setOn(on)` moves it
+ * (class and aria-checked) and returns the node.
+ *
+ * @param {MiniSwitchOptions} [options]
+ * @returns {HTMLButtonElement & {setOn: function(boolean): HTMLButtonElement}}
+ */
 function rkMiniSwitch(options) {
   const settings = options || {};
   const toggle = el(
@@ -726,6 +1008,14 @@ function rkMiniSwitch(options) {
   toggle.setOn(!!settings.on);
   return toggle;
 }
+/**
+ * Mini breakdown: a ring and a legend, in the chart's colours.
+ *
+ * @param {Array<{nom: string, valeur: number, couleur: string}>} [segments]
+ * @param {number} [total] - total the ring stands for (default: the sum)
+ * @param {string} [unit] - when given, the legend shows amounts in this unit instead of percents
+ * @returns {HTMLElement|null} null when there is nothing to draw
+ */
 function rkMiniShare(segments, total, unit) {
   const shown = (segments || []).filter((segment) => segment.valeur > 0);
   if (!shown.length) return null;
@@ -739,6 +1029,8 @@ function rkMiniShare(segments, total, unit) {
     const swatch = el('i');
     swatch.style.background = 'var(--' + segment.couleur + ')';
     entry.appendChild(swatch);
+    // the name in its own element: a long one truncates with "…" and the figure stays in the
+    // cell's margin
     entry.appendChild(el('span', 'rk-part-n', name));
     entry.appendChild(
       el(
@@ -756,6 +1048,13 @@ function rkMiniShare(segments, total, unit) {
   wrapper.appendChild(legend);
   return wrapper;
 }
+/**
+ * Mini stacked bars: chart colours, trailing empty months removed.
+ *
+ * @param {{categories: Array<string>, series: Array<{valeurs: Array<number>, couleur: string,
+ *   nom: string}>}} block
+ * @returns {HTMLElement|null}
+ */
 function rkMiniStack(block) {
   const totals = block.categories.map((_, index) =>
     block.series.reduce((sum, series) => sum + (series.valeurs[index] || 0), 0)
@@ -785,10 +1084,25 @@ function rkMiniStack(block) {
   wrapper.appendChild(row);
   return wrapper;
 }
+/**
+ * Figure of a price row: a number is formatted with its unit, a text is kept.
+ *
+ * @param {number|string} value
+ * @param {string} [unit]
+ * @returns {string}
+ */
 function rkFormatPrice(value, unit) {
   if (typeof value !== 'number') return value;
   return formatNumber(value, value % 1 ? 2 : 0) + (unit ? ' ' + unit : '');
 }
+/**
+ * Logo (or dot) of a price row; a logo that fails to load turns into the dot, or disappears
+ * when the row has no dot.
+ *
+ * @param {string} domain
+ * @param {boolean} hasDots - rows come with one domain each ('' without logo)
+ * @returns {HTMLElement}
+ */
 function rkBuildPriceLogo(domain, hasDots) {
   const mark = el('i', 'rk-marque mini');
   const image = rkImg(domain);
@@ -801,6 +1115,19 @@ function rkBuildPriceLogo(domain, hasDots) {
   mark.appendChild(image);
   return mark;
 }
+/**
+ * Brands and figures side by side: logo, figure. With `domains` (one per row, '' without logo)
+ * it becomes a list: merchant logo or dot in the cell's colour, name always shown, figure at the
+ * edge, like the legend of « Tes semaines contre le budget ».
+ *
+ * @param {{names: Array<string>, values: Array<number|string>, unit?: string, domains?: Array<string>, tooltips?: Array<string>}} options
+ * @param {Array<string>} options.names
+ * @param {Array<number|string>} options.values
+ * @param {string} [options.unit]
+ * @param {Array<string>} [options.domains]
+ * @param {Array<string>} [options.tooltips]
+ * @returns {HTMLElement}
+ */
 function rkMiniPrice({ names, values, unit, domains, tooltips }) {
   const wrapper = el('div', 'rk-viz rk-prix' + (domains ? ' rk-prix-l' : ''));
   names.forEach((name, index) => {
@@ -815,6 +1142,13 @@ function rkMiniPrice({ names, values, unit, domains, tooltips }) {
   });
   return wrapper;
 }
+/**
+ * Traffic light of the day as a filled pictogram on a neutral square, in the state colour (no more
+ * three-light icon or orb).
+ *
+ * @param {string} [value] - text that names the colour (rouge, orange, vert)
+ * @returns {HTMLElement}
+ */
 function rkStatusLightIcon(value) {
   const lowered = String(value || '').toLowerCase();
   const color = ['rouge', 'orange', 'vert'].filter((name) => lowered.indexOf(name) >= 0)[0] || '';
@@ -825,10 +1159,22 @@ function rkStatusLightIcon(value) {
   icon.appendChild(createIcon(RK_LIGHT_ICONS[color] || 'rk-eclair'));
   return icon;
 }
+/**
+ * Colour variable of a workout day's mark: cardio or strength.
+ *
+ * @param {{seance?: string, cat?: string, faits?: Array<string>}} day
+ * @returns {string}
+ */
 function rkWeekDayColor(day) {
   const isCardio = day.seance ? day.cat === 'cardio' : !/muscu|renfo/i.test(day.faits[0]);
   return isCardio ? 'var(--rk-sc-cardio)' : 'var(--rk-sc-muscu)';
 }
+/**
+ * One day of the workout week: a mark that says done, missed or planned, and the day's initial.
+ *
+ * @param {Object} day - `jour`, `seance`, `fait`, `passe`, `auj`, `cat`, `faits`
+ * @returns {HTMLElement}
+ */
 function rkBuildWeekDay(day) {
   const extra = !day.seance && day.faits && day.faits.length;
   const cell = el('span');
@@ -851,6 +1197,12 @@ function rkBuildWeekDay(day) {
   );
   return cell;
 }
+/**
+ * The week of the workout programme as seven marks: done, missed, planned, today.
+ *
+ * @param {Array<Object>} week
+ * @returns {HTMLElement}
+ */
 function rkMiniWeek(week) {
   const wrapper = el('div', 'rk-viz rk-sem');
   week.forEach((day) => {
@@ -858,6 +1210,15 @@ function rkMiniWeek(week) {
   });
   return wrapper;
 }
+/**
+ * Range chart: a band `[low, high]` on a track and a marker for the value.
+ *
+ * @param {number} value
+ * @param {number} low
+ * @param {number} high
+ * @param {MiniRangeOptions} [settings] - captions, track ends, colour token
+ * @returns {HTMLElement}
+ */
 function rkMiniRange(value, low, high, settings = {}) {
   const { leftText, rightText } = settings;
   const top =
@@ -892,11 +1253,25 @@ function rkMiniRange(value, low, high, settings = {}) {
   }
   return wrapper;
 }
+/**
+ * Gives a visual its colour token and tooltip.
+ *
+ * @param {HTMLElement|null} visual
+ * @param {string|null} [token] - CSS token name
+ * @param {string} [title]
+ * @returns {HTMLElement|null} the same visual
+ */
 function rkApplyTint(visual, token, title) {
   if (visual && token) visual.style.setProperty('--t', 'var(--' + token + ')');
   if (visual && title) visual.title = title;
   return visual;
 }
+/**
+ * Every block of the brief, cached on it, going into the two-column blocks.
+ *
+ * @param {Brief} brief
+ * @returns {Array<Object>}
+ */
 function rkAllThemeBlocks(brief) {
   if (brief._rkBlocs) return brief._rkBlocs;
   const found = [];
@@ -908,11 +1283,26 @@ function rkAllThemeBlocks(brief) {
   brief._rkBlocs = found;
   return found;
 }
+/**
+ * First block of a type whose title matches.
+ *
+ * @param {Brief} brief
+ * @param {string} type
+ * @param {RegExp} [pattern]
+ * @returns {Object|undefined}
+ */
 function rkFindBlockByType(brief, type, pattern) {
   return rkAllThemeBlocks(brief).filter(
     (block) => block.type === type && (!pattern || pattern.test(block.titre || ''))
   )[0];
 }
+/**
+ * The market quote of a named instrument, from the first "cours" block that has it.
+ *
+ * @param {Brief} brief
+ * @param {string} name
+ * @returns {Object|null}
+ */
 function rkFindMarketQuote(brief, name) {
   let quote = null;
   rkAllThemeBlocks(brief).forEach((block) => {
@@ -921,14 +1311,33 @@ function rkFindMarketQuote(brief, name) {
   });
   return quote;
 }
+/**
+ * Index of the benchmark ("repère") a chart marks with an accent, e.g. today on an amortization
+ * curve.
+ *
+ * @param {{reperes?: Array<{accent?: boolean, i: number}>}} [block]
+ * @returns {number|null}
+ */
 function rkMiniBenchmark(block) {
   const marker = ((block && block.reperes) || []).filter((entry) => entry.accent)[0];
   return marker ? marker.i : null;
 }
+/** Heaviest value, in euros, below which a budget bar is not drawn. */
 const RK_BUDGET_BAR_MIN_VALUE = 0.5;
+/** Smallest height, in percent, of a budget bar that is drawn. */
 const RK_BUDGET_BAR_MIN_HEIGHT_PCT = 4;
+/** Segments named in the legend of the budget breakdown cell. */
 const RK_BUDGET_LEGEND_COUNT = 3;
+/** Smallest width, in percent, of a bar of the ranked expenses. */
 const RK_STANDINGS_BAR_MIN_WIDTH_PCT = 3;
+/**
+ * The visual a build-time cell describes with its data (`visuel` field), drawn from the same
+ * calculation as its figure: never read from another block or another period. Kinds: bars (one
+ * tooltip per bar), part (ring), depenses (a price list).
+ *
+ * @param {Object} visual - the cell's `visuel` wire object
+ * @returns {HTMLElement|null}
+ */
 function rkDataVisual(visual) {
   if (visual.type === 'barres') return rkDataBarsVisual(visual);
   if (visual.type === 'jauge') return rkMiniProgress(visual.pct, visual.droite, visual.gauche);
@@ -950,6 +1359,13 @@ function rkDataVisual(visual) {
     });
   return null;
 }
+/**
+ * The post-effort window as one bar that fills from the heavy day to the closing wake-up; both
+ * dates and the cause in the tooltip, no text.
+ *
+ * @param {{debut: string, fin: string, cause: string}} visual - ISO days of the heavy day and of the wake-up
+ * @returns {HTMLElement}
+ */
 function rkMiniWindow({ debut, fin, cause }) {
   const start = Date.parse(debut + RK_WINDOW_START_TIME);
   const end = Date.parse(fin + RK_WINDOW_END_TIME);
@@ -958,6 +1374,13 @@ function rkMiniWindow({ debut, fin, cause }) {
   const span = 'Du ' + rkShortDate(debut) + ' au réveil du ' + rkShortDate(fin);
   return rkApplyTint(gauge, null, span + (cause ? ', ' + cause : ''));
 }
+/**
+ * Mini bars of a data visual, with a tooltip per bar and on the threshold tick; `tons` gives each
+ * bar the colour of its traffic light.
+ *
+ * @param {Object} visual - `vals`, `pos`, `seuil`, `titres`, `seuil_titre`, `titre`, `tons`
+ * @returns {HTMLElement|null}
+ */
 function rkDataBarsVisual(visual) {
   const chart = rkMiniBars(visual.vals, {
     count: visual.vals.length,
@@ -977,6 +1400,13 @@ function rkDataBarsVisual(visual) {
   if (tick && visual.seuil_titre) tick.title = visual.seuil_titre;
   return chart ? rkApplyTint(chart, null, visual.titre) : null;
 }
+/**
+ * One bar column of the budget cell: the bar, its budget tick and its tooltip.
+ *
+ * @param {Object} visual - the `barres_b` visual
+ * @param {{value: number, index: number, maxValue: number}} bar
+ * @returns {HTMLElement}
+ */
 function rkBuildBudgetColumn(visual, { value, index, maxValue }) {
   const thresholds = visual.seuils || [];
   const state = index === visual.pos ? 'der' : index > visual.pos ? 'apres' : 'avant';
@@ -994,6 +1424,14 @@ function rkBuildBudgetColumn(visual, { value, index, maxValue }) {
   if (visual.titres && visual.titres[index]) column.title = visual.titres[index];
   return column;
 }
+/**
+ * Budget cell visual: one anatomy for the four cells, a visual of the same height pinned to the
+ * bottom of the cell. `barres_b`: one bar per day or per week, label below (today in the calendar's
+ * blue circle, the current week in bold), each bar's budget in a short tick.
+ *
+ * @param {Object} visual - `vals`, `seuils`, `pos`, `jours`, `titres`, `etiquettes`, `titre`
+ * @returns {HTMLElement|null}
+ */
 function rkMiniBarsBudget(visual) {
   const values = visual.vals || [];
   if (!values.length) return null;
@@ -1012,6 +1450,12 @@ function rkMiniBarsBudget(visual) {
   wrapper.setAttribute('aria-label', visual.titre || '');
   return wrapper;
 }
+/**
+ * Budget cell visual `part_b`: the breakdown ring, the top three segments named.
+ *
+ * @param {Object} visual - `segs`, `unite`
+ * @returns {HTMLElement|null}
+ */
 function rkMiniShareBudget(visual) {
   const segments = (visual.segs || []).filter((segment) => segment.valeur > 0);
   if (!segments.length) return null;
@@ -1032,6 +1476,13 @@ function rkMiniShareBudget(visual) {
   wrapper.appendChild(legend);
   return wrapper;
 }
+/**
+ * One ranked expense: merchant logo or dot, name, amount and a bar scaled to the largest one.
+ *
+ * @param {{nom: string, libelle?: string, domaine?: string, valeur: number}} item
+ * @param {{maxValue: number, unit: string}} scale
+ * @returns {HTMLElement}
+ */
 function rkBuildStandingRow(item, { maxValue, unit }) {
   const row = el('span');
   const domain =
@@ -1057,6 +1508,13 @@ function rkBuildStandingRow(item, { maxValue, unit }) {
   row.appendChild(track);
   return row;
 }
+/**
+ * Budget cell visual `classement`: the largest expenses as ranked bars, merchant logo or dot,
+ * readable name, amount.
+ *
+ * @param {Object} visual - `items`, `unite`
+ * @returns {HTMLElement|null}
+ */
 function rkMiniStandings(visual) {
   const items = visual.items || [];
   if (!items.length) return null;
@@ -1067,10 +1525,24 @@ function rkMiniStandings(visual) {
   });
   return wrapper;
 }
+/**
+ * Ring of a block's segments, or undefined when the block is absent (so that the next rule runs).
+ *
+ * @param {Brief} brief
+ * @param {string} type
+ * @param {RegExp} pattern - title of the block
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkShareOfBlock(brief, type, pattern) {
   const block = rkFindBlockByType(brief, type, pattern);
   return block ? rkMiniShare(block.segments) : undefined;
 }
+/**
+ * Cells that carry their own data: breakdown parts, progress, series, price list.
+ *
+ * @param {{item: KpiItem}} cell - see rkRealVisual
+ * @returns {HTMLElement|null|undefined} undefined when the cell has none of them
+ */
 function rkOwnDataVisual({ item }) {
   if (item.parts) return rkMiniShare(item.parts);
   if (item.prog != null) return rkMiniProgress(item.prog, '', 'depuis le dernier entretien');
@@ -1082,6 +1554,14 @@ function rkOwnDataVisual({ item }) {
     });
   return undefined;
 }
+/**
+ * Finances: the line or basket over 3 months, in the colour of its direction (the 3 months it
+ * draws, not the day: charter, « Graphiques »; never the ETF's colour, a green curve under « −1,5 %
+ * » read as a rise).
+ *
+ * @param {{label: string, note: string, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkMarketVisual({ label, note, brief }) {
   if (/meilleure|moins bonne/.test(label)) {
     const quote = rkFindMarketQuote(brief, note);
@@ -1109,6 +1589,12 @@ function rkMarketVisual({ label, note, brief }) {
   }
   return undefined;
 }
+/**
+ * Budget: monthly breakdown and food (the week's cells bring their own `visuel`).
+ *
+ * @param {{label: string, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkBudgetVisual({ label, brief }) {
   if (/taux d.épargne/.test(label)) {
     const share = rkShareOfBlock(brief, 'repartition', /^Ton /);
@@ -1124,7 +1610,17 @@ function rkBudgetVisual({ label, brief }) {
   }
   return undefined;
 }
+/**
+ * Colours of the wealth data types, the same as `ASSET_COLORS` of build/wealth/overview.py: real
+ * estate in violet, cash in sky blue.
+ */
 const RK_WEALTH_COLORS = { realEstate: 'rk-c-violet', cash: 'rk-c-ciel' };
+/**
+ * Wealth: asset ring colours, owned share of the property, months of charges, placements.
+ *
+ * @param {{label: string, note: string, number: number|null, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkWealthVisual({ label, note, number, brief }) {
   if (/^patrimoine net/.test(label)) {
     const share = rkShareOfBlock(brief, 'anneau', /Répartition de tes actifs/);
@@ -1151,6 +1647,13 @@ function rkWealthVisual({ label, note, number, brief }) {
   if (/^placements/.test(label)) return rkShareOfBlock(brief, 'anneau', /Où vont tes/);
   return undefined;
 }
+/**
+ * The monthly payment of a loan split into credit, insurance and guarantee, read from the
+ * note of its "reste à payer" block.
+ *
+ * @param {Brief} brief
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkLoanPaymentSplit(brief) {
   const block = rkFindBlockByType(brief, 'repartition', /reste à payer/);
   const amounts =
@@ -1166,6 +1669,13 @@ function rkLoanPaymentSplit(brief) {
     { nom: 'Garantie', valeur: rkParseNumber(guarantee), couleur: 'cat-4' },
   ]);
 }
+/**
+ * Loans: the true amortization curve with today marked on it, the payment profile and split, and
+ * the interest paid per year.
+ *
+ * @param {{label: string, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkLoanVisual({ label, brief }) {
   if (/restant dû/.test(label)) {
     const curves = rkCollectBlocks(brief).filter(
@@ -1207,6 +1717,12 @@ function rkLoanVisual({ label, brief }) {
   }
   return undefined;
 }
+/**
+ * Bars of the offers found per publication day.
+ *
+ * @param {Array<{date: string}>} offers
+ * @returns {HTMLElement|null}
+ */
 function rkOffersPerDay(offers) {
   const dates = [];
   const counts = {};
@@ -1226,6 +1742,12 @@ function rkOffersPerDay(offers) {
     'Offres par jour de publication'
   );
 }
+/**
+ * Freelance and missions: URSSAF per quarter, offers, daily rate range.
+ *
+ * @param {{label: string, value: string, note: string, number: number|null, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkFreelanceVisual({ label, value, note, number, brief }) {
   if (/prochain urssaf/.test(label)) {
     const block = rkFindBlockByType(brief, 'table', /Déclarations trimestrielles/);
@@ -1278,6 +1800,12 @@ function rkFreelanceVisual({ label, value, note, number, brief }) {
   }
   return undefined;
 }
+/**
+ * Health: history only, never a target to hit.
+ *
+ * @param {{label: string, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkHealthVisual({ label, brief }) {
   const history = (pattern, title) => {
     const bars = rkMiniBars(rkExtractSeriesValues(rkFindBlock(brief, pattern)));
@@ -1297,6 +1825,13 @@ function rkHealthVisual({ label, brief }) {
   }
   return undefined;
 }
+/**
+ * Pacing: minutes above the ceiling over 4 weeks (the light and the post-effort window carry
+ * their own `visuel`).
+ *
+ * @param {{label: string, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkPacingVisual({ label, brief }) {
   if (/^au-dessus de \d+ bpm/.test(label)) {
     const block = rkFindBlockByType(brief, 'pacing_frise');
@@ -1312,8 +1847,17 @@ function rkPacingVisual({ label, brief }) {
   }
   return undefined;
 }
+/** Days of the "training, 7 days" row. */
 const RK_WEEK_DAYS = 7;
+/** Characters of the `YYYY-MM-DD` day at the start of an ISO date-time. */
 const RK_ISO_DAY_LENGTH = 10;
+/**
+ * The last seven days as mini bars, full on a day that had a workout, today in full colour: which
+ * days, not a count to fill (strokes are not a gauge of the design system).
+ *
+ * @param {{aujourdhui: string, jours: Object}} calendar - the sessions calendar block
+ * @returns {HTMLElement|null}
+ */
 function rkWorkoutDaysBars(calendar) {
   const today = new Date(calendar.aujourdhui + RK_NOON_SUFFIX);
   const days = [];
@@ -1325,6 +1869,13 @@ function rkWorkoutDaysBars(calendar) {
   }
   return rkMiniBars(days, { count: RK_WEEK_DAYS });
 }
+/**
+ * Fitness: 10 km projection, workouts of the week, physical age range.
+ *
+ * @param {{item: KpiItem, label: string, value: string, note: string, number: number|null,
+ *   brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkFitnessVisual({ item, label, note, number, brief }) {
   if (/projection 10 km/.test(label)) {
     const block = rkFindBlockByType(brief, 'allure');
@@ -1353,6 +1904,12 @@ function rkFitnessVisual({ item, label, note, number, brief }) {
   }
   return undefined;
 }
+/**
+ * Groceries: how much each store cost per month, the cheapest meal.
+ *
+ * @param {{label: string, brief: Brief}} cell
+ * @returns {HTMLElement|null|undefined}
+ */
 function rkGroceriesVisual({ label, brief }) {
   if (/^(prepmymeal|dernier drive|uber eats)/.test(label)) {
     const block = rkFindBlock(brief, /dépenses d.alimentation/);
@@ -1378,6 +1935,7 @@ function rkGroceriesVisual({ label, brief }) {
   }
   return undefined;
 }
+/** The families of cells whose visual is drawn from a real block, in the order they are tried. */
 const RK_REAL_VISUAL_FAMILIES = [
   rkOwnDataVisual,
   rkMarketVisual,
@@ -1390,6 +1948,19 @@ const RK_REAL_VISUAL_FAMILIES = [
   rkFitnessVisual,
   rkGroceriesVisual,
 ];
+/**
+ * One cell, one visual drawn from its real data, in its chart's colour; no data, no visual. The
+ * families are tried in order and the first that answers (even with null) decides.
+ *
+ * @param {{item: KpiItem, label: string, value: string, note: string, number: number|null, brief: Brief}} cell
+ * @param {KpiItem} cell.item
+ * @param {string} cell.label - lower-cased label
+ * @param {string} cell.value - displayed figure
+ * @param {string} cell.note
+ * @param {number|null} cell.number - the figure as a number
+ * @param {Brief} cell.brief
+ * @returns {HTMLElement|null}
+ */
 function rkRealVisual(cell) {
   for (const family of RK_REAL_VISUAL_FAMILIES) {
     const visual = family(cell);
@@ -1397,8 +1968,16 @@ function rkRealVisual(cell) {
   }
   return null;
 }
+/** Highest score, and hence the full width of its progress bar. */
 const RK_SCORE_MAX = 100;
+/** Highest percentage a "%" cell may show before it is not drawn as a progress bar. */
 const RK_PERCENT_BAR_MAX = 300;
+/**
+ * Cells about today: the workout week, today's steps, Body Battery.
+ *
+ * @param {{label: string, value: string, number: number|null, brief: Brief}} cell
+ * @returns {HTMLElement|undefined}
+ */
 function rkTodayVisual({ label, value, number, brief }) {
   if (/séance du jour/.test(label)) {
     const program = rkCollectBlocks(brief).find((block) => block.type === 'programme');
@@ -1418,10 +1997,18 @@ function rkTodayVisual({ label, value, number, brief }) {
   }
   return undefined;
 }
+/**
+ * Cells whose own text says how to draw them: a range in the note, a score, a percentage, a
+ * "x / y" count, an amount over a total.
+ *
+ * @param {{label: string, value: string, note: string, number: number|null}} cell
+ * @returns {HTMLElement|undefined}
+ */
 function rkTextVisual({ label, value, note, number }) {
   const range = note.match(/plage (\d+) à (\d+)/);
   if (range && number != null) {
     const [, low, high] = range;
+    /* the note above already says the range */
     return rkMiniRange(number, +low, +high, { leftText: '' });
   }
   if (/score/.test(label) && number != null && number <= RK_SCORE_MAX)
@@ -1455,6 +2042,10 @@ function rkTextVisual({ label, value, note, number }) {
   }
   return undefined;
 }
+/**
+ * Cells drawn from the series of a chart block: which cell label, which block title, which
+ * series, as bars or as a line.
+ */
 const RK_SERIES_VISUAL_RULES = [
   { label: /calorie/, block: /Calories brûlées/, kind: 'bars' },
   { label: /sommeil moyen/, block: /Durée de sommeil/, kind: 'bars' },
@@ -1468,6 +2059,12 @@ const RK_SERIES_VISUAL_RULES = [
   { label: /jours facturés/, block: /Jours facturés/, kind: 'bars' },
   { label: /pas, moyenne|moyenne 7 jours/, block: /Pas par jour/, kind: 'bars' },
 ];
+/**
+ * The first series rule that matches the cell and has data.
+ *
+ * @param {{label: string, brief: Brief}} cell
+ * @returns {HTMLElement|undefined}
+ */
 function rkSeriesVisual({ label, brief }) {
   for (const rule of RK_SERIES_VISUAL_RULES) {
     if (!rule.label.test(label)) continue;
@@ -1477,6 +2074,15 @@ function rkSeriesVisual({ label, brief }) {
   }
   return undefined;
 }
+/**
+ * The mini chart of a KPI cell. A cell the build described (`visuel`) is drawn from that and
+ * nothing else, never substituting another drawing, even when there isn't enough data to plot;
+ * otherwise the cell's words decide.
+ *
+ * @param {KpiItem} item
+ * @param {Brief} brief
+ * @returns {HTMLElement|null}
+ */
 function rkBuildKpiVisual(item, brief) {
   if (item.visuel) return rkDataVisual(item.visuel);
   const label = String(item.libelle || '').toLowerCase();
@@ -1488,7 +2094,12 @@ function rkBuildKpiVisual(item, brief) {
   if (real) return real;
   return rkTodayVisual(cell) || rkTextVisual(cell) || rkSeriesVisual(cell) || null;
 }
+/** Share of a cell, between 0 and 1, that must be visible before its figure starts rolling. */
 const RK_OBSERVER_VISIBLE_RATIO = 0.25;
+/**
+ * Observer that rolls the numbers and grows the bars every time a cell appears; null when the
+ * browser has none or the reader prefers reduced motion.
+ */
 const RK_COUNTER_OBSERVER =
   window.IntersectionObserver &&
   !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -1507,16 +2118,33 @@ const RK_COUNTER_OBSERVER =
         { threshold: RK_OBSERVER_VISIBLE_RATIO }
       )
     : null;
+/**
+ * Watches a cell for the rolling-number animation, or shows it at once when animations are off
+ * or the page is refreshing quietly.
+ *
+ * @param {HTMLElement} cell
+ */
 function rkObserveAnimations(cell) {
   if (RK_COUNTER_OBSERVER && !RK_QUIET_REFRESH) RK_COUNTER_OBSERVER.observe(cell);
   else cell.classList.add('rk-vu');
 }
+/** Longest duration, in ms, of a rolling number. */
 const RK_COUNTER_MAX_MS = 1200;
+/** Base duration, in ms, of a rolling number, before its digits add to it. */
 const RK_COUNTER_BASE_MS = 500;
+/** Duration, in ms, that each digit of the target adds to a rolling number. */
 const RK_COUNTER_PER_DIGIT_MS = 90;
+/** Exponent of the ease-out curve of a rolling number (3: cubic, fast start, soft landing). */
 const RK_COUNTER_EASE_EXPONENT = 3;
+/** Units after which a figure may roll (anything else, like a date or a name, stays still). */
 const RK_COUNTER_UNITS =
   /^[  ]?(€|k€|%|pas\b|kcal|km\b|min\b|h\b|bpm|ms\b|\/min|j\b|jours?\b|séances?|mails?|produits?|repas|sorties?|nuits?)/;
+/**
+ * Rolls a figure from zero to its value (ease-out), then restores its exact text. Figures with
+ * an unknown unit, or equal to zero, stay still.
+ *
+ * @param {HTMLElement} figure - the `<b>` that holds the value
+ */
 function rkAnimateCounters(figure) {
   const text = figure.dataset.v || figure.textContent;
   figure.dataset.v = text;

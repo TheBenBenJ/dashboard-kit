@@ -41,6 +41,7 @@ NO_LINEUP_PATTERN = re.compile(
     re.I,
 )
 
+# Verdict label from paris.json -> (template code, French display label).
 BETTING_VERDICTS = {
     "Value": ("favorable", "Cote favorable"),
     "Correct": ("correcte", "Cote correcte"),
@@ -237,7 +238,7 @@ def _attach_squad(lineup: dict[str, Any], squad: dict[str, Any] | None, club_sid
         return
     lineup[club_side] = {**(lineup.get(club_side) or {}), "groupe": lines}
     if any((lineup.get(name) or {}).get("joueurs") for name in SIDES):
-        return
+        return  # the header keeps the source of the opponent's eleven
     published = f", publié le {squad['publie']}" if squad.get("publie") else ""
     lineup.update({"source": f"{owner().club.site_name}{published}", "lien": squad.get("lien")})
 

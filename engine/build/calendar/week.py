@@ -1,4 +1,9 @@
-"""Markers of the 7-day strip taken from the other tabs' blocks: pacing, treatments, workouts, groceries, finance, football."""
+"""Markers of the 7-day strip taken from the other tabs' blocks: pacing, treatments, workouts, groceries,
+finance, football.
+
+They read no store and no configuration (`build/calendar/__init__.py` keeps the readers, which the tests patch); the
+logger keeps the name of `build.calendar` so the log lines do not change.
+"""
 
 from __future__ import annotations
 
@@ -97,7 +102,12 @@ def _add_week_workout_markers(
     blocks: dict[str, list[dict[str, Any]]],
     today_iso: str,
 ) -> None:
-    """Add planned/completed workouts and catch-up reminders from the Forme program block."""
+    """Add planned/completed workouts and catch-up reminders from the Forme program block.
+
+    Replaces any matching Google Calendar copy of the same workout on that day (the Dashboard itself mirrors
+    program workouts into Google Calendar) so a session never appears twice on the Home strip. A past session the
+    watch did not record is left out, its calendar copy included: it did not take place.
+    """
     for block in blocks.get("forme", []):
         if block["type"] != "programme":
             continue
@@ -105,7 +115,7 @@ def _add_week_workout_markers(
             if item.get("seance") and not item.get("agenda"):
                 agenda_copy = _consume_matching_agenda_workout(by_date, item["date"], item["seance"])
                 if item.get("passe") and not item.get("fait"):
-                    continue
+                    continue  # no watch activity that day: the session did not take place
                 mark(item["date"], _workout_marker(item, agenda_copy))
         today_prog = block.get("aujourdhui") or {}
         if today_prog.get("etat") == "rattrapage":

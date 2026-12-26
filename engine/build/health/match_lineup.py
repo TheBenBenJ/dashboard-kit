@@ -1,4 +1,8 @@
-"""Pure rules of the followed club's match card: which elevens can be drawn, and the squad shown otherwise."""
+"""Pure rules of the followed club's match card: which elevens can be drawn, and the squad shown otherwise.
+
+A wrong or half-empty pitch is worse than none: an eleven is drawn only when every place of its system is filled, and
+the official squad of the club takes its place until then.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 STARTING_ELEVEN = 11
-MAX_OPEN_PLACES = 1
+MAX_OPEN_PLACES = 1  # `?` places (a player the official squad contradicts) still accepted in a drawn eleven
 OPEN_PLACE = "?"
 SIDES = ("domicile", "exterieur")
 SQUAD_LINE_LABELS = ("Gardiens", "Défenseurs", "Milieux", "Attaquants")
@@ -37,7 +41,11 @@ def is_full_eleven(side: dict[str, Any] | None) -> bool:
 
 
 def drawable_probable(entry: dict[str, Any], club_side: str) -> dict[str, Any]:
-    """The probable line-ups without the elevens that cannot be drawn (`joueurs` and `systeme` removed)."""
+    """The probable line-ups without the elevens that cannot be drawn (`joueurs` and `systeme` removed).
+
+    The club's eleven is also dropped when the squad is known and the collector could not check the eleven on it: too
+    many of its players are not called up.
+    """
     probable = dict(entry.get("probable") or {})
     contradicted = bool((entry.get("groupe") or {}).get("joueurs")) and not probable.get("controle_groupe")
     for name in SIDES:

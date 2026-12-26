@@ -1,10 +1,11 @@
+/* « À traiter »: one card per urgency */
 :root body.rk .it-detail > span {
   display: block;
 }
 :root body.rk .ib-col .it-li[hidden] {
   display: none;
 }
-
+/* three abreast only when each keeps 300 px, stacked below */
 @media (min-width: 861px) and (max-width: 1179px) {
   :root body.rk .pc-row.pair.trio {
     grid-template-columns: minmax(0, 1fr);

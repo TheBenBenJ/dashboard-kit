@@ -1,4 +1,18 @@
+/**
+ * One way to sign a dependency in again, wherever the page asks for it: a « Se reconnecter » button
+ * that opens the steps in a sheet, each command with its copy button and each page with its button.
+ * The car row, the problems list and the Outlook tile all use it. Claude and Codex keep their live
+ * sign-in sheet (RK_LIVE_SIGN_INS), opened by the same button. The steps follow home-server
+ * docs/operations.md; a dependency without an entry here shows the « À faire » of its problem.
+ */
+
+/** How long a copy button says it copied. */
 const RECONNECT_COPY_FEEDBACK_MS = 2000;
+
+/**
+ * The procedures, by dependency key.
+ * @type {Object<string, ReconnectProcedure>}
+ */
 const RK_RECONNECTIONS = {
   voiture: {
     title: 'Reconnecter la voiture',
@@ -40,13 +54,27 @@ const RK_RECONNECTIONS = {
     steps: [{ text: 'Demande à l’agent cloud :', command: 'reconnecte mon compte Outlook' }],
   },
 };
+
+/** Problems that are a sign-in to redo, besides the `grant:<key>` ones. */
 const RK_RECONNECT_ISSUES = { 'monitor:icloud-reconnect': 'icloud' };
+
+/**
+ * The dependency a problem asks to sign in again (`grant:garmin` → `garmin`), or ''.
+ * @param {string} issueId - the problem's id
+ * @returns {string}
+ */
 function rkReconnectKeyOf(issueId) {
   const id = String(issueId || '');
   if (Object.prototype.hasOwnProperty.call(RK_RECONNECT_ISSUES, id)) return RK_RECONNECT_ISSUES[id];
   const match = /^grant:([a-z0-9-]+)$/.exec(id);
   return match ? match[1] : '';
 }
+
+/**
+ * The procedure of a dependency; without an entry, its problem's « À faire » as the only step.
+ * @param {ReconnectRequest} request
+ * @returns {ReconnectProcedure}
+ */
 function rkReconnectProcedure(request) {
   const known = RK_RECONNECTIONS[request.key];
   if (known) return known;
@@ -56,6 +84,13 @@ function rkReconnectProcedure(request) {
     steps: [{ text: request.todo || 'Voir docs/operations.md du serveur.' }],
   };
 }
+
+/**
+ * Copies a text, or shows it in a prompt when the clipboard is unavailable (plain http).
+ * @param {HTMLElement} button - the copy button, which confirms for a moment
+ * @param {string} text
+ * @returns {void}
+ */
 function rkReconnectCopy(button, text) {
   const showPrompt = () => window.prompt('À copier', text);
   if (!navigator.clipboard) {
@@ -70,6 +105,12 @@ function rkReconnectCopy(button, text) {
     }, RECONNECT_COPY_FEEDBACK_MS);
   }, showPrompt);
 }
+
+/**
+ * The command line of a step: the command in a neutral field, its copy button on the right.
+ * @param {string} command
+ * @returns {HTMLElement}
+ */
 function rkReconnectCommand(command) {
   const line = el('div', 'rk-reco-cmd');
   line.appendChild(el('code', null, command));
@@ -80,6 +121,13 @@ function rkReconnectCommand(command) {
   line.appendChild(copy);
   return line;
 }
+
+/**
+ * One step: its number, its text, then its command or its page button under the text.
+ * @param {ReconnectStep} step
+ * @param {number} number - from 1; 0 hides it (a procedure of one step)
+ * @returns {HTMLElement}
+ */
 function rkReconnectStep(step, number) {
   const item = el('li', 'rk-reco-etape');
   if (number) item.appendChild(el('span', 'rk-reco-n', String(number)));
@@ -92,6 +140,12 @@ function rkReconnectStep(step, number) {
     );
   return item;
 }
+
+/**
+ * Opens the steps of a dependency's sign-in in a sheet.
+ * @param {ReconnectRequest} request
+ * @returns {void}
+ */
 function rkOpenReconnectSheet(request) {
   const procedure = rkReconnectProcedure(request);
   const numbered = procedure.steps.length > 1;
@@ -106,12 +160,20 @@ function rkOpenReconnectSheet(request) {
     },
   });
 }
+
+/** Dependency -> its live sign-in, given by an added module; the others show their steps. */
 const RK_LIVE_SIGN_INS = {};
+/**
+ * The « Se reconnecter » button: opens the live sign-in of the dependency, else the sheet of its
+ * steps.
+ * @param {ReconnectRequest} request
+ * @returns {HTMLElement}
+ */
 function rkReconnectButton(request) {
   return rkButton('Se reconnecter', {
     primary: true,
     onClick: (_button, event) => {
-      if (event) event.stopPropagation();
+      if (event) event.stopPropagation(); /* a row would open its own sheet over this one */
       (RK_LIVE_SIGN_INS[request.key] || rkOpenReconnectSheet)(request);
     },
   });

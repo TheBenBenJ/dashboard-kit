@@ -1,3 +1,4 @@
+/* ---- Home ---- */
 .maison-info {
   margin-top: 14px;
 }
@@ -214,7 +215,7 @@
   color: var(--t);
   font-weight: 600;
 }
-
+/* accessory not responding to hub (state read failed): greyed out, like "Pas de réponse" in the Home app */
 .maison-acc-carte.muet .tete i {
   background: var(--rk-cadre, #f5f5f5);
   color: var(--rk-t3, #737373);
@@ -243,7 +244,7 @@
     width: 28px;
   }
 }
-
+/* ---- Home per the charter: background and border stay neutral regardless of state; the blue icon turns solid blue when on; no per-icon color ---- */
 body.rk .rk-li-pic,
 body.rk .maison-titre i,
 body.rk .maison-acc-carte .tete i {
@@ -280,7 +281,7 @@ body.rk .maison-acc-carte:hover {
 body.rk .maison-switch {
   --t: var(--rk-bleu);
 }
-
+/* Remote: a switched-on accessory takes the object's color, like in the Home app, a scene takes its mood color; off in grey; card background and border stay neutral (charter rule 2). --rk-o-x: solid fill under a white icon; --rk-o-x-t: bare icon on neutral background */
 body.rk {
   --rk-o-lampe: #f59e0b;
   --rk-o-lampe-t: #d97706;

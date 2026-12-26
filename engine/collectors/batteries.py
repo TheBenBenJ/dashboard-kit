@@ -1,5 +1,25 @@
 #!/usr/bin/env python3
+"""Batteries read over Bluetooth: the iPhone and whatever exposes the standard battery service, which the Mac does
+not show otherwise.
 
+Launches the "Dashboard batteries" app (collecte-batteries-ble.swift), which carries its own Bluetooth authorization,
+and names the devices to read: it connects to nothing else. It writes ~/Library/Caches/dashboard-batteries-ble.json,
+read back by server.py (GET /batteries). Started by refresh.py.
+
+The Chromecast remote is only connected to the Chromecast: tools/BattRemote.java, compiled to dex and run there through
+adb, writes ~/Library/Caches/dashboard-batteries-adb.json. It needs wireless debugging, already paired with this Mac
+(Settings > System > Developer options); when it is off, the last level stays displayed, without an error.
+To change BattRemote.java: delete battremote.dex here and /data/local/tmp/battremote.dex on the Chromecast.
+
+On the Linux server: the remote only (Ubuntu's adb, paired key copied from the Mac into ~/.android, dex copied where
+DASHBOARD_BATTREMOTE_DEX says), reading stored in ~/.cache; the rest comes from the Mac relay.
+
+--relais (Mac, started by the server's Mac relay every 5 min): the Bluetooth probe when its reading is older than 10
+min, and what server.py reads live on the Mac (itself and its accessories) into
+~/Library/Caches/dashboard-batteries-mac.json. The relay drops both files on the server; no adb.
+
+The summary line printed at the end is shown in the refresh journal: keep its wording.
+"""
 
 from __future__ import annotations
 
@@ -22,35 +42,36 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.shared.mac_apps import adopt_legacy_apps, app_path
-from core.owner import owner
-from core.paths import config_path, mac_collector_path
+from collectors.shared.mac_apps import adopt_legacy_apps, app_path  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import config_path, mac_collector_path  # noqa: E402
 
 MAC = sys.platform == "darwin"
-CACHES = Path.home() / "Library" / "Caches" if MAC else Path.home() / ".cache"
+CACHES = Path.home() / "Library" / "Caches" if MAC else Path.home() / ".cache"  # same place as server.py
 APP = app_path("Dashboard batteries.app")
 APP_BINARY = APP / "Contents" / "MacOS" / "collecte-batteries-ble"
 BLE_OUTPUT = CACHES / "dashboard-batteries-ble.json"
-PROBE_DURATION_S = 12
-PROBE_REFRESH_H = 6
-PROBE_FRESH_S = 600
+PROBE_DURATION_S = 12  # the iPhone answers in under 5
+PROBE_REFRESH_H = 6  # without authorization: the question does not come back at every pass
+PROBE_FRESH_S = 600  # relay mode: a Bluetooth reading younger than this is not redone
 AUTHORIZATION_WAIT_MS = 3000
-AUTHORIZATION_OPEN_TIMEOUT_S = 20
-PROBE_LAUNCH_MARGIN_S = 90
-COMPILE_ERROR_TAIL_CHARS = 300
-JAVAC_ERROR_TAIL_CHARS = 200
+AUTHORIZATION_OPEN_TIMEOUT_S = 20  # `open` of the probe app that asks for the Bluetooth authorization
+PROBE_LAUNCH_MARGIN_S = 90  # `open -W` waits for the probe app: its duration plus this launch margin
+COMPILE_ERROR_TAIL_CHARS = 300  # how much of a failed app compilation is kept in the error
+JAVAC_ERROR_TAIL_CHARS = 200  # how much of a failed javac run is kept in the error
 APP_COMPILE_TIMEOUT_S = 300
 ADB = Path.home() / "Library" / "Android" / "sdk" / "platform-tools" / "adb" if MAC else Path("/usr/bin/adb")
 JDK = Path("/opt/homebrew/opt/openjdk@21")
 DEX = Path(
     os.environ.get("DASHBOARD_BATTREMOTE_DEX")
     or (APP.parent / "battremote.dex" if MAC else Path.home() / ".local" / "share" / "dashboard" / "battremote.dex")
-)
+)  # server: given by the unit
 REMOTE_DEX = "/data/local/tmp/battremote.dex"
 ADB_OUTPUT = CACHES / "dashboard-batteries-adb.json"
 MAC_OUTPUT = CACHES / "dashboard-batteries-mac.json"
+# `ro.product.model` of the bedroom's box: the Chromecast, then the Xiaomi TV Box that replaced it.
 ANDROID_TV_MODELS = frozenset({"Chromecast", "MiTV-AFMU0"})
-ADB_REFRESH_H = 6
+ADB_REFRESH_H = 6  # remote batteries drop slowly; only one hour when the last reading found nothing
 ADB_RETRY_H = 1
 ADB_COMMAND_TIMEOUT_S = 25
 ADB_REMOTE_RUN_TIMEOUT_S = 60
@@ -59,8 +80,9 @@ ADB_PROBE_TIMEOUT_S = 1
 AVAHI_TIMEOUT_S = 20
 DEVICE_SEARCH_ATTEMPTS = 5
 DEVICE_SEARCH_PAUSE_S = 2
+# Fields of a resolved `avahi-browse -p` row: "=", interface, protocol, name, type, domain, host, address, port.
 AVAHI_PROTOCOL_FIELD, AVAHI_ADDRESS_FIELD, AVAHI_PORT_FIELD = 2, 7, 8
-LEVEL_ROW_FIELDS = 3
+LEVEL_ROW_FIELDS = 3  # a BattRemote level row: "niveau", percent, device name (tab-separated)
 PROFILER_TIMEOUT_S = 15
 DEX_JAVAC_TIMEOUT_S = 180
 SECONDS_PER_HOUR = 3600
@@ -69,7 +91,7 @@ RELAY_FLAG = "--relais"
 
 CHROMECAST_ERRORS = (OSError, ValueError, subprocess.SubprocessError, RuntimeError, IndexError, KeyError)
 APP_BUNDLE_ID = (
-    f"{owner().mac.app_prefix}.dashboard-perso.batteries"
+    f"{owner().mac.app_prefix}.dashboard-perso.batteries"  # kept from the project's former name: see ensure_app
 )
 
 
@@ -103,7 +125,11 @@ def now_iso() -> str:
 
 
 def write_app_bundle_plist() -> None:
-    """Info.plist of the helper app."""
+    """Info.plist of the helper app.
+
+    The identifier is kept from the project's former name (dashboard-perso): macOS attaches the Bluetooth access
+    already granted to it, and changing it would ask again.
+    """
     plist = {
         "CFBundleIdentifier": APP_BUNDLE_ID,
         "CFBundleName": "Dashboard batteries",
@@ -122,7 +148,10 @@ def write_app_bundle_plist() -> None:
 
 
 def ensure_app() -> None:
-    """Compile the helper app when it is missing."""
+    """Compile the helper app when it is missing.
+
+    Recompiling changes its ad hoc signature and macOS asks for access again: delete the app to rebuild it.
+    """
     adopt_legacy_apps()
     if APP_BINARY.exists():
         return
@@ -140,7 +169,7 @@ def ensure_app() -> None:
 
 
 def paired_device_names() -> list[str]:
-
+    """Devices paired with this Mac that can answer (iPhone, iPad, Watch, gamepads), plus config batteries.ble."""
     config = json.loads(config_path("routine-config.json").read_text(encoding="utf-8")).get("batteries") or {}
     names = set(config.get("ble") or [])
     profile = json.loads(
@@ -167,7 +196,7 @@ def run_build_tool(command: tuple[str, ...], env: dict[str, str]) -> None:
 
 def compile_dex() -> None:
     """tools/BattRemote.java as dex, when missing (Android SDK and Homebrew JDK, as for ~/airplay-chromecast)."""
-    adopt_legacy_apps()
+    adopt_legacy_apps()  # the dex sits beside the app: found in the former folder, it is moved, not rebuilt
     if DEX.exists():
         return
     if not MAC:
@@ -269,13 +298,13 @@ def read_chromecast_session() -> tuple[str | None, list[Battery]]:
         if serial:
             levels = read_chromecast_levels(serial)
     finally:
-        if not already_running:
+        if not already_running:  # no connection left open: the Chromecast would display "Wireless debugging connected"
             subprocess.run([str(ADB), "kill-server"], **devnull)
     return serial, levels
 
 
 def chromecast() -> str | None:
-    """Chromecast accessories through adb, at their own pace."""
+    """Chromecast accessories through adb, at their own pace. Returns a journal note, nothing when it is not time."""
     if not ADB.exists():
         return None
     try:
@@ -316,7 +345,11 @@ def describe_ble_output() -> str:
 
 
 def bluetooth() -> str:
-    """Run the Bluetooth probe when it is useful and return the journal text."""
+    """Run the Bluetooth probe when it is useful and return the journal text.
+
+    State `ok`: probe now and wait for it. Otherwise the authorization prompt may stay on screen: ask at most every
+    PROBE_REFRESH_H hours, without holding refresh.py while the owner answers.
+    """
     ensure_app()
     if probe_running():
         return "sonde déjà en cours (demande d'autorisation encore à l'écran ?)"
@@ -342,8 +375,8 @@ def bluetooth() -> str:
 
 
 def mac() -> str:
-
-    import server
+    """For the relay: what server.py reads live on the Mac (read_batteries), dated, which the server page shows."""
+    import server  # nothing starts at import: the server only launches through its __main__
 
     document = {"lu_a": now_iso(), "appareils": server.read_batteries()}
     write_json_atomically(MAC_OUTPUT, document)
@@ -356,7 +389,7 @@ def join_notes(*notes: str | None) -> str:
 
 
 def main() -> int:
-
+    """Relay mode (Mac) or normal pass; a Chromecast failure never stops the iPhone reading."""
     if RELAY_FLAG in sys.argv:
         fresh = BLE_OUTPUT.exists() and time.time() - BLE_OUTPUT.stat().st_mtime < PROBE_FRESH_S
         emit(join_notes(None if fresh else bluetooth(), mac()))

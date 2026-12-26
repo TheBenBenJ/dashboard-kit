@@ -1,4 +1,10 @@
-"""Typed wire shapes of the health builders: post-run reading, recovery grid, morning check, index, conclusion."""
+"""Typed wire shapes of the health builders: post-run reading, recovery grid, morning check, index, conclusion.
+
+Wire keys stay French because `src/js` reads them (Forme, Santé and Pacing screens); the attributes are English.
+Each `to_dict()` writes the keys in the order the former hand-built dicts did, and a field left at `OMITTED` is not
+written at all, so `brief-data.json` stays byte for byte the same. The JavaScript side describes these shapes by
+hand in `src/js/core/00-types.js` (only the dataclasses of `core/*models.py` are generated there).
+"""
 
 from __future__ import annotations
 
@@ -7,6 +13,7 @@ from typing import Any
 
 from build.wire_fields import OMITTED, add_set
 
+# Keys of the day index (`DayIndex.to_dict()`) repeated at the top of the recovery index block.
 INDEX_SUMMARY_KEYS = (
     "valeur",
     "brut",
@@ -26,7 +33,11 @@ INDEX_SUMMARY_KEYS = (
 
 @dataclass(slots=True)
 class GarminReadingPoint:
-    """A reading point that writes its value before its subtitle, with an optional brand and detail flag."""
+    """A reading point that writes its value before its subtitle, with an optional brand and detail flag.
+
+    Wire keys in order: ton, titre, marque, valeur, detail, sous, texte (`marque` and `detail` only when set). The
+    value is always written, None included. `core.models.AnalysisPoint` writes `marque` after `sous`, hence this type.
+    """
 
     tone: str
     title: str
@@ -48,7 +59,12 @@ class GarminReadingPoint:
 
 @dataclass(slots=True)
 class RunReadingPoint:
-    """A post-run reading point whose keys do not fit `core.models.AnalysisPoint`."""
+    """A post-run reading point whose keys do not fit `core.models.AnalysisPoint`.
+
+    Wire keys in order: ton, titre, valeur, sous, texte, detail (`valeur`, `texte` and `detail` only when set). The
+    pace point of a run too short to judge has no text yet (its caller copies the subtitle into it), and the
+    no-drift heart point writes `detail` after its text, where `AnalysisPoint` writes it before.
+    """
 
     tone: str
     title: str
@@ -68,7 +84,10 @@ class RunReadingPoint:
 
 @dataclass(slots=True)
 class RunReadingBlock:
-    """The 'Lecture de ta sortie' block of the Forme screen (`type: "sortie_lecture"`)."""
+    """The 'Lecture de ta sortie' block of the Forme screen (`type: "sortie_lecture"`).
+
+    Wire keys in order: type, sur_titre, titre, points (the points are plain reading-point dicts).
+    """
 
     title: str
     points: list[dict[str, Any]]
@@ -81,7 +100,10 @@ class RunReadingBlock:
 
 @dataclass(slots=True)
 class RecoveryCell:
-    """One cell of the post-run recovery grid: the shown value and whether it is fine (None: no reading)."""
+    """One cell of the post-run recovery grid: the shown value and whether it is fine (None: no reading).
+
+    Wire keys in order: v, ok, aide, niv, ton (the last three only when set).
+    """
 
     value: Any
     ok: bool | None
@@ -101,7 +123,7 @@ EMPTY_RECOVERY_CELL = RecoveryCell(None, None)
 
 @dataclass(slots=True)
 class RecoveryGridDay:
-    """A column header of the recovery grid."""
+    """A column header of the recovery grid. Wire keys in order: date, lib, court, auj."""
 
     date: str
     label: str
@@ -115,7 +137,10 @@ class RecoveryGridDay:
 
 @dataclass(slots=True)
 class RecoveryRow:
-    """A row of the recovery grid (one marker over the days after the run)."""
+    """A row of the recovery grid (one marker over the days after the run).
+
+    Wire keys in order: cle, nom, ico, repere, cases, serie, seuil (`serie` and `seuil` only for the measured rows).
+    """
 
     key: str
     name: str
@@ -135,7 +160,7 @@ class RecoveryRow:
 
 @dataclass(slots=True)
 class IndexSeriesPoint:
-    """One day of the recovery index series drawn in the recovery grid."""
+    """One day of the recovery index series drawn in the recovery grid. Wire keys: v, etat, nuit, plafond."""
 
     value: int | None
     state: str
@@ -149,7 +174,11 @@ class IndexSeriesPoint:
 
 @dataclass(slots=True)
 class RecoveryBlock:
-    """The 'Ta récupération après cette sortie' block (`type: "pacing_recup"`), one per recent run."""
+    """The 'Ta récupération après cette sortie' block (`type: "pacing_recup"`), one per recent run.
+
+    Wire keys in order: type, titre, etat, verdict, texte, jours, j_auj, fin, fenetre_jours, indice, lignes,
+    guetter_items, guetter, journal, note.
+    """
 
     state: str
     verdict: str
@@ -189,7 +218,10 @@ class RecoveryBlock:
 
 @dataclass(slots=True)
 class CheckMarkerRow:
-    """One marker row of the morning check (five night markers, then two complementary ones)."""
+    """One marker row of the morning check (five night markers, then two complementary ones).
+
+    Wire keys in order: cle, nom, ico, teinte, valeur, base, note, zone, complement.
+    """
 
     key: str
     name: str
@@ -218,7 +250,10 @@ class CheckMarkerRow:
 
 @dataclass(slots=True)
 class MorningCheck:
-    """The morning check: state of the night, verdict, reasons and marker rows."""
+    """The morning check: state of the night, verdict, reasons and marker rows.
+
+    Wire keys in order: etat, nuit, verdict, texte, raisons, signaux, entre, attente, manquent, long, reperes, nuits.
+    """
 
     state: str
     night_state: str
@@ -253,7 +288,7 @@ class MorningCheck:
 
 @dataclass(slots=True)
 class IndexHistoryPoint:
-    """One day of the 14-day recovery index history."""
+    """One day of the 14-day recovery index history. Wire keys in order: v, brut, etat, plafond."""
 
     value: int | None
     raw_score: int | None
@@ -267,7 +302,11 @@ class IndexHistoryPoint:
 
 @dataclass(slots=True)
 class RecoveryIndex:
-    """Today's recovery index with its 14-day history and the series of each marker."""
+    """Today's recovery index with its 14-day history and the series of each marker.
+
+    Wire keys in order: the `INDEX_SUMMARY_KEYS` of today's day index, then dates, nuits, bornes, bases,
+    historique, series.
+    """
 
     today: dict[str, Any]
     dates: list[str]
@@ -292,7 +331,12 @@ class RecoveryIndex:
 
 @dataclass(slots=True)
 class DayConclusion:
-    """Today's recovery conclusion: tone, title, what to do instead of the planned run, and why."""
+    """Today's recovery conclusion: tone, title, what to do instead of the planned run, and why.
+
+    With a recovery index the wire keys are, in order: ton, etat, titre, pourquoi, course, raison, texte. Without
+    one (`check_first`), the morning check leads: etat, pourquoi, ton, titre, course, raison, texte. `etat` and
+    `pourquoi` are written only when set.
+    """
 
     tone: str
     title: str
@@ -320,7 +364,11 @@ class DayConclusion:
 
 @dataclass(slots=True)
 class EasyPaceHeart:
-    """Heart rate of a run brought back to the easy pace (6:30/km), or the reason it has none."""
+    """Heart rate of a run brought back to the easy pace (6:30/km), or the reason it has none.
+
+    Wire keys: `raison` alone when the run cannot be measured (courte, sans cœur, rapide, lente), else estime,
+    methode, minutes. The keys are merged into each run row of the easy-pace heart block.
+    """
 
     reason: str | None = None
     estimate: int | None = None
@@ -336,7 +384,7 @@ class EasyPaceHeart:
 
 @dataclass(slots=True)
 class RecoveryRule:
-    """One line of the easy-pace heart rule (green, amber or red)."""
+    """One line of the easy-pace heart rule (green, amber or red). Wire keys in order: ton, seuil, dit."""
 
     tone: str
     threshold: str
@@ -349,7 +397,11 @@ class RecoveryRule:
 
 @dataclass(slots=True)
 class EasyHeartBlock:
-    """The 'Ta récupération' block of the Forme screen (`type: "coeur_facile"`)."""
+    """The 'Ta récupération' block of the Forme screen (`type: "coeur_facile"`).
+
+    Wire keys in order: type, titre, note_indice, then matin, conclusion, indice when the morning check exists;
+    with an easy-pace heart state, its own keys follow (merged as they are), then regle_intro, regle, note.
+    """
 
     index_note: str
     morning: Any = OMITTED
@@ -378,7 +430,10 @@ class EasyHeartBlock:
 
 @dataclass(slots=True)
 class DayAdaptation:
-    """How today's planned run is shown once adapted to the conclusion (walk, careful test or shortened run)."""
+    """How today's planned run is shown once adapted to the conclusion (walk, careful test or shortened run).
+
+    Wire keys in order: ton, forme, texte, raison, valeur, etat, sous.
+    """
 
     tone: str
     mode: str

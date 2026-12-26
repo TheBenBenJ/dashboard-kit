@@ -1,0 +1,224 @@
+{
+ "jours": {
+  "2026-11-14": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3400.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-15": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3380.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-16": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3360.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-17": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3340.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-18": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3320.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-19": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3300.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-20": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3280.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-21": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3260.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-22": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3240.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-23": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3220.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ],
+  "2026-11-24": [
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Compte courant",
+    "genre": "courant",
+    "solde": 3200.0
+   },
+   {
+    "banque": "Revolut",
+    "compte": "Épargne",
+    "genre": "epargne",
+    "solde": 15000.0
+   },
+   {
+    "banque": "Crédit Agricole",
+    "compte": "Prêt maison",
+    "genre": "dette",
+    "solde": 185000.0
+   }
+  ]
+ }
+}

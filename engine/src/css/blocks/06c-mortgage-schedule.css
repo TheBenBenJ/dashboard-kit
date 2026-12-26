@@ -1,3 +1,5 @@
+/* Mortgage amortization schedule (`type: "echeancier"`), integrated inside Patrimoine -> Emprunt maison.
+   Transparent fixed header above scrollable tbody + pinned total footer, matching `table.t-reports`. */
 body.rk .rk-cadre > .carte.em-bloc,
 body.rk .carte.em-bloc {
   container: em-bloc / inline-size;

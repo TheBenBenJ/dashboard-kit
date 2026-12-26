@@ -1,4 +1,9 @@
-"""GET and POST /screens: the screens of the menu, and those the person leaves out of it."""
+"""GET and POST /screens: the screens of the menu, and those the person leaves out of it.
+
+The choice is the `masques` of the settings, which the page is built from. The screen that shows the switches is the one
+of the program around this one (dashboard-kit). A screen with nothing to show yet is not in the menu: it is listed apart
+when its settings (`context_schemas`) can fill it, for the page to open them (`#regler-<id>`).
+"""
 
 from __future__ import annotations
 
@@ -13,14 +18,19 @@ from core.json_store import write_text_atomic
 from core.paths import config_path, output_path
 
 SETTINGS_FILE, PAGE_FILE = "routine-config.json", "brief-data.json"
+# The screens that come by themselves when there is something to show: the settings may give them no title.
 OWN_TITLES = {"deplacements": "Déplacements", "musique": "Musique"}
+# What somebody types is enough to have these.
 FILLED_BY_HAND = ("finances", "patrimoine", "emprunt", "freelance", "missions", "forme", "voiture")
-INSIDE_ANOTHER = {"maison": "emprunt", "missions": "missions"}
+INSIDE_ANOTHER = {"maison": "emprunt", "missions": "missions"}  # part of a screen -> the screen it is when alone
 
 
 @dataclass(frozen=True, slots=True)
 class MenuScreen:
-    """A screen, whether the menu leads to it; `is_settable` when it has settings, `is_empty` with nothing to show."""
+    """A screen, whether the menu leads to it; `is_settable` when it has settings, `is_empty` with nothing to show.
+
+    Wire keys in order: id, titre, montre, reglable, vide.
+    """
 
     id: str
     title: str

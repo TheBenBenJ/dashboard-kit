@@ -54,7 +54,8 @@ MONTH_ABBREVS = {
 
 
 def _load_freelance_data() -> dict[str, Any] | None:
-    """Load freelance metrics from jour.json, caching and falling back to the last backup; without a Sheet, those typed in the settings."""
+    """Load freelance metrics from jour.json, caching and falling back to the last backup; without a Sheet, those
+    typed in the settings."""
     data = DAY_DATA.get("freelance")
     if data:
         backup = store_path("freelance-dernier.json", root=ROOT, ensure=True)
@@ -221,7 +222,8 @@ def _build_freelance_overview_row(months: list[dict[str, Any]], done: list[dict[
 
 
 def _activity_chart_blocks(data: dict[str, Any], short_months: list[str]) -> list[Any]:
-    """Build the revenue/savings two-column row and the billed-days bars of the Freelance tab, without what nobody follows (the savings, the days)."""
+    """Build the revenue/savings two-column row and the billed-days bars of the Freelance tab, without what nobody
+    follows (the savings, the days)."""
     months, forecast_from, year = data["mois"], data.get("previsionnel_depuis"), data.get("annee")
     row: list[Any] = [
         BarsBlock(
@@ -289,7 +291,8 @@ def _reference_blocks(data: dict[str, Any]) -> list[Any]:
 
 
 def theme_freelance() -> dict[str, Any] | None:
-    """Build the Freelance activity theme from the Google Sheet read in jour.json (with cached fallback), or from the months typed in the settings."""
+    """Build the Freelance activity theme from the Google Sheet read in jour.json (with cached fallback), or from the
+    months typed in the settings."""
     data = _load_freelance_data()
     if not data and not CONFIG["freelance"].get("spreadsheet_id"):
         return None
@@ -439,7 +442,7 @@ def missions_direct(theme: dict[str, Any]) -> None:
     try:
         payload = json.loads(store_path("missions.json", root=ROOT).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return
+        return  # no collector pass yet: the Missions tab simply stays empty
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "freelance", "missions.json", "Missions Free-Work", error)
         return

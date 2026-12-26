@@ -29,7 +29,7 @@ from core.models import (
 from core.paths import store_path
 
 HOURS_PER_DAY = 24
-INTENSE_WEEKS_SHOWN = 6
+INTENSE_WEEKS_SHOWN = 6  # weeks in the intensity minutes bar chart
 
 logger = logging.getLogger(__name__)
 
@@ -37,18 +37,18 @@ SECONDS_PER_HOUR = 3600
 MINUTES_PER_HOUR = 60
 MINUTES_PER_DAY = 1440
 DAYS_PER_WEEK = 7
-CHART_DAYS = 14
+CHART_DAYS = 14  # length of the daily charts
 HRV_CHART_DAYS = 30
-LATE_BEDTIME_FROM_HOUR = 18
-DEFAULT_SLEEP_SCORE = 70
+LATE_BEDTIME_FROM_HOUR = 18  # bedtimes before this hour belong to the next calendar day
+DEFAULT_SLEEP_SCORE = 70  # assumed score when Garmin gives none
 SLEEP_SCORE_FOR_GOOD_RESERVE = 65
-REGULARITY_POINT_RANK = 3
+REGULARITY_POINT_RANK = 3  # position of the bedtime-regularity point among the reading points
 MAX_READING_POINTS = 4
 _BB_GOOD = 60
 _BB_MEDIUM = 35
 _STRESS_CALM_MAX = 25
 _STRESS_MODERATE_MAX = 50
-STRESS_ALERT_FROM = 50
+STRESS_ALERT_FROM = 50  # daily average from which the stress point turns to an alert
 _BEDTIME_MIN_NIGHTS = 5
 _BEDTIME_TRIM_NIGHTS = 7
 _BEDTIME_REGULAR_SPREAD = 60

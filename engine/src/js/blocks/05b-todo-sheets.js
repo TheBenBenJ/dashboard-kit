@@ -1,3 +1,10 @@
+/*
+ * « À faire » : the sheets of the Home tiles that list their items: files to tidy and Outlook mails
+ * to check, built by build/admin/tiles.py. Both follow the sheet of a reminder: a plain list per
+ * place, then one sheet per mail with what to look at and what to decide, applied by the Outlook
+ * pass (POST /outlook-decision). Exports: openTodoModal. The Files app is reached by
+ * shareddocuments://, on iPhone and iPad only.
+ */
 const TODO_IOS_LINKS =
   /iP(hone|ad|od)/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -14,28 +21,51 @@ const TODO_VERDICTS = {
   '': { label: 'Sans avis', tone: '' },
 };
 const TODO_DRIVE_INFO = 'https://www.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png';
+/** The folder of a mail (`OutlookMail.folder`): its name, and what keeping one of its mails means. */
 const TODO_MAIL_PLACES = {
   junk: { label: 'Courrier indésirable', keep: 'Remettre dans la boîte de réception' },
   inbox: { label: 'Boîte de réception', keep: 'Envoyer dans Gmail' },
 };
+/** Verdicts whose likely answer is to keep the mail; without a verdict no answer is put forward. */
 const TODO_KEPT_VERDICTS = ['legitime', 'refuse'];
 const TODO_DECISION_WAITS = 'C’est noté : le tri s’en charge à son prochain passage.';
 const TODO_DECISION_UNREACHABLE = 'Serveur injoignable, réessaie.';
+/**
+ * Opens the sheet of an « À faire » tile, whichever kind it lists.
+ * @param {object} tile - a tile with a `fiche` of kind `files`, `outlook` or `reconnexion`
+ * @returns {void}
+ */
 function openTodoModal(tile) {
   if (tile.fiche.kind === 'files') openTodoFilesModal(tile);
   else if (tile.fiche.kind === 'outlook') openTodoOutlookModal(tile);
   else if (tile.fiche.kind === 'reconnexion')
     rkOpenReconnectSheet({ key: tile.fiche.cle, title: tile.titre });
 }
+/**
+ * Opens a link of a sheet: the Files app in place, anything else in a new tab.
+ * @param {string} url
+ * @returns {void}
+ */
 function openTodoItem(url) {
   if (/^shareddocuments:/.test(url)) location.href = url;
   else window.open(url, '_blank', 'noopener');
 }
+/**
+ * Binds French punctuation to the word before it (and « to the word after), so that a line of a
+ * sheet never starts with « : » or « » » alone.
+ * @param {string} text
+ * @returns {string}
+ */
 function todoKeepFrenchSpaces(text) {
   return String(text)
     .replace(/ ([:;!?»])/g, '\u00a0$1')
     .replace(/« /g, '«\u00a0');
 }
+/**
+ * Builds a row of links with their logo or pictogram.
+ * @param {Array<{ url: string, lib: string, marque?: string, ico?: string }|null>} links
+ * @returns {HTMLElement|null} null when no link has a URL
+ */
 function todoModalLinks(links) {
   const docs = el('div', 'rk-docs');
   links.forEach((link) => {
@@ -55,6 +85,11 @@ function todoModalLinks(links) {
   });
   return docs.children.length ? docs : null;
 }
+/**
+ * Builds the row of a file to tidy: where it is, what the sorting proposes, a link to open it.
+ * @param {object} file - a file of a group of the sheet
+ * @returns {HTMLElement}
+ */
 function todoFileRow(file) {
   const openTarget = file.open || (TODO_IOS_LINKS && file.files_app) || null;
   const right = [];
@@ -82,6 +117,12 @@ function todoFileRow(file) {
       : null,
   });
 }
+/**
+ * The line of a folder of files to tidy, which opens them in a sheet with what to do there.
+ * @param {object} folder - a folder of a group
+ * @param {string} action - what to do with the files of the group
+ * @returns {HTMLElement}
+ */
 function todoBuildFolder(folder, action) {
   const content = el('div', 'af-fiche');
   const advice = folder.info || action;
@@ -105,12 +146,24 @@ function todoBuildFolder(folder, action) {
     fill: (area) => area.appendChild(content),
   });
 }
+/**
+ * Adds a titled list to a sheet.
+ * @param {HTMLElement} body - the sheet body
+ * @param {string} title - '' for a list that needs none
+ * @param {HTMLElement[]} rows
+ * @returns {void}
+ */
 function todoAddList(body, title, rows) {
   if (title) body.appendChild(el('h3', 'rk-f-jour', title));
   const list = el('ul', 'rk-liste rk-jl');
   list.append(...rows);
   body.appendChild(list);
 }
+/**
+ * Opens the sheet of the files to tidy: one list per problem.
+ * @param {object} tile - a tile with a `fiche` of kind `files`
+ * @returns {void}
+ */
 function openTodoFilesModal(tile) {
   const sheet = tile.fiche;
   rkOpenSheetModal({
@@ -129,18 +182,39 @@ function openTodoFilesModal(tile) {
     },
   });
 }
+/**
+ * The mails of an Outlook sheet, each with its group.
+ * @param {OutlookSheet} sheet
+ * @returns {Array<{ mail: OutlookMail, group: OutlookMailGroup }>}
+ */
 function todoMails(sheet) {
   return (sheet.groups || []).flatMap((group) => group.mails.map((mail) => ({ mail, group })));
 }
+/**
+ * Who sent a mail and when, the date never cut in two.
+ * @param {OutlookMail} mail
+ * @returns {string}
+ */
 function todoMailOrigin(mail) {
   const since = mail.since && mail.since.replace(/ /g, '\u00a0');
   return [mail.sender, since].filter(Boolean).join(' · ');
 }
+/**
+ * The tile of a mail: always the envelope. The logo of the address would vouch for a sender the
+ * sorting could not.
+ * @returns {HTMLElement}
+ */
 function todoMailPicture() {
   const tile = el('i', 'rk-li-pic');
   tile.appendChild(createIcon('mail'));
   return tile;
 }
+/**
+ * Sends the decision on a mail and follows it to its end.
+ * @param {OutlookMail} mail
+ * @param {'supprimer'|'garder'} decision
+ * @returns {Promise<{ isDone: boolean, message: string }>} the message says why the mail stays
+ */
 function todoSendDecision(mail, decision) {
   return fetch('/outlook-decision', {
     method: 'POST',
@@ -154,12 +228,24 @@ function todoSendDecision(mail, decision) {
     }))
     .catch(() => ({ isDone: false, message: TODO_DECISION_UNREACHABLE }));
 }
+/**
+ * Takes a decided mail out of the sheet's data, until the rebuilt page arrives without it.
+ * @param {OutlookSheet} sheet
+ * @param {OutlookMail} mail
+ * @returns {void}
+ */
 function todoDropMail(sheet, mail) {
   sheet.groups.forEach((group) => {
     group.mails = group.mails.filter((other) => other !== mail);
   });
   sheet.groups = sheet.groups.filter((group) => group.mails.length);
 }
+/**
+ * The actions of a mail: read it in Outlook, keep it, delete it. The likely answer to the verdict
+ * is the full button; deleting asks for a second tap.
+ * @param {{ mail: OutlookMail, group: OutlookMailGroup, decide: function(string): Promise }} options
+ * @returns {DocumentFragment}
+ */
 function todoMailActions({ mail, group, decide }) {
   const actions = document.createDocumentFragment();
   const canDecide = SYNC_ENABLED && !!mail.key;
@@ -183,6 +269,12 @@ function todoMailActions({ mail, group, decide }) {
   );
   return actions;
 }
+/**
+ * Opens the sheet of one mail: who wrote, what to look at, what to decide.
+ * @param {{ tile: OutlookTile, mail: OutlookMail, group: OutlookMailGroup, nested: boolean }}
+ *   options `nested`: opened from the list, which stays behind
+ * @returns {void}
+ */
 function openTodoMailModal({ tile, mail, group, nested }) {
   const status = el('p', 'note af-status');
   status.setAttribute('role', 'status');
@@ -194,6 +286,7 @@ function openTodoMailModal({ tile, mail, group, nested }) {
         return;
       }
       todoDropMail(tile.fiche, mail);
+      /* closed by hand meanwhile: nothing opens again */
       if (!status.isConnected) return;
       if (todoMails(tile.fiche).length) openTodoOutlookModal(tile);
       else dismiss();
@@ -202,6 +295,7 @@ function openTodoMailModal({ tile, mail, group, nested }) {
   rkOpenSheetModal({
     title: mail.subject || '(sans objet)',
     subtitle: todoMailOrigin(mail),
+    /* over the list, the way back takes its place */
     picture: nested ? undefined : todoMailPicture(),
     halo: 'rappels',
     nested,
@@ -214,6 +308,11 @@ function openTodoMailModal({ tile, mail, group, nested }) {
     },
   });
 }
+/**
+ * Builds the row of an Outlook mail to check, with the sorting's verdict; it opens its sheet.
+ * @param {{ tile: OutlookTile, mail: OutlookMail, group: OutlookMailGroup }} options
+ * @returns {HTMLElement}
+ */
 function todoBuildMailRow({ tile, mail, group }) {
   const verdict = TODO_VERDICTS[mail.verdict] || { label: mail.verdict, tone: '' };
   const row = rkListRow({
@@ -225,6 +324,12 @@ function todoBuildMailRow({ tile, mail, group }) {
   row.prepend(todoMailPicture());
   return row;
 }
+/**
+ * Opens the Outlook mails to check: the sheet of the mail when there is one, else one list per
+ * folder.
+ * @param {OutlookTile} tile - a tile with a `fiche` of kind `outlook`
+ * @returns {void}
+ */
 function openTodoOutlookModal(tile) {
   const sheet = tile.fiche;
   const mails = todoMails(sheet);

@@ -1,0 +1,72 @@
+{
+ "rubriques": {
+  "forme": {
+   "messages": [
+    {
+     "id": "demo-1",
+     "role": "toi",
+     "texte": "Je me sens bien. Je garde le full body prévu aujourd’hui ?",
+     "quand": 1795505400,
+     "modele": "",
+     "etat": "fini",
+     "retour": null,
+     "relances": 0
+    },
+    {
+     "id": "demo-2",
+     "role": "modele",
+     "texte": "**Plutôt pas aujourd’hui.** Ta récupération est basse et ton feu du jour est rouge : le contrecoup d’un effort peut arriver plus tard.\n\nRepos, ou une marche douce si tu en as envie. Le full body peut attendre une journée plus calme, sans rattraper la séance.",
+     "quand": 1795505420,
+     "modele": "sonnet",
+     "etat": "fini",
+     "retour": null,
+     "relances": 0
+    },
+    {
+     "id": "demo-3",
+     "role": "toi",
+     "texte": "Et si je le remplace par des étirements ?",
+     "quand": 1795505490,
+     "modele": "",
+     "etat": "fini",
+     "retour": null,
+     "relances": 0
+    },
+    {
+     "id": "demo-4",
+     "role": "modele",
+     "texte": "Oui, si ça reste vraiment doux :\n- dix minutes au plus\n- allongé ou assis\n- tu t’arrêtes avant la fatigue",
+     "quand": 1795505510,
+     "modele": "sonnet",
+     "etat": "fini",
+     "retour": null,
+     "relances": 0
+    }
+   ],
+   "anciennes": [
+    [
+     {
+      "id": "demo-5",
+      "role": "toi",
+      "texte": "Comment répartir mes deux séances de renfo dans la semaine ?",
+      "quand": 1794987000,
+      "modele": "",
+      "etat": "fini",
+      "retour": null,
+      "relances": 0
+     },
+     {
+      "id": "demo-6",
+      "role": "modele",
+      "texte": "Laisse deux jours calmes entre les deux.",
+      "quand": 1794987015,
+      "modele": "opus",
+      "etat": "fini",
+      "retour": null,
+      "relances": 0
+     }
+    ]
+   ]
+  }
+ }
+}

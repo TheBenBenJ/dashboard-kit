@@ -112,7 +112,11 @@ class BroadcastGrid(LiveFilter):
         time_str: str,
         channel: str,
     ) -> bool:
-        """Handle a program already kept under the same affiche: True when it must not be added to the grid."""
+        """Handle a program already kept under the same affiche: True when it must not be added to the grid.
+
+        A simulcast on another channel within 15 minutes is merged into the kept item's channel list; a second
+        showing is a duplicate unless the guide marks its replays and it starts after the first one ended.
+        """
         start_raw = pr.get("start", "")
         norm_title = _normalized_title(parsed)
         cur_min = int(time_str[:2]) * MINUTES_PER_HOUR + int(time_str[CLOCK_MINUTES_START:])

@@ -13,13 +13,17 @@ from typing import Any
 from api.state import ALLOWED_POST_PATHS, HeaderReader, HttpHandler
 from core.owner import owner
 
+# Tailscale VPN address ranges (only devices belonging to the owner's account).
 TAILSCALE_NETS = [
     ipaddress.ip_network("100.64.0.0/10"),
     ipaddress.ip_network("fd7a:115c:a1e0::/48"),
 ]
 
+# Hostnames accepted in the Host header in addition to loopback and Tailscale IPs.
 ALLOWED_HOSTS = {"localhost", *owner().hosts}
 
+# Behind a gate that asks for a password (dashboard-kit), the network proves nothing: another account of the same
+# machine also comes from loopback. The gate gives this key at start and sends it with every request.
 GATE_KEY = os.environ.get("DASHBOARD_GATE_KEY", "")
 GATE_HEADER = "X-Dashboard-Gate"
 

@@ -46,9 +46,9 @@ STOPPED_RUN_RATIO = 0.1
 HR_DIFF_ALERT_BPM = 8
 HR_DIFF_GOOD_BPM = -5
 DRIFT_ALERT_PCT = 5
-HIGH_HR_ZONE_INDEXES = (4, 3)
+HIGH_HR_ZONE_INDEXES = (4, 3)  # Garmin heart-rate zones 5 then 4 (0-based), named in the effort point
 TOLERANCE_FOLLOWUP_DAYS = (1, 2, 3)
-RUN_DAY_LABELS = {0: "sortie", 1: "J+1", 2: "J+2", 3: "réveil"}
+RUN_DAY_LABELS = {0: "sortie", 1: "J+1", 2: "J+2", 3: "réveil"}  # days of the recovery index around a run
 
 MAX_RECOVERY_AGE_DAYS = 7
 BASELINE_LOOKBACK_DAYS = 14
@@ -69,7 +69,7 @@ HR_CAUTION_NOTE = (
 PEM_LAG_LABELS = {1: "le lendemain", 2: "le surlendemain", 3: "3 jours après"}
 SYMPTOM_SEVERITY_LABELS = ("Aucun", "Léger", "Marqué", "Fort")
 
-SYMPTOM_OK_BELOW = 2
+SYMPTOM_OK_BELOW = 2  # severity levels under this count as fine
 RECOVERY_ROW_KEYS = ("fc", "vfc", "sommeil", "bb", "charge", "symptomes", "mpe")
 RECOVERY_ROW_NAMES = {
     "fc": "FC au repos",
@@ -842,7 +842,7 @@ def recovery_block(run_day_iso: str) -> dict[str, Any] | None:
     try:
         garmin_days = json.loads(store_path("garmin.json").read_text(encoding="utf-8")).get("jours", {})
     except FileNotFoundError:
-        return None
+        return None  # no Garmin pass yet: no recovery block for this run
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "sante", "garmin.json", "Récupération après la sortie", error)
         return None

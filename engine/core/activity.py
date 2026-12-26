@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Activity journal: the actions of a routine, one JSON line per action, for the System screen (« Journal d'activité »)."""
+"""Activity journal: the actions of a routine, one JSON line per action, for the System screen (« Journal d'activité »).
+
+Convention: docs/architecture.md of the home-server repository (System tab, Activity journal). One file per routine,
+declared in the registry (key activity_file), written by the routine alone, append-only; read by
+panels/system/activity_journal.py (GET /systeme/activite).
+An event: {"time", "action", "object", "from", "to", "detail", "engine", "model", "confidence", "run"}, empty fields
+omitted. Beyond 5 MB the file keeps the last 90 days, 20 000 lines at most. A write error never stops the routine.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +26,7 @@ MAX_SIZE_BYTES = 5_000_000
 RETENTION_DAYS = 90
 MAX_LINES = 20000
 SECONDS_PER_DAY = 86400
-PERMISSION_BITS_MASK = 0o777
+PERMISSION_BITS_MASK = 0o777  # the rwx bits of a file mode, the file type bits excluded
 OPTIONAL_FIELDS = ("from", "to", "detail", "engine", "model", "confidence", "run")
 ACTION_MAX_CHARS = 60
 SUBJECT_MAX_CHARS = 300

@@ -1,0 +1,305 @@
+{
+ "date": "2026-11-24",
+ "genere_a": "2026-11-24T08:00",
+ "jour_libelle": "Mardi 24 novembre",
+ "meteo": "12 °C, éclaircies",
+ "sources": [
+  "Gmail",
+  "Bankin'",
+  "Google Sheet"
+ ],
+ "tuiles": [],
+ "banque": {
+  "source": "Gmail",
+  "mouvements": [
+   {
+    "date": "2026-11-24",
+    "libelle": "CARREFOUR DRIVE RENNES · Alimentation",
+    "montant": -64.5,
+    "lien": null,
+    "compte": "Compte courant",
+    "categorie": "Alimentation",
+    "statut": "comptabilise"
+   },
+   {
+    "date": "2026-11-23",
+    "libelle": "CAFE DE LA GARE · Loisirs",
+    "montant": -4.2,
+    "lien": null,
+    "compte": "Compte courant",
+    "categorie": "Loisirs",
+    "statut": "comptabilise"
+   }
+  ],
+  "alertes": []
+ },
+ "freelance": {
+  "previsionnel_depuis": 11,
+  "mois": [
+   {
+    "mois": "janvier",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "février",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "mars",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "avril",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "mai",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "juin",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "juillet",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "août",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "septembre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "octobre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "novembre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "décembre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   }
+  ],
+  "echeances": [
+   {
+    "libelle": "URSSAF",
+    "montant": 1150,
+    "date": "2026-12-05"
+   },
+   {
+    "libelle": "TVA",
+    "montant": 920,
+    "date": "2026-12-16"
+   }
+  ],
+  "kpis": [
+   {
+    "libelle": "CA HT annuel",
+    "valeur": "76 800 €",
+    "note": "prévisionnel"
+   },
+   {
+    "libelle": "Revenu net",
+    "valeur": "55 200 €",
+    "note": "4 600 €/mois"
+   }
+  ],
+  "trimestres": [
+   [
+    "T1",
+    "19 200 €",
+    "4 200 €",
+    "3 840 €",
+    "payé",
+    "payé"
+   ],
+   [
+    "T2",
+    "19 200 €",
+    "4 200 €",
+    "3 840 €",
+    "payé",
+    "payé"
+   ]
+  ],
+  "tjm": 550,
+  "client": "Client Synthétique"
+ },
+ "themes": [
+  {
+   "id": "a-traiter",
+   "titre": "À traiter",
+   "resume": "Deux éléments en attente aujourd'hui.",
+   "blocs": [
+    {
+     "type": "analyse",
+     "sur_titre": "Boîte de réception",
+     "titre": "Matin calme",
+     "points": [
+      {
+       "ton": "positif",
+       "titre": "Relances.",
+       "texte": "Un justificatif à déposer cette semaine."
+      }
+     ]
+    },
+    {
+     "type": "items",
+     "titre": "Mails qui demandent un geste",
+     "items": [
+      {
+       "id": "m-01",
+       "cle": "mail:synth:01",
+       "titre": "Facture fibre disponible",
+       "meta": "Orange · 24 nov.",
+       "expediteur": "orange",
+       "priorite": "moyenne",
+       "action": "Archiver la facture dans les papiers."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "foot",
+   "titre": "Sport",
+   "resume": "Rennes reçoit Lyon ce week-end.",
+   "blocs": [
+    {
+     "type": "match",
+     "domicile": "Stade Rennais",
+     "exterieur": "Olympique Lyonnais",
+     "competition": "Ligue 1"
+    },
+    {
+     "type": "analyse",
+     "titre": "Avant-match",
+     "points": [
+      {
+       "ton": "info",
+       "titre": "Enjeu.",
+       "texte": "Duel direct pour le top 6."
+      }
+     ]
+    },
+    {
+     "type": "liens",
+     "titre": "À lire",
+     "items": []
+    },
+    {
+     "type": "table",
+     "titre": "Classement Formule 1",
+     "colonnes": [
+      {
+       "libelle": "Pilote"
+      },
+      {
+       "libelle": "Pts"
+      }
+     ],
+     "lignes": [
+      [
+       "Pilote A",
+       "320"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "actu",
+   "titre": "Actu",
+   "resume": "Actualité synthétique du matin.",
+   "blocs": [
+    {
+     "type": "liens",
+     "titre": "À la une",
+     "items": []
+    },
+    {
+     "type": "liens",
+     "titre": "Monde",
+     "items": []
+    }
+   ]
+  }
+ ]
+}

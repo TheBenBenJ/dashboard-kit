@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from dataclasses import replace
 from typing import Any
@@ -39,8 +40,12 @@ DATA_MARKER = "<!--DONNEES-->"
 TEMPLATE_HASH_MARKER = "__GABARIT__"
 TEMPLATE_HASH_CHARS = 12
 BYTES_PER_KB = 1024
+# The standalone pages brief-publie*.html are written only on request: nothing reads them any more, while they cost most
+# of a build (one download per remote image, 15 s timeout each).
 PUBLISH_FLAG = "--publier"
-PAGE_JSON_SEPARATORS = (",", ":")
+WEATHER_KEY = "meteo_du_lieu"
+FORMER_WEATHER_KEY = re.compile(r"meteo_\w+")  # an archived day once named it after the town
+PAGE_JSON_SEPARATORS = (",", ":")  # compact JSON in brief.html; brief-data.json keeps indent=1, the format diffed
 
 
 def build_brief_document(themes: list[ThemeDict]) -> Brief:
@@ -70,6 +75,8 @@ def build_brief_document(themes: list[ThemeDict]) -> Brief:
 
 def _normalize_archived_day(old: Brief) -> None:
     """Re-apply the cross-theme cleanups to an archived day."""
+    for former in [key for key in old if key != WEATHER_KEY and FORMER_WEATHER_KEY.fullmatch(key)]:
+        old[WEATHER_KEY] = old.pop(former)
     by_id = {t["id"]: t for t in old.get("themes", [])}
     without_failures(by_id, journal=False)
     reading_to_handle(by_id)
@@ -115,11 +122,16 @@ def render_and_publish(brief: Brief, briefs: list[Brief], themes: list[ThemeDict
     payload = json.dumps(document, ensure_ascii=False, indent=1)
     if "</script" in payload.lower():
         sys.exit("Refus : les données contiennent </script")
+    # Both outputs are replaced in one step: the page server, the recap, the tasks sync and the next build read the
+    # old file or the new one, never half of one, even when a build is killed while writing.
     write_text_atomic(data_path, payload)
 
     template = assemble_template(ROOT)
     if template.count(DATA_MARKER) != 1:
         sys.exit("Refus : marqueur <!--DONNEES--> absent ou en double dans le gabarit")
+    # The page carries the same JSON without its indentation (a third of the data's bytes) and reads it with
+    # JSON.parse. Strings are written alike in both forms and "</script" can only sit inside one, so the
+    # refusal above covers this text too.
     page_payload = json.dumps(document, ensure_ascii=False, separators=PAGE_JSON_SEPARATORS)
     rendered = template.replace(DATA_MARKER, page_payload).replace(
         TEMPLATE_HASH_MARKER, hashlib.md5(template.encode("utf-8")).hexdigest()[:TEMPLATE_HASH_CHARS]
@@ -132,6 +144,7 @@ def render_and_publish(brief: Brief, briefs: list[Brief], themes: list[ThemeDict
     if new_incidents:
         say("incidents tus sur la page (voir incidents.json) : {}".format(", ".join(sorted(set(new_incidents)))))
     if PUBLISH_FLAG not in sys.argv:
+        # the last line is the step's summary in the activity journal (core/refresh_log.py)
         say(f"page : brief.html ({len(rendered.encode('utf-8')) // BYTES_PER_KB} Ko)")
         return
     light_kb = publish(briefs, template) // BYTES_PER_KB

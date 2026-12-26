@@ -1,4 +1,8 @@
-"""Pure computations of the pacing state: timeline days, post-effort window, traffic light, trends, streaks."""
+"""Pure computations of the pacing state: timeline days, post-effort window, traffic light, trends, streaks.
+
+`compute_pacing_state` in `build/pacing/__init__.py` reads the stores and calls these with the data; the tests read
+`_active_post_effort_window` and `_build_recovery_trends` on `build.pacing`, which re-exports them.
+"""
 
 from __future__ import annotations
 
@@ -18,8 +22,9 @@ from build.pacing.state_models import (
     TodayYesterdayFields,
 )
 
-LAST_NIGHT_SEARCH_DAYS = 8
+LAST_NIGHT_SEARCH_DAYS = 8  # how far back to look for the latest night that has data
 
+# --- Timeline windows -----------------------------------------------------------------------------------------
 PACING_TIMELINE_DAYS = 28
 TREND_DAYS = 7
 RESTING_HR_BASE_DAYS = 14

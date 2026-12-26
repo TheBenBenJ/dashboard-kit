@@ -1,4 +1,7 @@
-"""One answer for the « Discuter » panel by a model plugged in around this program, asked through its server."""
+"""One answer for the « Discuter » panel by a model plugged in around this program, asked through its server.
+
+That server (`DASHBOARD_AI_URL`, `core/local_ai.py`) answers in one go: the text appears when it is complete.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +15,7 @@ from api.section_chat.engine import ANSWER_LIMIT_S, ANSWER_MAX_CHARS, Outcome, c
 from core.local_ai import SERVER_URL
 from core.section_chat_store import DONE, FAILED, STOPPED
 
+# What an exchange can raise: the network, a cut answer, one that is not the expected JSON.
 FAILURES = (OSError, http.client.HTTPException, ValueError, LookupError, TypeError)
 
 

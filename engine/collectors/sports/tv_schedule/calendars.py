@@ -68,8 +68,9 @@ class ReferenceCalendars(ProgramParsing):
                 self.mma_calendars[league] = [
                     (
                         datetime.datetime.fromisoformat(x["startDate"].replace("Z", "+00:00")),
+                        # A null endDate raises AttributeError, which FETCH_ERRORS below turns into an empty calendar.
                         datetime.datetime.fromisoformat(
-                            x.get("endDate", x["startDate"]).replace("Z", "+00:00")
+                            x.get("endDate", x["startDate"]).replace("Z", "+00:00")  # type: ignore[union-attr]
                         ),
                         x.get("label", ""),
                     )

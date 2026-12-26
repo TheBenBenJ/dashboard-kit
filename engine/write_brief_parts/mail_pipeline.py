@@ -135,7 +135,11 @@ def _model_triage(mail: RawMail) -> MailTriage | None:
 def _collect_kept_mails(
     ctx: RunContext, mailbox: JsonDict, cache: dict[str, MailTriage], discarded: collections.Counter[str]
 ) -> list[tuple[RawMail, MailTriage]]:
-    """Triage every mail and keep those needing a gesture (plus purchases); count the discarded by reason."""
+    """Triage every mail and keep those needing a gesture (plus purchases); count the discarded by reason.
+
+    Without a model, a mail no rule knows waits for it, unless the mailbox only holds the unread ones: it is then
+    listed as a mail to read.
+    """
     mails: list[RawMail] = mailbox.get("mails", [])
     only_unread = mailbox.get("source") == GIVEN_SOURCE
     excluded = [x.lower() for x in ctx.config["mails"].get("exclusions", [])]
@@ -192,6 +196,7 @@ def _series_record(
         or (datetime.date.fromisoformat(dates[0]) - datetime.date.fromisoformat(record["dernier"])).days
         > SERIES_GAP_DAYS
     ):
+        # A series start is certain only after at least two quiet days in the available history.
         certain_start = (
             dates[0]
             >= (
@@ -412,5 +417,5 @@ def inbox_items(ctx: RunContext) -> tuple[list[JsonDict], str]:
     items = _select_inbox_items(ctx, _group_mail_series(ctx, kept, read_start), discarded)
     assign_stable_item_ids(ctx, items)
     note = _inbox_note(mailbox, len(mails), discarded)
-    app = {"app": "Mail"} if mailbox.get("source") == GIVEN_SOURCE else {}
+    app = {"app": "Mail"} if mailbox.get("source") == GIVEN_SOURCE else {}  # the mailbox may be any one
     return [{k: v for k, v in i.items() if not k.startswith("_")} | app for i in items], note

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-WEEK, DAYS = "semaine", "jours"
+WEEK, DAYS = "semaine", "jours"  # the types of these fields
 DAYS_PER_WEEK = 7
 MEALS = ("midi", "soir")
 

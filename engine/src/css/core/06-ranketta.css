@@ -1,3 +1,4 @@
+/* ---- content ---- */
 @media (min-width: 861px) {
   body.rk #journal,
   body.rk .scene {
@@ -103,7 +104,7 @@ body.rk .deux {
 body.rk .deux > .rk-cadre {
   height: 100%;
 }
-
+/* indicator strip: separate cells, first one highlighted */
 body.rk .rk-kpis {
   background: var(--rk-cadre);
   border: 1px solid var(--rk-bord-2);
@@ -244,7 +245,7 @@ body.rk .rk-puce svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
+/* Claude's reading */
 body.rk .rk-cadre .lecture {
   padding: 18px var(--rk-card-in) !important;
 }
@@ -259,7 +260,7 @@ body.rk .lecture h4 {
   margin: 0 0 12px;
   line-height: 1.35;
 }
-
+/* charts: header legend, rounded squares, subtle axes, thin strokes */
 body.rk .graphe {
   position: relative;
 }
@@ -279,7 +280,8 @@ body.rk .legende span {
   display: inline-flex;
   align-items: center;
 }
-
+/* a chart legend has round points (charter, rule 3): 9 px like the donut keys, no more 13 px rounded squares; the
+   agenda marker stays a ring */
 body.rk .legende i {
   width: 9px !important;
   height: 9px !important;
@@ -321,7 +323,7 @@ body.rk .anneau .cle div {
   border-bottom: 1px solid var(--rk-bord-2);
   padding: 7px 0;
 }
-
+/* narrow tile: "82 €" won't wrap across two lines, name yields space */
 body.rk .anneau .cle i {
   border-radius: var(--r-2xs);
 }
@@ -333,7 +335,7 @@ body.rk .bulle {
   box-shadow: var(--rk-ombre-m);
   font-size: var(--fs-base);
 }
-
+/* tables: bold headers, vertical hairlines */
 body.rk table.t {
   border-collapse: separate;
   border-spacing: 0;
@@ -393,7 +395,7 @@ body.rk .rk-cadre > .carte.defile {
   padding: 0 !important;
   overflow-x: auto;
 }
-
+/* lists, emails, links, deadlines */
 body.rk .lien {
   background: transparent;
   border: 0 !important;
@@ -432,7 +434,7 @@ body.rk .cote {
   border-radius: var(--r-md) !important;
   background: var(--rk-panneau) !important;
 }
-
+/* ---- lively: colored icons, sparklines, illustrated readings ---- */
 body.rk .rk-kpi {
   --t: #2f55d4;
 }
@@ -441,7 +443,7 @@ body.rk .rk-kpi-ic {
   border-color: var(--rk-bord) !important;
   color: var(--rk-bleu) !important;
 }
-
+/* secondary cells: grey square, blue icon (Ranketta reference) */
 body.rk .rk-kpi:first-child .rk-kpi-ic:not(.rk-a-logo) {
   background: var(--rk-bleu) !important;
   border-color: var(--rk-bleu) !important;
@@ -479,7 +481,7 @@ body.rk .rk-prog-l {
   font-size: var(--fs-sm);
   color: var(--rk-t3);
 }
-
+/* neutral: the colour belongs to the drawing above (charter: no blue text) */
 body.rk .rk-prog-l b {
   font-weight: 600;
   color: var(--rk-texte);
@@ -590,7 +592,7 @@ body.rk .rk-plage {
   border-radius: var(--r-pill);
   background: var(--rk-piste);
 }
-
+/* a dot, never a square */
 body.rk .afaire > header .compte {
   color: var(--rk-bleu);
   font-weight: 600;
@@ -606,7 +608,7 @@ body.rk .afaire > header .compte {
     opacity: 0.7;
   }
 }
-
+/* top tabs: only active tab is blue, others in grey, text and icon */
 body.rk .rk-onglets button .ico {
   color: var(--rk-t3) !important;
 }
@@ -616,7 +618,7 @@ body.rk .rk-onglets button:hover .ico {
 body.rk .rk-onglets button[aria-selected='true'] .ico {
   color: var(--rk-bleu) !important;
 }
-
+/* ---- section context: ⋯ menu on each block (served page only), edit sheet ---- */
 body.rk .rk-kebab {
   width: 32px;
   height: 32px;
@@ -687,7 +689,7 @@ body.rk .rk-ch select {
   -webkit-appearance: none;
   appearance: none;
 }
-
+/* single dropdown design (charter, "Liste déroulante"): no system arrow, chevron drawn in --rk-t3 at 18 and 13 px from right edge, vertically centered */
 body.rk .rk-ch select,
 body.rk .sy-ia-n select {
   -webkit-appearance: none;
@@ -802,7 +804,7 @@ body.rk .rk-btn:disabled {
   opacity: 0.6;
   cursor: default;
 }
-
+/* loaders: spinner ring inside pending button (.charge, text color) and a 3 px blue hairline at top of screen while an action is sent to server; nothing tinted */
 .charge {
   position: relative;
   pointer-events: none;
@@ -867,7 +869,7 @@ body.rk-occupe #rk-filet {
     font-size: var(--fs-lg);
   }
 }
-
+/* ---- brand logos ---- */
 .rk-marque {
   width: 36px;
   height: 36px;
@@ -944,7 +946,7 @@ table.t td.bascule-td {
 table.t tr.hors td:not(.bascule-td) {
   opacity: 0.45;
 }
-
+/* "Dans le total" column in Budget */
 @media (max-width: 860px) {
   table.t.t-bascules th:nth-child(2),
   table.t.t-bascules td:nth-child(2),
@@ -966,7 +968,7 @@ table.t tr.hors td:not(.bascule-td) {
     padding-right: 14px !important;
   }
 }
-
+/* phone: item, amount and toggle fit in screen; days and colors stay in calendar above; 14 px edge padding, like other tables */
 .maison-switch.mini {
   width: 36px;
   height: 21px;
@@ -983,18 +985,19 @@ table.t tr.hors td:not(.bascule-td) {
   cursor: default;
   opacity: 0.55;
 }
-
+/* Email card: checkbox and logo centered on header (title + tag · sender line), body under title, one row of actions;
+   nothing stretched full-width anymore */
 @media (max-width: 860px) {
   body.rk .rk-cadre > .carte.items-liste {
     padding: 4px 14px !important;
   }
-
+  /* single margin between panel and text: email card adds no extra margin */
 }
-
+/* Single-line email: buttons on the right, À faire below header, or beside it when card has room; on phone, everything stays stacked */
 .items-liste {
   container-type: inline-size;
 }
-
+/* logos: milestone tiles at right size, readings, crests */
 .blason.rk-club {
   background: #fff !important;
   color: transparent !important;
@@ -1032,7 +1035,7 @@ body.rk .affiche.photo small {
 body.rk .affiche.photo .eq {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
-
+/* "À faire" aligned, milestone status badges */
 .afaire li.avec-logo .p {
   width: 32px;
   height: 32px !important;
@@ -1049,7 +1052,8 @@ body.rk {
 :root[data-theme='dark'] body.rk {
   --marque-ubereats: #e5e7eb;
 }
-
+/* weekly program, cleaner: uniform-template cards, top accent stripe, states as pills */
+/* home right column: "À faire" and "Cette semaine" at matching width */
 body.rk .journal-droite #tuiles {
   padding: 0;
   margin: 0;
@@ -1060,7 +1064,7 @@ body.rk .journal-droite #tuiles:empty {
 body.rk .journal-droite {
   gap: 18px;
 }
-
+/* "À la une" in Sports: four articles in one row */
 .magazine.ligne {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -1078,7 +1082,7 @@ body.rk .magazine.ligne .tx b {
     height: 110px;
   }
 }
-
+/* a phone: one column like the other news lists; two 154 px columns gave headlines of 124 px over five lines */
 @media (max-width: 520px) {
   .magazine.ligne {
     grid-template-columns: minmax(0, 1fr);
@@ -1087,7 +1091,7 @@ body.rk .magazine.ligne .tx b {
     height: 130px;
   }
 }
-
+/* Sport home editorial hero ("À la une", format: "hero"): large lead story + stacked compact rows */
 body.rk .magazine.hero {
   display: grid;
   grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
@@ -1218,7 +1222,8 @@ body.rk .magazine.hero > a.hero-une .tx p {
     margin-top: 6px;
   }
 }
-
+/* ---- Shared components (design-system/DESIGN_SYSTEM.md) and Car ---- */
+/* a state is neutral text, never a pill: grey, dark and bold when it is urgent */
 body.rk .rk-etat {
   display: inline-flex;
   align-items: center;
@@ -1233,7 +1238,7 @@ body.rk .rk-etat[data-ton='rouge'] {
   color: var(--rk-texte);
   font-weight: 600;
 }
-
+/* two states side by side read as two: nothing else separates them any more */
 body.rk .rk-etat + .rk-etat::before {
   content: '·';
   margin-right: 8px;
@@ -1247,7 +1252,7 @@ body.rk li.pt.ouvrable:focus-visible {
   outline-offset: -2px;
   border-radius: var(--r-xs);
 }
-
+/* agenda: keyboard focus */
 body.rk .rk-cols {
   display: grid;
   grid-auto-flow: column;
@@ -1365,7 +1370,7 @@ body.rk .rk-col-t b {
 :root[data-theme='dark'] .vt-carte-t img {
   filter: invert(1) hue-rotate(180deg) brightness(0.9);
 }
-
+/* ---- figures: brand logo in the cell; completed tasks collapsed; weather card matched to tasks column height ---- */
 body.rk .rk-kpi-ic.rk-a-logo {
   background: #fff !important;
   border-color: #e5e5e5 !important;
@@ -1413,7 +1418,7 @@ body.rk .sem-jour li.rk-faites {
     flex: 1 1 auto;
   }
 }
-
+/* ---- scrolling: horizontal constrained, no vertical list inside the page on phone ---- */
 .piste,
 .rk-onglets,
 body.rk .rk-cadre > .carte.defile {
@@ -1424,9 +1429,9 @@ body.rk .rk-cadre > .carte.defile {
     scroll-snap-type: x proximity;
     scroll-behavior: auto;
   }
-
+  /* one full tile per swipe */
 }
-
+/* ---- everything scrolling horizontally only scrolls horizontally: never vertical scroll inside a bar or track ---- */
 body.rk .rk-onglets {
   height: auto;
   max-height: none;
@@ -1442,7 +1447,7 @@ body.rk .rk-onglets button {
   flex: none;
   white-space: nowrap;
 }
-
+/* ---- reading | figures checkerboard ---- */
 body.rk .rk-damier {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

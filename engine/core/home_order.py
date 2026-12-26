@@ -1,4 +1,10 @@
+"""Order of the « Raccourcis Maison » remote: the one of Apple's Home app.
 
+The shortcuts of the « Maison » folder come in the Shortcuts app's order, which is not the Home app's;
+`routine-config.json` (`maison.ordre`) writes the Home app's order once (scenes, then each room and its accessories),
+and `order_shortcuts` sorts the shortcut names by it before `GET /maison` sends them. The page draws the scenes and each
+room's accessories in the order it receives them. Pure: no file, no clock.
+"""
 
 from __future__ import annotations
 
@@ -6,7 +12,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
 
-UNLISTED = 10**6
+UNLISTED = 10**6  # rank of a scene, room or accessory the order does not name: after the named ones
 
 
 def _comparable(text: Any) -> str:
@@ -38,7 +44,7 @@ class HomeOrder:
         return cls(scenes=scenes, rooms=rooms)
 
     def names(self, room: Any, *candidates: Any) -> bool:
-
+        """Whether the order lists one of `candidates` in `room`: the Mac's generator shows every accessory it names."""
         accessories = next((names for name, names in self.rooms.items() if _comparable(name) == _comparable(room)), [])
         return _rank(accessories, *candidates) != UNLISTED
 
@@ -96,7 +102,11 @@ def _sort_key(order: HomeOrder, meta: Any) -> tuple[int, int]:
 
 
 def order_shortcuts(names: list[str], index: dict[str, Any], order: HomeOrder) -> list[str]:
-    """The shortcut names sorted by the Home app's order; a stable sort, so ties keep the Shortcuts app's order."""
+    """The shortcut names sorted by the Home app's order; a stable sort, so ties keep the Shortcuts app's order.
+
+    Scenes sort among scenes and accessories inside their room: the page groups them, only their relative order
+    matters. `index` maps an NFC shortcut name to its entry of `maison-index.json`.
+    """
     if not order.scenes and not order.rooms:
         return list(names)
     return sorted(names, key=lambda name: _sort_key(order, index.get(unicodedata.normalize("NFC", name))))

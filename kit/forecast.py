@@ -31,7 +31,7 @@ class Place:
 
 
 def _plain(text: str) -> str:
-    """Without accents or capitals, so that « ille et vilaine » finds « Ille-et-Vilaine »."""
+    """Without accents or capitals, so that « loire atlantique » finds « Loire-Atlantique »."""
     letters = unicodedata.normalize("NFD", text.lower().replace("-", " "))
     return "".join(letter for letter in letters if not unicodedata.combining(letter)).strip()
 

@@ -16,7 +16,7 @@ from api.state import HttpHandler
 
 logger = logging.getLogger(__name__)
 
-ERROR_DETAIL_MAX_CHARS = 160
+ERROR_DETAIL_MAX_CHARS = 160  # how much of an exception message a client may read
 
 READ_ERRORS = (
     OSError,

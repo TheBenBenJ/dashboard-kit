@@ -1,3 +1,9 @@
+/*
+ * Pace, timeline strip, milestones, meals, shopping list and Carrefour drive blocks of the
+ * Dashboard. Each render*Block turns one block of build/ into a card; the drive* helpers draw the
+ * drive receipts and their spending rhythm (the drive's wire keys are read into English locals).
+ */
+
 const PACE_MARGIN = { left: 44, bottom: 24, top: 12, right: 6 };
 const PACE_DEFAULT_WIDTH = 560;
 const PACE_NARROW_WIDTH = 500;
@@ -18,18 +24,35 @@ const PACE_POINT_RADIUS_PX = 4.5;
 const PACE_STOP_POINT_RADIUS_PX = 3.5;
 const PACE_STOP_POINT_OPACITY = 0.4;
 const PACE_VALUE_LABEL_OFFSET_PX = 11;
-const PACE_MIN_STOP_SECONDS = 60;
+const PACE_MIN_STOP_SECONDS = 60; // stops shorter than this are not mentioned in the tooltip
+/** Positions in a wire pace point, `[date, s/km, km, stop s, hasStops]` (the server's tuple). */
 const PACE_POINT = { date: 0, secondsPerKm: 1, km: 2, stopSeconds: 3, hasStops: 4 };
+/** A run sits in the middle of its day, and a week label in the middle of its column. */
 const PACE_DAY_CENTER_OFFSET_DAYS = 0.5;
 const PACE_COLUMN_CENTER_RATIO = 0.5;
 const PACE_LEGEND = [
   { label: 'D’une traite', cls: '' },
   { label: 'Avec arrêts', cls: 'pale' },
 ];
+
+/**
+ * Picks the spacing of the horizontal gridlines from the span of the pace axis.
+ * @param {number} span Axis span in seconds.
+ * @returns {number} Step in seconds.
+ */
 function paceGridStep(span) {
   const found = PACE_STEP_SECONDS.find((entry) => span <= entry.maxSpan);
   return found ? found.step : PACE_DEFAULT_STEP_SECONDS;
 }
+
+/**
+ * Adds the dashed gridlines with their pace labels, and the week labels under the chart.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {object} model Chart model from renderPaceBlock (weeks, lo, hi, stepSize).
+ * @param {{width: number, height: number, left: number, group: number, y: Function}} frame
+ *   Pixel frame of this drawing.
+ * @returns {void}
+ */
 function paceAppendAxes(chart, model, frame) {
   const { width, height, left, group, y } = frame;
   const right = PACE_MARGIN.right;
@@ -68,6 +91,14 @@ function paceAppendAxes(chart, model, frame) {
     chart.appendChild(label);
   });
 }
+
+/**
+ * Adds one solid dot of a run done without stops, with a value label on the first and last.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {{point: Array, index: number, last: boolean}} dot Run (wire point) and its rank.
+ * @param {{x: Function, y: Function}} frame Pixel frame of this drawing.
+ * @returns {void}
+ */
 function paceAppendDot(chart, dot, frame) {
   const { point, index, last } = dot;
   const { x, y } = frame;
@@ -92,6 +123,15 @@ function paceAppendDot(chart, dot, frame) {
     chart.appendChild(label);
   }
 }
+
+/**
+ * Adds the pace line through the runs done without stops, faded dots for the runs with stops,
+ * and solid dots (with first and last value labels) for the others.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {object} model Chart model from renderPaceBlock (points, handled).
+ * @param {{x: Function, y: Function, xs: number[]}} frame Pixel frame of this drawing.
+ * @returns {void}
+ */
 function paceAppendSeries(chart, model, frame) {
   const { x, y, xs } = frame;
   const { points, handled } = model;
@@ -125,6 +165,14 @@ function paceAppendSeries(chart, model, frame) {
     paceAppendDot(chart, { point, index, last: index === handled.length - 1 }, frame);
   });
 }
+
+/**
+ * Adds the invisible hover column of one run, showing its date, pace, distance and stops.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {{point: Array, from: number, to: number}} zone Run (wire point) and its column edges.
+ * @param {{top: number, plotHeight: number, bubble: object}} frame Plot area and tooltip.
+ * @returns {void}
+ */
 function paceAppendHoverZone(chart, zone, frame) {
   const { point, from, to } = zone;
   const { top, plotHeight, bubble } = frame;
@@ -154,6 +202,14 @@ function paceAppendHoverZone(chart, zone, frame) {
   });
   rect.addEventListener('mouseleave', bubble.hide);
 }
+
+/**
+ * Adds one invisible hover column per run, showing its date, pace, distance and stops.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {object} model Chart model from renderPaceBlock (points, bubble).
+ * @param {{xs: number[], group: number, top: number, plotHeight: number}} frame Pixel frame.
+ * @returns {void}
+ */
 function paceAppendHover(chart, model, frame) {
   const { xs, group, top, plotHeight } = frame;
   const { points, bubble } = model;
@@ -163,6 +219,13 @@ function paceAppendHover(chart, model, frame) {
     paceAppendHoverZone(chart, { point, from, to }, { top, plotHeight, bubble });
   });
 }
+
+/**
+ * Draws the pace chart at the card's width, and at a vignette's height (rkFitWidth): the text
+ * keeps 11.5 px, with the same margins and weeks as « Distance courue par semaine » beside it.
+ * @param {{ block: object, model: object, width: number, fixedHeight: number|null }} options
+ * @returns {SVGElement}
+ */
 function paceDrawChart({ block, model, width, fixedHeight }) {
   const height = fixedHeight || (width < PACE_NARROW_WIDTH ? PACE_NARROW_HEIGHT : PACE_WIDE_HEIGHT);
   const { left, bottom, top, right } = PACE_MARGIN;
@@ -187,6 +250,13 @@ function paceDrawChart({ block, model, width, fixedHeight }) {
   paceAppendHover(chart, model, { xs, group, top, plotHeight });
   return chart;
 }
+
+/**
+ * Renders the pace block: pace of each run by week, runs with stops faded.
+ * @param {object} block The pace block (wire shape: points [date, s/km, km, stop s, hasStops],
+ *   semaines, titre, sous_titre, note)
+ * @returns {HTMLElement} the card
+ */
 function renderPaceBlock(block) {
   const card = el('div', 'carte graphe rk-al');
   card.appendChild(el('h4', null, block.titre));
@@ -223,25 +293,48 @@ function renderPaceBlock(block) {
   if (floor.childElementCount) card.appendChild(floor);
   return card;
 }
+
 const TIMELINE_DEFAULT_GROUPS = [
   { color: 'serie-3', name: 'Logement' },
   { color: 'cat-2', name: 'Voiture' },
   { color: 'cat-4', name: 'Abonnements' },
 ];
 const TIMELINE_NOON_HOUR = 12;
-const TIMELINE_MONTHS_BEFORE = 1;
-const TIMELINE_MONTHS_AFTER = 2;
+const TIMELINE_MONTHS_BEFORE = 1; // the strip can go back one month from today
+const TIMELINE_MONTHS_AFTER = 2; // and forward until (excluded) this many months
 const TIMELINE_DAYS_PER_WEEK = 7;
-const TIMELINE_SATURDAY_INDEX = 6;
-const TIMELINE_MONDAY_SHIFT_DAYS = 6;
+const TIMELINE_SATURDAY_INDEX = 6; // Date#getDay of a Saturday (Sunday is 0)
+const TIMELINE_MONDAY_SHIFT_DAYS = 6; // (getDay + 6) % 7 counts the days from Monday
 const TIMELINE_MONTHS_PER_YEAR = 12;
-const TIMELINE_DECEMBER_INDEX = 11;
+const TIMELINE_DECEMBER_INDEX = 11; // Date#getMonth of December
+
+/**
+ * Formats an amount in euros without decimals, « 1 234 ».
+ * @param {number} value
+ * @returns {string}
+ */
 function timelineFormatEuros(value) {
   return formatNumber(Math.round(value));
 }
+
+/**
+ * True when the date is a day before today (today itself is not past).
+ * @param {Date} date
+ * @param {Date} today
+ * @returns {boolean}
+ */
 function timelineIsPast(date, today) {
   return date < today && date.toDateString() !== today.toDateString();
 }
+
+/**
+ * Lists the debits of a month with the day each one falls on (capped to the month length).
+ * @param {object} block Timeline block (wire shape: items with jour, mois, montant).
+ * @param {{year: number, month: number}} view Displayed month (month is 0-based).
+ * @param {Date} today Today at noon.
+ * @returns {{debit: object, dayOfMonth: number, debited: boolean, dueToday: boolean}[]} each
+ *   debit with its day, whether it is already debited and whether it falls today
+ */
 function timelineMonthItems(block, view, today) {
   const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
   return block.items
@@ -257,6 +350,14 @@ function timelineMonthItems(block, view, today) {
       };
     });
 }
+
+/**
+ * Fills the summary next to the month title: what went out and what is still to come.
+ * @param {HTMLElement} summary Summary element.
+ * @param {{debit: object, debited: boolean}[]} items Month items.
+ * @param {number} offset Displayed month minus the current one, in months.
+ * @returns {void}
+ */
 function timelineFillSummary(summary, items, offset) {
   const total = items.reduce((sum, monthEntry) => sum + monthEntry.debit.montant, 0);
   const out = items
@@ -282,6 +383,14 @@ function timelineFillSummary(summary, items, offset) {
     document.createTextNode(offset < 0 ? 'prélevés ce mois-là' : 'à prévoir ce mois-là')
   );
 }
+
+/**
+ * Builds one debit chip in a day cell: organisation logo, label, amount, tooltip.
+ * @param {object} debitItem Debit (wire shape: libelle, montant, couleur, organisme, groupe,
+ *   hors_total).
+ * @param {boolean} compact True in the Home vignette (amount only).
+ * @returns {HTMLElement}
+ */
 function timelineDebitChip(debitItem, compact) {
   const toEuros = timelineFormatEuros;
   const chip = el('div', 'calp-prel');
@@ -317,6 +426,12 @@ function timelineDebitChip(debitItem, compact) {
     (debitItem.hors_total ? ' · hors total' : '');
   return chip;
 }
+
+/**
+ * Builds one calendar day cell with its debit chips.
+ * @param {{date: Date, day: number, debits: object[], today: Date, compact: boolean}} cell
+ * @returns {HTMLElement}
+ */
 function timelineDayCell(cell) {
   const { date, day, debits, today, compact } = cell;
   const past = timelineIsPast(date, today);
@@ -339,6 +454,14 @@ function timelineDayCell(cell) {
   });
   return box;
 }
+
+/**
+ * Fills the month grid: leading blanks, day cells, trailing blanks, a weekly total per row.
+ * @param {HTMLElement} grid Grid element.
+ * @param {{view: {year: number, month: number}, items: object[], today: Date, compact: boolean}}
+ *   month Displayed month, its entries, today and the vignette flag.
+ * @returns {void}
+ */
 function timelineFillGrid(grid, month) {
   const { view, items, today, compact } = month;
   const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
@@ -376,6 +499,12 @@ function timelineFillGrid(grid, month) {
     endWeek();
   }
 }
+
+/**
+ * Builds the colour legend under the strip, ending with the « already debited » tick.
+ * @param {object} block Timeline block (wire shape: groupes with couleur, nom).
+ * @returns {HTMLElement}
+ */
 function timelineLegend(block) {
   const legend = el('div', 'repas-legende');
   const groups = block.groupes
@@ -392,6 +521,13 @@ function timelineLegend(block) {
   legend.appendChild(el('span', null, '✓ déjà prélevé'));
   return legend;
 }
+
+/**
+ * Builds the strip header: month title, previous/next buttons, summary.
+ * @param {function(number): void} onStep receives -1 or 1
+ * @returns {{header: HTMLElement, title: HTMLElement, previous: HTMLButtonElement,
+ *   next: HTMLButtonElement, summary: HTMLElement}}
+ */
 function timelineHeader(onStep) {
   const header = el('div', 'ag-tete calp-tete');
   const nav = el('div', 'ag-nav');
@@ -404,6 +540,14 @@ function timelineHeader(onStep) {
   header.appendChild(summary);
   return { header, title, previous, next, summary };
 }
+
+/**
+ * Renders the monthly calendar of direct debits, browsable one month back and two ahead.
+ * @param {object} block Timeline block (wire shape: items, groupes).
+ * @param {object} brief Current day brief (its date is « today »).
+ * @param {boolean} compact True in the Home vignette.
+ * @returns {HTMLElement}
+ */
 function renderTimelineStripBlock(block, brief, compact) {
   const card = el('div', 'carte frise calp-carte');
   const today = new Date(brief.date + 'T12:00:00');
@@ -430,6 +574,7 @@ function renderTimelineStripBlock(block, brief, compact) {
     title.appendChild(el('span', null, String(view.year)));
     previous.disabled = current <= reference - TIMELINE_MONTHS_BEFORE;
     next.disabled = current >= reference + TIMELINE_MONTHS_AFTER;
+    /* it.mois: debited in those months only (monthly taxes, January to October) */
     const items = timelineMonthItems(block, view, today);
     timelineFillSummary(summary, items, current - reference);
     timelineFillGrid(grid, { view, items, today, compact });
@@ -438,9 +583,17 @@ function renderTimelineStripBlock(block, brief, compact) {
   if (!compact) card.appendChild(timelineLegend(block));
   return card;
 }
+
+/**
+ * Builds one milestone row: pictogram, title, text date, status badge, optional link.
+ * @param {object} milestone Milestone (wire shape: titre, date, etat, quand, detail, lien, picto,
+ *   marque).
+ * @returns {HTMLElement}
+ */
 function milestoneRow(milestone) {
   const url = safeUrl(milestone.lien);
   let badge = null;
+  /* text date at the start of the line below, relative time after it (« Dates » charter) */
   const when =
     milestone.date && milestone.etat !== 'alerte'
       ? rkShortDate(milestone.date, 'date+rel')
@@ -478,6 +631,12 @@ function milestoneRow(milestone) {
   }
   return row;
 }
+
+/**
+ * Renders the milestones list (deliveries, orders, alerts) with its status badge and link.
+ * @param {object} block Milestones block (wire shape: items).
+ * @returns {HTMLElement}
+ */
 function renderMilestonesBlock(block) {
   const card = el('div', 'carte jalons');
   const list = el('ul', 'rk-liste rk-jl');
@@ -488,14 +647,24 @@ function renderMilestonesBlock(block) {
   else card.appendChild(rkEmptyState('Rien à recevoir ni à commander dans les 10 jours.'));
   return card;
 }
+
 const MEALS_WEEKEND_FIRST_INDEX = 5;
 const MEALS_SLOTS = ['midi', 'soir'];
+/* on a phone the picture is all that says what covers a meal: it stays when no logo can be drawn */
 const MEALS_PICTOGRAMS = {
   drive: 'courses',
   ubereats: 'rk-sac',
   hellofresh: 'rk-colis',
   prepmymeal: 'rk-assiette',
 };
+
+/**
+ * Builds one meal slot chip of a day: brand logo or pictogram, label, « ✓ » when really ordered.
+ * @param {object} day Day (wire shape: jour, num).
+ * @param {object} slot Meal slot (wire shape: source, libelle, reel).
+ * @param {string} name Slot name (« midi » or « soir »).
+ * @returns {HTMLElement}
+ */
 function mealsSlotChip(day, slot, name) {
   const brand = rkResolveBrand(slot.source) || rkResolveBrand(slot.libelle);
   const chip = el('span', 'ag-ev ' + (slot.source === 'libre' ? 'budget' : 'sport') + ' rp');
@@ -517,6 +686,13 @@ function mealsSlotChip(day, slot, name) {
   if (slot.reel) chip.appendChild(el('time', null, '✓'));
   return chip;
 }
+
+/**
+ * Builds the column of one day of meals: day number and its lunch and dinner slots.
+ * @param {object} day Day (wire shape: jour, num, passe, auj, cases).
+ * @param {number} index Day rank in the week (weekend from the sixth).
+ * @returns {HTMLElement}
+ */
 function mealsDayColumn(day, index) {
   const column = el(
     'div',
@@ -541,6 +717,12 @@ function mealsDayColumn(day, index) {
   column.appendChild(events);
   return column;
 }
+
+/**
+ * Renders the week of meals: one column per day with its lunch and dinner slots.
+ * @param {object} block Meals block (wire shape: titre, jours with cases).
+ * @returns {HTMLElement}
+ */
 function renderMealsBlock(block) {
   const card = el('div', 'carte repas');
   const week = el('div', 'rk-sc-sem rk-rp');
@@ -556,7 +738,14 @@ function renderMealsBlock(block) {
   card.appendChild(week);
   return card;
 }
-const LIST_COPY_FEEDBACK_MS = 1500;
+
+const LIST_COPY_FEEDBACK_MS = 1500; // how long the copy button says « Copiée ✓ »
+
+/**
+ * Builds the shopping list header: title, checked count, copy button and optional store link.
+ * @param {object} block List block (wire shape: titre, sous_titre, lien, lien_libelle).
+ * @returns {{header: HTMLElement, count: HTMLElement, copy: HTMLElement}}
+ */
 function listHeader(block) {
   const header = el('div', 'liste-tete');
   const titleBox = el('div');
@@ -580,6 +769,13 @@ function listHeader(block) {
   header.appendChild(actions);
   return { header, count, copy };
 }
+
+/**
+ * Builds one product row: a checkbox (state kept in the browser), quantity, name, history.
+ * @param {object} model Aisles of the list and its check state (see listAisleZone).
+ * @param {object} product Product (wire shape: nom, qte, fois, dernier, rythme_j).
+ * @returns {HTMLElement}
+ */
 function listProductRow(model, product) {
   const row = el('label', 'liste-item');
   const checkbox = el('input');
@@ -602,6 +798,15 @@ function listProductRow(model, product) {
     : 'Pas encore acheté';
   return row;
 }
+
+/**
+ * Builds one aisle zone: a block per aisle with a checkbox row per product of `list`.
+ * What to buy again stays in view, the other habits open in a sheet, « Autres habituels ».
+ * @param {{aisles: Object<string, object[]>, order: string[], storageKey: Function,
+ *   isChecked: Function, update: Function}} model Aisles of the list and its check state.
+ * @param {object[]} list Products to show.
+ * @returns {HTMLElement}
+ */
 function listAisleZone(model, list) {
   const zone = el('div', 'liste-rayons');
   model.order.forEach((aisle) => {
@@ -616,11 +821,24 @@ function listAisleZone(model, list) {
   });
   return zone;
 }
+
+/**
+ * The checked products in the order of the aisles, one line each, « 2 × Lait ».
+ * @param {{aisles: Object<string, object[]>, order: string[], isChecked: Function}} model
+ * @returns {string[]}
+ */
 function listCheckedLines({ aisles, order, isChecked }) {
   return order
     .flatMap((aisle) => aisles[aisle].filter(isChecked))
     .map((product) => (product.qte > 1 ? product.qte + ' × ' : '') + product.nom);
 }
+
+/**
+ * Copies the checked products, by aisle, to the clipboard (a prompt when it is unavailable).
+ * @param {HTMLElement} button Copy button, which says « Copiée ✓ » for a moment.
+ * @param {{aisles: Object<string, object[]>, order: string[], isChecked: Function}} model
+ * @returns {void}
+ */
 function listCopyChecked(button, model) {
   const text = model.order
     .map((aisle) => {
@@ -646,6 +864,13 @@ function listCopyChecked(button, model) {
     window.prompt('Ta liste', text);
   }
 }
+
+/**
+ * Renders the shopping list: products by aisle, checked state kept in the browser per batch.
+ * @param {object} block List block (wire shape: items with rayon, nom, qte, du; lot, titre, note).
+ * @param {object} brief Current day brief (its date keys the storage when there is no batch).
+ * @returns {HTMLElement}
+ */
 function renderListBlock(block, brief) {
   const card = el('div', 'carte liste');
   const { header, count, copy } = listHeader(block);
@@ -690,7 +915,11 @@ function renderListBlock(block, brief) {
   if (SYNC_ENABLED) copy.after(groceryPlanButton(brief, () => listCheckedLines(model)));
   return card;
 }
+
+/* The calendar leads the card. The detailed order chart lives in the history sheet. */
+/** Width of a first drawing, before its column is laid out (rkFitWidth). */
 const DRIVE_FIRST_WIDTH_PX = 360;
+/** Height of the order rhythm chart. */
 const DRIVE_VISUAL_HEIGHT_PX = 176;
 const DRIVE_RHYTHM = {
   side: 6,
@@ -707,10 +936,14 @@ const DRIVE_RHYTHM = {
   minSlot: 32,
   nextInset: 0.75,
 };
+/** Largest corner radius of a rhythm bar, in px. */
 const DRIVE_BAR_MAX_RADIUS_PX = 7;
 const DRIVE_BAR_COLOR = 'var(--rk-c-bleu)';
+/** A bar sits in the middle of its slot. */
 const DRIVE_SLOT_CENTER_RATIO = 0.5;
+/** Half a pixel puts a one-pixel baseline on the pixel grid, so it stays sharp. */
 const DRIVE_CRISP_LINE_OFFSET_PX = 0.5;
+/** Use a single neutral tint. Each aisle is identified by its pictogram and accessible name. */
 const DRIVE_AISLE_ICONS = {
   Épicerie: 'rk-sac',
   Boissons: 'rk-goutte',
@@ -719,6 +952,7 @@ const DRIVE_AISLE_ICONS = {
   'Hygiène et soin': 'sante',
   Maison: 'accueil',
 };
+/** Map canonical aisle labels to calm, mostly-neutral CSS accent slugs. */
 const DRIVE_AISLE_TONES = {
   Épicerie: 'epicerie',
   Boissons: 'boissons',
@@ -727,17 +961,33 @@ const DRIVE_AISLE_TONES = {
   'Hygiène et soin': 'hygiene',
   Maison: 'maison',
 };
+/** Most rows of the aisle breakdown; smaller aisles beyond them are added up in the last one. */
 const DRIVE_AISLE_MAX_ROWS = 5;
 const DRIVE_BUDGET_TOLERANCE_EUR = 0.5;
 const DRIVE_WEEK_DAYS = 7;
+/** Space between two bubbles, in the unit of a bubble of count 1 (radius 1). */
 const DRIVE_BUBBLE_GAP = 0.12;
 const DRIVE_BUBBLE_EPSILON = 1e-6;
+/** Below this share of the largest count, a bubble drops its aisle name to stay legible. */
 const DRIVE_BUBBLE_LABEL_SHARE = 0.45;
+
+/**
+ * Formats a Drive amount (rounded when estimated) with non-breaking spaces.
+ * @param {number} value Amount in euros.
+ * @param {boolean} estimated True when the amount is estimated from the products.
+ * @returns {string}
+ */
 function driveFormatEuros(value, estimated) {
   return rkFormatNbsp(
     estimated ? formatNumber(Math.round(value)) + ' €' : formatNumber(value, 2) + ' €'
   );
 }
+
+/**
+ * Creates the empty chart of a Drive column.
+ * @param {number} width Frame width in px.
+ * @returns {SVGElement}
+ */
 function driveRenderVisual(width) {
   return svg('svg', {
     viewBox: '0 0 ' + width + ' ' + DRIVE_VISUAL_HEIGHT_PX,
@@ -746,12 +996,26 @@ function driveRenderVisual(width) {
     role: 'img',
   });
 }
+
+/**
+ * Gives an SVG node a tooltip.
+ * @param {SVGElement} node
+ * @param {string} text Tooltip text.
+ * @returns {SVGElement} The same node.
+ */
 function driveFormatTooltip(node, text) {
   const title = svg('title', {});
   title.textContent = text;
   node.appendChild(title);
   return node;
 }
+
+/**
+ * Appends a text label to a chart group.
+ * @param {SVGElement} group Parent group or chart.
+ * @param {{x: number, y: number|string, text: string, cls?: string, anchor?: string}} label
+ * @returns {SVGElement} The text node.
+ */
 function driveAppendText(group, label) {
   const node = svg('text', {
     x: Number(label.x).toFixed(1),
@@ -763,6 +1027,13 @@ function driveAppendText(group, label) {
   group.appendChild(node);
   return node;
 }
+
+/**
+ * Draws one past order of the rhythm chart: its bar (outlined when the amount is estimated),
+ * its amount and, every other slot when they would touch, its date.
+ * @param {{ chart: SVGElement, order: object, index: number, ctx: object }} options
+ * @returns {void}
+ */
 function driveAppendOrderBar({ chart, order, index, ctx }) {
   const { barWidth, baseline, glass } = ctx;
   const height = order.montant != null ? ctx.barHeight(order.montant) : DRIVE_RHYTHM.topPadding;
@@ -805,6 +1076,14 @@ function driveAppendOrderBar({ chart, order, index, ctx }) {
     });
   }
 }
+
+/**
+ * Draws the next, dashed, order at the average amount.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {object} next Next order (wire shape: date, moyenne).
+ * @param {object} ctx Rhythm geometry (past, barWidth, centerX, barHeight, baseline).
+ * @returns {void}
+ */
 function driveAppendNextBar(chart, next, ctx) {
   const { barWidth, baseline } = ctx;
   const inset = DRIVE_RHYTHM.nextInset;
@@ -840,6 +1119,13 @@ function driveAppendNextBar(chart, next, ctx) {
     cls: 'leg auj',
   });
 }
+
+/**
+ * Draws a minimal horizontal timeline when fewer than two past orders have known amounts.
+ * @param {object} next Next order (wire shape: date).
+ * @param {object[]} past Past orders with pickup dates, oldest first.
+ * @returns {HTMLElement}
+ */
 function driveRenderTimeline(next, past) {
   const row = el('div', 'dv-timeline');
   const shown = past.slice(-2);
@@ -857,6 +1143,13 @@ function driveRenderTimeline(next, past) {
   row.appendChild(nextNode);
   return row;
 }
+
+/**
+ * Draws the rhythm of the orders: one equal slot per order, the next one dashed at the average
+ * amount. Falls back to a clean timeline when fewer than two past orders have a known amount.
+ * @param {object} next Next order (wire shape: historique, date, moyenne).
+ * @returns {HTMLElement|null}
+ */
 function driveRenderRhythm(next) {
   const past = (next.historique || [])
     .filter((pastOrder) => pastOrder.retrait)
@@ -870,6 +1163,14 @@ function driveRenderRhythm(next) {
   rkFitWidth(box, draw);
   return box;
 }
+
+/**
+ * Draws the rhythm chart at a given width; a narrow column keeps the latest orders only.
+ * @param {object} next Next order (wire shape: date, moyenne).
+ * @param {object[]} orders Past orders, oldest first.
+ * @param {number} width Frame width in px.
+ * @returns {SVGElement}
+ */
 function driveRhythmSvg(next, orders, width) {
   const cfg = DRIVE_RHYTHM;
   const chart = driveRenderVisual(width);
@@ -910,6 +1211,13 @@ function driveRhythmSvg(next, orders, width) {
   if (next.moyenne) driveAppendNextBar(chart, next, ctx);
   return chart;
 }
+
+/**
+ * Draws the week against the Alimentation budget as a sleek stacked horizontal gauge, or null
+ * without a budget.
+ * @param {object} week Week (wire shape: budget, drive, autres).
+ * @returns {HTMLElement|null}
+ */
 function driveRenderWeek(week) {
   if (week.budget == null) return null;
   const drive = Math.max(0, week.drive || 0);
@@ -933,6 +1241,8 @@ function driveRenderWeek(week) {
   }
   return track;
 }
+
+/** Keep the total exact when the five available slots cannot show every aisle. */
 function driveDueAisles(reorder) {
   const aisles = (reorder.rayons || [])
     .filter(([, due]) => due > 0)
@@ -943,6 +1253,8 @@ function driveDueAisles(reorder) {
   const due = rest.reduce((sum, aisle) => sum + aisle.due, 0);
   return [...aisles, { label: 'Autres rayons', due }];
 }
+
+/** Spots of the two circles of radius `radius` that touch both `first` and `second`. */
 function driveTangentSpots(first, second, radius) {
   const dx = second.x - first.x;
   const dy = second.y - first.y;
@@ -959,6 +1271,7 @@ function driveTangentSpots(first, second, radius) {
     { x: midX + (dy * across) / span, y: midY - (dx * across) / span },
   ];
 }
+
 function driveSpotIsFree(spot, radius, placed) {
   return placed.every(
     (circle) =>
@@ -966,6 +1279,8 @@ function driveSpotIsFree(spot, radius, placed) {
       circle.r + radius + DRIVE_BUBBLE_GAP - DRIVE_BUBBLE_EPSILON
   );
 }
+
+/** Area-weighted centre of the bubbles already placed, so the cluster grows round. */
 function driveBubbleCentre(placed) {
   const area = placed.reduce((sum, c) => sum + c.r * c.r, 0);
   return {
@@ -973,6 +1288,8 @@ function driveBubbleCentre(placed) {
     y: placed.reduce((sum, c) => sum + c.y * c.r * c.r, 0) / area,
   };
 }
+
+/** The free spot touching two placed bubbles that stays closest to the cluster's centre. */
 function driveBubbleSpot(placed, radius) {
   if (placed.length === 1) {
     return { x: placed[0].r + radius + DRIVE_BUBBLE_GAP, y: 0 };
@@ -990,6 +1307,14 @@ function driveBubbleSpot(placed, radius) {
   });
   return best || { x: 0, y: placed.reduce((low, c) => Math.max(low, c.y + c.r), 0) + radius };
 }
+
+/**
+ * Packs one bubble per count, its area proportional to the count, tightest first.
+ * Pure, so the drawing is tested without a page.
+ * @param {number[]} counts Counts, largest first.
+ * @returns {{ ratio: number, circles: Array<{ x: number, y: number, size: number }> }}
+ *   Centres and diameters as fractions of the box width (x, size) and height (y).
+ */
 function driveBubbleLayout(counts) {
   const placed = [];
   counts.forEach((count) => {
@@ -1011,7 +1336,10 @@ function driveBubbleLayout(counts) {
   }));
   return { ratio: width / height, circles };
 }
+
 const DRIVE_PERCENT = 100;
+
+/** One bubble per aisle still to buy, sized by its count: the shape of the next basket. */
 function driveAisleBubbles(reorder) {
   const aisles = driveDueAisles(reorder);
   if (!aisles.length) return null;
@@ -1040,6 +1368,12 @@ function driveAisleBubbles(reorder) {
   });
   return cloud;
 }
+
+/**
+ * Renders every product on its own row, keeping the price beside the full name.
+ * @param {Array} products Products as [name, quantity, unit price or null].
+ * @returns {HTMLElement} Product list.
+ */
 function driveSheetProductRows(products) {
   const list = el('ul', 'rk-liste dv-products');
   products.forEach(([name, quantity, unitPrice]) => {
@@ -1054,6 +1388,13 @@ function driveSheetProductRows(products) {
   });
   return list;
 }
+
+/**
+ * Fills the last order's sheet: pickup, store, amount, count and products by aisle.
+ * @param {HTMLElement} panel Sheet panel.
+ * @param {object} last Last order (wire shape).
+ * @returns {void}
+ */
 function driveFillSheet(panel, last) {
   rkSheetRows(panel, [
     {
@@ -1086,6 +1427,13 @@ function driveFillSheet(panel, last) {
     panel.appendChild(driveSheetProductRows(products));
   });
 }
+
+/**
+ * Opens the last order's sheet: pickup, store, amount, count, products by aisle, and the mail
+ * button in the sheet footer.
+ * @param {object} block Drive block (wire shape: derniere).
+ * @returns {void}
+ */
 function openDriveModal(block) {
   const last = block.derniere || {};
   const mailUrl = !PUBLIE ? safeUrl(last.lien) : null;
@@ -1104,6 +1452,8 @@ function openDriveModal(block) {
     },
   });
 }
+
+/** Mark estimates without widening the article count on narrow screens. */
 function driveHeadStat(last) {
   const count = last.articles || 0;
   const articles = count + ' article' + (count > 1 ? 's' : '');
@@ -1116,6 +1466,8 @@ function driveHeadStat(last) {
   stat.appendChild(el('small', null, unknown ? 'Prix inconnu' : articles));
   return stat;
 }
+
+/** Add the source to the shared frame header without replacing its menu or title. */
 function driveFrameHeader(frame, block) {
   const header = frame.querySelector('.rk-cadre-t');
   const title = header?.querySelector('b');
@@ -1126,11 +1478,21 @@ function driveFrameHeader(frame, block) {
   if (store) title.appendChild(el('small', null, store));
   if (rhythm) header.appendChild(rkStatusBadge('Tous les ' + rhythm + ' j'));
 }
+
+/** What a day of the order week holds; an empty day keeps a grey calendar, as a rest day in Forme. */
 function driveDayContent(isOrder, isPickup) {
   if (isOrder) return { icon: 'courses', label: 'Commande' };
   if (isPickup) return { icon: 'rk-sac', label: 'Retrait' };
   return { icon: 'agenda', label: '' };
 }
+
+/**
+ * The days of the predicted order week, on the week track shared with the Forme programme,
+ * including when the week crosses New Year.
+ * @param {string} iso Predicted order day.
+ * @param {string} today Today's ISO day.
+ * @param {string} [pickup] ISO day of the last order's pickup, named when it falls in the week.
+ */
 function driveCalendar(iso, today, pickup) {
   const date = rkShortDateParse(iso, false);
   const offset = (date.getDay() + DRIVE_WEEK_DAYS - 1) % DRIVE_WEEK_DAYS;
@@ -1149,12 +1511,16 @@ function driveCalendar(iso, today, pickup) {
   });
   return rkFillWeekDays(track, days);
 }
+
+/** Preserve native keyboard activation on the whole area, including its pictogram. */
 function driveAction(panel, title, action, container = panel) {
   const label = el('div', 'dv-label', title);
   rkMakeFocusableAction(container, action);
   label.appendChild(createIcon('chevron'));
   panel.appendChild(label);
 }
+
+/** Session-style heading of the middle tier: the next order day, opening the history. */
 function driveNextPanel(next) {
   const panel = el('div', 'dv-next');
   driveAction(panel, 'Prochaine commande', () => driveOpenHistory(next));
@@ -1162,6 +1528,8 @@ function driveNextPanel(next) {
   panel.appendChild(el('span', null, rkCapitalize(rkShortDate(next.date, 'rel'))));
   return panel;
 }
+
+/** Keep all order amounts and estimates available even when a narrow chart skips a date. */
 function driveOpenHistory(next) {
   rkOpenSheetModal({
     title: 'Tes commandes',
@@ -1195,6 +1563,11 @@ function driveOpenHistory(next) {
     },
   });
 }
+
+/**
+ * Keep pickup time and pending status visible, including when Carrefour has no price yet:
+ * one value at the end of the row, as in the Forme programme; the article count is in the sheet.
+ */
 function driveHead(block) {
   const last = block.derniere;
   const day = rkShortDate(last.retrait, 'court');
@@ -1218,6 +1591,7 @@ function driveHead(block) {
     onOpen: () => openDriveModal(block),
   });
 }
+
 function driveAverageRow(next) {
   const orders = next.historique || [];
   const amounts = orders.map((order) => order.montant);
@@ -1232,6 +1606,8 @@ function driveAverageRow(next) {
     onOpen: () => driveOpenHistory(next),
   });
 }
+
+/** Show the weekly breakdown in the sheet so it stays readable on narrow screens. */
 function driveOpenWeek(week) {
   rkOpenSheetModal({
     title: 'Budget alimentaire',
@@ -1253,6 +1629,8 @@ function driveOpenWeek(week) {
     },
   });
 }
+
+/** Remaining (or overrun) weekly food budget as a plain row; the gauge lives in its sheet. */
 function driveWeekRow(week) {
   const sum = (week.drive || 0) + Math.max(0, week.autres || 0);
   const over = sum > week.budget + DRIVE_BUDGET_TOLERANCE_EUR;
@@ -1275,6 +1653,8 @@ function driveWeekRow(week) {
     onOpen: () => driveOpenWeek(week),
   });
 }
+
+/** How many usual products are due, leading to the shopping list further down the screen. */
 function driveReorderRow(reorder, card) {
   const count = reorder.n || 0;
   return rkListRow({
@@ -1289,6 +1669,8 @@ function driveReorderRow(reorder, card) {
     },
   });
 }
+
+/** Middle tier: the next order as a heading, then every figure as one row. */
 function driveSessionTier(block, card) {
   const next = block.prochaine || {};
   const reorder = block.racheter || {};
@@ -1302,6 +1684,7 @@ function driveSessionTier(block, card) {
   if (rows.children.length) tier.appendChild(rows);
   return tier;
 }
+
 function driveAisleTier(reorder) {
   const bubbles = reorder.habituels ? driveAisleBubbles(reorder) : null;
   if (!bubbles) return null;
@@ -1310,6 +1693,11 @@ function driveAisleTier(reorder) {
   tier.appendChild(el('small', null, 'Par rayon'));
   return tier;
 }
+
+/**
+ * Three tiers like the Forme programme: the order week on the left, the next order and its figures
+ * in the middle, the aisles still to buy as bubbles on the right.
+ */
 function renderCarrefourDriveBlock(block) {
   const card = el('div', 'carte dv');
   const next = block.prochaine || {};

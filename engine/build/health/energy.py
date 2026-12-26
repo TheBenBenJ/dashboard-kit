@@ -214,7 +214,11 @@ def estimated_energy_days(
     sessions: list[dict[str, Any]],
     dates: list[str],
 ) -> dict[str, dict[str, Any]]:
-    """Estimate active kcal for days without full Garmin watch coverage."""
+    """Estimate active kcal for days without full Garmin watch coverage.
+
+    Uses Strava/Garmin matched sessions, Strava duration rates, calendar-only sessions,
+    and phone steps calibrated against watch-measured days without workouts.
+    """
     by_date = {day["date"]: day for day in day_entries}
     typical_resting = (
         _median_or_none(
@@ -319,9 +323,9 @@ def _compute_day_energy_split(
             )
         )
         if has_watch:
-            workout_kcal += strength_kcal
+            workout_kcal += strength_kcal  # watch already included it in total; carve it out of steps
         else:
-            extra_workout = strength_kcal
+            extra_workout = strength_kcal  # phone misses gym sessions; add on top
     workout_kcal = min(workout_kcal, total)
     est_agenda = sum(sources.kps[item["cat"]] for item in sources.agenda_only.get(day, []))
     est_part = min(est_agenda, total - workout_kcal) if has_watch else est_agenda
@@ -376,7 +380,7 @@ def _accumulate_months(
 
     for day in sorted(set(garmin) | set(imp_days)):
         if day >= today_iso:
-            continue
+            continue  # current day is incomplete
         session_kcal, est_kcal, steps_kcal, has_watch = _compute_day_energy_split(
             day, garmin, imp_days, sources, resting_per_min
         )

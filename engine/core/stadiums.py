@@ -1,4 +1,9 @@
-"""Version-controlled football stadium backdrops and fallback club crests."""
+"""Version-controlled football stadium backdrops and fallback club crests.
+
+Merged with `routine-config.json` (`foot.stades`) at build time so production
+deployments always receive every Ligue 1 and European stadium photo even when
+the live server's `routine-config.json` is preserved across deploys.
+"""
 
 from __future__ import annotations
 

@@ -1,3 +1,8 @@
+/*
+ * Patrimoine › Emprunt voiture: the same screen as the home loan (01m-home-loan.js), whose curve
+ * ends on the big last payment. The contract, the insurances and the rest open in sheets. The data
+ * also feeds Home and the Reading view.
+ */
 const CAR_LOAN_PART = 'voiture';
 const CAR_LOAN_TITLES = {
   contract: 'Le contrat',
@@ -6,7 +11,17 @@ const CAR_LOAN_TITLES = {
   contacts: 'Qui appeler',
   schedule: 'Échéancier restant',
 };
+/** Points of the reading (wire titles) that every loan has; the others come from its contract. */
 const CAR_LOAN_POINTS = { final: 'Dernière échéance.', progress: 'Où tu en es.' };
+
+/**
+ * Lays out the part. Without its figures, its curve or its last payment (a loan paid off), the
+ * blocks stay as they are.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ */
 function layoutCarLoan(section, theme, wrappers) {
   const cards = theme.blocs
     .map((block, index) => ({ block, wrapper: wrappers[index] }))
@@ -29,6 +44,7 @@ function layoutCarLoan(section, theme, wrappers) {
   const pair = el('div', 'pret-pied');
   if (leftIndex >= 0) {
     const frame = charts.wrapper.querySelector('.deux').children[leftIndex];
+    /* the ring already says the amount of the title */
     const title = frame.querySelector('b');
     if (title) title.textContent = title.textContent.split(' : ')[0];
     pair.appendChild(frame);
@@ -43,6 +59,7 @@ function layoutCarLoan(section, theme, wrappers) {
   const documents = typed('liens');
   const left = charts.block.blocs[leftIndex];
   const debit = (left && left.note) || '';
+  /* what the contract warns about, in its order: what kind of loan it is, then what it leaves out */
   const common = Object.values(CAR_LOAN_POINTS);
   const notices = points.filter((entry) => !common.includes(entry.titre));
   const [kind, uninsured] = notices.map((notice) => notice.texte);
@@ -53,6 +70,14 @@ function layoutCarLoan(section, theme, wrappers) {
     if (card) card.wrapper.remove();
   });
 }
+/**
+ * « Ton crédit voiture »: what is left, what to put aside, and the curve down to the last payment.
+ *
+ * @param {Array<KpiItem>} figures - balance, monthly payment, payments made, interest paid
+ * @param {AreaBlock} curve - the balance after each payment
+ * @param {AnalysisPoint} final - its line says the date and the amount to put aside each month
+ * @returns {HTMLElement}
+ */
 function buildCarLoanCard(figures, curve, final) {
   const [balance, payment, , interest] = figures;
   const [, date, monthly] = final.sous.match(/^(.*), soit (.*) à mettre de côté/) || [];
@@ -91,6 +116,12 @@ function buildCarLoanCard(figures, curve, final) {
   );
   return rkCard({ className: 'bk-ana', title: 'Ton crédit voiture', content });
 }
+/**
+ * « À prévoir »: a click says more about the date.
+ *
+ * @param {MilestonesBlock} block
+ * @returns {HTMLElement}
+ */
 function buildCarLoanMilestones(block) {
   const list = el('ul', 'rk-liste rk-contenu pret-lignes');
   block.items.forEach((item) => {
@@ -116,8 +147,17 @@ function buildCarLoanMilestones(block) {
   });
   return rkCard({ title: block.titre, content: list });
 }
+/**
+ * The lines of the last card, in reading order; a missing block has no line.
+ *
+ * @param {{tables: Record<string, {block: TableBlock, wrapper: HTMLElement}|undefined>,
+ *   documents?: {block: LinksBlock, wrapper: HTMLElement}, debit: string, kind: string,
+ *   uninsured: string}} parts - the last three are sentences put above a sheet's rows
+ * @returns {Array<{title: string, subtitle: string, fill: Function}>}
+ */
 function carLoanReferences({ tables, documents, debit, kind, uninsured }) {
   const { schedule, contract, insurance, change, contacts } = tables;
+  /* the same nodes at each opening */
   const scheduleTable = schedule ? schedule.wrapper.querySelector('.carte') : null;
   if (scheduleTable) scheduleTable.classList.add('pret-restant');
   const files = documents ? documents.wrapper.querySelector('.rk-liste') : null;
@@ -132,6 +172,7 @@ function carLoanReferences({ tables, documents, debit, kind, uninsured }) {
     };
     references.push({ title, subtitle, fill: withNote });
   };
+  /* the company is in the row's name */
   const branded = (block) => loanTableRows(block).map((row) => ({ ...row, brand: row.name }));
   add(schedule, (block) => ({
     title: 'Échéancier',
@@ -173,6 +214,10 @@ function carLoanReferences({ tables, documents, debit, kind, uninsured }) {
   }));
   return references;
 }
+/**
+ * @param {TableBlock} block - rows named « Perte financière (Assureur) »
+ * @returns {string} « Assureur, Autre assureur »
+ */
 function carLoanCompanies(block) {
   const names = block.lignes.map(([name]) => (name.match(/\((.+)\)/) || [])[1]);
   return [...new Set(names.filter(Boolean))].join(', ');

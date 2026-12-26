@@ -1,4 +1,7 @@
-"""Pure rules on market price histories: Yahoo repairs (splits, missing closes) and time windows."""
+"""Pure rules on market price histories: Yahoo repairs (splits, missing closes) and time windows.
+
+A history is a list of `[stamp, price]`, oldest first; a stamp is an ISO day or an ISO minute in local time.
+"""
 
 from __future__ import annotations
 
@@ -6,19 +9,19 @@ import datetime
 import math
 from dataclasses import dataclass
 
-Point = tuple[int, float]
-Stamped = list[list]
+Point = tuple[int, float]  # (unix seconds, price)
+Stamped = list[list]  # [[ISO stamp, price], …], the wire shape of a history
 
 SECONDS_PER_DAY = 86400
-SPLIT_DATE_MARGIN_DAYS = 14
-SPLIT_LOG_TOLERANCE = 0.2
-SPLIT_MIN_LOG_RATIO = 0.4
-INTRADAY_SHORT_SPAN = "7d"
-INTRADAY_LONG_SPAN = "60d"
-INTRADAY_SHORT_DAYS = 7
-INTRADAY_KEPT_DAYS = 7
-COVERAGE_MIN_SCALE_DAYS = 30
-COVERAGE_TOLERANCE_DAYS = 10
+SPLIT_DATE_MARGIN_DAYS = 14  # Yahoo dated a split of 16/11 on 23/11: the price jump is searched this far around
+SPLIT_LOG_TOLERANCE = 0.2  # the jump also holds the market's own move of that day or week
+SPLIT_MIN_LOG_RATIO = 0.4  # under a ratio of about 1.5 a split cannot be told from a market move
+INTRADAY_SHORT_SPAN = "7d"  # Yahoo range of the usual 15-minute read
+INTRADAY_LONG_SPAN = "60d"  # the longest range Yahoo gives by 15 minutes
+INTRADAY_SHORT_DAYS = 7  # a missing close older than this is out of reach of the short read
+INTRADAY_KEPT_DAYS = 7  # days of 15-minute prices stored, whatever was read
+COVERAGE_MIN_SCALE_DAYS = 30  # shorter scales never claim a history they do not have
+COVERAGE_TOLERANCE_DAYS = 10  # a history starting this long after the cutoff still covers its scale
 
 
 @dataclass(slots=True, frozen=True)
@@ -30,7 +33,11 @@ class Split:
 
 
 def apply_missing_splits(points: list[Point], splits: list[Split]) -> list[Point]:
-    """Divide the prices before a split by its ratio when the source left them unadjusted."""
+    """Divide the prices before a split by its ratio when the source left them unadjusted.
+
+    Why: Yahoo announced the 60:1 split of 6AQQ.DE without adjusting its history, which read as a 98 % fall. A split
+    already applied leaves no price jump, so nothing changes for it.
+    """
     adjusted = list(points)
     for split in splits:
         if split.ratio <= 0 or abs(math.log(split.ratio)) < SPLIT_MIN_LOG_RATIO:
@@ -63,7 +70,10 @@ def intraday_span(daily: list[tuple[int, float | None]]) -> str:
 
 
 def saved_closes(saved_year: Stamped, splits: list[Split]) -> dict[datetime.date, float]:
-    """The closes written by an earlier collection, by day, without those a split may have made obsolete."""
+    """The closes written by an earlier collection, by day, without those a split may have made obsolete.
+
+    A saved price from before a split, or near its approximate date, must never come back.
+    """
     closes = {datetime.date.fromisoformat(day): price for day, price in saved_year}
     if not splits:
         return closes
@@ -78,7 +88,11 @@ def fill_missing_closes(
     *,
     saved: dict[datetime.date, float] | None = None,
 ) -> list[Point]:
-    """Daily closes without the gaps."""
+    """Daily closes without the gaps.
+
+    A day listed without a close takes its last intraday price, else its saved close, else is dropped. Why: Yahoo
+    listed a fund without closes from 12/11 to 30/11, so its day change compared with 11/11.
+    """
     fallback = {**(saved or {}), **{_local_day(t): price for t, price in intraday}}
     filled: list[Point] = []
     for t, close in daily:
@@ -113,7 +127,11 @@ def window(points: Stamped, days: int) -> Stamped:
 
 
 def weekly_with_daily(weekly: Stamped, daily: Stamped) -> Stamped:
-    """Weekly closes up to the last known one, one point per week stamped with its Monday."""
+    """Weekly closes up to the last known one, one point per week stamped with its Monday.
+
+    The weeks the daily closes cover take their last daily close. Why: Yahoo's weekly history of a fund stopped on
+    09/11 while its daily one went on, and a 5-year basket stops where its shortest line does.
+    """
     by_monday = {_monday(stamp): price for stamp, price in weekly}
     by_monday.update({_monday(stamp): price for stamp, price in daily})
     return [[monday, by_monday[monday]] for monday in sorted(by_monday)]

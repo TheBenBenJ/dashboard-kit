@@ -1,4 +1,4 @@
-
+"""Battery aggregator: Mac, Bluetooth, relayed, Chromecast, watch and car levels with their history."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from api.home.car import SECONDS_PER_DAY, SECONDS_PER_HOUR
 from api.state import RECOVERABLE_ERRORS
 from build.wire_fields import OMITTED, add_set
 from core import batteries as core_batteries
-from core.batteries import (
+from core.batteries import (  # noqa: F401
     BATTERY_COMMAND_TIMEOUT_SECONDS,
     BATTERY_NAME_PATTERNS,
     BATTERY_RELAY_FRESH_SECONDS,
@@ -48,7 +48,7 @@ BATTERIES_ADB_FILE = CACHES_DIR / "dashboard-batteries-adb.json"
 
 BATTERY_CACHE_SECONDS = 60
 SECONDS_PER_MINUTE = 60
-UNKNOWN_PREVIOUS_LEVEL_PERCENT = 101
+UNKNOWN_PREVIOUS_LEVEL_PERCENT = 101  # above any real level: a new reading is never read as a charge
 BATTERY_HISTORY_MAX_DAYS = 60
 DEFAULT_FRESHNESS_HOURS = 168
 DEFAULT_CRITICAL_PERCENT = 10
@@ -110,12 +110,12 @@ class RemoteBattery:
 
 
 def read_local_batteries() -> list[dict[str, Any]]:
-
+    """Read local Mac batteries (pmset, ioreg, Bluetooth), or relayed readings on Linux."""
     return core_batteries.read_local_batteries(mac_file=BATTERIES_MAC_FILE)
 
 
 def read_relayed_batteries() -> list[dict[str, Any]]:
-
+    """On Linux server, read Mac batteries relayed every 5 minutes."""
     return core_batteries.read_relayed_batteries(BATTERIES_MAC_FILE)
 
 
@@ -287,7 +287,7 @@ def _finalize_battery_device(dev: dict[str, Any], now: datetime.datetime, cfg: d
     levels = [] if dev.get("charge") or dev.get("secteur") else [dev.get("niveau")]
     levels = [n for n in levels + [dev.get("boitier")] if n is not None]
     if levels and not dev["perime"] and not dev.get("sans_alerte") and dev["nom"] not in cfg.get("sans_alerte", []):
-        low = min(levels)
+        low = min(levels)  # type: ignore[type-var]  # None levels were filtered out above
         tone = (
             "rouge"
             if low <= dev.get("critique", cfg.get("critique", DEFAULT_CRITICAL_PERCENT))
@@ -347,9 +347,10 @@ def batteries_state() -> list[dict[str, Any]]:
                     logger.warning("batteries, %s : %s", source.__name__, error)
             devices = remember_batteries(list(by_name.values()))
             devices.sort(
-                key=lambda a: ({"rouge": 0, "ambre": 1}.get(a.get("alerte"), 2), not a["connecte"])
+                key=lambda a: ({"rouge": 0, "ambre": 1}.get(a.get("alerte"), 2), not a["connecte"])  # type: ignore[arg-type]
             )
             BATTERIES_STATE.update(read_at=time.time(), devices=devices)
         return BATTERIES_STATE["devices"]
 
 
+# ---- HomeKit shortcuts (macOS Shortcuts + Linux-to-Mac relay) ----

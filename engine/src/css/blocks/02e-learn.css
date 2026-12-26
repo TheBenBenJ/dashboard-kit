@@ -1,3 +1,6 @@
+/* Apprendre: the page, then its reader */
+
+/* a title on its photo: top of the page and top of the reader */
 :root body.rk .lr-hero {
   position: relative;
   display: grid;
@@ -47,7 +50,7 @@
   font-size: var(--fs-base);
   font-weight: 600;
 }
-
+/* without a photo: the text on the glass of its card, under its halo */
 :root body.rk .lr-hero.plain {
   background: none;
   color: var(--rk-texte);
@@ -59,6 +62,7 @@
   font-size: var(--fs-base);
 }
 
+/* the page */
 :root body.rk .lr-poster {
   min-height: 300px;
   border-radius: var(--r-xl);
@@ -104,6 +108,8 @@
   font-weight: 600;
 }
 
+/* the reader: turned by a horizontal swipe, so nothing else may move sideways, and one height for
+   every card, so that the sheet does not jump from one to the next */
 :root body.rk .rk-fiche.rk-fiche-art .rk-lect-pan {
   position: relative;
   height: 88vh;
@@ -122,7 +128,7 @@
       color-mix(in srgb, var(--halo-2) calc(var(--halo-force) / 2), transparent),
       transparent 66%
     ),
-    var(--v-float) !important; 
+    var(--v-float) !important; /* the background of a sheet is itself declared !important */
 }
 :root body.rk .rk-fiche.rk-fiche-art .rk-fiche-corps {
   padding: 0;
@@ -138,7 +144,7 @@
 :root body.rk .rk-fiche-art .lr-hero.plain {
   padding: 58px 64px 4px 20px;
 }
-
+/* its bar floats over the picture: only the close button, then the title once it is scrolled away */
 :root body.rk .rk-fiche-art .rk-f-tete {
   position: absolute;
   inset: 0 0 auto;
@@ -148,7 +154,7 @@
   box-shadow: none;
   transition: background-color 0.15s ease;
 }
-
+/* invisible over the picture, it must not take the finger that scrolls or pulls it */
 :root body.rk .rk-fiche-art .rk-lect-pan:not(.lr-bar) .rk-f-tete {
   pointer-events: none;
 }
@@ -207,7 +213,7 @@
   color: var(--rk-t3);
   font-size: var(--fs-base);
 }
-
+/* a reading of the Dashboard: its rows in full, on the glass of the sheet */
 :root body.rk .lr-text > .carte.lecture {
   margin: 0;
   padding: 0 0 6px;
@@ -274,13 +280,13 @@
   :root body.rk .lr-source {
     margin-inline: 28px;
   }
-
+  /* a list alone on its row takes two columns */
   :root body.rk .pc-row:not(.pair) .lr-rows {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 28px;
   }
-
+  /* two lists side by side end on the same line, whatever their number of rows */
   :root body.rk .pc-row.pair > .rk-cadre > .rk-contenu:has(> .lr-rows) {
     display: flex;
     flex: 1;

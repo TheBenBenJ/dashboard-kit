@@ -1,4 +1,10 @@
+"""The former French route names, still accepted next to the English ones.
 
+A page left open on the phone, the car plugin of Homebridge, the Siri assistants and the deployment's
+health check call the server by names it does not control. Each request is renamed once, before the
+access checks and the dispatch, so the route modules only know the English names. Every caller of an
+old name is logged once a day: a silent journal is what allows removing this module.
+"""
 
 from __future__ import annotations
 
@@ -54,6 +60,7 @@ LEGACY_ROUTES: dict[str, str] = {
     "/depense-remboursement": "/expense-refund",
 }
 
+# Routes followed by a file name or an identifier, kept as it is.
 LEGACY_PREFIXES: dict[str, str] = {
     "/systeme/reconnexion/": "/system/sign-in/",
     "/papiers/": "/documents/",
@@ -64,7 +71,7 @@ LEGACY_PREFIXES: dict[str, str] = {
 }
 
 CALLER_MAX_CHARS = 80
-SEEN_CALLS_MAX = 500
+SEEN_CALLS_MAX = 500  # bounds the memory whatever the callers send as User-Agent
 
 _SEEN_CALLS: set[tuple[datetime.date, str, str]] = set()
 

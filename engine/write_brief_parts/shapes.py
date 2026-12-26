@@ -9,7 +9,7 @@ from core.models import AnalysisBlock
 
 JsonDict = dict[str, Any]
 
-READING_EYEBROW = "Lecture du jour"
+READING_EYEBROW = "Lecture du jour"  # eyebrow of every daily reading block
 
 
 def reading_block(title: str, points: list[JsonDict]) -> JsonDict:
@@ -61,7 +61,10 @@ class MailTriage(TypedDict):
 
 @dataclass(slots=True)
 class RuleTriage:
-    """A triage decided by the deterministic rules (reminder, parcel) while the local model is unavailable."""
+    """A triage decided by the deterministic rules (reminder, parcel) while the local model is unavailable.
+
+    It always asks for a gesture and is always provisional: the model reclassifies the mail on its next pass.
+    """
 
     family: str
     priority: str

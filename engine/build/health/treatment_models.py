@@ -1,4 +1,10 @@
-"""Typed wire shapes of the treatments builder: medicine stock, next appointment, alerts and doctor dossier."""
+"""Typed wire shapes of the treatments builder: medicine stock, next appointment, alerts and doctor dossier.
+
+Wire keys stay French because `src/js` reads them (Pacing screen, home card); the attributes are English. Each
+`to_dict()` writes the keys in the order the former hand-built dicts did (a field left at `OMITTED` is not
+written), so `brief-data.json` stays byte for byte the same. The JavaScript side describes these shapes by hand in
+`src/js/core/00-types.js`.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +16,8 @@ from build.wire_fields import OMITTED, add_set
 
 @dataclass(frozen=True, slots=True)
 class ListedExtras:
-    """What a medicine of the list kept around this program adds: the values of its form, the figure of its line when it is not a number of days, and the last day of the treatment."""
+    """What a medicine of the list kept around this program adds: the values of its form, the figure of its line when
+    it is not a number of days, and the last day of the treatment. Wire keys: saisie, affiche, fin_traitement_txt."""
 
     form: dict[str, Any]
     figure: str | None
@@ -23,7 +30,11 @@ class ListedExtras:
 
 @dataclass(slots=True)
 class MedicineEntry:
-    """One treatment with its stock forecast."""
+    """One treatment with its stock forecast. Wire keys: the passthrough keys of the store entry (in their fixed
+    order, see `MED_PASSTHROUGH_KEYS`), then reste, teinte, stock_le, stock_le_txt, commander_txt, estime, fraction,
+    fraction_txt, note_stock, fin, fin_txt, dernier, dernier_txt, jours, etat, pharmacie_le, ordonnance; then those of
+    `ListedExtras` for a medicine of the list kept around this program.
+    """
 
     passthrough: dict[str, Any]
     remaining: Any
@@ -72,7 +83,10 @@ class MedicineEntry:
 
 @dataclass(slots=True)
 class Appointment:
-    """The next medical appointment found in the agenda."""
+    """The next medical appointment found in the agenda.
+
+    Wire keys in order: date, heure, quand, titre, lieu, dans, trajet_min, itineraire, lat, lon, nom, role, telephone.
+    """
 
     date: str
     time: Any
@@ -109,7 +123,7 @@ class Appointment:
 
 @dataclass(slots=True)
 class HealthDocument:
-    """A document of the health folder shown in the doctor dossier."""
+    """A document of the health folder shown in the doctor dossier. Wire keys in order: nom, lien, date."""
 
     name: str
     link: str
@@ -122,7 +136,11 @@ class HealthDocument:
 
 @dataclass(slots=True)
 class TreatmentsState:
-    """Everything the treatment blocks and the home card read about treatments, computed once per build."""
+    """Everything the treatment blocks and the home card read about treatments, computed once per build.
+
+    Wire keys in order: maj, meds, ordonnances, rdv, documents, pharmacie, dossier, pharmacie_j, medecin_j, rappels,
+    rappels_faits, reference, listes (the lists around this program one may write in, only with such lists).
+    """
 
     updated: Any
     medicines: list[dict[str, Any]]
@@ -159,7 +177,10 @@ class TreatmentsState:
 
 @dataclass(slots=True)
 class RefillHeader:
-    """Head of the treatments card when a box must be bought soon."""
+    """Head of the treatments card when a box must be bought soon.
+
+    Wire keys in order: ton, titre, fiche, ids, jours, estime, fenetre, texte.
+    """
 
     tone: str
     title: str
@@ -186,7 +207,11 @@ class RefillHeader:
 
 @dataclass(slots=True)
 class TreatmentAlert:
-    """One alert of the treatments card: a reminder, a prescription to renew, or the next appointment."""
+    """One alert of the treatments card: a reminder, a prescription to renew, or the next appointment.
+
+    Wire keys in order: ton, icone, titre, sous, texte, then rappel, mail, fait for a reminder and dossier for the
+    appointment (each only when set).
+    """
 
     tone: str
     icon: str
@@ -213,7 +238,7 @@ class TreatmentAlert:
 
 @dataclass(slots=True)
 class DossierSection:
-    """A section of the doctor dossier."""
+    """A section of the doctor dossier. Wire keys in order: titre, icone, resume, points."""
 
     title: str
     icon: str
@@ -227,7 +252,10 @@ class DossierSection:
 
 @dataclass(slots=True)
 class DossierBlock:
-    """The doctor dossier block of the Pacing screen (`type: "pacing_dossier"`)."""
+    """The doctor dossier block of the Pacing screen (`type: "pacing_dossier"`).
+
+    Wire keys in order: type, titre, sous_titre, rdv, sections, documents, reference.
+    """
 
     title: str
     appointment: dict[str, Any] | None
@@ -253,7 +281,11 @@ class DossierBlock:
 
 @dataclass(slots=True)
 class TreatmentsBlock:
-    """The treatments and prescriptions card of the Pacing screen (`type: "pacing_traitements"`)."""
+    """The treatments and prescriptions card of the Pacing screen (`type: "pacing_traitements"`).
+
+    Wire keys in order: type, titre, tete, alertes, meds, ordonnances, pharmacie, note; then listes (id, nom), the
+    lists one may write in from the page, only when the medicines come from there.
+    """
 
     header: dict[str, Any] | None
     alerts: list[dict[str, Any]]

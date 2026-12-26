@@ -1,4 +1,16 @@
+/* A setting that is a list of things with the same columns (placements, loans, goods in use). */
+
+/** Where the thing stands in the stored list: what the page does not show of it is kept there. */
 const RK_ROW_KEY = '_ligne';
+
+/**
+ * One thing of the list: a control per column, and what removes it.
+ *
+ * @param {{colonnes: Array<Object>}} field - the field's wire description
+ * @param {Object} value - its columns, and its position (`_ligne`) unless it is new
+ * @param {function(): void} onRemove
+ * @returns {{node: HTMLElement, read: function(): Object}}
+ */
 function rkBuildRow(field, value, onRemove) {
   const node = el('div', 'rk-ligne');
   const controls = field.colonnes.map((column) => {
@@ -15,6 +27,15 @@ function rkBuildRow(field, value, onRemove) {
     }),
   };
 }
+
+/**
+ * The list, and what adds a thing to it.
+ *
+ * @param {{libelle: string, ajout: string, colonnes: Array<Object>}} field - the field's wire
+ *   description
+ * @param {Array<Object>} value - the stored things
+ * @returns {{node: HTMLElement, read: function(): Array<Object>}}
+ */
 function rkBuildRowsField(field, value) {
   const node = el('div', 'rk-lignes');
   const rows = [];

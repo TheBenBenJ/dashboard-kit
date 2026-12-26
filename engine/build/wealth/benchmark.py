@@ -1,4 +1,10 @@
-"""What the households of the same age own, for who only told the year they were born."""
+"""What the households of the same age own, for who only told the year they were born.
+
+Net wealth of the households of France (Mayotte left out) at the start of 2024, by age of the reference person: INSEE,
+« Enquête Histoire de vie et Patrimoine 2023-2024 », table « Montants moyen et médian de patrimoine brut et net »
+(https://www.insee.fr/fr/statistiques/8736842). A next edition of the survey replaces `BY_AGE`, `SOURCE` and nothing
+else. The settings may still hold their own figures (`patrimoine.benchmark`): they come first.
+"""
 
 from __future__ import annotations
 
@@ -29,7 +35,10 @@ BY_AGE = (
 
 
 def age_benchmark(born: int | None, year: int) -> dict[str, Any] | None:
-    """The benchmark of the settings, worked out from a year of birth; None without one."""
+    """The benchmark of the settings, worked out from a year of birth; None without one.
+
+    No median savings: the survey does not publish them by age.
+    """
     if not born:
         return None
     bracket = next(line for line in BY_AGE if line.below is None or year - born < line.below)

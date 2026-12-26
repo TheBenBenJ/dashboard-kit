@@ -19,20 +19,25 @@ OUTLOOK_UNIT = "outlook-sorting.service"
 BODY_MAX_BYTES = 1024
 ERROR_TEXT_MAX_CHARS = 160
 ANSWER_POLL_SECONDS = 1
+# A pass takes 2 to 3 seconds; the same unit cannot start twice within 20 (`start_unit`), hence a little more.
 ANSWER_MAX_POLLS = 25
 
 
 def wait_for_answer(
     request_path: Path, start: Callable[[], object], sleep: Callable[[float], None] = time.sleep
 ) -> DecisionAnswer | None:
-    """Start the pass and wait for its answer; None when it comes later (the hourly pass applies the request)."""
+    """Start the pass and wait for its answer; None when it comes later (the hourly pass applies the request).
+
+    The start is asked again at each turn: a pass already past its first step, or one that just ended, has not seen
+    the request.
+    """
     for _ in range(ANSWER_MAX_POLLS):
         try:
             start()
         except ValueError:
-            pass
+            pass  # started a moment ago from the page: the next turn asks again
         except (PermissionError, RuntimeError):
-            return None
+            return None  # not on this host, or refused: the hourly pass applies it
         sleep(ANSWER_POLL_SECONDS)
         answer = take_answer(request_path)
         if answer:

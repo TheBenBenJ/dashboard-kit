@@ -1,4 +1,9 @@
-"""State of one `write_brief.py` pass, carried explicitly instead of module-level globals."""
+"""State of one `write_brief.py` pass, carried explicitly instead of module-level globals.
+
+`RunContext` holds the clock, the settings, the reading cache, the previous day, the incident and source lists the
+pass fills, and the state of the local model. The pipeline modules take it as their first parameter, so a test builds
+its own context and nothing leaks from one pass to the next.
+"""
 
 from __future__ import annotations
 
@@ -14,8 +19,8 @@ from core import local_ai
 from core.paths import cache_path, config_path, store_path
 from write_brief_parts.shapes import SourceIncident
 
-MODEL_TIME_MARGIN_S = 15
-DEFAULT_BUDGET_S = 240
+MODEL_TIME_MARGIN_S = 15  # a new model call needs at least this much budget left
+DEFAULT_BUDGET_S = 240  # model time allowed for one pass (`redaction.budget_s` of routine-config.json overrides it)
 
 
 def resolve_read_path(name: str) -> Path:
@@ -42,7 +47,7 @@ class RunContext:
     incidents: list[dict[str, str]] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     text_origins: dict[str, str] = field(default_factory=dict)
-    model_available: bool | None = None
+    model_available: bool | None = None  # None until the first `model_ready()` call
     model_name: str | None = None
 
     def __post_init__(self) -> None:
@@ -87,7 +92,7 @@ class RunContext:
                 source=f"Lecture de {name}",
                 detail=f"fichier illisible ({type(error).__name__}), valeur par défaut utilisée",
             ).to_dict()
-            if incident not in self.incidents:
+            if incident not in self.incidents:  # a file read several times in one pass is reported once
                 self.incidents.append(incident)
             return default
 

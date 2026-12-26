@@ -1,3 +1,4 @@
+/* The form of a sheet (`05a-form.js`): one column on a phone, two on a wide sheet. */
 body.rk .rk-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
@@ -14,13 +15,13 @@ body.rk .rk-form > .st {
   min-height: 1.4em;
   color: var(--rk-t3);
 }
-
+/* The button that adds a line to a card, at its end. */
 body.rk .rk-form-add {
   display: flex;
   justify-content: flex-end;
   padding-top: 12px;
 }
-
+/* The things of a list (`05b-rows-field.js`): their columns side by side, a line between two things. */
 body.rk .rk-lignes > .rk-ligne {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
@@ -37,7 +38,7 @@ body.rk .rk-ligne > .rk-ch:has(> .rk-ch-a) {
 body.rk .rk-ligne > button {
   justify-self: start;
 }
-
+/* What is ticked on a week (`05c-week-field.js`): a column per day, a row per meal or a single one. */
 body.rk .rk-semaine {
   display: grid;
   grid-template-columns: auto repeat(7, minmax(0, 1fr));

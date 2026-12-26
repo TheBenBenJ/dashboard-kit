@@ -46,13 +46,13 @@ from .news import MIN_ILLUSTRATED_ITEMS
 from .shapes import Block, ThemeDict
 
 MAX_EXTRA_BLOCK_ITEMS = 12
-FOLLOWED_CITY = owner().club.town
-TIME_OF_DAY_SLICE = slice(11, 16)
+FOLLOWED_CITY = owner().club.town  # how the titles name the followed club, besides its full name in the configuration
+TIME_OF_DAY_SLICE = slice(11, 16)  # "HH:MM" inside an ISO timestamp
 DAY_NAMES = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 TEAM_NAME_PREFIX = r"^(stade|ofi|fc|as|sc|rc|olympique) "
 TEAM_KEY_LENGTH = 4
 LOGO_SLOTS = 2
-FOOTBALL = "Football"
+FOOTBALL = "Football"  # the sport name of the TV guide (wire value)
 FOOTBALL_READING_TITLE = "À lire · Football"
 
 
@@ -64,6 +64,9 @@ def parse_rfc2822_timestamp(text: str) -> float:
         return 0
 
 
+# ---------- TV guide
+
+
 def _team_keys(block: Block) -> list[str]:
     """Short lowercase keys of both teams, used to find the match in TV listings."""
     names = [str(block.get(k, "")).lower() for k in ("domicile", "exterieur")]
@@ -71,7 +74,10 @@ def _team_keys(block: Block) -> list[str]:
 
 
 def _find_tv_listing(block: Block) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """First football listing whose title contains every team key, with its TV day."""
+    """First football listing whose title contains every team key, with its TV day.
+
+    A block that already carries a (non ISO) date is only looked up in the first guide day.
+    """
     keys = _team_keys(block)
     for tv_day in WEB_DATA["tv"]["jours"]:
         for item in tv_day["items"]:
@@ -145,6 +151,9 @@ def attach_tv_schedule(foot: ThemeDict) -> None:
         foot["blocs"].append(football_block.to_dict())
 
 
+# ---------- sports RSS feeds
+
+
 def _to_entry(article: dict[str, Any], section: FeedSection) -> FeedEntry:
     """Pair an RSS article with its timestamp as a ready-to-render link item."""
     published = parse_rfc2822_timestamp(article.get("date", ""))
@@ -197,7 +206,11 @@ def shuffled_for_day(items: list[Any], day: datetime.date) -> list[Any]:
 
 
 def _top_up_football_block(blocks: list[Block], football_links: list[LinkItem], day: datetime.date) -> None:
-    """Fill the 'À lire' block with unseen illustrated football articles, shuffled for the day, and retitle it."""
+    """Fill the 'À lire' block with unseen illustrated football articles, shuffled for the day, and retitle it.
+
+    The block shows only articles with a photo, as soon as one has one: a brief written before the feed
+    dropped imageless items may still carry some. Without any photo, the block keeps its own items.
+    """
     for block in blocks:
         if block["type"] != "liens" or block.get("titre") != "À lire":
             continue
@@ -271,6 +284,9 @@ def attach_sports_feeds(foot: ThemeDict) -> None:
     _append_extra_blocks(blocks, left)
 
 
+# ---------- evening bets
+
+
 def _reconcile_analysis_blocks(blocks: list[Block], point: dict[str, Any]) -> None:
     """Drop 'no odds' wording from analysis titles and replace 'no bet' points with the bets point."""
     for block in blocks:
@@ -319,6 +335,9 @@ def enrich_sport_theme(free_themes: dict[str, ThemeDict]) -> None:
     attach_evening_bets(foot)
 
 
+# ---------- missions and stadium backdrops
+
+
 def _stadium_name(block: Block, stadiums: dict[str, dict[str, Any]]) -> str | None:
     """Name of the stadium of a match block: its own when known, else the home club's ground."""
     if block.get("stade") in stadiums:
@@ -329,7 +348,11 @@ def _stadium_name(block: Block, stadiums: dict[str, dict[str, Any]]) -> str | No
 
 
 def merged_stadiums(configured: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Every known stadium, each configured entry completing its version-controlled default."""
+    """Every known stadium, each configured entry completing its version-controlled default.
+
+    The live server keeps its own `routine-config.json` across deploys: an entry written there before `club` existed
+    must not erase the default's club, which finds the home ground of a card that names no stadium.
+    """
     names = list(DEFAULT_STADIUMS) + [name for name in configured if name not in DEFAULT_STADIUMS]
     return {name: {**DEFAULT_STADIUMS.get(name, {}), **configured.get(name, {})} for name in names}
 
@@ -386,7 +409,11 @@ def _sport_part(block: Block) -> str:
 
 
 def assign_sport_parts(foot: ThemeDict) -> None:
-    """Give each Sport block its tab: Général, Football, Formule 1, then MMA and Télé when they have a block."""
+    """Give each Sport block its tab: Général, Football, Formule 1, then MMA and Télé when they have a block.
+
+    The ids are a contract (links of Home, the tab kept on a device): MMA keeps `omnisports`, the tab it has to itself
+    now that the articles of the other sports are in Général.
+    """
     blocks = foot.get("blocs", [])
     for block in blocks:
         part = _sport_part(block)
@@ -404,7 +431,7 @@ def assign_sport_parts(foot: ThemeDict) -> None:
 
 def enrich_missions_and_stadiums(free_themes: dict[str, ThemeDict]) -> None:
     """Populate direct Free-Work missions, attach stadium backdrops, and order Sport blocks."""
-    wants_missions = CONFIG.get("missions", {}).get("mots_cles") != []
+    wants_missions = CONFIG.get("missions", {}).get("mots_cles") != []  # emptied by hand: nothing is looked for
     if wants_missions and "missions" in CONFIG["themes"]["ordre"] and store_path("missions.json").exists():
         free_themes.setdefault(
             "missions", Theme(id="missions", title=TITLES.get("missions", "Missions"), summary="").to_dict()

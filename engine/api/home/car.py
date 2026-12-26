@@ -1,4 +1,7 @@
+"""Client of the car's bridge: state, commands, remembered reading and the car logbook.
 
+The bridge (psa-car-controller via car_bridge.py) can be stopped or expired, so readers keep
+the last known value."""
 
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ from core.refresh_log import record_incident
 
 logger = logging.getLogger(__name__)
 
+# ---- Car bridge (psa-car-controller via voiture-pont.py) ----
 
 CAR_BRIDGE_URL = "http://127.0.0.1:5051"
 CAR_BRIDGE_DIR = Path(os.environ.get("DASHBOARD_CAR_BRIDGE") or Path.home() / ".local/share/psa-car-controller")
@@ -44,7 +48,7 @@ CAR_ACTIONS = {
     "reveil": "/wakeup/{vin}",
     "heure_charge": "/charge_hour?vin={vin}&hour={heure}&minute={minute}",
 }
-CAR_COOLDOWNS = {"reveil": 1200}
+CAR_COOLDOWNS = {"reveil": 1200}  # seconds between two wake-up requests
 CAR_STATE: dict[str, Any] = {"vin": None, "last_summary": None, "sent_at": {}, "caches": {}, "remembered": None}
 CAR_MEMORY_FILE = store_path("voiture-releve.json", ensure=True)
 LOCK_CAR_MEMORY = threading.Lock()
@@ -53,9 +57,9 @@ HOSTING_DIR = Path.home() / ".local/share/hosted-apps"
 
 SECONDS_PER_MINUTE = 60
 SECONDS_PER_HOUR = 3600
-PRIVATE_FILE_MODE = 0o600
-ISO_DATE_CHARS = 10
-ISO_MINUTE_CHARS = 16
+PRIVATE_FILE_MODE = 0o600  # owner read/write only: the car memory and logbook are personal
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+ISO_MINUTE_CHARS = 16  # YYYY-MM-DDTHH:MM
 MAX_HOUR = 23
 MAX_MINUTE = 59
 LOGBOOK_UID_CHARS = 10
@@ -97,7 +101,11 @@ def car_cached(key: str, path: str, ttl: int) -> Any:
 
 @dataclass(slots=True)
 class CarSummary:
-    """The car's reading as the page shows it (and voiture-releve.json remembers it); None when the bridge lacks it."""
+    """The car's reading as the page shows it (and voiture-releve.json remembers it); None when the bridge lacks it.
+
+    Levels in percent, ranges and mileage in km, durations as ISO 8601 (`PT1H`), temperature in °C, 12 V battery
+    in volts.
+    """
 
     battery: Any
     electric_range: Any
@@ -385,7 +393,10 @@ def car_recall(payload: dict[str, Any]) -> None:
 
 
 def _state_without_bridge(payload: dict[str, Any]) -> dict[str, Any] | None:
-    """The screen of a car no bridge reads: a service plugged in around does, or only what the person writes."""
+    """The screen of a car no bridge reads: a service plugged in around does, or only what the person writes.
+
+    None when the car is the bridge's. `saisie` lets the page add due dates.
+    """
     told = given(CAR)
     if told is None and (is_described() or CAR_BRIDGE_DIR.is_dir()):
         return None

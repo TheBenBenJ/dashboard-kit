@@ -1,0 +1,29 @@
+{
+ "etat": {
+  "batterie": 76,
+  "autonomie_elec": 41,
+  "carburant": 12,
+  "autonomie_carburant": 70,
+  "km": 48210,
+  "branchee": false,
+  "charge": false,
+  "charge_reste": null,
+  "charge_heure": null,
+  "clim": false,
+  "portes": "verrouillées",
+  "temperature": 7,
+  "contact": false,
+  "roule": false,
+  "lat": null,
+  "lon": null,
+  "sante_batterie": null,
+  "batterie_12v": 12.4,
+  "releve": "2026-11-24T08:05"
+ },
+ "revision": null,
+ "fiche": {
+  "pictures": []
+ },
+ "trajets": [],
+ "charges": []
+}

@@ -1,3 +1,13 @@
+/**
+ * « Discuter »: talk with a model about the section on screen. A panel on the right of the page on
+ * a wide screen, which stays readable next to it; the whole screen on a phone. The server writes
+ * the answer (api/section_chat): the panel only reads it again every second, so a locked phone or a
+ * closed page loses nothing. The model has no tool: it offers, the person validates
+ * (13c-section-chat-actions.js). Exports chatUpdateEntry, called when the section on screen
+ * changes.
+ */
+
+/** Sections with a conversation (build/section_chat_context.py SECTIONS). */
 const CHAT_SECTIONS = {
   'a-traiter': 'À traiter',
   foot: 'Sport',
@@ -12,10 +22,12 @@ const CHAT_SECTIONS = {
   courses: 'Courses',
   voiture: 'Voiture',
 };
+/** Sections that read each other's memory card (build/section_chat_context.py CARD_GROUPS). */
 const CHAT_CARD_GROUPS = [
   ['sante', 'pacing', 'forme'],
   ['budget', 'finances', 'patrimoine', 'freelance'],
 ];
+/** Questions offered in an empty conversation; none pushes toward an effort or an expense. */
 const CHAT_STARTERS = {
   'a-traiter': ['Par quoi commencer aujourd’hui ?', 'Quels jours sont chargés cette semaine ?'],
   foot: ['Quoi regarder ce soir ?', 'Quel est le prochain match important ?'],
@@ -30,6 +42,7 @@ const CHAT_STARTERS = {
   courses: ['Que manger cette semaine ?', 'Que faut-il racheter ?'],
   voiture: ['Quel entretien prévoir ?', 'Où en est la voiture ?'],
 };
+/** The models one can talk with (core/chat_models.py): their names by id, none without an AI. */
 const CHAT_MODELS = Object.fromEntries(
   (globalThis.__rkChatModels || []).map(({ id, nom }) => [id, nom])
 );
@@ -38,9 +51,13 @@ const CHAT_POLL_MS = 1000;
 const CHAT_MESSAGE_MAX_CHARS = 4000;
 const CHAT_CARD_MAX_CHARS = 15000;
 const CHAT_FIELD_MAX_PX = 160;
+/** How far from the bottom, in px, the reader still counts as following the answer. */
 const CHAT_FOLLOW_PX = 60;
+/** The screen lost at least this height, in px: a keyboard, not a browser bar that folds. */
 const CHAT_KEYBOARD_MIN_PX = 150;
 const CHAT_PHONE_QUERY = '(max-width: 860px)';
+
+/** What the panel says of an answer that did not come to its end. */
 const CHAT_ENDINGS = {
   arrete: 'Réponse arrêtée',
   interrompu: 'Réponse interrompue',
@@ -48,7 +65,17 @@ const CHAT_ENDINGS = {
   deconnecte: 'Claude est déconnecté',
   echec: 'Pas de réponse',
 };
+
+/** @type {ChatPanel|null} the open panel */
 let chatPanel = null;
+
+/**
+ * Sends one action and gives the panel's new state.
+ * @param {string} section
+ * @param {string} action - envoyer, arreter, relancer, nouvelle, rouvrir, fiche or valider
+ * @param {Object} [fields] - what the action needs
+ * @returns {Promise<ChatReply>}
+ */
 function chatPost(section, action, fields) {
   return fetch('/section-chat', {
     method: 'POST',
@@ -58,23 +85,54 @@ function chatPost(section, action, fields) {
     .then((response) => response.json())
     .catch(() => ({ ok: false, erreur: 'Serveur injoignable, réessaie' }));
 }
+
+/**
+ * Reads the conversation of a section.
+ * @param {string} section
+ * @returns {Promise<ChatReply>}
+ */
 function chatRead(section) {
   return fetch('/section-chat/' + section, { cache: 'no-store' })
     .then((response) => response.json())
     .catch(() => ({ ok: false, erreur: 'Serveur injoignable, réessaie' }));
 }
+
+/**
+ * « 8 h 12 » today, « lun. 21 déc. » before.
+ * @param {number} epoch - Unix seconds
+ * @param {Date} now
+ * @returns {string}
+ */
 function chatTimeLabel(epoch, now) {
   const isToday = new Date(epoch * 1000).toDateString() === now.toDateString();
   return rkShortDate(epoch, isToday ? 'heure' : 'date');
 }
+
+/**
+ * The model of the next message: the last one chosen on this device, else the first one.
+ * @returns {string}
+ */
 function chatModel() {
   const saved = readStorage(CHAT_MODEL_KEY);
   return saved && Object.hasOwn(CHAT_MODELS, saved) ? saved : Object.keys(CHAT_MODELS)[0];
 }
+
+/**
+ * Whether the last message is an answer being written.
+ * @param {ChatState|null} state
+ * @returns {boolean}
+ */
 function chatIsWriting(state) {
   const last = state?.messages[state.messages.length - 1];
   return last?.etat === 'en_cours';
 }
+
+/**
+ * Shows a reply of the server: the new state, or the reason of a refusal under the messages.
+ * @param {ChatPanel} panel
+ * @param {ChatReply} reply
+ * @returns {boolean} whether the server accepted
+ */
 function chatApply(panel, reply) {
   if (chatPanel !== panel) return Boolean(reply.ok);
   panel.note.textContent = reply.ok ? '' : rkCapitalize(reply.erreur || 'Demande refusée');
@@ -83,6 +141,11 @@ function chatApply(panel, reply) {
   chatPoll(panel);
   return Boolean(reply.ok);
 }
+
+/**
+ * Reads the answer again in a second while it is being written and the panel is open.
+ * @param {ChatPanel} panel
+ */
 function chatPoll(panel) {
   clearTimeout(panel.timer);
   if (!chatIsWriting(panel.state)) return;
@@ -91,15 +154,37 @@ function chatPoll(panel) {
     chatRead(panel.section).then((reply) => chatApply(panel, reply));
   }, CHAT_POLL_MS);
 }
+
+/**
+ * Sends an action of the open panel and draws what comes back.
+ * @param {ChatPanel} panel
+ * @param {string} action
+ * @param {Object} [fields]
+ * @returns {Promise<boolean>}
+ */
 function chatAct(panel, action, fields) {
   return chatPost(panel.section, action, fields).then((reply) => chatApply(panel, reply));
 }
+
+/**
+ * The sections whose memory card is read in one of them, in words: « Forme et Santé ».
+ * @param {string} section
+ * @returns {string}
+ */
 function chatCardReaders(section) {
   const group = CHAT_CARD_GROUPS.find((ids) => ids.includes(section)) || [section];
   const names = group.map((id) => CHAT_SECTIONS[id]);
   const last = names.pop();
   return names.length ? names.join(', ') + ' et ' + last : String(last);
 }
+
+/**
+ * The line under an answer: who wrote it and when, or how it ended and what can be done.
+ * @param {ChatPanel} panel
+ * @param {ChatMessage} message
+ * @param {boolean} isLast - only the last answer can be stopped or asked again
+ * @returns {HTMLElement}
+ */
 function chatAnswerFoot(panel, message, isLast) {
   const name = CHAT_MODELS[message.modele] || 'Modèle';
   const foot = el('div', 'cx-foot');
@@ -125,6 +210,13 @@ function chatAnswerFoot(panel, message, isLast) {
   );
   return foot;
 }
+
+/**
+ * The previous conversations, offered when none is open.
+ * @param {ChatPanel} panel
+ * @param {Array<PreviousChat>} chats
+ * @returns {HTMLElement}
+ */
 function chatPreviousList(panel, chats) {
   const block = el('div', 'cx-previous');
   block.appendChild(el('h3', null, 'Discussions précédentes'));
@@ -140,6 +232,13 @@ function chatPreviousList(panel, chats) {
   });
   return block;
 }
+
+/**
+ * Questions to touch instead of typing.
+ * @param {ChatPanel} panel
+ * @param {Array<string>} questions
+ * @returns {HTMLElement}
+ */
 function chatQuestions(panel, questions) {
   const block = el('div', 'cx-questions');
   questions.forEach((question) => {
@@ -151,6 +250,14 @@ function chatQuestions(panel, questions) {
   });
   return block;
 }
+
+/**
+ * An answer: what the model wrote, or grey lines where its first words will come, then its foot.
+ * @param {ChatPanel} panel
+ * @param {ChatMessage} message
+ * @param {boolean} isLast
+ * @returns {HTMLElement}
+ */
 function chatAnswer(panel, message, isLast) {
   const answer = el('div', 'cx-model');
   chatRenderAnswer(answer, message.texte);
@@ -163,6 +270,13 @@ function chatAnswer(panel, message, isLast) {
   if (followUps.length) answer.appendChild(chatQuestions(panel, followUps));
   return answer;
 }
+
+/**
+ * What an empty conversation shows: questions to start with, then the previous conversations.
+ * @param {ChatPanel} panel
+ * @param {ChatState} state
+ * @returns {HTMLElement}
+ */
 function chatWelcome(panel, state) {
   const welcome = el('div', 'cx-welcome');
   welcome.appendChild(el('h3', null, chatKeepMarks('De quoi veux-tu parler ?')));
@@ -170,6 +284,13 @@ function chatWelcome(panel, state) {
   if (state.anciennes.length) welcome.appendChild(chatPreviousList(panel, state.anciennes));
   return welcome;
 }
+
+/**
+ * Draws again only what changed: a chart or a table already read does not blink every second while
+ * the next answer is written.
+ * @param {HTMLElement} list
+ * @param {Array<{key: string, make: function(): HTMLElement}>} entries
+ */
 function chatReconcile(list, entries) {
   entries.forEach(({ key, make }, index) => {
     const current = list.children[index];
@@ -181,6 +302,11 @@ function chatReconcile(list, entries) {
   });
   while (list.children.length > entries.length) list.lastElementChild?.remove();
 }
+
+/**
+ * Draws the conversation; keeps the reader's place unless they were following its end.
+ * @param {ChatPanel} panel
+ */
 function chatDrawMessages(panel) {
   const { list, state } = panel;
   if (!state) return;
@@ -207,6 +333,7 @@ function chatDrawMessages(panel) {
   panel.stopButton.hidden = !chatIsWriting(state);
   if (isFollowing || !panel.drawn) {
     list.scrollTop = list.scrollHeight;
+    // a chart takes its height once it knows its width, after the next frame
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         list.scrollTop = list.scrollHeight;
@@ -215,10 +342,22 @@ function chatDrawMessages(panel) {
   }
   panel.drawn = true;
 }
+
+/**
+ * Fits the message field to its text, up to a few lines.
+ * @param {HTMLTextAreaElement} field
+ */
 function chatFitField(field) {
   field.style.height = 'auto';
   field.style.height = Math.min(field.scrollHeight, CHAT_FIELD_MAX_PX) + 'px';
 }
+
+/**
+ * Sends a message and follows its answer.
+ * @param {ChatPanel} panel
+ * @param {string} text
+ * @returns {Promise<boolean>} whether the server has it
+ */
 function chatAsk(panel, text) {
   if (!text || chatIsWriting(panel.state)) return Promise.resolve(false);
   return chatAct(panel, 'envoyer', { message: text, modele: chatModel() }).then((accepted) => {
@@ -226,6 +365,12 @@ function chatAsk(panel, text) {
     return accepted;
   });
 }
+
+/**
+ * Sends the text of the field; it is only emptied once the server has it.
+ * @param {ChatPanel} panel
+ * @returns {Promise<void>}
+ */
 function chatSend(panel) {
   const text = panel.field.value.trim();
   return chatAsk(panel, text).then((accepted) => {
@@ -233,6 +378,13 @@ function chatSend(panel) {
     chatFitField(panel.field);
   });
 }
+
+/**
+ * The foot of the panel: message, model, « Envoyer » or « Arrêter » in its place. Enter sends on a computer (Shift for a new
+ * line); on a phone it makes a new line.
+ * @param {ChatPanel} panel
+ * @returns {HTMLElement}
+ */
 function chatComposer(panel) {
   const frame = el('div', 'cx-composer');
   const { field, sendButton, stopButton } = panel;
@@ -258,6 +410,11 @@ function chatComposer(panel) {
   row.append(sendButton, stopButton);
   return frame;
 }
+
+/**
+ * Shows the memory card instead of the conversation: one text, pasted and corrected by hand.
+ * @param {ChatPanel} panel
+ */
 function chatShowCard(panel) {
   if (!panel.state) return;
   const { texte, modifiee } = panel.state.fiche;
@@ -299,10 +456,21 @@ function chatShowCard(panel) {
   foot.appendChild(rkButton('Enregistrer', { primary: true, onClick: save }));
   panel.root.replaceChildren(view);
 }
+
+/**
+ * Puts the conversation back in the panel.
+ * @param {ChatPanel} panel
+ */
 function chatShowConversation(panel) {
   panel.root.replaceChildren(panel.conversation);
   panel.list.scrollTop = panel.list.scrollHeight;
 }
+
+/**
+ * Title, grey context line and round close button.
+ * @param {{title: string, subtitle: string}} options
+ * @returns {HTMLElement}
+ */
 function chatHeader({ title, subtitle }) {
   const head = el('div', 'cx-head');
   const titles = head.appendChild(el('div'));
@@ -311,6 +479,11 @@ function chatHeader({ title, subtitle }) {
   head.appendChild(rkCrossButton('Fermer', chatClose));
   return head;
 }
+
+/**
+ * The conversation view: header, « Fiche mémoire » and « Nouvelle discussion », messages, field.
+ * @param {ChatPanel} panel
+ */
 function chatBuildConversation(panel) {
   const time = String(briefs[dayIndex].genere_a || '').substring(
     RK_ISO_HOURS_START_INDEX,
@@ -330,6 +503,11 @@ function chatBuildConversation(panel) {
   view.appendChild(panel.note);
   view.appendChild(chatComposer(panel));
 }
+
+/**
+ * Follows the visible part of the screen on a phone: iOS does not shrink a fixed panel when its
+ * keyboard opens, which would hide the message field.
+ */
 function chatFitViewport() {
   const viewport = window.visualViewport;
   if (!chatPanel || !viewport) return;
@@ -338,17 +516,30 @@ function chatFitViewport() {
   const hiddenHeight = document.documentElement.clientHeight - viewport.height;
   chatPanel.root.classList.toggle('cx-typing', hiddenHeight > CHAT_KEYBOARD_MIN_PX);
 }
+
+/**
+ * Closes on Escape, unless a sheet is open over the panel.
+ * @param {KeyboardEvent} event
+ */
 function chatOnKey(event) {
   if (event.key === 'Escape' && !document.getElementById('rk-lecteur')) chatClose();
 }
+
+/** Reads the conversation again when the page comes back to the front. */
 function chatOnReturn() {
   const panel = chatPanel;
   if (!document.hidden && panel) chatRead(panel.section).then((reply) => chatApply(panel, reply));
 }
+
+/**
+ * Opens the panel of a section, in place of the one already open.
+ * @param {string} section
+ */
 function chatOpen(section) {
   chatClose();
   const root = el('aside', 'cx');
   root.setAttribute('aria-label', 'Discussion ' + CHAT_SECTIONS[section]);
+  /** @type {ChatPanel} */
   const panel = {
     section,
     root,
@@ -388,6 +579,8 @@ function chatOpen(section) {
     chatApply(panel, reply);
   });
 }
+
+/** Closes the panel; an answer being written goes on without it. */
 function chatClose() {
   if (!chatPanel) return;
   clearTimeout(chatPanel.timer);
@@ -399,6 +592,14 @@ function chatClose() {
   window.visualViewport?.removeEventListener('resize', chatFitViewport);
   window.visualViewport?.removeEventListener('scroll', chatFitViewport);
 }
+
+/**
+ * Puts the entry of the section on screen: « Discuter » at the end of the tabs on a wide screen, a
+ * pictogram in the top bar on a phone, before what waits for the owner, so that no line of its own
+ * pushes the section down (the style sheet shows one of the two). An open panel follows the
+ * section, or closes where there is none.
+ * @param {string|null} section - null in the reading view
+ */
 function chatUpdateEntry(section) {
   document.querySelectorAll('.cx-open').forEach((button) => {
     button.remove();

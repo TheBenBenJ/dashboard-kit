@@ -1,8 +1,9 @@
+/* « En direct » (04h-live.js): what arrives slides in at the top, with a blue line that fades away */
 :root body.rk .lv-lead {
   display: grid;
   min-width: 0;
 }
-
+/* until the first dispatch with a photo: the place of the poster, not a hole */
 :root body.rk .lv-lead:empty {
   min-height: 300px;
   border: 1px solid var(--v-rim);
@@ -15,7 +16,7 @@
 :root body.rk .lv-lead[hidden] + .lv-thread {
   grid-column: 1 / -1;
 }
-
+/* a newsroom may write a whole paragraph: the poster keeps its height */
 :root body.rk .lv-lead > .nw-poster > :is(b, p) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -25,7 +26,7 @@
 :root body.rk .lv-lead > .nw-poster > p {
   -webkit-line-clamp: 2;
 }
-
+/* the grey shapes remembered from a taller screen stay in the card */
 :root body.rk .lv-thread:has(> .rk-attend) {
   overflow: clip;
 }

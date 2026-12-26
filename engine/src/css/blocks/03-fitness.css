@@ -1,3 +1,4 @@
+/* ---- fitness: program and activities, fewer boxes, new colors ---- */
 :root {
   --muscu: #7b61ff;
   --cardio: #ff6b5b;
@@ -11,7 +12,7 @@
 .lien.autre {
   border-left: 0;
 }
-
+/* ---- program v2: hero, tiles, scrollable cards ---- */
 .programme.v2 {
   padding: 20px 22px 18px;
 }
@@ -453,7 +454,7 @@
     flex-basis: 84%;
   }
 }
-
+/* ---- program v2.1 ---- */
 .pv-hero {
   min-height: 168px;
 }
@@ -577,7 +578,7 @@
 .pv-kv small {
   color: var(--cardio);
 }
-
+/* ---- program v3: neutral, single color (app accent) ---- */
 .programme.v2 .pv-hero,
 .programme.v2 .pv-hero.muscu,
 .programme.v2 .pv-hero.cardio,
@@ -705,7 +706,7 @@
 .programme.v2 .pv-anneau svg circle:last-child {
   stroke: var(--accent);
 }
-
+/* ---- unified color code: strength and running use the app accent everywhere (Fitness, home, calendars, Strava) ---- */
 :root,
 :root[data-theme='dark'] {
   --muscu: var(--accent);
@@ -736,11 +737,11 @@
 .hero .jd .pts i.sport {
   background: var(--accent);
 }
-
+/* ---- weekly program ---- */
 body.rk .rk-prog-sport {
   padding: 16px;
 }
-
+/* ---- Fitness: exercise photos, muscle map, pace scale, latest run, records ---- */
 body.rk {
   --rk-sil: #e4e4e7;
   --rk-musc-off: #d4d4d8;
@@ -877,14 +878,14 @@ body.rk {
   height: 12px;
   margin: -6px 0 0 -6px;
 }
-
+/* latest run */
 body.rk .rk-sortie {
   padding: 16px;
 }
 body.rk .rk-sortie > .rk-sc-tete {
   margin-bottom: 14px;
 }
-
+/* a record: gold trophy and one word on the line of the hour */
 body.rk .rk-so-record {
   display: inline-flex;
   align-items: center;
@@ -900,7 +901,7 @@ body.rk .rk-so-record .ico {
   height: 16px;
   color: var(--rk-c-ambre);
 }
-
+/* beside a taller reading the figures, or the map, fill the card: no hole under them */
 body.rk .rk-damier .rk-sortie {
   display: flex;
   flex-direction: column;
@@ -910,7 +911,7 @@ body.rk .rk-damier .rk-sortie .rk-so-inf > .rk-kpis {
   display: grid;
   flex: 1 0 auto;
 }
-
+/* and the reading beside a taller map: its mini graphs take the room left, never a hole (same day) */
 body.rk .rk-damier > [data-type='sortie_lecture'] .lecture > .rk-kpis {
   display: grid;
   flex: 1 0 auto;
@@ -965,7 +966,7 @@ body.rk .rk-so-map.sans {
   stroke: var(--rk-panneau);
   stroke-width: 2;
 }
-
+/* background map behind trace: Esri grey canvas tiles in an SVG covering the box, one set per theme, constant-width trace */
 body.rk .rk-so-map.avec-carte {
   padding: 0;
   overflow: hidden;
@@ -982,7 +983,8 @@ body.rk .rk-so-map.avec-carte .rk-so-carte {
   stroke: #fff;
   stroke-width: 7.5;
 }
-
+/* the grey canvas takes the page's blues: night blue in dark, pale blue with white streets in light; the filter sits on
+   the whole background SVG, WebKit is unreliable on an inner <g> */
 .rk-so-carte.plan.fond.sombre {
   filter: sepia(1) hue-rotate(192deg) saturate(2) brightness(0.7) contrast(1.4);
 }
@@ -1189,7 +1191,7 @@ body.rk .rk-so-efforts b {
   font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
 }
-
+/* records */
 body.rk .rk-records {
   padding: 16px !important;
 }
@@ -1204,7 +1206,8 @@ body.rk .rk-records {
     max-width: 72px;
   }
 }
-
+/* "145 pas/min" clipped into its tile's margin: fits at 390 px, wraps onto line below */
+/* ---- program: session list on the left, single session detail on the right ---- */
 body.rk .rk-sc-act {
   display: flex;
   flex-wrap: wrap;
@@ -1216,7 +1219,7 @@ body.rk .rk-sc-act small {
   color: var(--rk-t3);
   font-size: var(--fs-sm);
 }
-
+/* ---- latest run: pace + heart rate in a single compact chart, best efforts beside it ---- */
 body.rk .rk-so-bas {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -1428,7 +1431,7 @@ body.rk .rk-so-efforts .l span {
     font-size: var(--fs-2xs);
   }
 }
-
+/* ---- run curve: pace + heart rate over time ---- */
 body.rk .rk-so-serie {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr) 30px;
@@ -1568,7 +1571,7 @@ body.rk .rk-so-serie .ax span.fin {
     padding: 8px;
   }
 }
-
+/* ---- latest run: curve below the figures, training effect and zones at the bottom ---- */
 body.rk .rk-so-inf > .rk-so-km {
   margin-top: 4px;
 }
@@ -1606,7 +1609,7 @@ body.rk .rk-so-garmin-bas .rk-so-garmin {
     grid-template-columns: 1fr;
   }
 }
-
+/* ---- latest run: single-line footer (collapse, Strava link), details below when open ---- */
 body.rk .rk-so-bas {
   display: none !important;
 }
@@ -1614,11 +1617,17 @@ body.rk .rk-so-bas.ouvert {
   display: grid !important;
   margin-top: 12px;
 }
-
+/* ---- program: same rendering as latest run, visual on the right ---- */
+/* ---- program: "done / missed" states kept subtle, without pills ---- */
+/* ---- program: exercise details collapsed, visual below ---- */
+/* ---- exercise toggle, understated: a line of grey text, no box or pill while collapsed ---- */
+/* ---- program visual: title at top, board centered, caption pinned at bottom on two lines: board no longer shifts when caption grows ---- */
+/* ---- exercise details in an overlay panel: nothing shifts underneath ---- */
+/* ---- exercise list always visible, uncollapsed: subtle header then list in flow; details.* rules above no longer apply ---- */
 body.rk .rk-prog-sport {
   overflow: visible;
 }
-
+/* ---- Pacing section: daily traffic light, log, heart rate and ceiling, 4-week timeline, milestones ---- */
 body.rk .rk-pc-jour {
   container-type: inline-size;
   display: flex;
@@ -1630,7 +1639,8 @@ body.rk .rk-pc-feu {
   gap: 14px;
   padding: 2px 0 16px;
 }
-
+/* daily traffic light as solid icon on neutral square: pause for rest, steps for take it easy, bolt for step-up
+   possible, in state color; no more raised orb or traffic light (rkFeuPic, everywhere the indicator appears) */
 body.rk .rk-feu-pic {
   width: 44px;
   height: 44px;
@@ -1675,7 +1685,7 @@ body.rk .rk-pc-feu span {
   line-height: 1.4;
   color: var(--rk-t3);
 }
-
+/* actual week: Body Battery large, then one small chart per marker, hairlines between them, like the program */
 body.rk .rk-pc-bb {
   --su: var(--batterie);
   flex: 1;
@@ -1752,7 +1762,9 @@ body.rk .rk-pc-bb .jrs span.deb {
 body.rk .rk-pc-bb .jrs span.fin {
   transform: translateX(-100%);
 }
-
+/* each day centered in its drawn slice */
+/* log */
+/* heart rate and ceiling */
 body.rk .rk-pc-leg {
   display: flex;
   flex-wrap: wrap;
@@ -1770,7 +1782,9 @@ body.rk .rk-pc-leg b {
   color: var(--rk-texte);
   font-weight: 700;
 }
-
+/* treatments and doctor's file : pacing traffic-light tints (green, amber, red) and blue, cards and
+   tiles like rest of app; tr- and ds- prefixed classes, states in data- attributes (.afaire, .rdv, .etat, .pt… exist
+   elsewhere in app) */
 body.rk .rk-pc-trt,
 body.rk .rk-pc-dos {
   --t-urgent: var(--rk-rouge);
@@ -1815,7 +1829,7 @@ body.rk .rk-pc-trt .tr-case:checked::after {
   border-width: 0 2px 2px 0;
   transform: translate(0, -1px) rotate(45deg);
 }
-
+/* appointment: the only solid-fill box, matching a Calendar appointment design, with calendar-sheet date and map; chips and action on solid fill at end of stylesheet */
 body.rk .rk-pc-dos {
   container-type: inline-size;
 }
@@ -2078,7 +2092,7 @@ body.rk .rk-fiche .pf-corps .pf-jour {
 body.rk .rk-fiche .pf-corps .pf-jt {
   padding: 0 0 8px;
 }
-
+/* load in sheet: full-width timeline, selected day below */
 body.rk .rk-fiche .rk-lect-pan h2 {
   font-size: var(--fs-2xl);
   margin-bottom: 12px;
@@ -2170,7 +2184,7 @@ body.rk .rk-fiche-parts > span:first-child {
   font-weight: 600;
   color: var(--rk-texte);
 }
-
+/* one year per screen (cardio fitness index, monthly spend): solid subtle lines, cardio and calories orange */
 body.rk .rk-ix {
   --ix: var(--d-allure);
 }
@@ -2427,7 +2441,7 @@ body.rk .rk-mu-liste .exos span.inconnu {
     display: none;
   }
 }
-
+/* four sessions on phone */
 .rk-sr {
   position: absolute !important;
   width: 1px !important;
@@ -2469,7 +2483,7 @@ body.rk .rk-pc .note {
   font-size: var(--fs-sm);
   color: var(--rk-t3);
 }
-
+/* milestones */
 body.rk .rk-pc-palier .haut {
   display: flex;
   align-items: center;
@@ -2510,7 +2524,7 @@ body.rk .rk-pc-palier .tx b {
   font-size: var(--fs-xl);
   font-weight: 700;
 }
-
+/* the stage's name and, once held, its pill on the same line */
 body.rk .rk-pc-palier .haut > .tx > b:has(> .rk-etat) {
   display: flex;
   align-items: center;
@@ -2546,7 +2560,7 @@ body.rk .rk-pc-stat > b {
 body.rk .rk-pc-stat > b i {
   font-style: normal;
 }
-
+/* the same figure as rkBandeau (1.75 rem, weight 500); the « / 2 » in grey */
 body.rk .rk-pc-stat > div {
   display: flex;
   flex-direction: column;
@@ -2561,7 +2575,7 @@ body.rk .rk-pc-stat small {
   font-size: var(--fs-sm);
   color: var(--rk-t3);
 }
-
+/* program: one column per activity, hairline between them, visual instead of icon; subject color stays in trace */
 body.rk .rk-pc-palier ul.sem {
   list-style: none;
   margin: 0 -16px 8px;
@@ -2708,7 +2722,7 @@ body.rk .rk-pc-regle {
   line-height: 1.45;
   color: var(--rk-t2);
 }
-
+/* sessions logged in Google Calendar: badge ringed in category color */
 .legende i.agenda {
   background: transparent !important;
   border-radius: 50%;
@@ -2717,7 +2731,9 @@ body.rk .rk-pc-regle {
 body.rk {
   --gris-doux: color-mix(in srgb, var(--rk-t3) 32%, transparent);
 }
-
+/* calorie estimate: --d-calories-doux, in the data colors table */
+/* ---- raised icons, like on the Ranketta reference: raised light square (white → grey gradient, hairline, top
+   highlight, soft shadow), first one in the strip raised blue; at end of stylesheet to override variants ---- */
 body.rk .rk-kpi-ic,
 body.rk .jour-agenda .sem-jour .pt .pic,
 body.rk .jour-agenda .sem-jour .pt.cardio .pic,
@@ -2735,7 +2751,15 @@ body.rk .rk-kpi:first-child .rk-kpi-ic {
   box-shadow: var(--rk-relief-bleu-ombre) !important;
   color: #fff !important;
 }
+/* ---- raised components: clickable items are raised, blue for primary action or selected state, light otherwise;
+   selector tracks, inputs and switches are recessed; labels, pills, underlined tabs and links stay flat (relief means
+   "clickable").
 
+   reading view: a regular grid matching the Pacing program and recovery design. List (card under 860 px, phone): icon,
+   name and a short line, value or action right-aligned in the same spot on every row; no mini-chart. Columns (card 860
+   px and wider): one equal column per item, a hairline between them; top to bottom: subject mini-chart, icon and name,
+   large value, line, marks or action, each row at the same height across columns (subgrid): the value is always in the
+   same spot ---- */
 body.rk .rk-lc .rk-li {
   gap: 16px;
 }
@@ -2836,10 +2860,10 @@ body.rk .rk-pcj-w .onde {
     grid-row: 3;
     margin-top: 10px;
   }
-
+  /* when empty, action takes its place ("Remplir") */
 }
 @container (min-width: 860px) and (max-width: 1039px) {
-
+  /* five metrics: 3 + 2 under 1,040 px card width, each column keeps its space (name on one line) */
   body.rk .rk-lc.cinq {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2852,7 +2876,8 @@ body.rk .rk-pcj-w .onde {
     padding-top: 14px;
   }
 }
-
+/* milestone block step: company logo, otherwise icon; neither = nothing (inherited 10 px width made a grey bar) */
+/* document chip: issuer logo instead of icon */
 body.rk .rk-docs :is(a, button) i.rk-a-logo {
   flex: none;
   width: 22px;
@@ -2865,20 +2890,20 @@ body.rk .rk-docs :is(a, button) i.rk-a-logo img {
   width: 15px;
   height: 15px;
 }
-
+/* wide logo (the three MMA spheres): fills its tile, otherwise only three dots remain */
 img[src*='=mma.fr'],
 img[src*='.mma.fr'] {
   width: 88% !important;
   height: 88% !important;
   border-radius: var(--r-xs) !important;
 }
-
+/* breathing room below last card, since "Sources" footer was removed */
 @media (min-width: 861px) {
   body.rk .scene {
     padding-bottom: 14px;
   }
 }
-
+/* table section: large logo and full-width title, matching reading header format */
 body.rk table.t tr.rk-t-partie td {
   padding: 18px 14px !important;
   white-space: normal;
@@ -2907,7 +2932,7 @@ body.rk .rk-t-tete .rk-lc-tete b {
   line-height: 1.2;
   text-wrap: balance;
 }
-
+/* 28 px on reading headers: too big for a name */
 @media (max-width: 860px) {
   body.rk .rk-t-tete {
     max-width: calc(100vw - 72px);
@@ -2916,7 +2941,8 @@ body.rk .rk-t-tete .rk-lc-tete b {
     font-size: var(--fs-xl);
   }
 }
-
+/* table scrolls horizontally: title stays in visible area */
+/* fitness index and pace: no shadow on traces, year between arrows, legend and method on one line */
 body.rk .rk-ans-tete {
   align-items: center;
 }
@@ -2953,7 +2979,7 @@ body.rk .rk-ix svg rect.ann-pas.tel {
 body.rk .rk-ix svg rect.ann-mu {
   fill: var(--rk-sc-muscu);
 }
-
+/* steps in their color, strength in its category color */
 body.rk .rk-ix-bas {
   display: flex;
   flex-wrap: wrap;
@@ -2996,7 +3022,7 @@ body.rk .rk-ans,
 body.rk .rk-pc-courbe {
   position: relative;
 }
-
+/* tooltip positions relative to its card, as in .graphe */
 body.rk .rk-ix .bulle {
   white-space: pre;
   line-height: 1.5;
@@ -3013,7 +3039,7 @@ body.rk .rk-ix .bulle::first-line {
     stroke-width: 1.5;
   }
 }
-
+/* a week is 6 px on phone */
 @media (max-width: 600px) {
   body.rk .rk-ans-tete {
     flex-wrap: wrap;
@@ -3056,11 +3082,11 @@ body.rk .rk-al-bas .legende i {
 body.rk .rk-al-bas .legende .pale i {
   opacity: 0.4;
 }
-
+/* legend markers: round dots, like "Ta dernière sortie" and readings, never squares; colors keep their meaning, estimated values use outline only, lines (curve, threshold, dash) use their stroke */
 body.rk :is(.rk-so-combo .leg i.fc, .rk-pf-pied .rk-pc-leg .risque i) {
   border-radius: var(--r-2xs) !important;
 }
-
+/* Figure cells: icon and label on one line, big figure, then a visual drawn from real data filling the remaining space, in its chart's color */
 body.rk .rk-kpi {
   --kp-x: 22px;
   --kp-b: 20px;
@@ -3077,7 +3103,7 @@ body.rk .rk-kpi {
 body.rk .rk-damier .rk-kpis {
   margin-bottom: 0;
 }
-
+/* same bottom edge as adjacent reading card */
 body.rk .rk-kpi > .rk-kpi-ic {
   grid-area: 1 / 1;
   width: 36px;
@@ -3103,11 +3129,12 @@ body.rk .rk-kpi > .rk-kpi-v {
 body.rk .rk-kpi-v b {
   white-space: nowrap;
 }
-
+/* a value in words (over 13 characters, `tlong`) wraps between its words instead of running past its cell
+   (Pacing at 390 px: « jusqu'à demain matin », « Comme au palier 1 »); a figure never gets that long */
 body.rk .rk-kpi-v b.tlong {
   white-space: normal;
 }
-
+/* the figure stays on one line, the trend goes under it when the cell is narrow */
 body.rk .rk-kpi > span {
   grid-column: 1 / -1;
   margin-top: 5px;
@@ -3122,7 +3149,7 @@ body.rk .rk-kpi > .rk-viz {
   align-self: end;
   min-width: 0;
 }
-
+/* a cell without a note keeps its drawing at the bottom, level with its neighbours */
 body.rk .rk-kpi:not(:has(> span)) > .rk-viz {
   grid-row: 4;
 }
@@ -3135,7 +3162,9 @@ body.rk .rk-kpi:not(:has(> span)) > .rk-viz {
     font-size: var(--fs-2xl);
   }
 }
-
+/* one figure size per strip (charter): a long figure (over 9 characters, `long`) shrinks the whole strip instead of its
+   own cell (Courses: 28, 20 and 16 px side by side); a value in words (`tlong`) is not a figure and keeps its own size;
+   the Sport duel band already has one size for all */
 body.rk
   .rk-kpis:not(.rk-kpis-duel)
   > .rk-kpis-in:has(.rk-kpi-v b.long:not(.tlong))
@@ -3160,7 +3189,7 @@ body.rk .rk-kpi-v .rk-puce svg {
   width: 15px;
   height: 15px;
 }
-
+/* curve: flush with cell edges and bottom; a dot on the edge would be cut in half */
 body.rk .rk-kpi > .rk-sw .pt.fin {
   display: none;
 }
@@ -3185,7 +3214,7 @@ body.rk .rk-spark .l.f {
 body.rk .rk-vu .rk-spark .a.f {
   opacity: 0.05;
 }
-
+/* bars: anchored to bottom of cell */
 body.rk .rk-kpi > .rk-mb {
   display: block;
   align-self: stretch;
@@ -3204,7 +3233,7 @@ body.rk .rk-mb span {
   border-radius: var(--r-2xs) var(--r-2xs) 0 0;
   min-width: 0;
 }
-
+/* bars side by side over the whole cell, never spaced out */
 body.rk .rk-mb span.avant {
   background: color-mix(in srgb, var(--t) 62%, var(--rk-panneau));
 }
@@ -3214,7 +3243,7 @@ body.rk .rk-mb span.apres {
 body.rk .rk-mb span.fort {
   background: var(--t);
 }
-
+/* busy day: solid fill in the cell's color (load, orange), as in the Pacing timeline */
 body.rk .rk-pile span {
   display: flex;
   flex-direction: column-reverse;
@@ -3226,7 +3255,7 @@ body.rk .rk-pile span i {
   display: block;
   min-height: 0;
 }
-
+/* breakdown */
 body.rk .rk-part,
 body.rk .rk-pb {
   display: flex;
@@ -3298,7 +3327,8 @@ body.rk .rk-part-l span.rk-part-n {
 body.rk .rk-part-l b {
   flex: none;
 }
-
+/* overly long name truncates with "…", figure stays inside cell (Budget at 390 px, Hors budget cell: "100 €" 1 px from edge) */
+/* traffic light, brands, crests */
 body.rk .rk-prix {
   display: flex;
   flex-wrap: wrap;
@@ -3366,7 +3396,7 @@ body.rk .rk-prix-pt {
   border-radius: 50%;
   background: var(--t);
 }
-
+/* one expense per row (Weekly out-of-budget): store logo or cell-color dot, readable name, amount at edge, matching legend style of "Tes semaines contre le budget" */
 body.rk .rk-mb-seuil {
   position: absolute;
   left: 0;
@@ -3374,7 +3404,8 @@ body.rk .rk-mb-seuil {
   height: 0;
   border-top: 1.2px dashed var(--rk-t3);
 }
-
+/* rkBarresMini baseline: grey dashed line from .bs-seuil */
+/* logo stays on white, even in the first cell */
 body.rk .rk-kpi:first-child .rk-kpi-ic.rk-a-logo {
   background: #fff !important;
   border-color: #e5e5e5 !important;
@@ -3401,12 +3432,12 @@ body.rk .rk-kpi:first-child .rk-kpi-ic.rk-a-logo {
     font-size: var(--fs-xs);
   }
 }
-
+/* daily card: "À venir" fills height left by right column. Zero intrinsic height so it never stretches row; excess items move to a hidden column, without JS measurement (right column changes height on every "Voir les 9 autres") */
 body.rk .jour-agenda .sem-jour .pt:not(:has(> div > span)) > time {
   align-self: center;
   padding-top: 0;
 }
-
+/* row without detail: time aligned opposite title */
 body.rk .jour-agenda .sem-jour .ja-tete h3 {
   margin-top: 14px;
 }
@@ -3415,7 +3446,7 @@ body.rk .jour-agenda .sem-jour .ja-suite .pt {
   border-top: 1px solid var(--rk-bord-2) !important;
   align-content: center;
 }
-
+/* hairline between rows: never a trailing hairline at card bottom, regardless of which last row fits; !important against body.rk .lien */
 body.rk .jour-agenda .sem-jour .ja-tete .pt,
 body.rk .jour-agenda .sem-jour .ja-suite.seule > .pt:first-child {
   border-top: 0 !important;
@@ -3454,13 +3485,13 @@ body.rk .jour-agenda .sem-jour .ja-suite .pt > div > span:not(.itin) {
     width: 100%;
     height: 0;
   }
-
+  /* empty first row: "À venir" that doesn't fit in full also moves to hidden column instead of being cut off */
   body.rk .jour-agenda .sem-jour > .ja-suite > li {
     flex: 1 0 auto;
     width: 100%;
     max-height: 132px;
   }
-
+  /* rows share remaining height: no empty strip at bottom of card */
   body.rk .jour-agenda .sem-jour > .ja-suite > .ja-tete {
     display: flex;
     flex-direction: column;
@@ -3480,7 +3511,7 @@ body.rk .jour-agenda .sem-jour .ja-suite .pt > div > span:not(.itin) {
     display: none;
   }
 }
-
+/* Pacing: subject colors in program charts, outside states (orange only for intense session, busy day on timeline), taken from data colors: running uses heart rate, walking uses steps, cardiac coherence uses HRV, intense uses load; strength keeps fitness purple; calendar sheet */
 body.rk {
   --rk-su-course: var(--d-coeur);
   --rk-su-renfo: #8b5cf6;
@@ -3492,7 +3523,7 @@ body.rk {
   --rk-cal-texte: #171717;
   --rk-cal-gris: #6b7280;
 }
-
+/* Neutral appointment panel and topic chips. */
 body.rk .rk-pc-dos .ds-rdv .ds-pts button {
   background: var(--rk-panneau) !important;
   border: 0 !important;
@@ -3516,7 +3547,7 @@ body.rk .rk-pc-dos .ds-rdv .ds-nom > .rk-btn {
 body.rk .rk-pc-dos .ds-rdv .ds-nom > .rk-btn:hover {
   background: var(--rk-bord) !important;
 }
-
+/* Fitness: Calendar, Pacing and strip components; no more tile inside a card */
 body.rk {
   --rk-sc-cardio: var(--rk-sport-cardio);
   --rk-sc-muscu: var(--rk-sport-muscu);
@@ -3545,7 +3576,7 @@ body.rk .ds-date.mini b {
   margin-top: 1px;
   font-size: var(--fs-lg);
 }
-
+/* a session in the grid */
 body.rk .ag-ev.sc-cardio {
   background: var(--rk-sc-cardio);
   color: #fff;
@@ -3560,7 +3591,7 @@ body.rk .ag-ev.sc-cardio .ico,
 body.rk .ag-ev.sc-muscu .ico {
   color: #fff;
 }
-
+/* one colour per sport on every screen, except on a session's solid pill of that same colour */
 :root body.rk .ico.ico-cardio:not(.ag-ev .ico) {
   color: var(--rk-sport-cardio);
 }
@@ -3653,7 +3684,7 @@ body.rk .rk-li-pic.sc-trace .trace path {
 body.rk .rk-li-pic.sc-trace .trace circle {
   fill: var(--rk-sc-cardio);
 }
-
+/* program week */
 body.rk .rk-prog-sport {
   container-type: inline-size;
 }
@@ -3732,7 +3763,7 @@ body.rk .sc-num {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-
+/* strip figures flat inside a card */
 body.rk .rk-kpis.plat {
   background: none;
   border: 0;
@@ -3776,7 +3807,7 @@ body.rk .rk-records .rk-kpis.plat .rk-kpi {
 body.rk .rk-records > .rk-lien {
   margin-top: 12px;
 }
-
+/* the run */
 body.rk .rk-so-inf {
   gap: 12px;
 }
@@ -3795,7 +3826,7 @@ body.rk .rk-so-serie .grille {
 body.rk .rk-so-carte .ligne {
   stroke: var(--rk-sc-cardio);
 }
-
+/* pace and heart rate: two colors, using data colors: pace in sky blue, heart rate in pink; dotted legend, axes and curves in their series color, axis numerals mixed with text color to stay readable at small size (4.5:1 or higher) */
 body.rk .rk-so-serie {
   --so-allure: var(--d-allure);
   --so-coeur: var(--d-coeur);
@@ -3907,7 +3938,7 @@ body.rk .rk-fiche-corps .rk-so-efforts .l span {
   border-radius: 0;
   background: none;
 }
-
+/* strip mini-week */
 body.rk .rk-sem i.rate {
   background: var(--rk-t4);
 }
@@ -3957,7 +3988,7 @@ body.rk .rk-sem i.auj {
     font-size: var(--fs-xl);
   }
 }
-
+/* page sweep */
 body.rk .rk-jl .ds-date {
   flex: none;
 }
@@ -3996,7 +4027,7 @@ body.rk .rk-chiffres .rk-kpis.plat .rk-kpi {
   padding-top: 4px;
   padding-bottom: 6px;
 }
-
+/* Stock cards: rounded glass cards with ambient radial logo halo and variation pills. */
 body.rk .rk-cadre[data-type='cours'] .rk-step {
   display: none;
 }
@@ -4019,7 +4050,7 @@ body.rk .rk-cadre[data-type='cours'] .cote {
   --co-plot: 124px;
   position: relative;
   display: grid;
-
+  /* logo and name (2), price, variation and plan, then the curve down to the bottom edge */
   grid-template-columns: 36px minmax(0, 1fr);
   grid-template-rows: repeat(4, auto) minmax(0, 1fr);
   column-gap: 10px;
@@ -4108,7 +4139,7 @@ body.rk .rk-cadre[data-type='cours'] .cote .cote-plan {
   font-size: var(--fs-sm);
   color: var(--rk-t2);
 }
-
+/* out of the flow, sized on its grid area: cards of one row stretch to the tallest, the curve follows */
 body.rk .rk-cadre[data-type='cours'] .cote > svg {
   grid-area: 5 / 1 / 6 / -1;
   position: absolute;
@@ -4135,7 +4166,9 @@ body.rk .rk-cadre[data-type='cours'] .cote .cote-axe {
   color: var(--rk-t3);
   font-variant-numeric: tabular-nums;
 }
-
+/* the dates of the curve, drawn like the axes of the charts, over the foot of its area */
+/* cards without `periodes` render multiple `.cote-echelle` rows (Jour / 1 mois / 3 mois): let them flow into their
+   own rows instead of stacking all of them (and `.cote-plan`) on top of each other in grid row 4 */
 body.rk
   .rk-cadre[data-type='cours']
   .cote:has(.cote-echelle:not(.cote-axe) ~ .cote-echelle:not(.cote-axe)) {
@@ -4143,7 +4176,7 @@ body.rk
   grid-auto-rows: auto;
   align-content: start;
 }
-
+/* keep logo-less cards' header height matched with logo cards so price, variations, and curve align horizontally */
 body.rk
   .rk-cadre[data-type='cours']
   .cote:has(.cote-echelle:not(.cote-axe) ~ .cote-echelle:not(.cote-axe)):not(:has(.logo-ligne))
@@ -4201,14 +4234,15 @@ body.rk
     grid-column: 1 / 3;
   }
 }
-
+/* without a logo (indices), the name stays left of the price instead of dropping under it */
 @media (max-width: 1100px) {
   body.rk .rk-cadre[data-type='cours'] .piste {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 860px) {
-
+  /* what sits on the right (badge, button, value) stays on the right, the text gives way: a row with a button is as
+     tall as one without; it went under the text on a third line before */
   body.rk .rk-jl .rk-li-dr {
     flex: 0 0 auto;
     max-width: 48%;
@@ -4257,7 +4291,7 @@ body.rk
     font-size: var(--fs-xl);
     align-self: center;
   }
-
+  /* under the price, which is on the right here */
   body.rk .rk-cadre[data-type='cours'] .cote .cote-echelle:not(.cote-axe) > :last-child {
     margin-left: auto;
   }
@@ -4268,7 +4302,7 @@ body.rk
     grid-auto-rows: minmax(84px, auto);
   }
 }
-
+/* direct debits calendar: grid and header from Calendar; weekly total stays on the right */
 body.rk .calp-tete {
   margin-bottom: 14px;
 }
@@ -4362,7 +4396,7 @@ body.rk .calp-tete .frise-chiffre b {
   flex: none;
   white-space: nowrap;
 }
-
+/* ---- Pacing: heart rate, load and symptoms, log, treatments on the Energy, Calendar and Deadlines components ---- */
 body.rk .rk-pc-courbe {
   container-type: inline-size;
 }
@@ -4488,7 +4522,8 @@ body.rk .rk-pc-viz .base {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
+/* load and symptoms: all 28 days as columns of the day track (.ag-j), one row per subject, each with its drawing in its
+   data type's color; component adapts to its own width (container pf-g): 9:16 and phone without viewport rules */
 body.rk .pf-g {
   container: pf-g / inline-size;
   min-width: 0;
@@ -4506,7 +4541,7 @@ body.rk .pf-grille {
 :root[data-theme='dark'] body.rk .pf-grille {
   --pf-fen: color-mix(in srgb, var(--d-charge) 58%, var(--rk-texte));
 }
-
+/* window's pale orange: in dark mode mixed toward text, never toward background, which would turn it brown */
 body.rk .pf-libs {
   position: relative;
   min-width: 0;
@@ -4531,7 +4566,7 @@ body.rk .pf-cols::before {
   z-index: 2;
   z-index: -1;
 }
-
+/* busy-day threshold, grey dashed line like in "Ton cœur" */
 body.rk .pf-sem {
   position: absolute;
   top: 0;
@@ -4540,7 +4575,7 @@ body.rk .pf-sem {
   border-left: 1px solid var(--rk-bord-2);
   pointer-events: none;
 }
-
+/* a hairline before each Monday, behind columns: crosses neither bar nor band */
 body.rk .pf-r {
   flex: none;
   display: flex;
@@ -4568,7 +4603,7 @@ body.rk .ag-j.pf-j {
 body.rk .ag-j.pf-j.choisi {
   background: color-mix(in srgb, var(--rk-texte) 6%, transparent);
 }
-
+/* selected day: its column in neutral grey and its number raised, never a border */
 body.rk .pf-j.lundi:not(:first-child)::before {
   content: '';
   position: absolute;
@@ -4617,7 +4652,7 @@ body.rk .pf-charge i b {
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--d-charge) 75%, var(--rk-texte));
 }
-
+/* busy-day minutes, written on its bar */
 body.rk .pf-fen {
   height: 22px;
 }
@@ -4638,7 +4673,7 @@ body.rk .pf-fen i.r1 {
 body.rk .pf-fen i.r0.r1 {
   border-radius: var(--r-2xs);
 }
-
+/* post-exertion window: a band beneath its days */
 body.rk .pf-mpe {
   height: 22px;
 }
@@ -4665,7 +4700,7 @@ body.rk .pf-mpe i.non::after {
   border-width: 0 1.6px 1.6px 0;
   transform: rotate(45deg);
 }
-
+/* malaise: a state, red circle; checked grey circle, a day logged without malaise (recovery) */
 body.rk .pf-symp {
   height: 24px;
 }
@@ -4682,7 +4717,7 @@ body.rk .pf-sy-grille .pf-cols::before {
 body.rk .rk-fiche-corps .pf-fj {
   margin-top: 18px;
 }
-
+/* "Malaise et symptômes" sheet: no load threshold on its timeline, selected day below */
 body.rk .pf-entree {
   margin: -4px 0 0;
 }
@@ -4710,7 +4745,7 @@ body.rk .pf-symp .rk-pc-niv[data-n='2'] i:nth-child(-n + 2),
 body.rk .pf-symp .rk-pc-niv[data-n='3'] i {
   background: var(--d-symptomes);
 }
-
+/* log's drawn level, in fuchsia up to the level */
 body.rk .pf-lj {
   height: 16px;
   align-items: flex-end;
@@ -4757,7 +4792,7 @@ body.rk .rk-pf-pied .rk-pc-leg i {
   border-radius: var(--r-2xs);
   background: var(--rk-su-soutenu);
 }
-
+/* selected day: date as text ("Dates"), then one rkLigne per subject, flat icon in subject color, state dot overlaid (.rk-lc-etat), value right-aligned (.ag-lh) */
 body.rk .pf-jt {
   display: flex;
   align-items: baseline;
@@ -4879,7 +4914,7 @@ body.rk .pf-jour .rk-li[data-sujet] .rk-li-pic {
     display: inline-grid;
   }
 }
-
+/* on phone, Monday, today and selected-day numbers, never two adjacent */
 body.rk .rk-pc-journal {
   display: flex;
   flex-direction: column;
@@ -5046,7 +5081,9 @@ body.rk .rk-pc-journal .note:empty {
     font-size: var(--fs-base);
   }
 }
-
+/* treatments and prescriptions: Pacing program design (.rk-pc-palier: ringed header, ul.sem, .viz, .sem-tx, .rk-pc-pli)
+   and recovery (state dot before name); treatment color (--su, TEINTES_TRAITEMENTS) in its drawing and pill only; amber
+   or red ring: need to visit pharmacy */
 body.rk .rk-pc-trt .haut[data-ton='ambre'] {
   --sport-ring-color: var(--rk-ambre-p);
 }
@@ -5089,7 +5126,11 @@ body.rk .rk-pc-trt .rk-li-dr {
   max-width: none;
   flex-wrap: nowrap;
 }
-
+/* straight hairlines, and a fifth column wraps without a left hairline */
+/* phone: program and pharmacy in matching rows inside card, without overflowing onto its edges, hairline between them
+   at same indent as header; drawing in a 96 px column, cropped to what it draws (--vy, top blank margin over its width)
+   and centered on its text; ring left of its title in both blocks; "Ton énergie" follows the same template
+   (.rk-pc-marq) */
 body.rk .rk-pc-palier .haut > .tx {
   flex: 1 1 200px;
 }
@@ -5118,7 +5159,8 @@ body.rk .rk-pc-palier .haut > .tx {
     margin-top: calc(var(--vy, 0) * -100%);
   }
 }
-
+/* treatments, all widths: one row per treatment, wide drawing on left half, text on right half */
+/* refresh log (profile menu): rkLigne, rkEtat and the charter gauge, nothing tinted */
 body.rk .rk-jr-tete {
   display: flex;
   flex-wrap: wrap;
@@ -5247,7 +5289,12 @@ body.rk .rk-jr-plus {
     padding-left: 0;
   }
 }
-
+/* ---- Your recovery: energy indicator, one row per metric, one column per day ---- */
+/* your recovery after this run: slim header (state dot before verdict, one sentence, wake-up run track closing the
+   window), four cells matching "Ta récupération" template (.cf-nuit-l.quatre, .cf-n, rcMini), each in its data type's
+   color: score lime green, load orange, symptoms fuchsia; malaise as state, red if any, checked grey otherwise; "À
+   guetter" and log on one line */
+/* the header is the day view's (.cf-jour), as tall as its ring so that the switch does not move the cells */
 body.rk .rk-recup .rc-tete {
   min-height: 82px;
 }
@@ -5326,7 +5373,11 @@ body.rk .rk-recup .ag-j.rc-avenir {
     min-width: 0;
   }
 }
-
+/* ---- Your heart rate at easy pace, collapsed inside "Ta récupération": its summary line and baseline on the right,
+   then the curve and the test-kilometer rule side by side, a hairline between them. Green, amber and red for state only
+   (dots), heart rate in pink (--d-coeur), baseline as a grey dashed line ---- */
+/* no state dot: the words « À ménager », « dans tes repères » say the state; the only dots left are the key of the
+   test-kilometre rule, a legend of the chart's zones */
 body.rk .cf .cf-seuils .cf-pt {
   display: inline-block;
   flex: none;
@@ -5527,7 +5578,10 @@ body.rk .cf .bulle {
     border-top: 1px solid var(--rk-bord-2);
   }
 }
-
+/* "Ta récupération": Pacing program header, score in ring (recovery lime green, state dot on corner), its 14 days on
+   right behind a hairline; five metrics in ruled columns, each with its mini-chart in its data type's color (--su),
+   last night solid, earlier nights pale, uncomputed night grey; name, value, baseline and state dot aligned across
+   cells; 3 + 2 under 1,040 px card width, list under 560 px, drawing on right; resting HR and respiration as extras */
 body.rk .cf .cf-jour {
   align-items: center;
   gap: 16px 22px;
@@ -5819,7 +5873,7 @@ body.rk .cf-cp > .cf-pt {
 body.rk .cf-cf {
   padding: 2px 0 4px;
 }
-
+/* in its sheet: the card's own sizes, not the running text of a sheet */
 body.rk .rk-fiche-corps .cf-intro {
   margin: 0 0 12px;
   font-size: var(--fs-base);
@@ -5886,7 +5940,7 @@ body.rk .cf .cf-cf .cf-tete {
   body.rk .cf-n:nth-child(n + 2) {
     border-top: 1px solid var(--rk-bord-2);
   }
-
+  /* « Indice de récupération » in full: a longer name than those of the five night cells */
   body.rk .cf-nuit-l.duo .cf-n {
     grid-template-columns: minmax(0, 1fr) minmax(110px, 40%);
     column-gap: 10px;
@@ -5918,4 +5972,4 @@ body.rk .cf-svg .rec {
 body.rk .cf-svg .rec-l {
   font-size: var(--fs-xs);
 }
-
+/* recovery days: rest's indigo sofa */

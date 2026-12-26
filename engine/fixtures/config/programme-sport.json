@@ -1,0 +1,950 @@
+{
+  "_note": "The training programme of an invented person. `ref` is the id of an exercise in free-exercise-db (public domain).",
+  "releve_le": "2026-09-20",
+  "source": "Programme inventé",
+  "rythme": {
+    "course_par_semaine": 1,
+    "muscu_par_semaine": 2
+  },
+  "jours": {
+    "muscu": [
+      1,
+      5
+    ],
+    "course": [
+      2
+    ]
+  },
+  "rotation": {
+    "muscu": [
+      "Push",
+      "Pull",
+      "Legs"
+    ],
+    "course": [
+      "Séance EF",
+      "Séance Tempo"
+    ]
+  },
+  "seances": [
+    {
+      "nom": "Push",
+      "cat": "muscu",
+      "detail": "Poussée : pectoraux, épaules, triceps",
+      "periode": "janvier 2026",
+      "exercices": [
+        {
+          "groupe": "Pecs",
+          "nom": "Développé couché barre",
+          "ref": "Barbell_Bench_Press_-_Medium_Grip"
+        },
+        {
+          "groupe": "Pecs",
+          "nom": "Dips",
+          "ref": "Dips_-_Chest_Version"
+        }
+      ]
+    },
+    {
+      "nom": "Pull",
+      "cat": "muscu",
+      "detail": "Tirage : dos, biceps",
+      "periode": "janvier 2026",
+      "exercices": [
+        {
+          "groupe": "Dos",
+          "nom": "Tractions pronation",
+          "ref": "Pullups"
+        },
+        {
+          "groupe": "Dos",
+          "nom": "Rowing barre",
+          "ref": "Bent_Over_Barbell_Row"
+        }
+      ]
+    },
+    {
+      "nom": "Legs",
+      "cat": "muscu",
+      "detail": "Jambes : quadriceps, ischios, fessiers",
+      "periode": "mars 2026",
+      "exercices": [
+        {
+          "groupe": "Jambes",
+          "nom": "Squats",
+          "ref": "Barbell_Squat"
+        },
+        {
+          "groupe": "Jambes",
+          "nom": "Fentes",
+          "ref": "Dumbbell_Lunges"
+        }
+      ]
+    },
+    {
+      "nom": "Full body",
+      "cat": "muscu",
+      "detail": "Tout le corps en une séance",
+      "periode": "à partir du 5 octobre 2026",
+      "exercices": [
+        {
+          "groupe": "Jambes",
+          "nom": "Squats",
+          "ref": "Barbell_Squat"
+        },
+        {
+          "groupe": "Pecs",
+          "nom": "Développé couché barre",
+          "ref": "Barbell_Bench_Press_-_Medium_Grip"
+        },
+        {
+          "groupe": "Ischios et fessiers",
+          "nom": "Soulevé de terre roumain",
+          "ref": "Romanian_Deadlift"
+        },
+        {
+          "groupe": "Dos",
+          "nom": "Tractions pronation",
+          "ref": "Pullups"
+        },
+        {
+          "groupe": "Épaules",
+          "nom": "Développé épaules haltères",
+          "ref": "Dumbbell_Shoulder_Press"
+        },
+        {
+          "groupe": "Tronc",
+          "nom": "Gainage",
+          "ref": "Plank"
+        }
+      ]
+    },
+    {
+      "nom": "Séance EF",
+      "cat": "cardio",
+      "detail": "Allure facile",
+      "periode": "septembre 2025 à mai 2026",
+      "exercices": [
+        {
+          "groupe": "Allure",
+          "nom": "6:30 à 7:00 min/km"
+        },
+        {
+          "groupe": "Distance",
+          "nom": "5 à 6 km"
+        },
+        {
+          "groupe": "But",
+          "nom": "Courir sans se fatiguer"
+        }
+      ],
+      "plan": {
+        "etape": 0,
+        "etapes": [
+          {
+            "nom": "5 à 6 km",
+            "segments": [
+              {
+                "t": "echauffement",
+                "min": 5
+              },
+              {
+                "t": "continu",
+                "km": 5
+              },
+              {
+                "t": "calme",
+                "min": 5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nom": "Séance Tempo",
+      "cat": "cardio",
+      "detail": "Allure régulière",
+      "periode": "septembre 2025 à mai 2026",
+      "exercices": [
+        {
+          "groupe": "Allure",
+          "nom": "5:50 à 6:00 min/km"
+        },
+        {
+          "groupe": "Format",
+          "nom": "3 × 1 km, puis 2 × 2 km"
+        },
+        {
+          "groupe": "But",
+          "nom": "Tenir une allure régulière"
+        }
+      ],
+      "plan": {
+        "etape": 0,
+        "bpm_bloc": [
+          150,
+          160
+        ],
+        "etapes": [
+          {
+            "nom": "3 × 1 km",
+            "segments": [
+              {
+                "t": "echauffement",
+                "min": 10
+              },
+              {
+                "t": "bloc",
+                "km": 1
+              },
+              {
+                "t": "pause",
+                "min": 2.5
+              },
+              {
+                "t": "bloc",
+                "km": 1
+              },
+              {
+                "t": "pause",
+                "min": 2.5
+              },
+              {
+                "t": "bloc",
+                "km": 1
+              },
+              {
+                "t": "calme",
+                "min": 5
+              }
+            ]
+          },
+          {
+            "nom": "2 × 2 km",
+            "segments": [
+              {
+                "t": "echauffement",
+                "min": 10
+              },
+              {
+                "t": "bloc",
+                "km": 2
+              },
+              {
+                "t": "pause",
+                "min": 3
+              },
+              {
+                "t": "bloc",
+                "km": 2
+              },
+              {
+                "t": "calme",
+                "min": 5
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "plan": {
+    "0": "Séance Tempo",
+    "2": "Full body",
+    "5": "Séance EF"
+  },
+  "plan_depuis": "2026-10-05",
+  "plan_course": {
+    "source": "Plan inventé",
+    "depuis": "2026-11-30",
+    "par_semaine": 2,
+    "noms": {
+      "fractionne": "Fractionné",
+      "footing": "Footing",
+      "sortie_longue": "Sortie longue",
+      "competition": "Compétition",
+      "cotes": "Côtes"
+    },
+    "couleurs": {
+      "fractionne": [
+        "#6E6E80",
+        "#7E7E92"
+      ],
+      "footing": [
+        "#28294B",
+        "#5A5DB0"
+      ],
+      "sortie_longue": [
+        "#2E9C91",
+        "#33A99D"
+      ],
+      "competition": [
+        "#2E9C91",
+        "#33A99D"
+      ],
+      "cotes": [
+        "#5C5C5C",
+        "#77777F"
+      ]
+    },
+    "semaines": [
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "30 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 30
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "45 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 45
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "30 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 30
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "45 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 45
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "35 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 35
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "50 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 50
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "35 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 35
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "50 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 50
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "40 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 40
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "55 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 55
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "40 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 40
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "55 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 55
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "35 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 35
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "50 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 50
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "type": "fractionne",
+          "titre": "4 × 400 m",
+          "allure": "5:30 min/km",
+          "recup": "2 min au trot",
+          "but": "Changer d'allure en douceur",
+          "segments": [
+            {
+              "t": "echauffement",
+              "min": 10
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "pause",
+              "min": 2
+            },
+            {
+              "t": "bloc",
+              "km": 0.4
+            },
+            {
+              "t": "calme",
+              "min": 5
+            }
+          ]
+        },
+        {
+          "type": "footing",
+          "titre": "30 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Courir à l'aise",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 30
+            }
+          ]
+        },
+        {
+          "type": "cotes",
+          "titre": "6 × 20 s en côte douce",
+          "facultative": true,
+          "allure": "",
+          "recup": "en marchant",
+          "but": "Régularité",
+          "segments": []
+        },
+        {
+          "type": "sortie_longue",
+          "titre": "45 min",
+          "allure": "7:00 à 7:30 min/km",
+          "recup": "",
+          "but": "Tenir plus longtemps, sans forcer",
+          "segments": [
+            {
+              "t": "continu",
+              "min": 45
+            }
+          ]
+        }
+      ]
+    ]
+  }
+}

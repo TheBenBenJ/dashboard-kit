@@ -1,11 +1,15 @@
-"""A setting that is a list of things with the same columns: placements, loans, goods in use."""
+"""A setting that is a list of things with the same columns: placements, loans, goods in use.
+
+The page shows and sends back only the columns of the field. A stored line may hold more (a logo, a deferred part of a
+loan): each one comes with its position (`_ligne`), so that what the page does not show survives a change.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
 
-ROWS = "lignes"
+ROWS = "lignes"  # the type of such a field
 ROW_KEY = "_ligne"
 MAX_ROWS = 40
 

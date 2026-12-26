@@ -1,4 +1,10 @@
-"""What the program around this one has already read: one file per kind of data in the folder `DASHBOARD_GIVEN` names."""
+"""What the program around this one has already read: one file per kind of data in the folder `DASHBOARD_GIVEN` names.
+
+Run inside dashboard-kit, the services (calendar, mailbox, bank, watch, newspapers…) are chosen and read there, each
+with its own password and rhythm. What they answered is given here in one shape whatever the service, and the
+collector that owns the store takes it in place of its own source. Without that folder, nothing is given and every
+collector reads its own source, as on the server. The shapes are in `docs/workflows/given.md`.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +18,7 @@ GIVEN_FOLDER = "DASHBOARD_GIVEN"
 AI = "ai"
 MUSIC = "music"
 GROCERIES = "groceries"
-GIVEN_SOURCE = "branche"
+GIVEN_SOURCE = "branche"  # `source` of a store whose content was given
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +52,7 @@ def given_ai() -> GivenAi | None:
 
 @dataclass(frozen=True, slots=True)
 class GivenMusic:
-    """What the plugged-in music services can do."""
+    """What the plugged-in music services can do. Their content is never given: it is asked (`core/around.py`)."""
 
     tells_what_is_heard: bool
     has_player: bool

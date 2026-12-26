@@ -1,3 +1,8 @@
+/*
+ * The one card (src/js/core/02b-card.js, the owner): its title line is written here and nowhere else, with the same
+ * place for the title, the number, the grey words and the ⋯ on every screen. A screen may colour its cards, never move
+ * their title. Kept by tests/test_one_card.py.
+ */
 :root body.rk .rk-cadre-t {
   display: flex;
   flex-wrap: nowrap;
@@ -7,7 +12,8 @@
   box-sizing: border-box;
   padding: 18px var(--rk-card-in) 2px;
 }
-
+/* one left edge for the whole card: the title, the text, the charts and the pictures of the rows. A row keeps 8 px
+   around itself for its highlight, so its list goes out by as much */
 :root body.rk {
   --rk-card-in: 18px;
 }
@@ -29,7 +35,7 @@
 :root body.rk .rk-cadre > .rk-more {
   margin-inline: calc(var(--rk-card-in) - 8px);
 }
-
+/* a long title wraps beside its « ⋯ » instead of pushing it alone on a second line */
 :root body.rk .rk-cadre-t > b {
   flex: 0 1 auto;
   min-width: 0;
@@ -38,7 +44,7 @@
   font-weight: 600;
   letter-spacing: -0.015em;
 }
-
+/* the pictogram before the title, in the colour of the card */
 :root body.rk .rk-cadre-t > :is(.rk-cadre-pic, .rk-ia) {
   flex: none;
   width: 17px;
@@ -54,12 +60,12 @@
     animation: none;
   }
 }
-
+/* the end of a title that only adds to it: « Programme de la semaine » */
 :root body.rk .rk-cadre-t > b span {
   color: var(--rk-t3);
   font-size: var(--fs-md);
 }
-
+/* how many the card holds, after its title */
 :root body.rk .rk-cadre-t > .rk-cadre-n {
   flex: none;
   color: var(--rk-t3);
@@ -70,7 +76,7 @@
 :root body.rk .rk-cadre-t > .rk-cadre-n[hidden] {
   display: none;
 }
-
+/* what stands on the right: grey words, a button, a switch, then the menu */
 :root body.rk .rk-cadre-t > .rk-cadre-side {
   flex: none;
   color: var(--rk-t3);
@@ -93,7 +99,7 @@
 :root body.rk .rk-cadre-t > .rk-cadre-sub ~ .rk-kebab-w {
   margin-left: auto;
 }
-
+/* a state stays beside the menu, at the end of the title line */
 :root body.rk .rk-cadre-t > .rk-etat ~ .rk-kebab-w {
   margin-left: 0;
 }
@@ -103,7 +109,7 @@
   align-items: center;
   gap: 8px;
 }
-
+/* the line of explanation, under the whole title line */
 :root body.rk .rk-cadre-t:has(> .rk-cadre-sub) {
   flex-wrap: wrap;
 }
@@ -115,12 +121,12 @@
   font-size: var(--fs-base);
   line-height: 1.35;
 }
-
+/* a wide control goes under the title when the card is narrow */
 :root body.rk .rk-cadre-t:has(> :is(.rk-seg, .bk-tete)) {
   flex-wrap: wrap;
   gap: 10px 14px;
 }
-
+/* phone: the period of the budget stands for the title of its card */
 @container bk (max-width: 479px) {
   :root body.rk .rk-cadre-t > b:has(+ .bk-tete) {
     display: none;
@@ -138,7 +144,7 @@
     margin: 4px 0 0;
   }
 }
-
+/* phone held sideways (94a-stage.css): the player says by itself what it is, its cover takes the place of the title */
 @media (orientation: landscape) and (max-height: 500px) {
   :root body.rk .rk-cadre:has(> .mq-lecteur) > .rk-cadre-t {
     display: none;
