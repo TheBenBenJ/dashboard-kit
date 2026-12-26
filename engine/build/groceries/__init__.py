@@ -304,9 +304,9 @@ def _append_drive_items(
                 tone="alerte" if (ctx.next_pickup - ctx.today).days <= 2 else "info",
                 title="Drive.",
                 value=date_fr(ctx.next_pickup),
-                subtitle=f"{len(ctx.due_items)} habituels à racheter : "
+                subtitle=f"{plural(len(ctx.due_items), 'habituel')} à racheter : "
                 + ", ".join(x.name.split(" ")[0].lower() for x in ctx.due_items[:MAX_DUE_ITEMS_IN_SHORT_TEXT]),
-                text=f"{len(ctx.due_items)} habituels à racheter pour {date_fr(ctx.next_pickup)} : "
+                text=f"{plural(len(ctx.due_items), 'habituel')} à racheter pour {date_fr(ctx.next_pickup)} : "
                 + ", ".join(x.name.split(" ")[0].lower() for x in ctx.due_items[:MAX_DUE_ITEMS_IN_TEXT])
                 + ".",
             )
@@ -356,12 +356,13 @@ def _groceries_headline(
     delivered: int,
 ) -> str:
     """Build the editorial headline for the Groceries reading block; `delivered`: the meals of the last 30 days."""
-    if not drive_ctx.last_order and not drive_ctx.car_cfg.get("magasin"):
-        base = f"{delivered} repas livrés en {UBER_EATS_WINDOW_DAYS} jours" if delivered else "Tes repas livrés"
-    elif in_progress and drive_ctx.last_order is not None:
+    if in_progress and drive_ctx.last_order is not None:
         base = f"Drive commandé, retrait {date_fr(datetime.date.fromisoformat(drive_ctx.last_order['retrait']))}"
     elif drive_ctx.due_items:
-        base = f"{len(drive_ctx.due_items)} produits à racheter pour le Drive de {date_fr(drive_ctx.next_pickup)}"
+        products = plural(len(drive_ctx.due_items), "produit")
+        base = f"{products} à racheter pour le Drive de {date_fr(drive_ctx.next_pickup)}"
+    elif not drive_ctx.last_order and not drive_ctx.car_cfg.get("magasin"):
+        base = f"{delivered} repas livrés en {UBER_EATS_WINDOW_DAYS} jours" if delivered else "Tes courses"
     else:
         base = f"Prochain Drive {date_fr(drive_ctx.next_pickup)}"
     return base + (", et HelloFresh à régulariser" if unpaid else "")
@@ -385,12 +386,13 @@ def _shopping_list_block(
     car_cfg: dict[str, Any],
 ) -> ShoppingListBlock:
     """Carrefour shopping list of habitual products, keyed by the last order to reset ticks."""
+    origin = f"Produits achetés au moins deux fois, d'après {plural(order_count, 'commande')} Drive"
     return ShoppingListBlock(
         title="Ta liste Carrefour",
         batch_id=(last_order or {}).get("numero") or DAY_DATA["date"],
         subtitle=f"Commande attendue vers le {date_fr(next_pickup)}",
         note=(
-            f"Produits achetés au moins deux fois, d'après {order_count} commandes Drive ; "
+            f"{origin if order_count else 'Tes produits habituels'} ; "
             "cochés d'office quand leur rythme habituel est atteint, les autres habituels "
             "repliés dessous. Tes coches tiennent jusqu'à la commande suivante."
         ),
