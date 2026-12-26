@@ -14,12 +14,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from core.local_ai import SERVER_URL
+from core.local_ai import MACHINE_MODEL_URL
 from core.owner import owner
 from panels.office_work import server_work
 
 MODEL_PORT = 11234
-SERVER_SLOTS_URL = SERVER_URL + "/slots"
+SERVER_SLOTS_URL = MACHINE_MODEL_URL + "/slots"
 MAC_METRICS_URL = f"http://{owner().mac.host}:11234/metrics"
 READ_TIMEOUT_SECONDS = 0.5
 MAC_RETRY_SECONDS = 20

@@ -809,7 +809,8 @@ function fillBudgetCategoryPicker(panel, picker) {
 }
 function budgetPickCategory({ ctx, op, origin, choice }, { category, isCurrent, status }) {
   if (isCurrent) {
-    openBudgetExpenseSheet(ctx, op, origin);
+    if (origin.reopen) origin.reopen();
+    else openBudgetExpenseSheet(ctx, op, origin);
     return;
   }
   status.textContent = BUDGET_PENDING_TEXT;

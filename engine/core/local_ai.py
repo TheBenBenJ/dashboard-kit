@@ -18,7 +18,8 @@ from core.logging_setup import cli_emit
 from core.owner import owner
 from core.paths import config_path
 
-SERVER_URL = (os.environ.get("DASHBOARD_AI_URL") or "http://127.0.0.1:11234").rstrip("/")
+MACHINE_MODEL_URL = "http://127.0.0.1:11234"
+SERVER_URL = (os.environ.get("DASHBOARD_AI_URL") or MACHINE_MODEL_URL).rstrip("/")
 DEFAULT_MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 LAUNCHD_LABEL = f"{owner().mac.app_prefix}.dashboard.mlx"
 HEALTH_TIMEOUT_SECONDS = 3

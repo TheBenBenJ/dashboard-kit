@@ -414,7 +414,11 @@ function chatUpdateEntry(section) {
   const inTabs = rkButton('Discuter', { onClick });
   inTabs.classList.add('cx-open', 'cx-open-tabs');
   document.getElementById('rk-onglets')?.appendChild(inTabs);
-  const onTop = rkButton('Pose une question', { onClick });
-  onTop.classList.add('cx-open', 'cx-open-top');
-  document.getElementById('scene')?.before(onTop);
+  const inBar = el('button', 'rk-pil cx-open cx-open-bar');
+  inBar.type = 'button';
+  inBar.setAttribute('aria-label', 'Pose une question');
+  inBar.appendChild(createIcon('tk-bulle'));
+  inBar.onclick = onClick;
+  const filters = document.querySelector('#rk-barre .rk-filtres');
+  filters?.insertBefore(inBar, filters.querySelector('.tk-pil, .rk-batt, .rk-moi-w'));
 }

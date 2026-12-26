@@ -421,6 +421,7 @@ def bankin_movements(
             domain=domain,
             url=raw.get("lien") or item.get("lien"),
             pending=bool(re.search(r"\spending$", raw["libelle"].strip(), flags=re.I)),
+            movement_id=raw.get("id") if raw.get("id") in seen_ids else None,
         )
         if tracking and raw.get("montant") is not None:
             kind = _tag_budget_envelope(entry, raw, cat, tracking, fixed_items, free_envs)

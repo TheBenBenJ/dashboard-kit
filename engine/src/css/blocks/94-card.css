@@ -120,6 +120,12 @@
   flex-wrap: wrap;
   gap: 10px 14px;
 }
+
+@container bk (max-width: 479px) {
+  :root body.rk .rk-cadre-t > b:has(+ .bk-tete) {
+    display: none;
+  }
+}
 @media (max-width: 860px) {
   :root body.rk .rk-cadre-t > .rk-cadre-sub ~ .rk-cadre-side {
     flex-basis: 100%;

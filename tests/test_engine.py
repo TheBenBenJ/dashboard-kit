@@ -127,6 +127,11 @@ class Environment(EngineTest):
         )
         self.assertEqual(answer.stdout.split(), [str(self.program), "True"])
 
+    def test_its_page_asks_for_the_manifest_with_the_session(self) -> None:
+        # a browser leaves the cookie out of this request unless told, and the kit then refuses it
+        page = (Path(__file__).parent.parent / "engine" / "templates" / "brief-template.html").read_text("utf-8")
+        self.assertRegex(page, r'<link rel="manifest"[^>]* crossorigin="use-credentials">')
+
     def test_without_the_program_the_kit_shows_its_own_page(self) -> None:
         self.assertTrue(is_installed(self.program))
         self.assertFalse(is_installed(self.folder / "nothing"))
