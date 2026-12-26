@@ -1,0 +1,76 @@
+:root body.rk .rt > .sy-retour {
+  margin: 0 8px 14px;
+}
+:root body.rk :is(.rt-agent, .wf) > .rk-cadre {
+  margin-bottom: 18px;
+}
+:root body.rk .rt > .rk-search {
+  margin-bottom: 14px;
+}
+:root body.rk .rt-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+:root body.rk .rt-col {
+  display: grid;
+  gap: 18px;
+}
+:root body.rk .rt-col:empty {
+  display: none;
+}
+:root body.rk .rt-cards .rk-cadre {
+  margin: 0;
+}
+:root body.rk .rt-cards .rk-cadre[hidden] {
+  display: none;
+}
+:root body.rk .rt-li .rk-li-dr {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+}
+:root body.rk .rt-next {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--rk-t2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+:root body.rk .wf-diagram {
+  margin: 0;
+}
+:root body.rk .wf-diagram > .rk-jr-t {
+  display: none;
+}
+:root body.rk .wf > .rk-cadre .sy-sch-et {
+  margin: 0;
+  padding: 0 8px 8px;
+  gap: 18px 26px;
+}
+:root body.rk .rk-fiche.wf-chooser .rk-lect-pan {
+  width: min(960px, 100%);
+}
+:root body.rk .wf-chooser .rt-col > .rk-col {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:root body.rk .wf-chooser .rt-cards {
+  min-height: 60vh;
+  align-content: start;
+}
+@media (max-width: 860px) {
+  :root body.rk .rt-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root body.rk .rt-li .rk-li-dr :is(.sy-ia, .rk-btn) {
+    display: none;
+  }
+}

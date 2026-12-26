@@ -2,6 +2,7 @@
   "id": "medical-papers",
   "name": "Ton dossier",
   "capability": "medical",
+  "shown_by": "kit",
   "summary": "Ton dossier pour le médecin : consultations, résultats, antécédents, vaccins, soignants. Lu dans tes documents.",
   "guide": {
     "duration": "5 minutes",

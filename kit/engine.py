@@ -40,6 +40,7 @@ READERS = {
     "health": ("collectors/strava.py", "collectors/health.py"),
     "weather": ("collectors/web.py",),
     "news": ("collectors/web.py",),
+    "groceries": ("collectors/groceries.py",),
 }
 LOCK = "logs/.actualiser.verrou"  # held by whoever reads the sources of the program, its own passes included
 ENVIRONMENT = "environment.json"

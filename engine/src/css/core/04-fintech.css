@@ -1,0 +1,658 @@
+body {
+  font: var(--fs-md) / 1.5 var(--police);
+  font-feature-settings: 'tnum' 1;
+  color: var(--texte);
+}
+b,
+strong,
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 700;
+}
+.carte,
+.afaire,
+.journee,
+.chiffres,
+.panneau {
+  background: var(--surface);
+  border: 0;
+  box-shadow: var(--ombre);
+  border-radius: var(--r-lg);
+}
+.carte:hover {
+  border-color: transparent;
+}
+.kpi,
+.cote {
+  box-shadow: none;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--r-md);
+}
+.kpi b {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.kpi small {
+  font-weight: 600;
+  color: var(--texte-3);
+}
+.lecture {
+  border-left: 0;
+  background: var(--surface);
+}
+.lecture h4 {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.lecture small {
+  color: var(--accent);
+  font-weight: 700;
+}
+.mini {
+  border: 0;
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+.mini:hover {
+  background: var(--surface-2);
+}
+#retour,
+.jour.auj {
+  background: var(--plein);
+  color: var(--sur-plein);
+  border-radius: var(--r-pill);
+  box-shadow: 0 8px 20px -8px var(--plein);
+  font-weight: 700;
+}
+#retour {
+  padding: 12px 18px;
+}
+.direct button {
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  border: 0;
+  font-weight: 600;
+}
+.actualiser {
+  background: var(--teinte);
+  color: var(--accent);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  box-shadow: none;
+}
+.voir {
+  background: var(--teinte) !important;
+  color: var(--accent) !important;
+  border: 0 !important;
+  font-weight: 700;
+  border-radius: var(--r-pill);
+}
+
+nav.themes {
+  border-right: 0;
+  background: transparent;
+  padding: 22px 14px;
+}
+nav.themes .marque b {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+nav.themes .marque span {
+  font-weight: 500;
+}
+.onglet {
+  height: 42px;
+  border-radius: var(--r-pill);
+  padding: 0 14px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+.onglet .ico {
+  width: 18px;
+  height: 18px;
+  opacity: 1;
+  color: var(--texte-3);
+}
+.onglet:hover {
+  background: var(--surface);
+}
+.onglet[aria-selected='true'] {
+  background: var(--surface);
+  box-shadow: var(--ombre);
+  color: var(--texte);
+}
+.onglet[aria-selected='true'] .ico {
+  color: var(--accent);
+}
+.onglet .compte {
+  background: var(--mauvais);
+  color: #fff;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+}
+
+.journee h2 {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.journee .pt {
+  grid-template-columns: 52px 34px 1fr;
+  gap: 10px 12px;
+  align-items: center;
+  padding: 8px 0;
+}
+.journee .pt::before {
+  display: none;
+}
+.journee .pt .pic {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--texte-2);
+  font-style: normal;
+}
+.journee .pt .pic .ico {
+  width: 16px;
+  height: 16px;
+}
+.journee .pt.agenda .pic {
+  background: color-mix(in srgb, var(--serie-3) 16%, transparent);
+  color: var(--serie-3);
+}
+.journee .pt.trajet .pic {
+  background: color-mix(in srgb, var(--serie-3) 9%, transparent);
+  color: var(--serie-3);
+}
+.journee .pt.trajet b {
+  font-weight: 500;
+  color: var(--texte-2);
+}
+.journee .pt .itin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 4px 9px;
+  border-radius: var(--r-pill);
+  background: var(--teinte);
+  color: var(--accent);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.journee .pt .itin .ico {
+  width: 12px;
+  height: 12px;
+}
+.journee .pt.sport .pic,
+.journee .pt.cardio .pic {
+  background: color-mix(in srgb, var(--cardio) 16%, transparent);
+  color: var(--cardio);
+}
+.journee .pt.muscu .pic {
+  background: color-mix(in srgb, var(--muscu) 18%, transparent);
+  color: var(--muscu);
+}
+.journee .pt.repas .pic,
+.journee .pt.courses .pic {
+  background: var(--teinte);
+  color: var(--accent);
+}
+.journee .pt.budget .pic {
+  background: color-mix(in srgb, var(--alerte) 20%, transparent);
+  color: var(--alerte);
+}
+.journee .pt.meteo .pic {
+  background: color-mix(in srgb, var(--cat-4) 18%, transparent);
+  color: var(--alerte);
+}
+.journee .pt time {
+  font-weight: 600;
+  color: var(--texte-3);
+}
+.journee .pt b {
+  font-weight: 700;
+}
+.journee .maintenant {
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+}
+.journee .maintenant::before {
+  display: none;
+}
+.journee .maintenant div {
+  display: block;
+  height: 2px;
+  border-radius: var(--r-2xs);
+}
+.journee .maintenant div::after {
+  left: -2px;
+  top: -3.5px;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.chiffres {
+  padding: 4px 0;
+}
+.chiffre {
+  padding: 12px 18px;
+  grid-template-columns: 34px 1fr auto;
+  grid-template-areas: 'ic lib val' 'ic note val';
+  gap: 0 12px;
+}
+.chiffre small {
+  font-weight: 600;
+  color: var(--texte);
+}
+.chiffre small .ico {
+  display: none;
+}
+.chiffre b {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.chiffre span {
+  color: var(--texte-3);
+}
+.chiffre::before {
+  content: '';
+  grid-area: ic;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--teinte);
+}
+
+.afaire > header {
+  border-bottom: 0;
+  padding: 16px 18px 6px;
+}
+.afaire h3 {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.afaire h3 .ico {
+  display: none;
+}
+.afaire-prog {
+  background: var(--surface-2);
+}
+.afaire-prog i {
+  background: var(--plein);
+}
+.afaire li {
+  grid-template-columns: 34px 1fr auto;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 0;
+}
+.afaire li + li {
+  border-top: 1px solid var(--trait);
+}
+.journal-droite .afaire li {
+  border-bottom: 0;
+}
+.afaire input {
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+  border-color: var(--texte-4);
+}
+.afaire li.haute input {
+  border-color: var(--mauvais);
+}
+.afaire .p {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  color: var(--texte-2);
+  font-style: normal;
+}
+.afaire .p .ico {
+  width: 16px;
+  height: 16px;
+}
+.afaire li.haute .p {
+  background: color-mix(in srgb, var(--mauvais) 14%, transparent);
+  color: var(--mauvais);
+}
+.afaire li.moyenne .p {
+  background: color-mix(in srgb, var(--alerte) 18%, transparent);
+  color: var(--alerte);
+}
+.afaire .c b {
+  font-weight: 700;
+}
+.afaire .c em {
+  display: none;
+}
+
+.panneau > header {
+  padding: 16px 18px 8px;
+}
+.panneau > header h3 {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.panneau > header h3 .ico {
+  display: none;
+}
+.jour {
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.jour.auj {
+  box-shadow: none;
+}
+.meteo-bande {
+  border-bottom: 0;
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  margin: 0 14px 8px;
+  padding: 10px 14px;
+}
+.meteo-bande .mg b {
+  font-weight: 700;
+}
+
+.etiquette,
+.puce {
+  border-radius: var(--r-pill);
+  font-weight: 700;
+}
+.calp-jour,
+.liste-rayon {
+  border-radius: var(--r-md);
+}
+.calp-jour {
+  background: var(--surface-2);
+}
+.graphe h4,
+.repas > h4,
+.liste-tete h4 {
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  letter-spacing: -0.01em;
+}
+table.t th {
+  font-weight: 700;
+  color: var(--texte-3);
+}
+.lien {
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 860px) {
+  header.tete {
+    background: var(--fond);
+    border-bottom: 0;
+  }
+  nav.themes {
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    border-top: 0;
+    box-shadow: var(--rk-ombre-haut);
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .onglet {
+    border-radius: var(--r-md);
+    height: auto;
+    padding: 6px 2px;
+    font-weight: 600;
+  }
+  .onglet[aria-selected='true'] {
+    background: var(--teinte);
+    box-shadow: none;
+  }
+  .onglet[aria-selected='true'] .lib,
+  .onglet[aria-selected='true'] .ico {
+    color: var(--accent);
+  }
+  .onglet .compte {
+    min-width: 16px;
+    height: 16px;
+    font-size: var(--fs-2xs);
+  }
+  .journee .pt {
+    grid-template-columns: 44px 30px 1fr;
+    gap: 8px 10px;
+  }
+  .journee .pt .pic {
+    width: 30px;
+    height: 30px;
+  }
+  .journee .maintenant {
+    grid-template-columns: 44px 1fr;
+  }
+  .chiffre {
+    padding: 10px 14px;
+  }
+}
+
+.chiffre {
+  position: relative;
+}
+.chiffre small .ico {
+  display: block;
+  position: absolute;
+  left: 27px;
+  top: 50%;
+  margin: 0;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.journee .maintenant div {
+  color: transparent;
+  overflow: hidden;
+  font-size: 0;
+}
+@media (max-width: 860px) {
+  .direct .t {
+    font-size: var(--fs-xs);
+  }
+}
+
+.items-liste {
+  padding: 4px 0;
+}
+.carte.lien.depliable {
+  cursor: pointer;
+}
+.carte.lien.depliable > small {
+  display: block;
+}
+.carte.lien.depliable .ouvre {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 7px 12px 7px 14px;
+  border-radius: var(--r-pill);
+  background: var(--teinte);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--accent);
+  line-height: 1;
+}
+.carte.lien.depliable:hover .ouvre {
+  background: var(--surface-2);
+}
+.carte.lien.depliable .ouvre .ico {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s;
+}
+.carte.lien.depliable.ouvert .ouvre .ico {
+  transform: rotate(180deg);
+}
+.carte.lien .analyse {
+  display: none;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--trait);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--texte-2);
+}
+.carte.lien.ouvert .analyse {
+  display: block;
+}
+.carte.lien .analyse p {
+  margin: 0 0 8px;
+}
+.carte.lien .analyse a.source {
+  display: inline-block;
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.carte.lien .analyse dl.calcul {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--fs-base);
+}
+.carte.lien .analyse dt {
+  color: var(--texte-3);
+  font-weight: 500;
+}
+.carte.lien .analyse dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--texte);
+}
+.lien .etiquette {
+  width: max-content;
+  display: inline-block;
+  font-size: var(--fs-xs);
+  padding: 3px 10px;
+}
+.etiquette {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.kpis > .kpi {
+  background: var(--surface);
+  box-shadow: var(--ombre);
+}
+.deux .kpi,
+.carte .kpi {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.lien {
+  box-shadow: none;
+}
+.afaire-prog {
+  border-radius: var(--r-pill);
+}
+.onglet .compte,
+.onglet[aria-selected='true'] .compte {
+  color: #fff;
+}
+
+.journee .pt,
+.journee .pt.lien,
+.journee li.lien,
+.journee .maintenant {
+  background: transparent !important;
+  border-radius: 0;
+}
+.journee ul > .pt + .pt {
+  border-top: 1px solid var(--trait);
+}
+.journee .pt {
+  padding: 11px 0;
+}
+.journee .pt .pic,
+.afaire .p {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+.carte.lien {
+  background: var(--surface);
+}
+.kpi,
+.cote {
+  background: transparent !important;
+  border: 1px solid var(--trait) !important;
+  box-shadow: none !important;
+}
+.lecture {
+  border-left: 0;
+  background: var(--surface);
+}
+.afaire li:hover {
+  background: transparent;
+}
+.calp-jour,
+.jour,
+.affiche .blason {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--trait);
+}
+.calp-jour.creux {
+  box-shadow: none;
+}
+.meteo-bande {
+  background: transparent;
+  border-radius: 0;
+  margin: 0 14px 6px;
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--trait);
+}
+.puce,
+.forme span,
+.archive {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px var(--trait);
+  color: var(--texte-2);
+}
+.etiquette {
+  background: transparent !important;
+  color: var(--texte-2);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.carte.lien.depliable .ouvre {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--trait);
+  color: var(--accent);
+}
+.favicon,
+.logo-ligne {
+  background: transparent;
+}

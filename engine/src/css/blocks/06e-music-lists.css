@@ -1,0 +1,150 @@
+:root body.rk :is(.mq-playlists, .mq-sugg) .rk-liste .rk-li > .rk-li-pic:has(.mq-pochette) {
+  width: 44px;
+  height: 44px;
+  border: 0 !important;
+  border-radius: var(--r-sm) !important;
+  box-shadow: none !important;
+}
+
+:root body.rk :is(.mq-playlists, .mq-sugg, .mq-verif) .rk-liste .rk-li {
+  border-radius: 0;
+}
+body.rk .mq-ecouter svg {
+  color: var(--rk-texte);
+}
+
+:root body.rk .mq-verif .rk-li select.rk-btn.mq-autre {
+  max-width: 100%;
+  padding-right: 32px;
+  -webkit-appearance: none;
+  appearance: none;
+
+  background:
+    linear-gradient(45deg, transparent 50%, var(--rk-t3) 50%) var(--mq-chevron, calc(100% - 18px))
+    50% / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--rk-t3) 50%, transparent 50%)
+    calc(var(--mq-chevron, calc(100% - 18px)) + 5px) 50% / 5px 5px no-repeat,
+    var(--v-glass-2) !important;
+  cursor: pointer;
+}
+body.rk .mq-autre option {
+  color: var(--rk-texte);
+  background: var(--rk-fond);
+}
+
+body.rk :is(.mq-playlists, .mq-verif) .rk-li-dr > .mq-compact > .ico {
+  display: none;
+}
+
+@container mq-liste (max-width: 520px) {
+  body.rk :is(.mq-playlists, .mq-sugg, .mq-verif) .rk-li {
+    position: relative;
+    gap: 10px;
+  }
+  body.rk :is(.mq-playlists, .mq-sugg, .mq-verif) .rk-li-dr {
+    flex: none;
+    gap: 6px;
+    max-width: none;
+  }
+  :root
+    body.rk
+    :is(.mq-playlists, .mq-sugg, .mq-verif)
+    .rk-li-dr
+    > :is(.mq-compact, select.mq-autre) {
+    flex: none;
+    justify-content: center;
+    gap: 0;
+    width: 32px;
+    min-width: 0;
+    height: 32px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  :root body.rk .rk-li-dr > .mq-compact > .ico {
+    display: block;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+  }
+
+  :root body.rk .mq-sugg .rk-li-dr > .mq-ajout {
+    flex: none;
+    min-height: 0;
+    height: 32px;
+    padding: 0 11px;
+    font-size: var(--fs-sm);
+  }
+
+  :root body.rk .mq-verif .rk-li-dr > .mq-large {
+    display: none;
+  }
+  :root body.rk .mq-verif .rk-li-dr > select.mq-autre {
+    --mq-chevron: 11px;
+    color: transparent;
+  }
+
+  :root body.rk .mq-sugg .rk-li-dr > .mq-ecouter.rk-li-act {
+    position: absolute;
+    top: 50%;
+    left: var(--li-x, 8px);
+    width: 44px;
+    height: 44px;
+    border: 0 !important;
+    border-radius: var(--r-sm);
+    background: rgba(0, 0, 0, 0.32) !important;
+    box-shadow: none !important;
+    transform: translateY(-50%);
+  }
+  body.rk .mq-sugg .mq-ecouter svg {
+    color: #fff;
+  }
+
+  body.rk :is(.mq-sugg, .mq-verif) .rk-li-tx small {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+  }
+
+  body.rk .mq-sugg .mq-genres {
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+  body.rk .mq-statut:empty {
+    display: none;
+  }
+}
+
+:root body.rk .mq-heard .rk-li-photo {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-sm);
+}
+:root body.rk .mq-heard .rk-li-photo img {
+  object-fit: contain;
+}
+
+:root body.rk :has(> .mq-heard .rk-li-photo) > .mq-heard .rk-li-pic {
+  margin-inline: 10px;
+}
+.mq-credits {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.mq-credits a {
+  color: inherit;
+}
+.mq-credits img {
+  display: block;
+  width: auto;
+  height: 22px;
+}
+:root[data-theme='dark'] .mq-day,
+:root:not([data-theme='dark']) .mq-night {
+  display: none;
+}

@@ -1,0 +1,76 @@
+body.rk .rk-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: start;
+  gap: 4px 16px;
+}
+body.rk .rk-form > .rk-ch[hidden] {
+  display: none;
+}
+body.rk .rk-form > :is(.st, .rk-form-wide) {
+  grid-column: 1 / -1;
+}
+body.rk .rk-form > .st {
+  min-height: 1.4em;
+  color: var(--rk-t3);
+}
+
+body.rk .rk-form-add {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+
+body.rk .rk-lignes > .rk-ligne {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  align-items: end;
+  gap: 4px 12px;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--rk-bord);
+}
+body.rk .rk-ligne > .rk-ch:first-child,
+body.rk .rk-ligne > .rk-ch:has(> .rk-ch-a) {
+  grid-column: 1 / -1;
+}
+body.rk .rk-ligne > button {
+  justify-self: start;
+}
+
+body.rk .rk-semaine {
+  display: grid;
+  grid-template-columns: auto repeat(7, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 8px 2px;
+  font-size: var(--fs-sm);
+  color: var(--rk-t3);
+}
+body.rk .rk-semaine.rk-jours {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+body.rk .rk-ligne > .rk-ch:has(> .rk-jours) {
+  grid-column: 1 / -1;
+}
+body.rk .rk-ch .rk-semaine input {
+  width: 32px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+body.rk .rk-ch .rk-semaine input:checked {
+  background: var(--rk-relief-bleu);
+  border-color: var(--rk-relief-bleu-bord);
+}
+body.rk .rk-ch .rk-semaine input:checked::after {
+  content: '';
+  width: 10px;
+  height: 5px;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-2px) rotate(-45deg);
+}

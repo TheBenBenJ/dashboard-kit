@@ -158,6 +158,9 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   its connection, whatever its provider. It listens on loopback, behind a key drawn at each start. One talks with any of
   them; only the one chosen as `writer` in the preferences reads the mails and the figures by itself, and none does until
   it is chosen.
+- `groceries.json` holds the mails of the shops, whole: the program knows how to read an order in them, whatever the
+  mailbox they come from. Its manifest says `shown_by: program`: it
+  is offered only when the program is there to show it. The lists of records of the kit say `kit`, for the opposite reason.
 - What was heard is asked at the same place (`DASHBOARD_AROUND_URL`) instead of being given: some services forbid writing
   it. A music provider that has `remote` also passes on the remote control of the page, with the access the kit keeps.
 - So are the notes, which may hold a password: `notes.json` only says in which lists the page may write. One that seems
@@ -166,7 +169,7 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   `GET /home` is the last reading, so that the screen opens without waiting; `GET /home/now` reads the services again
   when they were read more than 15 seconds ago or when a switch was just turned; `POST /home` (`id`, `on`) turns one,
   among those its service listed. A service that no longer answers leaves its devices without a state: the last one known
-  would be a guess. The capability is `programmed`: it is offered only when the program is there to show it.
+  would be a guess. This capability is `programmed`.
 - `car.json` is the last reading of one car. The page asks for it each time its screen opens, so a new reading does not
   build the page again: only plugging the car in or out does (`giving.LIVE`). This capability is `programmed` as well.
 - What the page of the program changes in a list the person writes (medicines, notes) is sent there too. The kit keeps
@@ -209,7 +212,7 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 
 `KIT_HOST` (127.0.0.1), `KIT_PORT` (8787), `KIT_PUBLIC_PORT` and `KIT_PUBLIC_HOST` (what the
 browser uses, when they differ: the address shown), `KIT_DATA`, `KIT_PROGRAM` (the folder of the program of the page,
-when it is not `engine/`), `KIT_INSTALL=docker`.
+when it is not `engine/`; `none` for the page of the kit), `KIT_INSTALL=docker`.
 
 ## Who can do what
 

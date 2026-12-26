@@ -423,6 +423,25 @@ class HomeData:
 
 
 @dataclass(frozen=True, slots=True)
+class OrderMail:
+    """The confirmation or the receipt of a shop, whole: `text` is what one reads of it, without its layout."""
+
+    sender: str
+    subject: str
+    received: str
+    id: str
+    text: str
+    link: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class GroceriesData:
+    """The mails of the shops where one orders food. The program of the page reads the orders in them."""
+
+    mails: list[OrderMail] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
 class CarData:
     """One car, as last read. Levels in percent, distances in kilometres; None for what its service does not say."""
 
@@ -487,6 +506,7 @@ CapabilityData = (
     | MusicData
     | HealthData
     | HomeData
+    | GroceriesData
     | CarData
     | TreatmentData
     | FilesData

@@ -2,6 +2,7 @@
   "id": "car-papers",
   "name": "Carnet de la voiture",
   "capability": "car",
+  "shown_by": "kit",
   "summary": "Ce que disent ses papiers : ce qui est à prévoir, ce qu'elle coûte chaque mois, son entretien.",
   "guide": {
     "duration": "5 minutes",

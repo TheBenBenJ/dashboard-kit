@@ -1,0 +1,110 @@
+{
+  "id": "groceries-mail",
+  "name": "Mails de commande",
+  "capability": "groceries",
+  "brand": "groceries",
+  "refresh_minutes": 120,
+  "shown_by": "program",
+  "summary": "Tes commandes Carrefour Drive, HelloFresh, PrepMyMeal et Uber Eats, lues dans leurs mails. Rien n'est commandé.",
+  "guide": {
+    "duration": "2 minutes",
+    "cost": "Gratuit",
+    "needs": "La boîte mail où arrivent tes confirmations de commande",
+    "limits": [
+      "Seuls ces quatre services sont lus. Leurs mails sont gardés sur ta machine, aucun autre mail n'est ouvert.",
+      "Si l'un d'eux change la forme de ses mails, la lecture peut s'arrêter jusqu'à une mise à jour.",
+      "Outlook.com et Hotmail ne marchent pas : Microsoft refuse ce type de connexion."
+    ],
+    "steps": [
+      {
+        "text": "Dans « Boîte mail », prends celle qui reçoit ces messages, ou remplis-en une autre."
+      },
+      {
+        "text": "Pour Gmail, crée un mot de passe d'application (la validation en deux étapes doit être active).",
+        "link": "https://myaccount.google.com/apppasswords",
+        "link_label": "Mots de passe d'application Google",
+        "when": {
+          "mailbox": [""],
+          "service": ["gmail"]
+        }
+      },
+      {
+        "text": "Appuie sur « Tester » : le Dashboard dit combien de mails de commande il trouve chez chacun."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "mailbox",
+      "label": "Boîte mail",
+      "type": "connection",
+      "capability": "mail",
+      "required": false,
+      "help": "Reprends une boîte déjà branchée, ou remplis-en une autre."
+    },
+    {
+      "key": "service",
+      "label": "Service",
+      "type": "select",
+      "default": "gmail",
+      "when": {
+        "mailbox": [""]
+      },
+      "options": [
+        {
+          "value": "gmail",
+          "label": "Gmail",
+          "fill": {
+            "host": "imap.gmail.com"
+          }
+        },
+        {
+          "value": "icloud",
+          "label": "iCloud",
+          "fill": {
+            "host": "imap.mail.me.com"
+          }
+        },
+        {
+          "value": "other",
+          "label": "Autre",
+          "fill": {
+            "host": ""
+          }
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "label": "Serveur IMAP",
+      "default": "imap.gmail.com",
+      "when": {
+        "mailbox": [""],
+        "service": ["other"]
+      }
+    },
+    {
+      "key": "user",
+      "label": "Adresse mail",
+      "when": {
+        "mailbox": [""]
+      }
+    },
+    {
+      "key": "password",
+      "label": "Mot de passe d'application",
+      "type": "secret",
+      "when": {
+        "mailbox": [""]
+      }
+    },
+    {
+      "key": "days",
+      "label": "Jours à lire",
+      "type": "number",
+      "required": false,
+      "default": 90,
+      "help": "Trois mois suffisent pour connaître ton rythme. Ce qui est lu une fois reste dans ton historique."
+    }
+  ]
+}

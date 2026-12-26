@@ -25,7 +25,8 @@ GIVEN = ("calendar", "mail", "bank", "health", "news", "files")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
 # The page asks for it each time it opens: only its coming and going changes what is built.
-AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME, CAR = "ai", "music", "treatment", "notes", "weather", "home", "car"
+AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME = "ai", "music", "treatment", "notes", "weather", "home"
+CAR, GROCERIES = "car", "groceries"
 LIVE = (CAR,)
 ROUTINES = "routines"  # no capability: what the AI wrote for the home page
 OWNER = "owner.json"
@@ -64,6 +65,7 @@ class Giving:
             WEATHER: self._weather,
             HOME: self._home,
             CAR: self._car,
+            GROCERIES: self._groceries,
             ROUTINES: self._answers,
         }
         self._town = self._place()
@@ -119,6 +121,13 @@ class Giving:
         """The last reading of the car: what the person wrote about it is on the page of the kit."""
         cars = self._collector.copied((CAR,)).get(CAR, {}).get("read")
         return cars[0] if cars else None
+
+    def _groceries(self) -> dict[str, Any] | None:
+        """The mails of the shops, when a mailbox is read for them."""
+        if all(self._connections.manifest(item).records for item in self._connections.usable(GROCERIES)):
+            return None
+        read = self._collector.copied((GROCERIES,)).get(GROCERIES)
+        return {"mails": read["mails"]} if read else None
 
     def _music(self) -> dict[str, Any] | None:
         """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""

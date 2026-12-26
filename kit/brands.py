@@ -124,6 +124,7 @@ BRANDS = (
     # What has no brand: anything that speaks a common language, or that the machine has.
     Brand("machine", "Dossier de la machine"),
     Brand("mailbox", "Autre boîte mail"),
+    Brand("groceries", "Mails de commande"),
     Brand("caldav", "Autre agenda"),
     Brand("webdav", "Serveur WebDAV"),
     Brand("model", "Autre modèle d'IA"),

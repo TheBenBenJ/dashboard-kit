@@ -183,8 +183,8 @@ class Prescription(Import):
         self.press("Importer une ordonnance")
         self.field("Dans la liste").select_option(label="Louise")
         self.give("seconde.txt", b"Fluor")
-        self.press("Ajouter")
-        self.see("1 fiche ajoutée.")
+        with self.page.expect_response("**/api/records/accept"):  # the page may still say what the first one added
+            self.press("Ajouter")
         medicines = self.dashboard.collector.data()["treatment"]["medicines"]
         self.assertEqual([(item["name"], item["who"]) for item in medicines], [("Fluor", ""), ("Fluor", "Louise")])
 

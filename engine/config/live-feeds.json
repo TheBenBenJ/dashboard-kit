@@ -1,0 +1,39 @@
+{
+  "_note": "Fils des onglets « En direct » d'Actu et d'Investissement et du Socle (panels/live.py), lus seulement quand l'un d'eux est à l'écran.",
+  "actu": [
+    {
+      "nom": "Le Monde",
+      "url": "https://www.lemonde.fr/rss/en_continu.xml"
+    },
+    {
+      "nom": "franceinfo",
+      "url": "https://www.francetvinfo.fr/titres.rss"
+    },
+    {
+      "nom": "Le Figaro",
+      "url": "https://www.lefigaro.fr/rss/figaro_flash-actu.xml"
+    },
+    {
+      "nom": "BFM TV",
+      "url": "https://www.bfmtv.com/rss/news-24-7/"
+    }
+  ],
+  "economie": [
+    {
+      "nom": "Le Figaro",
+      "url": "https://www.lefigaro.fr/rss/figaro_economie.xml"
+    },
+    {
+      "nom": "franceinfo",
+      "url": "https://www.francetvinfo.fr/economie.rss"
+    },
+    {
+      "nom": "BFM Business",
+      "url": "https://www.bfmtv.com/rss/economie/"
+    },
+    {
+      "nom": "Le Monde",
+      "url": "https://www.lemonde.fr/economie/rss_full.xml"
+    }
+  ]
+}

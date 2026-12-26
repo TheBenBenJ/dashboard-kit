@@ -1,0 +1,376 @@
+:root body.rk .sk {
+  --sk-edge: 14px;
+  --stage-h: calc(100dvh - 74px - var(--rk-top-clear));
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr);
+  gap: 10px;
+  padding: calc(10px + var(--rk-top-clear)) max(var(--sk-edge), env(safe-area-inset-right, 0px))
+    14px max(var(--sk-edge), env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background: var(--v-ambient), var(--rk-fond);
+  outline: 0;
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+:root body.rk .sk-faded::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0.4;
+  pointer-events: none;
+}
+:root body.rk .sk-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+:root body.rk .sk-choice {
+  flex: 1;
+  min-width: 0;
+}
+:root body.rk .sk-hour {
+  color: var(--rk-texte);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+:root body.rk .sk-stage {
+  position: relative;
+  min-height: 0;
+}
+:root body.rk .sk-page {
+  height: 100%;
+}
+:root body.rk .sk-page[hidden] {
+  display: none;
+}
+:root body.rk .sk-page > .rk-cadre {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+}
+
+:root body.rk .sk-point {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--rk-t2);
+  font-size: var(--fs-lg);
+  line-height: 1.3;
+}
+:root body.rk .sk-point b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--rk-texte);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+:root body.rk .sk-point small {
+  font-size: inherit;
+}
+:root body.rk .sk-car .sk-point {
+  font-size: var(--fs-xl);
+}
+:root body.rk .sk-car .sk-point b {
+  font-size: var(--fs-3xl);
+}
+
+:root body.rk .sk-day {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5vw;
+  padding: 18px 4vw;
+}
+:root body.rk .sk-clock {
+  display: block;
+  color: var(--rk-texte);
+  font-size: var(--fs-clock);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+:root body.rk .sk-date {
+  margin: 10px 0 0;
+  color: var(--rk-t2);
+  font-size: var(--fs-2xl);
+}
+:root body.rk .sk-sky {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--rk-t2);
+  font-size: var(--fs-xl);
+}
+:root body.rk .sk-sky b {
+  color: var(--rk-texte);
+  font-weight: 600;
+}
+:root body.rk .sk-sky .mt-glyphe {
+  width: 40px;
+  height: 40px;
+}
+:root body.rk .sk-points {
+  display: grid;
+  gap: min(5vh, 34px);
+}
+
+:root body.rk .sk .lv > :not(:first-child) {
+  display: none;
+}
+:root body.rk .sk .lv > .pc-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+  margin: 0;
+}
+:root body.rk .sk .lv > .pc-row > * {
+  min-height: 0;
+  height: 100%;
+}
+:root body.rk .sk .lv-thread > .rk-contenu,
+:root body.rk .sk .lv-list {
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+:root body.rk .sk-music > .mq-lecteur {
+  flex: 1;
+  align-content: center;
+}
+
+:root body.rk .sk-page:not(.sk-car) .mq-scene {
+  grid-template-columns: min(38%, 62vh) minmax(0, 1fr);
+  grid-template-areas: 'cover title' 'cover bar' 'cover row';
+  grid-template-rows: 1fr auto auto;
+  gap: 12px 24px;
+}
+:root body.rk .sk-car .mq-scene {
+  grid-template-columns: min(30%, 32vh) minmax(0, 1fr);
+}
+:root body.rk .sk-car .mq-cmd {
+  gap: 5%;
+}
+:root body.rk .sk-car .mq-lecteur {
+  padding-block: 8px;
+}
+:root body.rk .sk-car .mq-scene {
+  gap: 10px 18px;
+}
+:root body.rk .sk .mq-likes {
+  display: none;
+}
+:root body.rk .sk .mq-titre b {
+  font-size: var(--fs-4xl);
+}
+:root body.rk .sk .mq-titre small {
+  font-size: var(--fs-xl);
+}
+:root body.rk .sk .mq-cmd .mq-key {
+  width: 64px;
+  height: 64px;
+}
+:root body.rk .sk .mq-cmd .mq-key svg {
+  width: 30px;
+  height: 30px;
+}
+:root body.rk .sk .mq-cmd .mq-key.grand {
+  width: 80px;
+  height: 80px;
+}
+:root body.rk .sk .mq-cmd .sk-like[aria-pressed='true'] {
+  color: var(--rk-rose);
+  opacity: 1;
+}
+:root body.rk .sk-car {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+}
+:root body.rk .sk-road {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: space-between;
+  gap: 8px;
+  padding: 14px 20px;
+}
+:root body.rk .sk-trip {
+  display: grid;
+  gap: 12px;
+}
+:root body.rk .sk-ways {
+  display: flex;
+  gap: 10px;
+}
+:root body.rk .sk-car .rk-btn:not(.mq-appareil) {
+  min-height: 52px;
+  padding-inline: 24px;
+  font-size: var(--fs-lg);
+}
+:root body.rk .sk-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+:root body.rk .sk-car :is(.sk-point small, .sk-return small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root body.rk .sk-car .sk-trip .sk-point b {
+  -webkit-line-clamp: 1;
+}
+:root body.rk .sk-return {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--rk-t2);
+  font-size: var(--fs-lg);
+}
+:root body.rk .sk-return small {
+  min-width: 0;
+  font-size: inherit;
+}
+:root body.rk .sk-return:empty {
+  display: none;
+}
+
+:root body.rk .sk .sk-home {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 14px;
+  height: 100%;
+}
+:root body.rk .sk .sk-home > .maison-acc-carte .tete b {
+  font-size: var(--fs-2xl);
+}
+:root body.rk .sk .sk-home > .maison-acc-carte .tete small {
+  font-size: var(--fs-lg);
+}
+:root body.rk .sk .sk-home > .maison-acc-carte .tete i {
+  width: 56px;
+  height: 56px;
+}
+:root body.rk .sk .sk-home > .maison-acc-carte .tete i .ico {
+  width: 28px;
+  height: 28px;
+}
+
+:root body.rk .sk-alert {
+  position: absolute;
+  inset: 0 120px 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border: 1px solid var(--v-rim);
+  border-radius: var(--r-pill);
+  background: var(--v-float);
+  box-shadow: var(--rk-ombre-m);
+  animation: lv-in 0.5s ease-out;
+}
+:root body.rk .sk-alert[hidden] {
+  display: none;
+}
+:root body.rk .sk-bar:has(> .sk-alert:not([hidden])) > :is(.rk-seg, .sk-choice, .sk-hour) {
+  visibility: hidden;
+}
+:root body.rk .sk-alert > .sk-point {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+:root body.rk .sk-alert b,
+:root body.rk .sk-alert small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-xl);
+}
+:root body.rk .sk-alert b {
+  flex: none;
+  max-width: 100%;
+}
+:root body.rk .sk-alert small {
+  font-size: var(--fs-lg);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root body.rk .sk-alert {
+    animation: none;
+  }
+}
+
+@media (max-height: 400px) {
+  :root body.rk .sk-point,
+  :root body.rk .sk-car .sk-point {
+    font-size: var(--fs-md);
+  }
+  :root body.rk .sk-point b,
+  :root body.rk .sk-car .sk-point b {
+    -webkit-line-clamp: 1;
+    font-size: var(--fs-xl);
+  }
+  :root body.rk .sk-car .rk-btn:not(.mq-appareil) {
+    min-height: 46px;
+    padding-inline: 18px;
+  }
+  :root body.rk .sk .mq-titre b {
+    font-size: var(--fs-2xl);
+  }
+  :root body.rk .sk .mq-cmd .mq-key {
+    width: 52px;
+    height: 52px;
+  }
+  :root body.rk .sk .mq-cmd .mq-key.grand {
+    width: 66px;
+    height: 66px;
+  }
+  :root body.rk .sk .lv-worth {
+    align-content: start;
+  }
+}
+
+@media (max-width: 740px) {
+  :root body.rk .sk-bar {
+    gap: 6px;
+  }
+  :root body.rk .sk-bar .rk-seg > button {
+    font-size: var(--fs-sm);
+  }
+  :root body.rk .sk-hour {
+    font-size: var(--fs-lg);
+  }
+}
+
+@media (min-height: 700px) {
+  :root body.rk .sk-stage :is(.sk-point, .sk-return, .sk-home > .maison-acc-carte .tete small) {
+    font-size: var(--fs-2xl);
+  }
+  :root body.rk .sk-stage :is(.sk-point b, .sk-home > .maison-acc-carte .tete b) {
+    font-size: var(--fs-5xl);
+  }
+  :root body.rk .sk :is(.sk-date, .sk-sky) {
+    font-size: var(--fs-4xl);
+  }
+}
+
+@media (orientation: portrait) {
+  :root body.rk .rk-menu .sk-open {
+    display: none;
+  }
+}

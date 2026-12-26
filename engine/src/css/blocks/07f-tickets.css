@@ -1,0 +1,187 @@
+:root body.rk .tk-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+:root body.rk .tk-bar > .rk-search {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+:root body.rk :is(.tk-bar, .tk-screen, .tk-main) > [hidden] {
+  display: none;
+}
+:root body.rk .tk-bar > :not(.rk-search) {
+  flex: none;
+}
+:root body.rk .tk-bar > .rk-btn {
+  margin-left: auto;
+}
+:root body.rk .tk-annules {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rk-t2);
+  font-size: var(--fs-base);
+  white-space: nowrap;
+}
+
+:root body.rk .rk-fiche .rk-lect-pan.tk-large {
+  width: min(1080px, 100%);
+}
+:root body.rk .tk-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 26px;
+}
+:root body.rk .tk-main,
+:root body.rk .tk-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+:root body.rk .tk-main > * {
+  margin: 0;
+  padding: 0;
+}
+:root body.rk :is(.tk-f-go, .tk-f-pj, .tk-f-st):empty {
+  display: none;
+}
+:root body.rk .tk-main > .tk-hero {
+  padding: 18px 20px;
+  border: 1px solid var(--rk-bord);
+  border-radius: var(--r-lg);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--rk-sujet) 18%, transparent), transparent 70%),
+    var(--rk-panneau);
+}
+:root body.rk .tk-hero-t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  margin-bottom: 8px;
+}
+:root body.rk .tk-hero-t b {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+:root body.rk .tk-hero-t small {
+  color: var(--rk-t2);
+  font-size: var(--fs-base);
+}
+:root body.rk .tk-hero .tk-clamp {
+  overflow: hidden;
+  max-height: 210px;
+  -webkit-mask-image: linear-gradient(black 70%, transparent);
+  mask-image: linear-gradient(black 70%, transparent);
+}
+:root body.rk .tk-hero-n > .rk-btn {
+  margin-top: 8px;
+}
+:root body.rk .tk-hero > .tk-rep {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+:root body.rk .tk-f-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+:root body.rk .tk-vignettes {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+:root body.rk .tk-vignette {
+  flex: 0 0 168px;
+}
+:root body.rk .tk-side h3 {
+  margin: 0 0 12px;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+:root body.rk .tk-side .tk-f-act {
+  padding: 0;
+  border: 0;
+}
+:root body.rk .tk-side .tk-pret {
+  width: 100%;
+  margin: 4px 0 0;
+  justify-content: space-between;
+}
+:root body.rk .tk-steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root body.rk .tk-step {
+  position: relative;
+  padding: 0 0 14px 20px;
+  font-size: var(--fs-base);
+}
+:root body.rk .tk-step b {
+  display: block;
+  font-weight: 500;
+}
+:root body.rk .tk-step small {
+  color: var(--rk-t2);
+  font-size: var(--fs-sm);
+}
+:root body.rk .tk-step::before {
+  position: absolute;
+  top: 5px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rk-bleu);
+  content: '';
+}
+:root body.rk .tk-step.now::before {
+  background: var(--rk-sujet);
+}
+:root body.rk .tk-step.next::before {
+  background: var(--rk-t4);
+}
+:root body.rk .tk-step:not(:last-child)::after {
+  position: absolute;
+  top: 18px;
+  bottom: -1px;
+  left: 6px;
+  width: 1px;
+  background: var(--rk-bord);
+  content: '';
+}
+:root body.rk .tk-step:last-child {
+  padding-bottom: 0;
+}
+@media (max-width: 860px) {
+  :root body.rk .tk-bar {
+    flex-wrap: wrap;
+  }
+  :root body.rk .tk-bar > .rk-search {
+    flex: 1 0 100%;
+  }
+  :root body.rk .tk-bar > .tk-annules {
+    order: 1;
+  }
+  :root body.rk .tk-fiche {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root body.rk .tk-main > .tk-hero {
+    padding: 14px 16px;
+  }
+  :root body.rk .tk-vignette {
+    flex-basis: 132px;
+  }
+}

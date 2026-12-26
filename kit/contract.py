@@ -29,6 +29,9 @@ class ProviderError(Exception):
     """A failure the person can act on; its text is shown as is, so it is written in French and holds no secret."""
 
 
+PROGRAM_PAGE, KIT_PAGE = "program", "kit"  # the two pages that can show the day
+
+
 class ManifestError(Exception):
     """A `provider.json` that does not follow the contract."""
 
@@ -215,6 +218,7 @@ class Manifest:
     domain: str = ""  # the site of the service, for its logo
     brand: str = ""  # whose service it is (`kit/brands.py`), when it is not said by each choice of its form
     records: tuple[Kind, ...] = ()  # what the person writes or imports there: no `provider.py` is needed then
+    shown_by: str = ""  # the only page that shows it: « program » (`engine/`), « kit » (its own), or both when empty
 
     def secret_keys(self) -> set[str]:
         """The fields that never leave the server once saved: secrets, and imported files."""
@@ -346,6 +350,8 @@ def load_manifest(path: Path) -> Manifest:
         raise ManifestError(f"{path}: the id must be the folder's name")
     if not set(manifest.forbids) <= set(FORBIDDEN_USES):
         raise ManifestError(f"{path}: forbids knows {', '.join(FORBIDDEN_USES)}")
+    if manifest.shown_by not in ("", PROGRAM_PAGE, KIT_PAGE):
+        raise ManifestError(f"{path}: shown_by knows {PROGRAM_PAGE} and {KIT_PAGE}")
     if manifest.credit and manifest.credit.logo and not all((path.parent / name).is_file() for name in LOGOS):
         raise ManifestError(f"{path}: the credit needs {' and '.join(LOGOS)}")
     return manifest

@@ -109,9 +109,7 @@ class Commands:
     def providers(self, options: argparse.Namespace) -> JsonObject:
         """What can be plugged in: a line each, or the whole form and guide of those asked."""
         known = {item.id for item in self._dashboard.capabilities()}
-        manifests = [
-            item.manifest for item in self._connections.providers.values() if item.manifest.capability in known
-        ]
+        manifests = [item.manifest for item in self._dashboard.providers() if item.manifest.capability in known]
         if not options.which:
             return {"providers": [self._summary(manifest) for manifest in manifests]}
         asked = [item for item in manifests if options.which in (item.id, item.capability)]

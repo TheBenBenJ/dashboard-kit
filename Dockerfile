@@ -25,6 +25,7 @@ ENV HOME=/data/home \
 WORKDIR /app
 COPY start.py configure.py LICENSE ./
 COPY kit ./kit
+COPY engine ./engine
 COPY providers ./providers
 COPY chores ./chores
 COPY web ./web

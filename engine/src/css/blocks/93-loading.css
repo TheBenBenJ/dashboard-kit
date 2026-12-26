@@ -1,0 +1,65 @@
+#rk-boot {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+  overflow: hidden;
+}
+body.rk .rk-attend {
+  position: relative;
+}
+
+:root body.rk .rk-attend > :not(.rk-ghost) {
+  visibility: hidden;
+}
+:root body.rk .rk-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+:root body.rk .rk-ghost > i {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--v-line);
+  animation: rk-ghost-beat 1.6s ease-in-out infinite alternate;
+}
+:root body.rk .rk-ghost > i.rk-ghost-card {
+  border: 1px solid var(--v-rim);
+  background: var(--v-glass);
+  animation: none;
+}
+:root body.rk .rk-ghost > i.rk-ghost-large {
+  background: color-mix(in srgb, var(--v-line) 45%, transparent);
+}
+:root body.rk .rk-ghost.rk-ghost-muet > i {
+  opacity: 0.5;
+  animation: none;
+}
+:root body.rk .rk-ghost-mot {
+  position: absolute;
+  inset: 24px 12px auto;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--v-float);
+  color: var(--rk-t2);
+  font-size: var(--fs-md);
+  text-align: center;
+}
+@keyframes rk-ghost-beat {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root body.rk .rk-ghost > i {
+    animation: none;
+  }
+}

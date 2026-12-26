@@ -15,7 +15,7 @@ from kit.capabilities import BY_ID, CAPABILITIES, TASKS_CARD, Capability, offere
 from kit.chores import ChoreManifest, discover_chores
 from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
-from kit.contract import ProviderError
+from kit.contract import KIT_PAGE, PROGRAM_PAGE, ProviderError
 from kit.detection import detect
 from kit.files import Download
 from kit.inbox import Inbox
@@ -23,7 +23,7 @@ from kit.installed import InstalledChores
 from kit.needs import Needs
 from kit.oauth import Authorisations
 from kit.parts import Parts
-from kit.registry import discover
+from kit.registry import Provider, discover
 from kit.routines import TEMPLATES, Routines
 from kit.runner import Runner
 from kit.schedule import Schedule
@@ -105,7 +105,21 @@ class Dashboard:
     def capabilities(self) -> list[Capability]:
         """What can be plugged in here."""
         plugged = [self.connections.manifest(item).capability for item in self.connections.all()]
-        return offered(has_program=self.has_program, plugged=plugged)
+        served = {provider.manifest.capability for provider in self.providers()}
+        return [item for item in offered(has_program=self.has_program, plugged=plugged) if item.id in served]
+
+    def providers(self) -> list[Provider]:
+        """The services whose data the page shows, and those already plugged in.
+
+        The program of the page has forms of its own for a loan or a car: it does not read the records of the kit.
+        """
+        page = PROGRAM_PAGE if self.has_program else KIT_PAGE
+        used = {item.provider for item in self.connections.all()}
+        return [
+            provider
+            for ident, provider in self.connections.providers.items()
+            if ident in used or provider.manifest.shown_by in ("", page)
+        ]
 
     def state(self) -> dict[str, Any]:
         """Everything the page draws. No secret leaves: only the names of those that are set."""
@@ -127,7 +141,7 @@ class Dashboard:
                     "detects": provider.detects,
                     "feed": provider.feed,
                 }
-                for provider in self.connections.providers.values()
+                for provider in self.providers()
                 if provider.manifest.capability in ids
             ],
             "brands": self._brands(ids),
@@ -164,7 +178,7 @@ class Dashboard:
 
         A part filled by the person belongs to no brand.
         """
-        manifests = [item.manifest for item in self.connections.providers.values() if not item.manifest.records]
+        manifests = [item.manifest for item in self.providers() if not item.manifest.records]
         offered = [way for manifest in manifests if manifest.capability in capabilities for way in ways(manifest)]
         return [
             {
