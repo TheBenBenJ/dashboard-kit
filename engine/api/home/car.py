@@ -19,8 +19,11 @@ from typing import Any
 
 from api.state import RECOVERABLE_ERRORS
 from core import budget_categories
+from core.car_records import RecordedCost, recorded_costs, with_car_records
+from core.clock import paris_today
 from core.followed_car import CAR, car_charges, is_described, typed_vehicle
 from core.given import given
+from core.given_records import records_of
 from core.paths import config_path, documents_root, store_path
 from core.refresh_log import record_incident
 
@@ -244,6 +247,13 @@ def car_logbook_read() -> dict[str, Any]:
         return {"vehicule": {}, "entretiens": [], "echeances": []}
 
 
+def _with_recorded_costs(charges: list[dict[str, Any]], recorded: list[RecordedCost]) -> list[dict[str, Any]]:
+    """The charges of the budget, then what only the papers tell: the same company or name is one cost."""
+    known = {str(charge.get(key) or "").casefold() for charge in charges for key in ("libelle", "organisme")} - {""}
+    added = [cost for cost in recorded if not {cost.label.casefold(), cost.company.casefold()} & known]
+    return charges + [CarCost(cost.label, cost.monthly, cost.company, None).to_dict() for cost in added]
+
+
 def car_extras() -> dict[str, Any]:
     """Return local car logbook, matching iCloud documents, and car budget items."""
     cfg = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
@@ -274,9 +284,12 @@ def car_extras() -> dict[str, Any]:
         ).to_dict()
         for p in car_charges(items, cfg)
     ]
+    records = records_of(CAR)
+    costs = _with_recorded_costs(costs, recorded_costs(records, paris_today()))
     logbook = car_logbook_read()
     if vehicle := typed_vehicle(cfg):
         logbook["vehicule"] = {**vehicle, **(logbook.get("vehicule") or {})}
+    logbook = with_car_records(logbook, records)
     return CarExtras(logbook=logbook, documents=documents, costs=costs).to_dict()
 
 

@@ -335,7 +335,7 @@ class Offered(KitTest):
         self.assertIn("home", capabilities & served)
 
     def test_what_is_written_has_one_place(self) -> None:
-        """The program has forms of its own: it would never show the records of the kit."""
+        """The order mails need the program to be read; the records are shown by both pages."""
         dashboard = Dashboard(self.store, Install("native", 8787))
         served = {item["id"] for item in dashboard.state()["providers"]}
         self.assertLessEqual({"wealth-papers", "groceries-list", "car-papers"}, served)
@@ -344,8 +344,8 @@ class Offered(KitTest):
         state = dashboard.state()
         served = {item["id"] for item in state["providers"]}
         self.assertLessEqual({"groceries-mail", "treatment-list", "notes-page"}, served)
-        self.assertFalse(served & {"wealth-papers", "groceries-list", "car-papers", "medical-papers"})
-        self.assertNotIn("wealth", {item["id"] for item in state["capabilities"]})
+        self.assertLessEqual({"wealth-papers", "groceries-list", "car-papers", "medical-papers"}, served)
+        self.assertIn("wealth", {item["id"] for item in state["capabilities"]})
 
     def test_a_service_already_plugged_in_keeps_its_name(self) -> None:
         dashboard = Dashboard(self.store, Install("native", 8787))

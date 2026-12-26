@@ -109,10 +109,7 @@ class Dashboard:
         return [item for item in offered(has_program=self.has_program, plugged=plugged) if item.id in served]
 
     def providers(self) -> list[Provider]:
-        """The services whose data the page shows, and those already plugged in.
-
-        The program of the page has forms of its own for a loan or a car: it does not read the records of the kit.
-        """
+        """The services whose data the page shows, and those already plugged in."""
         page = PROGRAM_PAGE if self.has_program else KIT_PAGE
         used = {item.provider for item in self.connections.all()}
         return [

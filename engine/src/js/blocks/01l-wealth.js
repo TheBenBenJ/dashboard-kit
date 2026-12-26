@@ -93,6 +93,10 @@ function wealthAssets({ rows, brands, segments, points, carLoan }) {
   const credit = indexOf(WEALTH_ROWS.carCredit);
   for (let index = Math.max(home, savings, investments) + 1; index < total; index += 1) {
     if (index === credit) continue;
+    if (rows[index][1].startsWith('\u2212')) {
+      assets.push(plain(index));
+      continue;
+    }
     const more = {
       color: colorOf(WEALTH_PARTS.goods),
       note: 'Bien d’usage, se déprécie',

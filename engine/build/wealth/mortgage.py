@@ -59,7 +59,7 @@ class _MortgageReadingContext:
 def build_amortization_schedule(loan: dict[str, Any]) -> dict[str, Any]:
     """Build monthly amortization schedule for a constant-payment loan (with optional deferred phase)."""
     rate, duration, deferred = loan["taux"] / PERCENT / MONTHS_PER_YEAR, loan["duree"], loan.get("differe", 0)
-    remaining = loan["capital"]
+    remaining, last = loan["capital"], loan.get("derniere", 0)
     rows: list[AmortizationRow] = []
     payment: float | None = None
     deferred_payment: float | None = None
@@ -70,10 +70,11 @@ def build_amortization_schedule(loan: dict[str, Any]) -> dict[str, Any]:
             deferred_payment = round(interest + principal, 2)
         else:
             if payment is None:
+                left = duration - month_idx + 1
                 payment = (
-                    round(remaining * rate / (1 - (1 + rate) ** -(duration - month_idx + 1)), 2)
+                    round((remaining - last * (1 + rate) ** -left) * rate / (1 - (1 + rate) ** -left), 2)
                     if rate
-                    else round(remaining / (duration - month_idx + 1), 2)
+                    else round((remaining - last) / left, 2)
                 )
             principal = round(payment - interest, 2)
         if month_idx == duration or principal > remaining:
@@ -172,7 +173,7 @@ class _YearBucket:
     months: int = 0
 
 
-def _paid_installment_count(
+def paid_installment_count(
     today: datetime.date, start_year: int, start_month: int, due_day: int, total_months: int
 ) -> int:
     """Count installments already paid at `today`, clamped to the loan duration."""
@@ -374,7 +375,7 @@ def _mortgage_context(cfg: dict[str, Any], today: datetime.date, timeline: _Loan
     total_months = max(loan["duree"] for loan in loans)
     consolidated = _consolidate_schedules(schedules, total_months)
     due_day = cfg.get("jour_echeance", 1)
-    paid_count = _paid_installment_count(today, timeline.start_year, timeline.start_month, due_day, total_months)
+    paid_count = paid_installment_count(today, timeline.start_year, timeline.start_month, due_day, total_months)
     next_row = consolidated[paid_count] if paid_count < total_months else None
     return _MortgageReadingContext(
         cfg=cfg,

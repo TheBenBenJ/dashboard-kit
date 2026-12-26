@@ -6,7 +6,9 @@ import json
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from core.car_records import car_name
 from core.given import given
+from core.given_records import records_of
 from core.owner import OwnerCar, owner
 from core.paths import config_path
 
@@ -27,8 +29,8 @@ def _typed(settings: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _told_name(settings: Mapping[str, Any]) -> str:
-    """The name typed, else the one the service plugged in around gives, else nothing."""
-    name = _typed(settings).get("nom") or (given(CAR) or {}).get("name") or ""
+    """The name typed, else the one of its papers, else the one the service plugged in around gives, else nothing."""
+    name = _typed(settings).get("nom") or car_name(records_of(CAR, "car")) or (given(CAR) or {}).get("name") or ""
     return " ".join(str(name).split())
 
 
@@ -43,7 +45,7 @@ def followed_car(settings: Mapping[str, Any]) -> OwnerCar:
 
 def has_car(settings: Mapping[str, Any]) -> bool:
     """Whether there is a car to show."""
-    return bool(settings.get(SECTION)) if is_described() else bool(_told_name(settings))
+    return bool(settings.get(SECTION)) if is_described() else bool(_told_name(settings) or records_of(CAR))
 
 
 def read_followed_car() -> OwnerCar:

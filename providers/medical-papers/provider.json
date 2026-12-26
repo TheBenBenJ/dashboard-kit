@@ -2,7 +2,6 @@
   "id": "medical-papers",
   "name": "Ton dossier",
   "capability": "medical",
-  "shown_by": "kit",
   "summary": "Ton dossier pour le médecin : consultations, résultats, antécédents, vaccins, soignants. Lu dans tes documents.",
   "guide": {
     "duration": "5 minutes",
@@ -16,7 +15,7 @@
     ],
     "steps": [
       {
-        "text": "Importe un document ou écris une première fiche : la rubrique « Dossier santé » apparaît dans le menu. Avant un rendez-vous, écris dans sa fiche ce que tu veux aborder : « Dossier complet » rassemble tout sur une page à montrer."
+        "text": "Importe un document ou écris une première fiche. Avant un rendez-vous, écris dans sa fiche ce que tu veux aborder : « Dossier complet » rassemble tout sur une page à montrer."
       }
     ]
   },

@@ -2,7 +2,6 @@
   "id": "wealth-papers",
   "name": "Mes documents",
   "capability": "wealth",
-  "shown_by": "kit",
   "summary": "Ton patrimoine à partir de tes documents : relevés, offre de prêt, estimation. Ou écrit à la main.",
   "guide": {
     "duration": "5 minutes",
@@ -16,7 +15,7 @@
     ],
     "steps": [
       {
-        "text": "Importe un document ou écris une première fiche : la rubrique « Patrimoine » apparaît dans le menu."
+        "text": "Importe un document ou écris une première fiche : ton écran « Patrimoine » la compte aussitôt. Tes fiches prennent la place des montants du même genre écrits dans les réglages de cet écran."
       }
     ]
   },

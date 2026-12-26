@@ -160,7 +160,10 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
   it is chosen.
 - `groceries.json` holds the mails of the shops, whole: the program knows how to read an order in them, whatever the
   mailbox they come from. Its manifest says `shown_by: program`: it
-  is offered only when the program is there to show it. The lists of records of the kit say `kit`, for the opposite reason.
+  is offered only when the program is there to show it.
+- `records.json` holds the records of « Patrimoine », « Voiture », « Courses » and « Dossier santé », by part. The program adds
+  them to the screens it already has: a loan, a due date, a receipt, the file for the doctor. They are changed in the
+  settings of the kit, where they were written or read in a document.
 - What was heard is asked at the same place (`DASHBOARD_AROUND_URL`) instead of being given: some services forbid writing
   it. A music provider that has `remote` also passes on the remote control of the page, with the access the kit keeps.
 - So are the notes, which may hold a password: `notes.json` only says in which lists the page may write. One that seems

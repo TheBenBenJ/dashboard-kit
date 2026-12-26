@@ -340,7 +340,7 @@ Ton patrimoine à partir de tes documents : relevés, offre de prêt, estimation
 
 Durée : 5 minutes. Coût : Gratuit. Il te faut : Un relevé, une offre de prêt ou un tableau d'amortissement.
 
-- Importe un document ou écris une première fiche : la rubrique « Patrimoine » apparaît dans le menu.
+- Importe un document ou écris une première fiche : ton écran « Patrimoine » la compte aussitôt. Tes fiches prennent la place des montants du même genre écrits dans les réglages de cet écran.
 
 À savoir :
 
@@ -635,7 +635,7 @@ Ton dossier pour le médecin : consultations, résultats, antécédents, vaccins
 
 Durée : 5 minutes. Coût : Gratuit. Il te faut : Un compte rendu, une analyse, un carnet de vaccination ou une convocation.
 
-- Importe un document ou écris une première fiche : la rubrique « Dossier santé » apparaît dans le menu. Avant un rendez-vous, écris dans sa fiche ce que tu veux aborder : « Dossier complet » rassemble tout sur une page à montrer.
+- Importe un document ou écris une première fiche. Avant un rendez-vous, écris dans sa fiche ce que tu veux aborder : « Dossier complet » rassemble tout sur une page à montrer.
 
 À savoir :
 
@@ -894,7 +894,7 @@ Ce que disent ses papiers : ce qui est à prévoir, ce qu'elle coûte chaque moi
 
 Durée : 5 minutes. Coût : Gratuit. Il te faut : La carte grise, une facture de garage, un contrat d'assurance ou un contrôle technique.
 
-- Importe un document ou écris une première fiche : la rubrique « Voiture » apparaît dans le menu. Si un service sait lire ta voiture, branche-le aussi : son niveau et sa position s'affichent en haut.
+- Importe un document ou écris une première fiche : ton écran « Voiture » la montre aussitôt. Si un service sait lire ta voiture, branche-le aussi : son niveau et sa position s'affichent en haut.
 
 À savoir :
 
@@ -911,7 +911,7 @@ Tes produits habituels et tes commandes : la liste se coche seule quand un produ
 
 Durée : 5 minutes. Coût : Gratuit. Il te faut : Une liste, un ticket de caisse, ou le mail d'une commande, quel que soit le magasin.
 
-- Importe une commande type, un ticket ou une liste, ou écris un premier produit : la rubrique « Courses » apparaît dans le menu. Chaque commande importée ensuite précise le rythme de tes produits.
+- Importe une commande type, un ticket ou une liste, ou écris un premier produit : ton écran « Courses » le montre aussitôt. Chaque commande importée ensuite précise le rythme de tes produits.
 
 À savoir :
 

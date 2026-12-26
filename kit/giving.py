@@ -27,6 +27,8 @@ EMPTIED = ("calendar", "mail")
 # The page asks for it each time it opens: only its coming and going changes what is built.
 AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME = "ai", "music", "treatment", "notes", "weather", "home"
 CAR, GROCERIES = "car", "groceries"
+# The parts whose records (« fiches ») complete the screens of the program, in one file.
+RECORDS, RECORDED = "records", ("wealth", CAR, GROCERIES, "medical")
 LIVE = (CAR,)
 ROUTINES = "routines"  # no capability: what the AI wrote for the home page
 OWNER = "owner.json"
@@ -67,6 +69,7 @@ class Giving:
             CAR: self._car,
             GROCERIES: self._groceries,
             ROUTINES: self._answers,
+            RECORDS: self._records,
         }
         self._town = self._place()
         self._lock = threading.Lock()  # a change made in the page is told at once, beside the passes
@@ -118,7 +121,7 @@ class Giving:
         return {"driven": True} if self._connections.usable(HOME) else None
 
     def _car(self) -> dict[str, Any] | None:
-        """The last reading of the car: what the person wrote about it is on the page of the kit."""
+        """The last reading of the car: what the person wrote about it is in the records."""
         cars = self._collector.copied((CAR,)).get(CAR, {}).get("read")
         return cars[0] if cars else None
 
@@ -128,6 +131,17 @@ class Giving:
             return None
         read = self._collector.copied((GROCERIES,)).get(GROCERIES)
         return {"mails": read["mails"]} if read else None
+
+    def _records(self) -> dict[str, Any] | None:
+        """What the person wrote or imported, by part, with what they answered beside it."""
+        read = self._collector.copied(RECORDED)
+        told = {part: read[part] for part in RECORDED if read.get(part, {}).get("records")}
+        if not told:
+            return None
+        kept = ("id", "kind", "values")
+        records = {part: [{key: item[key] for key in kept} for item in data["records"]] for part, data in told.items()}
+        settings = {part: data["settings"] for part, data in told.items() if data["settings"]}
+        return {**records, "settings": settings}
 
     def _music(self) -> dict[str, Any] | None:
         """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""
