@@ -45,7 +45,7 @@ const formOf = (kind) => ({ ...kind, fields: kind.fields.filter((item) => !item.
 
 const known = (kind, values) => kind.fields.filter((item) => values[item.key] !== undefined);
 const factsOf = (kind, values) =>
-  known(kind, values).map((item) => [item.label, shown(item, values[item.key])]);
+  known(kind, values).map((item) => ({ label: item.label, value: shown(item, values[item.key]) }));
 
 /** The figure of a record, then its notes: what its line says under its name. */
 function summaryOf(kind, values) {
@@ -519,7 +519,10 @@ export function papersCard({ besoin: id }) {
       'div',
       { class: 'kit-stack' },
       papers.length > 0 && list(papers),
-      actions(...waysToFill(id)),
+      actions(
+        ...waysToFill(id),
+        button('Voir les fiches', () => openPart(id)),
+      ),
       folded('Contexte', aboutForm(id)),
     ),
   });

@@ -275,7 +275,7 @@ body.rk :is(.rk-docs :is(a, button)) {
 body.rk :is(.rk-docs :is(a, button)):hover {
   border-color: var(--rk-t4) !important;
 }
-body.rk :is(.afaire input[type='checkbox']) {
+body.rk :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input) {
   -webkit-appearance: none !important;
   appearance: none;
   display: inline-grid;
@@ -288,8 +288,17 @@ body.rk :is(.afaire input[type='checkbox']) {
     border-color 0.15s ease,
     background-color 0.15s ease;
 }
+body.rk .liste-rayon .liste-item input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+body.rk .liste-rayon .liste-item input {
+  border-radius: 50% !important;
+}
 body.rk
-  :is(.afaire input[type='checkbox'])::after {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input)::after {
   content: '';
   display: block;
   width: 8px !important;
@@ -306,28 +315,28 @@ body.rk
     transform 0.18s ease;
 }
 body.rk
-  :is(.afaire input[type='checkbox']):not(:checked):hover {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input):not(:checked):hover {
   border-color: var(--rk-t4) !important;
 }
 body.rk
-  :is(.afaire input[type='checkbox']):not(:checked):hover::after {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input):not(:checked):hover::after {
   opacity: 0.45 !important;
   transform: translateY(-1px) rotate(-45deg) scale(1) !important;
 }
 body.rk
-  :is(.afaire input[type='checkbox']):checked {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input):checked {
   background: var(--rk-relief-bleu) !important;
   border-color: var(--rk-relief-bleu-bord) !important;
   box-shadow: var(--rk-relief-bleu-ombre) !important;
 }
 body.rk
-  :is(.afaire input[type='checkbox']):checked::after {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input):checked::after {
   color: #fff;
   opacity: 1 !important;
   transform: translateY(-1px) rotate(-45deg) scale(1) !important;
 }
 body.rk
-  :is(.afaire input[type='checkbox']).rk-pop:checked {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input).rk-pop:checked {
   animation: rk-coche 0.26s ease-out;
 }
 @keyframes rk-coche {
@@ -342,7 +351,7 @@ body.rk
   }
 }
 body.rk
-  :is(.afaire input[type='checkbox']):focus-visible {
+  :is(.afaire input[type='checkbox'], .liste-rayon .liste-item input):focus-visible {
   outline: 2px solid color-mix(in srgb, var(--rk-bleu) 45%, transparent);
   outline-offset: 2px;
 }

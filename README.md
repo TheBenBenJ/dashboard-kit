@@ -45,6 +45,8 @@ type the passwords. Its door is `configure.py`, which never shows a secret nor w
 | Health | Any watch that writes to Health Connect (Android) or Apple Health (iPhone): Xiaomi, Garmin, Apple, Samsung…, sent by the phone itself · Strava · Intervals.icu |
 | Treatment | Your prescriptions, imported as a photo or a PDF, or a list written by hand: what is left of each box, when to go to the pharmacy, which prescription to renew. One list per person you look after |
 | Medical file | Your own papers (test results, letters, vaccination record, invitations) or records written by hand: the next consultation with what you want to raise, and one page to show the doctor |
+| Car | Your car's papers (registration, bills, insurance, inspection) or records written by hand: what is due, monthly cost, logbook; Home Assistant when a service can read the car |
+| Groceries | Your regular products and orders (receipts, lists, or mails): the list ticks itself by aisle when a product is due again, and plans a day |
 | Files | iCloud Drive (on a Mac), or any folder of the machine, OneDrive included · Google Drive · Nextcloud, kDrive or any WebDAV server · Dropbox |
 | Notes | Written in the page, with boxes to tick · Apple's Notes (on a Mac), Obsidian, an export of Google Keep, or any folder of texts · Joplin · Notion · Nextcloud Notes |
 | Notifications | ntfy (iPhone, Android) · Telegram · Discord, Slack, Home Assistant or any address that takes a JSON message |

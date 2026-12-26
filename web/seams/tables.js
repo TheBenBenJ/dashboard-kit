@@ -19,6 +19,8 @@ const KIT = {
   openMedicine: () => {},
   /** The sheet of a record (« fiche ») of a part made of them, by its id. */
   openRecord: () => {},
+  /** The form of a new record: `writeRecord('car', 'service')`. */
+  writeRecord: () => {},
   /** The sheet of a note written in the page, and the form that adds or changes one. */
   openNote: () => {},
   editNote: () => {},
@@ -52,6 +54,8 @@ const SCREENS_AHEAD = [
   'sante',
   'traitement',
   'dossier',
+  'courses',
+  'voiture',
   'notes',
   'fichiers',
   'musique',
@@ -61,7 +65,7 @@ const RK_NAV_GROUPS = [
   { title: 'Aujourd’hui', ids: ['accueil', 'a-traiter', 'actu'] },
   { title: 'Argent', ids: ['budget', 'patrimoine'] },
   { title: 'Santé', ids: ['sante', 'traitement', 'dossier'] },
-  { title: 'Outils', ids: ['notes', 'fichiers', 'musique'] },
+  { title: 'Outils', ids: ['courses', 'voiture', 'notes', 'fichiers', 'musique'] },
   { title: 'Réglages', ids: ['services', 'routines', 'affichage'] },
 ];
 /** One per group, in the same order. */
@@ -75,7 +79,18 @@ const RK_TAB_BAR_ITEMS = [
 const HOME_GROUPS = [
   {
     title: 'En un coup d’œil',
-    ids: ['budget', 'patrimoine', 'sante', 'traitement', 'dossier', 'notes', 'fichiers', 'musique'],
+    ids: [
+      'budget',
+      'patrimoine',
+      'sante',
+      'traitement',
+      'dossier',
+      'courses',
+      'voiture',
+      'notes',
+      'fichiers',
+      'musique',
+    ],
   },
 ];
 
@@ -88,6 +103,8 @@ const KIT_CAPABILITIES = {
   sante: 'health',
   traitement: 'treatment',
   dossier: 'medical',
+  courses: 'groceries',
+  voiture: 'car',
   notes: 'notes',
   fichiers: 'files',
   musique: 'music',
@@ -103,6 +120,8 @@ const NAV_TODO_RUBRIC_ICONS = {
   ordonnance: 'rk-ordo',
   consultation: 'rk-stetho',
   vaccin: 'rk-bouclier',
+  voiture: 'voiture',
+  courses: 'courses',
 };
 /** A mail has no priority of its own: only what an agent left to finish says so. */
 const NAV_TODO_PRIORITIES = { haute: { label: 'À compléter', tone: 'ambre' } };
@@ -133,6 +152,8 @@ const RK_HALOS = {
   sante: { main: 'var(--rk-c-rose)', second: 'var(--rk-c-orange)' },
   traitement: { main: 'var(--rk-vert)', second: 'var(--rk-c-cyan)' },
   dossier: { main: 'var(--rk-c-cyan)', second: 'var(--rk-c-rose)' },
+  courses: { main: 'var(--rk-c-orange)', second: 'var(--rk-vert)' },
+  voiture: { main: 'var(--rk-bleu)', second: 'var(--rk-c-cyan)' },
   notes: { main: 'var(--rk-c-orange)', second: 'var(--rk-vert)' },
   fichiers: { main: 'var(--rk-c-cyan)', second: 'var(--rk-c-indigo)' },
   playlists: { main: 'var(--rk-c-indigo)', second: 'var(--rk-c-violet)' },
@@ -164,6 +185,8 @@ const RK_FALLBACK_ICONS = {
   sante: ['sante', 'activite', 'rk-horloge'],
   traitement: ['rk-pilule', 'rk-ordo', 'rk-croix'],
   dossier: ['rk-stetho', 'agenda', 'rk-bouclier', 'rk-ordo'],
+  courses: ['courses', 'agenda', 'rk-tirelire', 'rk-sac'],
+  voiture: ['voiture', 'vt-cle', 'euro', 'rk-bouclier'],
   notes: ['notes', 'rk-info', 'fichier'],
   fichiers: ['papiers', 'fichier', 'image'],
   musique: ['musique', 'rk-etoile', 'rk-horloge', 'casque'],

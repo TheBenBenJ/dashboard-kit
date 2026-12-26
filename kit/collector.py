@@ -16,16 +16,22 @@ from typing import Any
 
 from kit.capabilities import BY_ID
 from kit.connections import Connection, Connections
-from kit.contract import ProviderError
+from kit.contract import Manifest, ProviderError
 from kit.journal import DONE, FAILED, last_pass, recorded
 from kit.merge import merge
 from kit.registry import READ, SENT
-from kit.shapes import to_wire
+from kit.shapes import RecordsData, to_wire
 from kit.store import Store
 
 LOOP_SECONDS = 20
 WORKERS = 4
 FRESH_SECONDS = 120  # a routine does not have a service read again when it was read this recently
+
+
+def _shapes(manifest: Manifest) -> tuple[type, ...]:
+    """What a provider may answer: the data of its capability, or the records it declares."""
+    shape = BY_ID[manifest.capability].shape
+    return (*((shape,) if shape else ()), *((RecordsData,) if manifest.records else ()))
 
 
 class Collector:
@@ -72,7 +78,7 @@ class Collector:
         try:
             provider = self._connections.provider(connection.provider)
             data = provider.call("collect", self._connections.context(connection))
-            if not isinstance(data, BY_ID[provider.manifest.capability].shape or ()):
+            if not isinstance(data, _shapes(provider.manifest)):
                 raise ProviderError("ce service ne rend pas les données attendues : son code est à corriger")
             fresh = {"data": to_wire(data), "collected": datetime.now(zone).isoformat()}
             entry = {**recorded(before, begun, zone, DONE), **fresh}

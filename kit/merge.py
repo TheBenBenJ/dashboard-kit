@@ -101,6 +101,14 @@ def _records(parts: list[Data]) -> Data:
     return {"records": _all(parts, "records"), "about": about, "settings": parts[0]["settings"]}
 
 
+def _car(parts: list[Data]) -> Data:
+    """What the services last read of each car, beside what the person wrote or imported about theirs."""
+    read, written = [], []
+    for part in parts:
+        (written if "records" in part else read).append(part)
+    return {"read": read, **(_records(written) if written else {"records": [], "about": "", "settings": {}})}
+
+
 def _alone(parts: list[Data]) -> Data:
     """What only one service can fill."""
     return parts[0]
@@ -118,9 +126,10 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "files": _files,
     "notes": _notes,
     "home": _home,
-    "car": _alone,
+    "car": _car,
     "wealth": _records,
     "medical": _records,
+    "groceries": _records,
 }
 
 

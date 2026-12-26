@@ -336,6 +336,9 @@ nav.themes .marque span {
   border-radius: var(--r-pill);
   font-weight: 700;
 }
+.liste-rayon {
+  border-radius: var(--r-md);
+}
 .graphe h4,
 .repas > h4,
 .liste-tete h4 {

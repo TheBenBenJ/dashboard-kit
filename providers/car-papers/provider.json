@@ -1,0 +1,222 @@
+{
+  "id": "car-papers",
+  "name": "Carnet de la voiture",
+  "capability": "car",
+  "summary": "Ce que disent ses papiers : ce qui est à prévoir, ce qu'elle coûte chaque mois, son entretien.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "La carte grise, une facture de garage, un contrat d'assurance ou un contrôle technique",
+    "limits": [
+      "Le Dashboard range ce que disent tes papiers. Il ne remplace pas l'avis d'un garagiste.",
+      "Vérifie les dates et les montants avant d'ajouter une fiche : une IA peut mal lire un chiffre.",
+      "Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.",
+      "Débrancher cette rubrique efface ses fiches et ses documents."
+    ],
+    "steps": [
+      {
+        "text": "Importe un document ou écris une première fiche : la rubrique « Voiture » apparaît dans le menu. Si un service sait lire ta voiture, branche-le aussi : son niveau et sa position s'affichent en haut."
+      }
+    ]
+  },
+  "fields": [],
+  "records": [
+    {
+      "id": "car",
+      "name": "Voiture",
+      "many": "Voitures",
+      "about": "La voiture elle-même : carte grise, bon de commande, facture d'achat, ou un relevé de son compteur.",
+      "figure": "plate",
+      "notes": ["energy", "km"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Marque et modèle",
+          "placeholder": "Renault Clio"
+        },
+        {
+          "key": "plate",
+          "label": "Immatriculation",
+          "placeholder": "AB-123-CD"
+        },
+        {
+          "key": "energy",
+          "label": "Énergie",
+          "type": "select",
+          "options": [
+            { "value": "petrol", "label": "Essence" },
+            { "value": "diesel", "label": "Diesel" },
+            { "value": "hybrid", "label": "Hybride" },
+            { "value": "plugin", "label": "Hybride rechargeable" },
+            { "value": "electric", "label": "Électrique" },
+            { "value": "gas", "label": "GPL" }
+          ]
+        },
+        {
+          "key": "first",
+          "label": "Première mise en circulation",
+          "type": "day",
+          "help": "Case B de la carte grise. Elle donne la date du premier contrôle technique."
+        },
+        {
+          "key": "km",
+          "label": "Compteur",
+          "type": "number",
+          "unit": "km"
+        },
+        {
+          "key": "km_day",
+          "label": "Compteur relevé le",
+          "type": "day"
+        },
+        {
+          "key": "bought",
+          "label": "Achetée le",
+          "type": "day"
+        },
+        {
+          "key": "bought_km",
+          "label": "Compteur à l'achat",
+          "type": "number",
+          "unit": "km"
+        },
+        {
+          "key": "price",
+          "label": "Prix d'achat",
+          "type": "money"
+        },
+        {
+          "key": "seller",
+          "label": "Vendeur"
+        }
+      ]
+    },
+    {
+      "id": "due",
+      "name": "Échéance",
+      "many": "Échéances",
+      "about": "Ce qui est à prévoir : prochain contrôle technique, révision, vidange, fin de garantie, avec sa date ou son kilométrage.",
+      "figure": "day",
+      "notes": ["km", "company"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Ce qui est à prévoir",
+          "placeholder": "Contrôle technique"
+        },
+        {
+          "key": "day",
+          "label": "Date limite",
+          "type": "day"
+        },
+        {
+          "key": "km",
+          "label": "Au compteur",
+          "type": "number",
+          "unit": "km",
+          "help": "Le kilométrage écrit au compteur ce jour-là, pas ce qu'il reste à faire."
+        },
+        {
+          "key": "company",
+          "label": "Garage ou société"
+        },
+        {
+          "key": "note",
+          "label": "Note",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "name": "Coût régulier",
+      "many": "Coûts réguliers",
+      "about": "Ce que la voiture coûte à date fixe : assurance, location ou crédit, stationnement, abonnement de recharge. Pas une réparation.",
+      "figure": "amount",
+      "notes": ["every", "company"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Nom",
+          "placeholder": "Assurance"
+        },
+        {
+          "key": "amount",
+          "label": "Montant",
+          "type": "money",
+          "required": true
+        },
+        {
+          "key": "every",
+          "label": "Payé",
+          "type": "select",
+          "options": [
+            { "value": "1", "label": "Chaque mois" },
+            { "value": "3", "label": "Chaque trimestre" },
+            { "value": "6", "label": "Chaque semestre" },
+            { "value": "12", "label": "Chaque année" }
+          ]
+        },
+        {
+          "key": "company",
+          "label": "Société"
+        },
+        {
+          "key": "until",
+          "label": "Fin ou renouvellement",
+          "type": "day",
+          "help": "Elle est rappelée dans ce qui est à prévoir."
+        },
+        {
+          "key": "note",
+          "label": "Note",
+          "type": "textarea"
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "name": "Entretien",
+      "many": "Entretiens",
+      "about": "Ce qui a été fait sur la voiture : révision, réparation, pneus, contrôle technique passé. Une fiche par facture.",
+      "figure": "price",
+      "notes": ["day", "garage"],
+      "apart": ["day"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Ce qui a été fait",
+          "placeholder": "Révision et vidange"
+        },
+        {
+          "key": "day",
+          "label": "Date",
+          "type": "day",
+          "required": true
+        },
+        {
+          "key": "price",
+          "label": "Prix",
+          "type": "money",
+          "help": "Le total payé, taxes comprises."
+        },
+        {
+          "key": "km",
+          "label": "Compteur",
+          "type": "number",
+          "unit": "km"
+        },
+        {
+          "key": "garage",
+          "label": "Garage"
+        },
+        {
+          "key": "note",
+          "label": "Détail",
+          "type": "textarea",
+          "help": "Les pièces changées et ce que le garage recommande."
+        }
+      ]
+    }
+  ]
+}

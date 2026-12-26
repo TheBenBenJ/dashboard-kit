@@ -1,5 +1,6 @@
 :root body.rk {
   --v-overscan: 600px;
+  --rk-top-clear: calc(env(safe-area-inset-top, 0px) + min(16px, env(safe-area-inset-top, 0px)));
   --v-ambient:
     radial-gradient(1100px 760px at 8% var(--v-overscan), #b4c8ff 0%, rgba(180, 200, 255, 0) 62%),
     radial-gradient(
@@ -229,12 +230,12 @@
 }
 @media (max-width: 860px) {
 :root body.rk .page .rk-barre {
-    min-height: 48px;
-    padding-top: 6px !important;
+    min-height: calc(48px + var(--rk-top-clear));
+    padding-top: calc(6px + var(--rk-top-clear)) !important;
     padding-bottom: 6px !important;
   }
 :root body.rk .page .rk-onglets {
-    top: 56px;
+    top: calc(56px + var(--rk-top-clear));
     margin: 0 -12px 0 !important;
     gap: 2px;
   }
@@ -815,6 +816,7 @@
   transform: translateX(-50%);
   background: var(--rk-fond);
 }
+:root body.rk .dv-week-gauge,
 :root body.rk .bk-jauge {
   --t: var(--rk-t2);
   height: 12px;
@@ -822,6 +824,9 @@
   border-radius: var(--r-xs);
   background: color-mix(in srgb, var(--rk-texte) 9%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rk-texte) 9%, transparent);
+}
+:root body.rk .dv-week-gauge {
+  height: 10px;
 }
 :root body.rk .bk-jauge > i.bk-g-fill {
   border-radius: var(--r-xs) 0 0 var(--r-xs);
@@ -832,9 +837,20 @@
     color-mix(in srgb, var(--rk-texte) 62%, transparent)
   );
 }
+:root body.rk .dv-week-gauge > .dv-gauge-seg.drive {
+  background: linear-gradient(
+    90deg,
+    var(--rk-c-bleu),
+    color-mix(in srgb, var(--rk-c-ciel) 82%, var(--rk-c-bleu))
+  );
+}
+:root body.rk .dv-week-gauge > .dv-gauge-seg.autres {
+  background: color-mix(in srgb, var(--rk-c-ardoise) 62%, transparent);
+}
 :root body.rk .bk-jauge:not(.trop) > i.bk-g-fill {
   border-radius: var(--r-xs);
 }
+:root body.rk .dv-week-gauge::before,
 :root body.rk .bk-jauge > span.bk-g-trop {
   background: repeating-linear-gradient(
     -45deg,
@@ -1069,7 +1085,7 @@
 }
 @media (max-width: 860px) {
 :root body.rk header.tete::after {
-    --v-head: 103px;
+    --v-head: calc(103px + var(--rk-top-clear));
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1114,6 +1130,9 @@
     transition: none;
   }
 }
+:root body.rk .dv .rk-pc-viz .val:not(.dans) {
+  stroke: none;
+}
 :root body.rk .rk-maj > .pt,
 :root body.rk .bk-pt-etat {
   display: none;
@@ -1121,6 +1140,94 @@
 :root body.rk .maison-acc-carte .tete small:empty,
 :root body.rk .afaire.taches .c em:empty {
   display: none;
+}
+:root body.rk .rk-cadre[data-type='commandes'] {
+  --drive-angle: 100deg;
+  --drive-blue: 6% 88%;
+  --drive-sky: 24% 6%;
+  --drive-white: 52% 44%;
+  --drive-coral: 74% 96%;
+  --drive-red: 96% 14%;
+  position: relative;
+  isolation: isolate;
+}
+:root body.rk .rk-cadre[data-type='commandes']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      62% 85% at var(--drive-blue),
+      rgba(38, 98, 255, 0.24) 0%,
+      rgba(38, 98, 255, 0) 70%
+    ),
+    radial-gradient(
+      58% 80% at var(--drive-sky),
+      rgba(46, 160, 255, 0.22) 0%,
+      rgba(46, 160, 255, 0) 70%
+    ),
+    radial-gradient(
+      46% 76% at var(--drive-white),
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0) 72%
+    ),
+    radial-gradient(
+      56% 80% at var(--drive-coral),
+      rgba(255, 112, 120, 0.16) 0%,
+      rgba(255, 112, 120, 0) 70%
+    ),
+    radial-gradient(
+      60% 85% at var(--drive-red),
+      rgba(240, 52, 84, 0.22) 0%,
+      rgba(240, 52, 84, 0) 70%
+    ),
+    linear-gradient(
+      var(--drive-angle),
+      rgba(220, 234, 255, 0.42) 0%,
+      rgba(255, 228, 232, 0.36) 100%
+    );
+}
+:root[data-theme='dark'] body.rk .rk-cadre[data-type='commandes']::before {
+  background:
+    radial-gradient(
+      62% 85% at var(--drive-blue),
+      rgba(36, 92, 255, 0.3) 0%,
+      rgba(36, 92, 255, 0) 70%
+    ),
+    radial-gradient(
+      58% 80% at var(--drive-sky),
+      rgba(46, 150, 255, 0.24) 0%,
+      rgba(46, 150, 255, 0) 70%
+    ),
+    radial-gradient(
+      46% 76% at var(--drive-white),
+      rgba(214, 224, 255, 0.13) 0%,
+      rgba(214, 224, 255, 0) 72%
+    ),
+    radial-gradient(
+      56% 80% at var(--drive-coral),
+      rgba(226, 60, 88, 0.2) 0%,
+      rgba(226, 60, 88, 0) 70%
+    ),
+    radial-gradient(
+      60% 85% at var(--drive-red),
+      rgba(232, 36, 72, 0.3) 0%,
+      rgba(232, 36, 72, 0) 70%
+    ),
+    linear-gradient(var(--drive-angle), rgba(14, 28, 66, 0.7) 0%, rgba(50, 16, 32, 0.72) 100%);
+}
+@media (max-width: 860px) {
+:root body.rk .rk-cadre[data-type='commandes'] {
+    --drive-angle: 170deg;
+    --drive-blue: 4% 4%;
+    --drive-sky: 96% 22%;
+    --drive-white: 50% 52%;
+    --drive-coral: 6% 80%;
+    --drive-red: 94% 98%;
+  }
 }
 :root body.rk .carte.affiche.rk-fond-img:not(.rk-fond-logo)::before {
   inset: -16px;
@@ -1149,6 +1256,21 @@
 }
 :root body.rk a.rk-btn.bleu {
   color: #fff !important;
+}
+:root body.rk .liste-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+:root body.rk .liste-actions > :is(.liste-compte, .rk-btn) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center !important;
+  box-sizing: border-box;
+  height: 36px !important;
+  padding: 0 15px !important;
+  font-size: var(--fs-md) !important;
+  font-weight: 500;
+  line-height: 1;
 }
 :root body.rk .pc-overview,
 :root body.rk .pc-row {
@@ -1359,6 +1481,103 @@
 }
 :root body.rk .hl-strip .rk-kpis {
   margin-bottom: 0;
+}
+:root body.rk .rk-seg.rk-week-days {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border-radius: var(--r-lg) !important;
+}
+:root body.rk .rk-seg.rk-week-days > :is(button, li) {
+  --rk-week-day-size: 1rem;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 6px;
+  height: auto !important;
+  min-height: 40px;
+  padding: 6px 14px !important;
+  border-radius: var(--r-lg) !important;
+  text-align: left;
+  font-size: var(--rk-week-day-size) !important;
+  color: var(--rk-texte) !important;
+}
+:root body.rk .rk-week-days > * > small {
+  min-width: 2.4em;
+  font-size: var(--fs-md);
+  color: var(--rk-t3);
+}
+:root body.rk .rk-week-day-ico {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  border-radius: var(--r-xs);
+  background: var(--v-track, rgba(127, 127, 127, 0.16));
+  color: var(--rk-bleu);
+}
+:root body.rk .rk-week-day-ico .ico {
+  width: 18px;
+  height: 18px;
+}
+:root body.rk .rk-week-days > :is(button:disabled, [data-vide]) .rk-week-day-ico {
+  color: var(--rk-t3);
+}
+:root body.rk .rk-week-days > * > span {
+  justify-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+:root body.rk .rk-seg.rk-week-days > .choisi {
+  background: var(--v-glass-2);
+  box-shadow: var(--v-pill-shadow);
+}
+:root body.rk .rk-week-days > * > b {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  font-weight: 600;
+}
+:root body.rk .rk-week-days > [aria-current='date'] > b {
+  border-radius: 50%;
+  background: var(--rk-bleu);
+  color: white;
+}
+:root body.rk .rk-seg.rk-week-days > :is(button:disabled, [data-vide]):not(.rk-day-over) {
+  cursor: default;
+  color: var(--rk-t3) !important;
+}
+:root body.rk .rk-week-days > :is(button:disabled, [data-vide]) span {
+  font-weight: 500;
+}
+@container (max-width: 700px) {
+:root body.rk .rk-seg.rk-week-days {
+    flex-direction: row;
+    border-radius: var(--r-lg) !important;
+  }
+:root body.rk .rk-seg.rk-week-days > :is(button, li) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 0;
+    min-height: 44px;
+    padding: 4px 0 !important;
+    border-radius: var(--r-md) !important;
+  }
+:root body.rk .rk-week-days > * > small {
+    min-width: 0;
+    font-size: var(--fs-xs);
+  }
+:root body.rk .rk-week-days > * > .rk-week-day-ico,
+:root body.rk .rk-week-days > * > span {
+    display: none;
+  }
 }
 :root body.rk .rk-fond-img.rk-fond-logo.rk-fond-lueur::before {
   inset: 0;

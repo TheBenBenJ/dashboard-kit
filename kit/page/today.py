@@ -10,6 +10,7 @@ from typing import Any
 from kit.page.blocks import Mark, Task, Tile, Wire
 from kit.page.choices import Choices
 from kit.page.french import DAYS, short_day, sky
+from kit.wording import counted
 
 WEEK_DAYS = 7
 CURVE_HOURS = range(6, 24)
@@ -101,7 +102,9 @@ def weather_card(weather: Data | None, today: date) -> Wire | None:
 
 def _task_mark(task: Task, *, done: bool) -> Wire:
     """A dated task, on its day: the page draws the same when it moves one."""
-    line = {"cat": "tache", "ico": "checks", "heure": "", "titre": task.label, "detail": "", "theme": "accueil"}
+    count = len(task.products)
+    looks = {"ico": "courses" if count else "checks", "detail": counted(count, "produit", "produits") if count else ""}
+    line = {"cat": "tache", **looks, "heure": "", "titre": task.label, "theme": "accueil"}
     return {**line, "fait": done, "tache": _task_line(task, done=done)}
 
 

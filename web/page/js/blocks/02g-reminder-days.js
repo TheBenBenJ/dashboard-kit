@@ -1,5 +1,7 @@
 const REMINDER_POSTPONED_PREFIX = 'perso:report:';
+const REMINDER_SHOPPING_LABEL = 'Courses';
 const REMINDER_DAYS_PER_WEEK = 7;
+const REMINDER_LIST_ROWS = 10;
 function reminderWeekDays(brief) {
   return (brief.semaine || {}).jours || [];
 }
@@ -223,5 +225,45 @@ function reminderAdd(brief, label, date, products) {
     rkUndoBar(label + ' : ' + rkShortDate(date), () =>
       reminderRemove(brief, { ...task, echeance: date })
     );
+  });
+}
+function groceryPlanButton(brief, productsOf) {
+  return rkButton('Planifier', {
+    onClick: (_button, event) => {
+      event.stopPropagation();
+      groceryOpenPlanning(brief, productsOf());
+    },
+  });
+}
+function groceryOpenPlanning(brief, products) {
+  const days = reminderDays(brief);
+  let { date } = days[1] || days[0];
+  rkOpenSheetModal({
+    title: 'Planifier les courses',
+    fill(area) {
+      area.appendChild(
+        rkDayChoices(days, date, (chosen) => {
+          date = chosen;
+        })
+      );
+      const field = area.appendChild(el('label', 'rk-ch'));
+      field.appendChild(el('span', 'rk-ch-l', 'Ta liste, un produit par ligne'));
+      const input = field.appendChild(el('textarea'));
+      input.rows = REMINDER_LIST_ROWS;
+      input.value = products.join('\n');
+      const status = el('div', 'note');
+      status.setAttribute('role', 'status');
+      const plan = () => {
+        const lines = input.value.split('\n').map((line) => line.trim());
+        return reminderAdd(brief, REMINDER_SHOPPING_LABEL, date, lines.filter(Boolean)).catch(
+          (error) => {
+            status.textContent = 'Pas planifiées : ' + error.message + '.';
+          }
+        );
+      };
+      const submit = area.appendChild(rkButton('Planifier', { primary: true, onClick: plan }));
+      submit.classList.add('rk-grocery-plan');
+      area.appendChild(status);
+    },
   });
 }

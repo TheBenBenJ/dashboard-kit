@@ -1138,6 +1138,52 @@ body.rk .rk-col-t b {
   overflow: hidden;
   background: var(--rk-cadre, #f5f5f5);
 }
+.vt-carte-t {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.vt-carte-t img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  max-width: none;
+}
+.vt-repere {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--rk-bleu, #2f55d4);
+  color: #fff;
+  font-style: normal;
+  box-shadow: var(--rk-ombre-s);
+}
+.vt-repere .ico {
+  width: 18px;
+  height: 18px;
+}
+.vt-carte-l {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  background: var(--rk-panneau, #fff);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--rk-t2, #525252);
+}
+:root[data-theme='dark'] .vt-carte-t img {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9);
+}
 body.rk .rk-kpi-ic.rk-a-logo {
   background: #fff !important;
   border-color: #e5e5e5 !important;

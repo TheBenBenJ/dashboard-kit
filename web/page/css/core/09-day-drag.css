@@ -110,6 +110,9 @@ body.rk .rk-seg.rk-day-choices {
     border-radius: var(--r-lg);
   }
 }
+body.rk .rk-grocery-plan {
+  margin-top: 14px;
+}
 body.rk .rk-seg.rk-day-choices > button:disabled {
   opacity: 0.4;
 }

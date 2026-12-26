@@ -3,6 +3,8 @@ const BLOCK_RENDERERS = {
   traitements: renderTreatmentsBlock,
   papiers: renderFilesBlock,
   notes: renderNotesBlock,
+  liste: renderListBlock,
+  commandes: renderOrdersBlock,
   analyse: renderAnalysisBlock,
   anneau: renderDonutBlock,
   repartition: renderBreakdownBlock,

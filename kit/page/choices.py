@@ -18,7 +18,7 @@ from kit.store import Store
 
 FILE = "page.json"
 LABEL_CHARS, KEY_CHARS, VALUE_CHARS, NAME_CHARS = 80, 200, 4000, 60
-MAX_MARKS, MAX_TASKS = 4000, 200
+MAX_MARKS, MAX_TASKS, MAX_PRODUCTS = 4000, 200, 120
 MARK_DAYS = 60  # a dated box is forgotten after that
 MONTH = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 DATED_MARK = re.compile(r"perso:(\d{4}-\d{2}-\d{2}):")
@@ -129,7 +129,9 @@ class ChoiceBook:
         if not label:
             raise ProviderError("écris d'abord la tâche")
         weekly = payload.get("chaque_semaine") is True
-        added = Task(f"task-{secrets.token_hex(4)}", label, _day(payload.get("echeance")), weekly)
+        products = payload.get("liste") if isinstance(payload.get("liste"), list) else []
+        named = [str(name).strip()[:LABEL_CHARS] for name in products[:MAX_PRODUCTS]]
+        added = Task(f"task-{secrets.token_hex(4)}", label, _day(payload.get("echeance")), weekly, named)
 
         def change(choices: Choices) -> None:
             choices.tasks = [*choices.tasks, added][-MAX_TASKS:]

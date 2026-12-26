@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from kit.page.blocks import Figure, Point, Reading, Wire
-from kit.page.french import NARROW_SPACE, SPACE, short_day
+from kit.page.french import SPACE, number, short_day
 from kit.sport import name_of
 from kit.wording import counted
 
@@ -16,11 +16,6 @@ CHART_DAYS, WEEK_DAYS, NIGHTS, TREND_DAYS = 14, 7, 30, 60
 MIN_TREND_POINTS = 4  # fewer make no line
 MIN_SESSION_KM = 0.1
 Data = dict[str, Any]
-
-
-def number(value: float, decimals: int = 0) -> str:
-    """« 8 412 », « 71,4 »."""
-    return f"{value:,.{decimals}f}".replace(",", NARROW_SPACE).replace(".", ",")
 
 
 def duration(minutes: float) -> str:

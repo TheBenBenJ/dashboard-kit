@@ -11,7 +11,7 @@ from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.intake import Import, Reader, propose
 from kit.registry import discover
-from kit.shapes import Paper, Question
+from kit.shapes import CarData, Paper, Question
 from tests.support import KitTest
 
 STATEMENT = "Livret A : 11 240,00 €. Compte courant : 1 862,40 €"
@@ -202,6 +202,21 @@ class Prescription(KitTest):
         other = self.dashboard.connections.save(Draft("treatment-list", name="Léa", settings={"who": "Léa"}))
         self.accept({"id": medicine["id"], "values": {"name": "Vitamine D"}}, list=other.id)
         self.assertEqual([item["who"] for item in self.medicines()], ["", "Léa"])
+
+
+class Car(KitTest):
+    """The same beside services that read something else: the papers of a car (`car-papers`)."""
+
+    def test_the_papers_of_a_car_are_shown_with_what_a_service_reads(self) -> None:
+        dashboard = Dashboard(self.store, Install("native", 8787))
+        reading = CarData(name="Zoé", battery=64)
+        module = dashboard.connections.provider("car-home-assistant").module
+        with mock.patch.object(module, "collect", return_value=reading):
+            dashboard.save(Draft("car-home-assistant", settings={"token": "t"}))
+        dashboard.parts.accept({"capability": "car", "records": [{"kind": "car", "values": {"name": "Zoé"}}]})
+        car = dashboard.state()["data"]["car"]
+        self.assertEqual([item["battery"] for item in car["read"]], [64])
+        self.assertEqual([item["values"] for item in car["records"]], [{"name": "Zoé"}])
 
 
 if __name__ == "__main__":
