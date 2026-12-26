@@ -19,6 +19,7 @@ from typing import Any
 
 from api.home.batteries import MAC_RELAY_DIR
 from api.state import RECOVERABLE_ERRORS
+from core.json_store import write_json_atomic
 from core.paths import config_path, store_path
 
 logger = logging.getLogger(__name__)
@@ -28,6 +29,7 @@ LOCK_HOME_STATE = threading.Lock()
 UNEXPECTED_OUTPUT_ECHO_CHARS = 60
 HOME_RELAY_DIR = MAC_RELAY_DIR / "home"
 HOME_LIST_FILE = store_path("maison-raccourcis.json", ensure=True)
+HOME_READ_FILE = store_path("maison-lus.json", ensure=True)
 
 HOME_LIST_CACHE_SECONDS = 60
 HOME_STATE_CACHE_SECONDS = 30
@@ -87,6 +89,37 @@ def home_index() -> dict[str, Any]:
         return data
     except RECOVERABLE_ERRORS:
         return {}
+
+
+def _kept_read_accessories() -> list[str]:
+
+    try:
+        names = json.loads(HOME_READ_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [name for name in names if isinstance(name, str)] if isinstance(names, list) else []
+
+
+def _keep_read_accessories(state: dict[str, Any] | None) -> None:
+
+    names = list((state or {}).get("accessoires") or {})
+    if not names or names == _kept_read_accessories():
+        return
+    try:
+        write_json_atomic(HOME_READ_FILE, names)
+    except OSError as error:
+        logger.warning("accessories the house reads not kept: %s", error)
+
+
+def home_read_accessories() -> list[str]:
+    """The accessories whose state the house gives: only their silence means something."""
+    if kept := _kept_read_accessories():
+        return kept
+    skipped = home_config().get("sans_lecture_etat") or []
+    entries = (home_index().get("raccourcis") or {}).values()
+    return [
+        entry["accessoire"] for entry in entries if entry.get("genre") == "etat" and entry["accessoire"] not in skipped
+    ]
 
 
 def _visible_home_shortcuts(names: list[str]) -> list[str]:
@@ -231,6 +264,7 @@ def home_state(read_live: bool = True) -> dict[str, Any] | None:
             if data is None:
                 return None
             HOME_STATE["state"], HOME_STATE["t_state"] = data.get("etat"), time.time()
+            _keep_read_accessories(HOME_STATE["state"])
             return HOME_STATE["state"]
         home_shortcuts()
         present = {unicodedata.normalize("NFC", n): n for n in HOME_STATE["all"]}

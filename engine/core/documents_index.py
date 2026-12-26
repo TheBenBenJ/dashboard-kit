@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -17,6 +18,11 @@ DOCUMENTS_ROUTE = "/documents/"
 def document_url(relative: str) -> str:
     """The address that serves a document, from its place in the folder."""
     return DOCUMENTS_ROUTE + urllib.parse.quote(relative)
+
+
+def _one_spelling(text: str) -> str:
+    """The same name written one way: a disk may keep « é » as two characters where the settings have one."""
+    return unicodedata.normalize("NFC", text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +40,15 @@ class DocumentsIndex:
             for folder in block.get("dossiers") or []
             for card in folder.get("fichiers") or []
             if card["lien"].startswith(DOCUMENTS_ROUTE)
+        ]
+
+    def documents_in(self, folder: str) -> list[PurePosixPath]:
+        """The documents of a folder, spelled as on the disk: their address has to find the file."""
+        wanted = _one_spelling(folder)
+        return [
+            document
+            for document in self.documents()
+            if PurePosixPath(_one_spelling(str(document))).is_relative_to(wanted)
         ]
 
 

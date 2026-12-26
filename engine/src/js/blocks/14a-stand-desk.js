@@ -126,8 +126,10 @@ function standLoadHome() {
     .then((response) => response.json())
     .then((data) => {
       const { rooms } = homeGroupShortcuts(data);
+      const home = homeCreateContext({ scenes: el('div'), body: el('div'), info: el('p') });
+      home.read = homeReadNames(data);
       return {
-        home: homeCreateContext({ scenes: el('div'), body: el('div'), info: el('p') }),
+        home,
         accessories: Object.values(rooms).flatMap(Object.values),
         chosen: data.socle || {},
       };
