@@ -23,11 +23,12 @@ from kit.dashboard import Dashboard, Install
 from kit.detection import search_machine
 from kit.engine import is_installed
 from kit.http import Request, send
-from kit.moving import Former, move_in
+from kit.moving import Former, Packed, Source, move_in, pack
 from kit.registry import SENT
 from kit.store import Store, StoreError, default_folder
 
 FROM_FILE = "@"
+NO_PROGRAM = "ce kit n'a pas le programme du Dashboard (dossier engine/)"
 ANSWER_SECONDS = 2
 JsonObject = dict[str, Any]
 
@@ -195,21 +196,36 @@ class Commands:
     def bring(self, options: argparse.Namespace) -> JsonObject:
         """Take over a dashboard that ran by itself: its data, settings, secrets and pictures. Only counts come out."""
         if not is_installed():
-            raise ProviderError("ce kit n'a pas le programme du Dashboard (dossier engine/)")
+            raise ProviderError(NO_PROGRAM)
         if self._is_running():
             raise ProviderError("arrête d'abord le Dashboard : il écrirait pendant la copie")
-        former = Former.of(options.folder, options.data, options.home)
-        if options.rehearse:
-            former = replace(former, home=None)
-        copied = move_in(former, self._store.folder / "engine", datetime.now(self._connections.zone()))
+        copied = move_in(_source(options), self._store.folder / "engine", datetime.now(self._connections.zone()))
         self._dashboard.save_preferences({"ready": True, "paused": options.rehearse})
         return {"copied": copied, "next": "start the dashboard: the page is built from these data"}
+
+    def pack(self, options: argparse.Namespace) -> JsonObject:
+        """Write a dashboard that ran by itself in one file, for `bring`; its secrets only when asked for."""
+        if not is_installed():
+            raise ProviderError(NO_PROGRAM)
+        former = Former.of(options.folder, options.data, options.home)
+        packed = pack(former if options.secrets else replace(former, home=None), options.file)
+        return {"packed": packed, "file": str(options.file), "bytes": options.file.stat().st_size}
 
     def rhythm(self, options: argparse.Namespace) -> JsonObject:
         """Choose when a connection is read."""
         self._dashboard.plan([options.connection], _json(options.json))
         connection = self._connections.get(options.connection)
         return {"schedule": self._connections.schedule(connection).to_dict()}
+
+
+def _source(options: argparse.Namespace) -> Source:
+    """The folder or the file a dashboard is brought from; a rehearsal leaves its secrets."""
+    if options.folder.is_file():
+        if options.data or options.home:
+            raise ProviderError("un Dashboard empaqueté contient déjà tout : sans --data ni --home")
+        return Packed(options.folder, has_secrets=not options.rehearse)
+    former = Former.of(options.folder, options.data, options.home)
+    return replace(former, home=None) if options.rehearse else former
 
 
 def _lean(value: Any) -> Any:
@@ -280,9 +296,14 @@ def _parser() -> argparse.ArgumentParser:
     chore.add_argument("json")
     chore.add_argument("--try", dest="attempt", action="store_true", help="only say what it would do")
     bring = actions.add_parser("bring", help="take over the data and the settings of a dashboard that ran by itself")
-    bring.add_argument("folder", type=Path, help="its folder: config/, assets/ and data/")
-    bring.add_argument("--data", type=Path, help="its data, when they are elsewhere")
-    bring.add_argument("--home", type=Path, help="the home folder of its account, where its secrets are")
+    bring.add_argument("folder", type=Path, help="its folder (config/, assets/ and data/), or the file `pack` wrote")
+    packing = actions.add_parser("pack", help="write the data and the settings of a dashboard in one file, for `bring`")
+    packing.add_argument("folder", type=Path, help="its folder: config/, assets/ and data/")
+    packing.add_argument("file", type=Path, help="the file to write (.tar.gz)")
+    packing.add_argument("--secrets", action="store_true", help="with its passwords and keys: keep that file safe")
+    for moving in (bring, packing):
+        moving.add_argument("--data", type=Path, help="its data, when they are elsewhere")
+        moving.add_argument("--home", type=Path, help="the home folder of its account, where its secrets are")
     rehearsal = "a copy to compare, while the former one goes on: no secret, and nothing is read by itself"
     bring.add_argument("--rehearse", action="store_true", help=rehearsal)
     rhythm = actions.add_parser("rhythm", help="when a connection is read")

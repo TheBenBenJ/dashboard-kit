@@ -205,6 +205,36 @@ class Bringing(CommandTest):
         self.assertEqual(self.bring("--rehearse"), ({"data": 1, "config": 1}, True))
         self.assertEqual(self.bring(), ({"data": 1, "config": 1, "home": 1}, False))
 
+    def packed(self, name: str, *options: str) -> Path:
+        """The former dashboard in one file."""
+        path = self.folder / name
+        home = str(self.former / "account")
+        self.answered("pack", str(self.former), str(path), "--home", home, *options)
+        return path
+
+    def brought(self, path: Path, *options: str) -> dict[str, int]:
+        copied: dict[str, int] = self.answered("bring", str(path), *options)["copied"]
+        return copied
+
+    def test_one_file_moves_it_and_leaves_the_secrets_unless_asked(self) -> None:
+        light = self.answered("pack", str(self.former), str(self.folder / "light.tar.gz"))
+        self.assertEqual(light["packed"], {"data": 1, "config": 1})
+        whole = self.packed("whole.tar.gz", "--secrets")
+        self.assertEqual(whole.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.brought(whole), {"data": 1, "config": 1, "home": 1})
+
+    def test_a_rehearsal_leaves_the_secrets_of_the_file(self) -> None:
+        whole = self.packed("whole.tar.gz", "--secrets")
+        self.assertEqual(self.brought(whole, "--rehearse"), {"data": 1, "config": 1})
+
+    def test_a_file_already_there_is_not_replaced(self) -> None:
+        path = self.packed("mine.tar.gz")
+        self.assertIn("existe déjà", self.refused("pack", str(self.former), str(path)))
+
+    def test_a_file_already_holds_its_secrets(self) -> None:
+        path = self.packed("mine.tar.gz")
+        self.assertIn("sans --data ni --home", self.refused("bring", str(path), "--home", str(self.folder)))
+
 
 class TwoPrograms(KitTest):
     """The page's server and `configure.py` change the same file at once."""
