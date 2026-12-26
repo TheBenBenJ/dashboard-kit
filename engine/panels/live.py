@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import cache, partial
 from typing import Any
 
+from core.addons import addon_action
 from core.clock import paris_now
 from core.live_alerts import recent_alerts
 from core.live_markets import Intraday, LiveLine, LiveMarkets, day_events, portfolio_curve, read_quotes
@@ -19,7 +20,6 @@ from core.live_news import LiveNews, LiveStory, merge_stories, read_stories
 from core.paths import config_path, store_path
 from core.rss import FeedArticle, parse_feed
 from core.shared_reading import SharedReading, SourceUnavailableError
-from panels import notifications as notifications_panel
 
 NEWS_MAX_AGE_SECONDS = 60
 MARKETS_MAX_AGE_SECONDS = 15
@@ -180,7 +180,8 @@ def _or_nothing(read: Callable[[], list[T]]) -> list[T]:
 
 def _latest_notifications() -> list[dict[str, Any]]:
     """The latest entries of the notifications' journal; none where they are not installed."""
-    return notifications_panel.state().get("recent", [])
+    read = addon_action("recent_notifications")
+    return read() if read else []
 
 
 def live_alerts(_query: dict[str, str]) -> dict[str, Any]:

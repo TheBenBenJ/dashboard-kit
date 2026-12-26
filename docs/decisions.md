@@ -182,3 +182,7 @@ Each one with its reason. Change it here when it changes.
     car or a wealth, with a few figures typed in their settings. The records of the kit are given to it and take the place
     of the same figures there: what a document says is imported once and shown where one already looks. They stay written
     in the kit alone, so that each thing has one place to be corrected.
+51. **What one installation has alone is a module, not a fork.** The screens that watch a server, or a source only one person
+    may read, do not belong in a program everybody installs, and a copy of the program changed on the side would conflict
+    at each version. The program finds modules in a folder and asks them for screens, addresses, tasks, scripts and
+    styles; it names none, and runs without any.

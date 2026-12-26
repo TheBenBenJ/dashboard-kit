@@ -718,3 +718,9 @@ function safeUrl(url) {
   if (/^\/[a-z]/.test(url || '') && /^https?:$/.test(location.protocol)) return url;
   return /^https?:\/\//.test(url || '') ? url : null;
 }
+function rkReconcileChildren(box, nodes) {
+  nodes.forEach((node, index) => {
+    if (box.children[index] !== node) box.insertBefore(node, box.children[index] || null);
+  });
+  while (box.children.length > nodes.length) box.removeChild(box.lastChild);
+}

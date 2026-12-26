@@ -20,7 +20,7 @@ from unittest import mock
 from kit.auth import Auth
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
-from kit.engine import GATE_HEADER, LOCK, Engine, is_installed
+from kit.engine import GATE_HEADER, LOCK, PROGRAM, Engine, is_installed
 from kit.moving import Former, Packed, move_in, pack
 from kit.server import SETTINGS, build_server
 from tests.support import KitTest
@@ -103,6 +103,28 @@ class Environment(EngineTest):
         self.assertEqual(told["TICKETS_ROOT"], "/srv/tickets")
         self.assertEqual((told["DASHBOARD_HOST"], told["DASHBOARD_GATE_KEY"]), ("127.0.0.1", self.engine.key))
         self.assertNotEqual(told["PATH"], "/x")
+
+    def test_a_module_is_named_by_the_installation_never_by_the_settings(self) -> None:
+        # a module is code, and settings may come from a file somebody else made
+        self.engine.prepare()
+        (self.engine.config / "environment.json").write_text(json.dumps({"DASHBOARD_ADDONS": "/elsewhere"}))
+        self.assertEqual(self.engine.environment()["DASHBOARD_ADDONS"], "")
+        told = Engine(self.folder / "engine", "", self.program, addons="/opt/modules").environment()
+        self.assertEqual(told["DASHBOARD_ADDONS"], "/opt/modules")
+
+    def test_the_program_takes_a_module_beside_it(self) -> None:
+        """The real one: its page carries the scripts of the module, and its server answers the addresses it brings."""
+        module = self.folder / "addons" / "garden"
+        (module / "js").mkdir(parents=True)
+        (module / "js" / "50-garden.js").write_text("rkAddScreens({ ids: ['garden'] });")
+        (module / "routes.py").write_text("GET_ROUTES = {'/garden': print}")
+        asked = (
+            "from api.addon_routes import addon_get_route; from build.assemble import assemble_template;"
+            "assert addon_get_route('/garden') and \"ids: ['garden']\" in assemble_template()"
+        )
+        told = Engine(self.folder / "engine", "", addons=str(module.parent)).environment()
+        done = subprocess.run([sys.executable, "-c", asked], cwd=PROGRAM, env=told, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_damaged_choices_are_said_and_left_out(self) -> None:
         self.engine.prepare()

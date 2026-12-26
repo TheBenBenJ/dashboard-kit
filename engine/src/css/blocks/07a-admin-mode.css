@@ -1,0 +1,10 @@
+body.rk:not(.rk-admin) nav.themes .onglet.rk-adm,
+body.rk:not(.rk-admin) nav.themes .rk-groupe.rk-adm,
+body.rk:not(.rk-admin) nav.themes .onglet.rk-retour {
+  display: none;
+}
+body.rk.rk-admin nav.themes .onglet:not(.rk-adm):not(.rk-retour),
+body.rk.rk-admin nav.themes .rk-groupe:not(.rk-adm),
+body.rk.rk-admin nav.themes .rk-bascule {
+  display: none;
+}

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from core import activity, trips_store
 from core import refresh_log as journal
+from core.addons import added_script
 from core.given import GROCERIES, given_path, is_newer, is_run_inside
 from core.keychain_secrets import read_secret
 from core.paths import ROOT, log_path, migrate_legacy_layout, store_path
@@ -202,8 +203,8 @@ def freelance_due(force: bool) -> bool:
 
 
 def is_installed(script: str) -> bool:
-    """Whether this installation has the script: the public version of the program leaves some collectors out."""
-    return (ROOT / script).exists()
+    """Whether this installation has the script, its own or an added module's: the public version leaves some out."""
+    return added_script(script) is not None or (ROOT / script).exists()
 
 
 def can_sign_in(*secrets: str) -> bool:

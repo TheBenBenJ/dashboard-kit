@@ -3,7 +3,8 @@
 `engine/` is a whole dashboard, exported as it is and never edited here. It runs in processes of its own: a server
 that answers the kit alone, and a pass that reads the public sources and builds the page again. Everything it writes,
 its home folder included, stays in the data folder of the kit; what makes it somebody's is there, never in the program.
-`KIT_PROGRAM` names another folder, for a machine that has the program elsewhere: it is only read.
+`KIT_PROGRAM` names another folder, for a machine that has the program elsewhere: it is only read. `KIT_ADDONS` names a
+folder of modules (`engine/core/addons.py`): screens and tasks one installation adds to the program without changing it.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from pathlib import Path
 from kit.giving import OWNER, Giving
 
 PROGRAM = Path(os.environ.get("KIT_PROGRAM") or Path(__file__).resolve().parent.parent / "engine")
+ADDONS = os.environ.get("KIT_ADDONS", "")
 GATE_HEADER = "X-Dashboard-Gate"
 PASS_SECONDS = 600  # between two passes, as on the dashboard the program comes from
 BUILD_SECONDS, STOP_SECONDS = 180, 5
@@ -63,10 +65,10 @@ def _free_port() -> int:
 class Engine:
     """The program of one data folder. `settings` is the address of the kit's own screens, which its menu leads to."""
 
-    def __init__(self, folder: Path, settings: str, program: Path = PROGRAM) -> None:
+    def __init__(self, folder: Path, settings: str, program: Path = PROGRAM, addons: str = ADDONS) -> None:
         self.data, self.config, self.given = folder / "data", folder / "config", folder / "given"
         self._home, self._machine = folder / "home", folder / "machine"
-        self._settings, self._program = settings, program
+        self._settings, self._program, self._addons = settings, program, addons
         self._server: subprocess.Popen[bytes] | None = None
         self._pass: subprocess.Popen[bytes] | None = None
         self.key = secrets.token_urlsafe(32)
@@ -112,6 +114,7 @@ class Engine:
             "DASHBOARD_DATA": str(self.data),
             "DASHBOARD_CONFIG": str(self.config),
             "DASHBOARD_GIVEN": str(self.given),
+            "DASHBOARD_ADDONS": self._addons,  # code: whoever installs the kit names it, never settings moved in
             "DASHBOARD_AROUND_URL": self.gateway_url,
             "DASHBOARD_AI_URL": self.gateway_url or "http://127.0.0.1:0",  # nobody answers there
             "DASHBOARD_HOST": "127.0.0.1",

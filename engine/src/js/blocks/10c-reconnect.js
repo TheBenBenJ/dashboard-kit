@@ -106,13 +106,13 @@ function rkOpenReconnectSheet(request) {
     },
   });
 }
+const RK_LIVE_SIGN_INS = {};
 function rkReconnectButton(request) {
   return rkButton('Se reconnecter', {
     primary: true,
     onClick: (_button, event) => {
       if (event) event.stopPropagation();
-      if (cloudLoginKnows(request.key)) cloudLoginOpenSheet(request.key);
-      else rkOpenReconnectSheet(request);
+      (RK_LIVE_SIGN_INS[request.key] || rkOpenReconnectSheet)(request);
     },
   });
 }

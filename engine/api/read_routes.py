@@ -3,23 +3,21 @@
 from __future__ import annotations
 
 import gzip
-import http.client
 import json
 import logging
 import mimetypes
 import os
 import re
-import subprocess
 import threading
 import urllib.error
 import urllib.parse
-from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
-from api.admin_routes import read_tickets
+from api.addon_routes import addon_get_route
+from api.answers import ERROR_DETAIL_MAX_CHARS, READ_ERRORS, query_route, send_guarded_json
 from api.home import (
     batteries_state,
     car_state,
@@ -37,7 +35,7 @@ from api.section_chat import get_section_chat
 from api.security import send_json
 from api.shell_delivery import current_template_hash, try_shell_or_pwa_route
 from api.state import CONTEXT_STATE, RUNNING_REFRESH, HttpHandler
-from api.write import ERROR_DETAIL_MAX_CHARS, read_context, read_shared_ticks
+from api.write import read_context, read_shared_ticks
 from build.music_heard import heard_lists
 from core import music as musique
 from core import refresh_log as journal
@@ -49,11 +47,7 @@ from core.home_order import HomeOrder, StandHome, order_shortcuts
 from core.keychain_secrets import read_json_secret
 from core.owner import owner
 from core.paths import asset_path, cache_path, config_path, documents_root
-from panels import cloud_login as cloud_login_panel
 from panels import live as live_panel
-from panels import notifications as notifications_panel
-from panels import problems as problems_panel
-from panels import system as system_panel
 
 ONE_DAY_SECONDS = 86400
 ONE_WEEK_SECONDS = 7 * ONE_DAY_SECONDS
@@ -78,18 +72,6 @@ PAGE_GZIP_CACHE = GzipPageCache()
 PAGE_GZIP_LOCK = threading.Lock()
 
 logger = logging.getLogger(__name__)
-
-_READ_ERRORS = (
-    OSError,
-    ValueError,
-    LookupError,
-    TypeError,
-    AttributeError,
-    RuntimeError,
-    subprocess.SubprocessError,
-    urllib.error.URLError,
-    http.client.HTTPException,
-)
 
 
 def get_trips_history() -> tuple[Any, Any]:
@@ -197,17 +179,6 @@ def _send_cached_asset(handler: HttpHandler, body: bytes, content_type: str, max
     handler.wfile.write(body)
 
 
-def _send_guarded_json(
-    handler: HttpHandler, loader: Callable[[], Any], error_status: int = HTTPStatus.INTERNAL_SERVER_ERROR
-) -> None:
-    """Send `loader()` as JSON; a recoverable failure becomes {"erreur": ...} with `error_status`."""
-    try:
-        return send_json(handler, HTTPStatus.OK, loader())
-    except _READ_ERRORS as exc:
-        logger.warning("GET %s: %s: %s", handler.path.split("?")[0], type(exc).__name__, exc)
-        return send_json(handler, error_status, {"erreur": str(exc)[:ERROR_DETAIL_MAX_CHARS]})
-
-
 def _serve_exercise_asset(handler: HttpHandler, raw_path: str) -> None:
     rel = raw_path[len("/exercises/") :].split("?")[0]
     match = re.fullmatch(r"(muscles/)?([A-Za-z0-9_-]+)\.(jpg|svg)", rel)
@@ -252,7 +223,7 @@ def _stand_home() -> dict[str, Any]:
 def _get_home(handler: HttpHandler, raw_path: str) -> None:
 
     if is_driven():
-        return _send_guarded_json(handler, ask_home)
+        return send_guarded_json(handler, ask_home)
     config, index = home_config(), home_index()
     order = HomeOrder.from_config(config.get("ordre"))
     shortcuts = order_shortcuts(home_shortcuts("frais" in raw_path), index.get("raccourcis") or {}, order)
@@ -279,16 +250,6 @@ def _get_trips_summary(handler: HttpHandler, _raw_path: str) -> None:
     return handler.reply(HTTPStatus.OK, body)
 
 
-def _query_route(read: Callable[[dict[str, str]], dict[str, Any]]) -> Callable[[HttpHandler, str], None]:
-    """A route read with the query string, given to `read` as a dict."""
-
-    def route(handler: HttpHandler, raw_path: str) -> None:
-        query = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(raw_path).query).items()}
-        return _send_guarded_json(handler, lambda: read(query))
-
-    return route
-
-
 def _music_heard() -> dict[str, Any]:
     """What the music services plugged in around this program tell, read again at each opening."""
     return {"listes": [heard.to_dict() for heard in heard_lists(ask_around("/music"))]}
@@ -299,7 +260,7 @@ def _get_music_now_playing(handler: HttpHandler, raw_path: str) -> None:
         return send_json(handler, HTTPStatus.OK, musique.now_playing("appareils=1" in raw_path))
     except PermissionError:
         return handler.reply(HTTPStatus.FORBIDDEN, b"{}")
-    except _READ_ERRORS as exc:
+    except READ_ERRORS as exc:
         return send_json(handler, HTTPStatus.BAD_GATEWAY, {"erreur": str(exc)[:ERROR_DETAIL_MAX_CHARS]})
 
 
@@ -307,7 +268,7 @@ def _get_note_detail(handler: HttpHandler, raw_path: str) -> None:
     note_id = urllib.parse.unquote(raw_path[len("/notes/") :].split("?")[0])
     try:
         note = get_full_note(note_id) if handler.headers.get("X-Dashboard") == "1" else None
-    except _READ_ERRORS as exc:
+    except READ_ERRORS as exc:
         logger.warning("GET /notes/: %s", type(exc).__name__)
         return handler.reply(HTTPStatus.BAD_GATEWAY, b"{}")
     return send_json(handler, HTTPStatus.OK, note) if note else handler.reply(HTTPStatus.NOT_FOUND, b"{}")
@@ -415,25 +376,10 @@ def _try_static_route(handler: HttpHandler, raw_path: str, clean_path: str, page
         else:
             handler.reply(HTTPStatus.OK, drawn_portrait(owner().told_first_name), "image/svg+xml")
         return True
-    if clean_path in ("/office/pc.png", "/office/mac.png"):
-        picture = asset_path("bureau", clean_path.rsplit("/", 1)[-1])
-        if picture.exists():
-            handler.reply(HTTPStatus.OK, picture.read_bytes(), "image/png")
-            return True
     return False
 
 
-def _get_cloud_login(handler: HttpHandler, raw_path: str) -> None:
-    """GET /system/sign-in/<agent>: where its sign-in stands (a GET: the polling shows no loading bar)."""
-    agent = urllib.parse.urlsplit(raw_path).path[len("/system/sign-in/") :]
-    try:
-        return send_json(handler, HTTPStatus.OK, {"ok": True, "etat": cloud_login_panel.state(agent)})
-    except ValueError as error:
-        return send_json(handler, HTTPStatus.BAD_REQUEST, {"ok": False, "erreur": str(error)})
-
-
 _PREFIX_GET_ROUTES = (
-    ("/system/sign-in/", _get_cloud_login),
     ("/section-chat/", get_section_chat),
     ("/exercises/", _serve_exercise_asset),
     ("/company-logos/", _serve_company_logo),
@@ -449,22 +395,16 @@ _CLEAN_GET_ROUTES = {
     "/car": lambda handler, _raw: send_json(handler, HTTPStatus.OK, car_state(), default=str),
     "/trips": _get_trips_summary,
     "/trips/day": lambda handler, raw: send_json(handler, HTTPStatus.OK, get_trips_day(raw)),
-    "/notes": lambda handler, _raw: _send_guarded_json(handler, list_notes),
-    "/system/activity": _query_route(system_panel.activity),
-    "/system/activity/day": _query_route(system_panel.activity_day),
-    "/system/activity/group": _query_route(system_panel.activity_group),
-    "/live/news": _query_route(live_panel.live_news),
-    "/live/alerts": _query_route(live_panel.live_alerts),
-    "/live/markets": _query_route(live_panel.live_markets),
+    "/notes": lambda handler, _raw: send_guarded_json(handler, list_notes),
+    "/live/news": query_route(live_panel.live_news),
+    "/live/alerts": query_route(live_panel.live_alerts),
+    "/live/markets": query_route(live_panel.live_markets),
     "/music/now-playing": _get_music_now_playing,
-    "/music/likes": lambda handler, _raw: _send_guarded_json(handler, musique.recent_likes),
-    "/music/heard": lambda handler, _raw: _send_guarded_json(handler, _music_heard),
-    "/music": lambda handler, _raw: _send_guarded_json(handler, musique.library_state),
-    "/system": lambda handler, _raw: _send_guarded_json(handler, system_panel.state),
+    "/music/likes": lambda handler, _raw: send_guarded_json(handler, musique.recent_likes),
+    "/music/heard": lambda handler, _raw: send_guarded_json(handler, _music_heard),
+    "/music": lambda handler, _raw: send_guarded_json(handler, musique.library_state),
     "/refresh-runs": _get_refresh_runs,
-    "/screens": lambda handler, _raw: _send_guarded_json(handler, read_screens),
-    "/problems": lambda handler, _raw: _send_guarded_json(handler, problems_panel.state),
-    "/notifications": lambda handler, _raw: _send_guarded_json(handler, notifications_panel.state),
+    "/screens": lambda handler, _raw: send_guarded_json(handler, read_screens),
 }
 
 
@@ -498,9 +438,7 @@ def handle_get(handler: HttpHandler, page_path: Path) -> None:
     for prefix, route in _PREFIX_GET_ROUTES:
         if raw_path.startswith(prefix):
             return route(handler, raw_path)
-    if clean_path == "/tickets" or raw_path.startswith("/tickets/"):
-        return read_tickets(handler, urllib.parse.urlsplit(raw_path).path)
-    clean_route = _CLEAN_GET_ROUTES.get(clean_path)
+    clean_route = _CLEAN_GET_ROUTES.get(clean_path) or addon_get_route(clean_path)
     if clean_route:
         return clean_route(handler, raw_path)
     return handler.reply(HTTPStatus.NOT_FOUND, b"{}")

@@ -1,0 +1,65 @@
+body.rk .dp-barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+body.rk .dp-corps {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+body.rk .dp-corps.sans-carte {
+  grid-template-columns: 1fr;
+}
+body.rk .dp-carte {
+  min-height: 360px;
+}
+body.rk .dp-carte .rk-so-carte .ligne {
+  stroke: var(--rk-bleu);
+}
+body.rk .dp-champ {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: var(--rk-cadre);
+  border: 1px solid var(--rk-bord);
+  box-shadow: var(--rk-creux);
+  color: var(--rk-texte);
+  font: inherit;
+  font-size: var(--fs-base);
+}
+body.rk .dp-vue {
+  margin-bottom: 10px;
+}
+body.rk .dp-droite {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+body.rk .dp-statut:empty {
+  display: none;
+}
+@media (min-width: 861px) {
+  body.rk .dp-lieux-l {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 28px;
+  }
+}
+
+@media (max-width: 860px) {
+  body.rk .dp-corps {
+    grid-template-columns: 1fr;
+  }
+  body.rk .dp-carte {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+  body.rk .dp-champ {
+    font-size: var(--fs-lg);
+  }
+}

@@ -1625,12 +1625,7 @@ function rkPostRender(brief) {
   const staleReading = document.getElementById('rk-lecture');
   if (staleReading) staleReading.remove();
   rkRenderBatteryAlerts();
-  ticketStatusPill(
-    TICKETS_STATE.d
-      ? (TICKETS_STATE.d.questions || 0) + (TICKETS_STATE.d.validations || 0)
-      : (brief.themes.filter((theme) => theme.id === 'tickets')[0] || {}).questions || 0,
-    TICKETS_STATE.d
-  );
+  RK_AFTER_RENDER.forEach((run) => run(brief));
   if (!window.__rkBatt) {
     window.__rkBatt = setInterval(() => {
       rkLoadBatteries();

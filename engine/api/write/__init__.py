@@ -18,14 +18,8 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 
-from api.admin_routes import (
-    answer_problem,
-    set_cloud_agent,
-    sign_in_cloud_agent,
-    start_system_routine,
-    update_notification_group,
-    write_tickets,
-)
+from api.addon_routes import addon_post_routes
+from api.answers import ERROR_DETAIL_MAX_CHARS
 from api.background import rerun_after_context, schedule_rebuild, sync_tasks
 from api.home import (
     HOME_STATE,
@@ -43,6 +37,7 @@ from api.security import is_allowed_post, send_json
 from api.settings_rows import ROWS, merge_rows, read_rows, validate_rows
 from api.settings_week import DAYS, WEEK, validate_days, validate_week
 from api.state import (
+    ALLOWED_POST_PATHS,
     CONTEXT_STATE,
     GAME_MODE_RESPONSE,
     LOCK_CONFIG,
@@ -50,7 +45,6 @@ from api.state import (
     ROOT,
     RUNNING_REFRESH,
     TASKS_SYNC_EVENT,
-    TICKETS_POST_PATHS,
     HttpHandler,
     context_schemas,
 )
@@ -73,7 +67,6 @@ from core.paths import config_path, store_path
 IMPORT_MAX_BYTES = 200 * 2**20
 IMPORT_TIMEOUT_SECONDS = 240
 IMPORT_READ_CHUNK_BYTES = 1 << 20
-ERROR_DETAIL_MAX_CHARS = 160
 SMALL_BODY_MAX_BYTES = 1024
 NOTE_BODY_MAX_BYTES = 131_072
 FORM_BODY_MAX_BYTES = 2048
@@ -101,7 +94,7 @@ ENVELOPE_MONTHLY_MAX_EUR = 100000
 GAME_MODE_START_TIMEOUT_SECONDS = 60
 GAME_MODE_CLOCK_SKEW_SECONDS = 2
 
-__all__ = ["ERROR_DETAIL_MAX_CHARS", "handle_post", "read_context", "read_shared_ticks", "write_shared_ticks"]
+__all__ = ["handle_post", "read_context", "read_shared_ticks", "write_shared_ticks"]
 
 _WRITE_ERRORS = (
     OSError,
@@ -892,13 +885,8 @@ def _post_refresh(handler: HttpHandler) -> None:
 
 _POST_ROUTES = {
     "/trips/import": import_trips,
-    "/notifications/group": update_notification_group,
-    "/problems": answer_problem,
     "/outlook-decision": post_outlook_decision,
     "/game-mode": trigger_game_mode,
-    "/system/run": start_system_routine,
-    "/system/cloud-agent": set_cloud_agent,
-    "/system/sign-in": sign_in_cloud_agent,
     "/section-chat": post_section_chat,
     "/car": _post_car,
     "/car/logbook": _post_car,
@@ -926,15 +914,14 @@ _POST_ROUTES = {
 def handle_post(handler: HttpHandler) -> None:
     """Enforce security headers and dispatch every POST route."""
     adopt_english_path(handler)
-    if not is_allowed_post(handler):
+    added = addon_post_routes()
+    if not is_allowed_post(handler, {*ALLOWED_POST_PATHS, *added}):
         return handler.reply(HTTPStatus.FORBIDDEN, b"{}")
 
     path = handler.path
-    if path in TICKETS_POST_PATHS:
-        return write_tickets(handler)
     if path.startswith("/music/"):
         return _post_music(handler, path)
-    route = _POST_ROUTES.get(path)
+    route = _POST_ROUTES.get(path) or added.get(path)
     if route:
         return route(handler)
     return _post_refresh(handler)

@@ -211,11 +211,29 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 | `plugins/` | providers added by the person |
 | `engine/` | the folders of the program of the page: `data`, `config`, `given` (what the services answered), `home` (its secrets), `machine` (its journal) |
 
+## Modules
+
+What makes sense on one installation alone (the screens of a server, a private source) is a module: a folder beside the
+kit, never a change of `engine/`, which each version replaces. `KIT_ADDONS` names the folder that holds them, and the
+program loads each one it finds there (`engine/core/addons.py`):
+
+| File | What it brings |
+|---|---|
+| `<name>/themes.py` | screens: `THEMES`, screen id -> what builds it |
+| `<name>/routes.py` | addresses: `GET_ROUTES`, `GET_PREFIXES`, `POST_ROUTES` |
+| `<name>/actions.py` | `ACTIONS`, what the program may ask of it by name |
+| `<name>/steps.py` | `SCRIPTS`, a script of the refresh pass -> the module that does it |
+| `<name>/js/*.js`, `<name>/css/*.css` | the page: `rkAddScreens` declares the screens and what draws their blocks |
+
+A module runs with the rights of the kit: it is code, like a plugin. So it is named by the environment of the process,
+and settings moved in from another dashboard cannot name one.
+
 ## Settings of the process
 
 `KIT_HOST` (127.0.0.1), `KIT_PORT` (8787), `KIT_PUBLIC_PORT` and `KIT_PUBLIC_HOST` (what the
 browser uses, when they differ: the address shown), `KIT_DATA`, `KIT_PROGRAM` (the folder of the program of the page,
-when it is not `engine/`; `none` for the page of the kit), `KIT_INSTALL=docker`.
+when it is not `engine/`; `none` for the page of the kit), `KIT_ADDONS` (a folder of modules, see « Modules »),
+`KIT_INSTALL=docker`.
 
 ## Who can do what
 
