@@ -527,7 +527,7 @@ def import_trips(handler: HttpHandler) -> None:
             handler.rfile.read(min(size, IMPORT_MAX_BYTES))
         return send_json(
             handler,
-            HTTPStatus.CONTENT_TOO_LARGE if size else HTTPStatus.BAD_REQUEST,
+            HTTPStatus.REQUEST_ENTITY_TOO_LARGE if size else HTTPStatus.BAD_REQUEST,
             {"ok": False, "erreur": "Fichier vide ou trop gros (200 Mo au plus)"},
         )
     filename = urllib.parse.unquote(handler.headers.get("X-Nom") or "export.json")
@@ -561,7 +561,7 @@ def import_trips(handler: HttpHandler) -> None:
             if "aucun historique" in summary
             else summary[:SHORT_TEXT_MAX_CHARS]
         )
-        return send_json(handler, HTTPStatus.UNPROCESSABLE_CONTENT, {"ok": False, "erreur": err})
+        return send_json(handler, HTTPStatus.UNPROCESSABLE_ENTITY, {"ok": False, "erreur": err})
     schedule_rebuild("Import des déplacements")
     try:
         resume = json.loads(deplacements.SUMMARY_FILE.read_text(encoding="utf-8"))
