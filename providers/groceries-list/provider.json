@@ -2,6 +2,7 @@
   "id": "groceries-list",
   "name": "Tes courses",
   "capability": "groceries",
+  "shown_by": "kit",
   "summary": "Tes produits habituels et tes commandes : la liste se coche seule quand un produit est à racheter.",
   "guide": {
     "duration": "5 minutes",

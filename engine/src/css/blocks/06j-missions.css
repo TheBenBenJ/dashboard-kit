@@ -1,0 +1,27 @@
+body.rk .pret .mi-une {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+body.rk .pret .mi-titre {
+  margin: 0 0 4px;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+body.rk .pret .mi-une .rk-btn {
+  margin-top: 18px;
+}
+body.rk .pret .mi-compte .rk-li-tx > b {
+  font-weight: 500;
+}
+@container bk (min-width: 640px) {
+  body.rk .pret .mi-une {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 36px;
+  }
+
+}

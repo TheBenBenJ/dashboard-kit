@@ -1,0 +1,225 @@
+body.rk .pret .pret-courbe {
+  min-width: 0;
+}
+
+body.rk .pret .pret-trace {
+  position: relative;
+  height: 210px;
+  margin-top: 14px;
+}
+body.rk .pret .pret-trace svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+body.rk .pret .pret-trace path {
+  fill: none;
+  stroke: var(--pret-c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+body.rk .pret .pret-trace .reste {
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+  opacity: 0.7;
+}
+
+body.rk .pret .pret-trace .chute {
+  stroke: var(--cat-2);
+  stroke-width: 5;
+}
+body.rk .pret .pret-final {
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  display: grid;
+  justify-items: end;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+body.rk .pret .pret-trace .fond {
+  fill: var(--pret-c);
+  stroke: none;
+  opacity: 0.1;
+}
+body.rk .pret .pret-trace .fond.paye {
+  opacity: 0.32;
+}
+body.rk .pret .pret-repere {
+  position: absolute;
+  display: grid;
+  padding: 0 0 6px 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-100%);
+}
+body.rk .pret .pret-repere b {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+body.rk .pret .pret-repere.moi b {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+body.rk .pret .pret-repere::before {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: -5px;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pret-c);
+}
+body.rk .pret .pret-repere.moi::before {
+  bottom: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--pret-c);
+  background: #fff;
+}
+body.rk .pret :is(.pret-repere, .pret-final, .pret-montant, .pret-axe) :is(small, span) {
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+}
+body.rk .pret .pret-axe {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+body.rk .pret .pret-axe.noms span {
+  flex: 1;
+  overflow: hidden;
+  text-align: center;
+  font-size: clamp(0.62rem, 1.6cqi, 0.8rem);
+}
+body.rk .pret .pret-pied {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+body.rk .pret .pret-pied > .rk-cadre {
+  min-width: 0;
+  margin: 0 !important;
+}
+body.rk .pret .pret-point {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+:root body.rk .rk-fiche.bk-fiche .rk-f-zone > .note + :is(.pret-dossier, .pret-restant) {
+  margin-top: 14px;
+}
+body.rk .pret .pret-montant {
+  display: grid;
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.rk .pret .pret-cle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--rk-t2);
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+}
+body.rk .pret .pret-annees {
+  display: flex;
+  align-items: stretch;
+  height: 150px;
+  margin-top: 14px;
+}
+body.rk .pret .pret-annees > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 min(2.5px, 0.3vw);
+  opacity: 0.45;
+}
+body.rk .pret .pret-annees > :is(.moi, :hover) {
+  opacity: 1;
+}
+body.rk .pret .pret-annees > .prevu i {
+  mask-image: repeating-linear-gradient(135deg, #000 0 4px, transparent 4px 7px);
+}
+body.rk .pret .pret-annees i:first-child {
+  border-radius: var(--r-xs) var(--r-xs) 0 0;
+}
+body.rk .pret .pret-annees i:last-child {
+  border-radius: 0 0 var(--r-2xs) var(--r-2xs);
+}
+body.rk .pret .pret-renvois {
+  padding: 6px 14px;
+}
+@container bk (min-width: 640px) {
+  body.rk .pret .pret-pied {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.rk .pret .pret-renvois {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+  body.rk .pret .pret-renvois > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+
+  body.rk .bk-fiche .pret-restant table.t tr > :is(:nth-child(1), :nth-child(4)) {
+    display: none;
+  }
+  body.rk .bk-fiche .pret-restant table.t :is(th, td) {
+    font-size: var(--fs-base) !important;
+  }
+  body.rk .bk-fiche .pret-restant table.t th {
+    white-space: normal;
+  }
+
+  :root body.rk .rk-fiche.bk-fiche .pret-trimestres table.t tr > :is(th, td) {
+    padding: 9px 2px;
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+    white-space: normal;
+  }
+  :root body.rk .rk-fiche.bk-fiche .pret-trimestres table.t tr > th {
+    font-size: var(--fs-2xs) !important;
+  }
+  :root
+    body.rk
+    .rk-fiche.bk-fiche
+    .pret-trimestres
+    table.t
+    td:is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+    white-space: nowrap;
+  }
+  body.rk .rk-fiche .carte.em-bloc > table.t-echeancier {
+    max-height: calc(90dvh - 270px);
+  }
+  body.rk .rk-fiche .em-sel {
+    flex-basis: 160px;
+  }
+  body.rk .rk-fiche .carte.em-bloc > table.t-echeancier tr {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  }
+
+  body.rk .rk-fiche .carte.em-bloc > table.t-echeancier td.em-per {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+}

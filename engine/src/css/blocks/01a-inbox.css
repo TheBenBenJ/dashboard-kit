@@ -1,0 +1,17 @@
+:root body.rk .it-detail > span {
+  display: block;
+}
+:root body.rk .ib-col .it-li[hidden] {
+  display: none;
+}
+
+@media (min-width: 861px) and (max-width: 1179px) {
+  :root body.rk .pc-row.pair.trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1180px) {
+  :root body.rk .pc-row.pair.trio {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

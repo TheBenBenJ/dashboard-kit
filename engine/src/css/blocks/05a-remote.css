@@ -1,0 +1,169 @@
+body.rk .tl-page {
+  display: grid;
+  gap: 18px;
+  container: tl-page / inline-size;
+}
+body.rk .tl-page > .tl-scenes:empty {
+  display: none;
+}
+body.rk .tl-grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+
+body.rk .tl-colonne {
+  display: contents;
+}
+body.rk .tl-colonne > [data-type='mode_jeu'] {
+  order: 1;
+}
+body.rk .tl-page .rk-cadre {
+  min-width: 0;
+  margin: 0 !important;
+}
+
+:root body.rk .tl-page .rk-halo {
+  --halo-force: 28%;
+}
+:root[data-theme='dark'] body.rk .tl-page .rk-halo.rk-halo.rk-halo.rk-halo {
+  --halo-force: 34%;
+}
+body.rk .tl-page [data-type='maison'] {
+  --halo: var(--rk-bleu);
+  --halo-2: var(--rk-c-cyan);
+}
+body.rk .tl-page [data-type='batteries'] {
+  --halo: var(--rk-vert);
+  --halo-2: var(--rk-c-cyan);
+}
+body.rk .tl-page [data-type='mode_jeu'] {
+  --halo: var(--rk-c-violet);
+  --halo-2: var(--rk-c-rose);
+}
+
+:root body.rk .tl-scenes > .maison-accs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte {
+  --halo: var(--rk-obj, var(--rk-t3));
+  --halo-force: 40%;
+  flex: 1 1 calc((100% - (var(--scenes) - 1) * 14px) / var(--scenes) - 1px);
+  align-items: stretch;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 118px;
+  padding: 16px 18px;
+  border-radius: var(--r-xl) !important;
+  background:
+    radial-gradient(
+      90% 130% at 100% 0,
+      color-mix(in srgb, var(--halo) var(--halo-force), transparent),
+      transparent 68%
+    ),
+    var(--v-glass) !important; 
+}
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte.on {
+  --halo-force: 72%;
+}
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte .tete {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte .tete i,
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte.on .tete i {
+  width: 30px;
+  height: 30px;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--rk-obj-t, var(--rk-t2)) !important;
+}
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte .tete i .ico {
+  width: 28px;
+  height: 28px;
+}
+:root body.rk .tl-scenes > .maison-accs > .maison-acc-carte .tete b {
+  display: block;
+  font-size: var(--fs-lg);
+  line-height: 1.2;
+  white-space: normal;
+}
+
+@container tl-page (min-width: 900px) {
+  body.rk .tl-grille {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-content: stretch;
+  }
+  body.rk .tl-colonne:only-child {
+    grid-column: 1 / -1;
+  }
+
+  body.rk .tl-colonne:only-child .maison-corps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px 28px;
+  }
+
+  body.rk .tl-colonne {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  body.rk .tl-colonne > [data-type='maison'] {
+    flex: 1 1 auto;
+  }
+  body.rk .tl-grille .maison-accs {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+  body.rk .tl-page #rk-batteries .bt-anneaux {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body.rk .tl-page #rk-batteries .bt-anneaux.nombreuses {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.rk .tl-page #rk-batteries .nombreuses .bt-an {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-content: center;
+    justify-items: start;
+    gap: 0 8px;
+    padding: 10px 6px 10px 10px;
+  }
+  body.rk .tl-page #rk-batteries .nombreuses .bt-r {
+    grid-row: 1 / span 2;
+  }
+  body.rk .tl-page #rk-batteries .nombreuses .bt-corps {
+    max-width: 100%;
+  }
+  body.rk .tl-page #rk-batteries .nombreuses .bt-nom {
+    font-size: var(--fs-base); 
+    letter-spacing: -0.01em;
+  }
+  body.rk .tl-page #rk-batteries .nombreuses .bt-n {
+    margin-left: 0;
+  }
+}
+@media (max-width: 860px) {
+  :root body.rk .tl-scenes > .maison-accs {
+    gap: 10px;
+  }
+  :root body.rk .tl-scenes > .maison-accs > .maison-acc-carte {
+    flex-basis: calc((100% - 10px) / 2 - 1px);
+    min-height: 92px;
+    padding: 12px;
+    border-radius: var(--r-lg) !important;
+  }
+  :root body.rk .tl-scenes > .maison-accs.nombreuses > .maison-acc-carte {
+    flex-basis: calc((100% - 20px) / 3 - 1px);
+  }
+  :root body.rk .tl-scenes > .maison-accs > .maison-acc-carte .tete b {
+    font-size: var(--fs-base);
+  }
+}

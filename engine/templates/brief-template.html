@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<script>
+try {
+  document.documentElement.dataset.theme = localStorage.getItem('perso:mode') || 'light';
+} catch {
+  document.documentElement.dataset.theme = 'light';
+}
+(() => {
+  const BOOT_TIMEOUT_MS = 5000;
+  let reported = false;
+  function extractGenereA() {
+    try {
+      const raw = (document.getElementById('data') || {}).textContent || '';
+      const match = raw.match(/"genere_a"\s*:\s*"([^"]+)"/);
+      return match ? match[1] : '';
+    } catch {
+      return '';
+    }
+  }
+  function renderBootError(detail) {
+    const root = document.documentElement;
+    root.classList.add('rk-boot-error');
+    root.dataset.bootError = detail.message;
+    const mount = () => {
+      if (!document.body) return;
+      let panel = document.getElementById('rk-boot-error');
+      if (!panel) {
+        panel = document.createElement('section');
+        panel.id = 'rk-boot-error';
+        panel.setAttribute('role', 'alert');
+        panel.dataset.bootError = 'true';
+        document.body.prepend(panel);
+      }
+      panel.dataset.bootStage = detail.stage;
+      panel.textContent = '';
+      const box = document.createElement('div');
+      box.className = 'rk-be-card';
+      const title = document.createElement('h1');
+      title.textContent = 'Erreur au chargement du dashboard';
+      const lead = document.createElement('p');
+      lead.className = 'rk-be-lead';
+      lead.textContent =
+        "Ce n'est pas un problème de thème ni de déploiement : le JavaScript a échoué avant le montage de l'interface.";
+      const meta = document.createElement('div');
+      meta.className = 'rk-be-meta';
+      const gabarit = (document.querySelector('meta[name="gabarit"]') || {}).content || '';
+      const genereA = extractGenereA();
+      meta.textContent = [
+        'Étape : ' + detail.stage,
+        gabarit ? 'Gabarit : ' + gabarit : '',
+        genereA ? 'Page générée : ' + genereA : '',
+        location.hash ? 'Écran : ' + location.hash : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const msg = document.createElement('p');
+      msg.className = 'rk-be-msg';
+      msg.textContent = detail.message;
+      const pre = document.createElement('pre');
+      pre.className = 'rk-be-stack';
+      pre.textContent = detail.stack || detail.location || '(aucune pile disponible)';
+      const reload = document.createElement('button');
+      reload.type = 'button';
+      reload.className = 'rk-be-btn';
+      reload.textContent = 'Recharger la page';
+      reload.onclick = () => location.reload();
+      box.append(title, lead, meta, msg, pre, reload);
+      panel.appendChild(box);
+    };
+    if (document.body) mount();
+    else document.addEventListener('DOMContentLoaded', mount, { once: true });
+  }
+  window.__rkReportBootError = (error, stage) => {
+    if (reported) return;
+    reported = true;
+    const message =
+      error && typeof error === 'object' && 'message' in error
+        ? String(error.message || error)
+        : String(error || 'Erreur inconnue');
+    const stack = error && typeof error === 'object' && error.stack ? String(error.stack) : '';
+    renderBootError({ stage: stage || 'boot', message, stack, location: '' });
+  };
+  window.addEventListener('error', (event) => {
+    if (document.documentElement.classList.contains('rk-pret')) return;
+    if (event.message && event.message.indexOf('ResizeObserver') === 0) return;
+    const loc = event.filename ? event.filename + ':' + event.lineno + ':' + event.colno : '';
+    if (event.error) window.__rkReportBootError(event.error, 'window.error');
+    else if (!reported) {
+      reported = true;
+      renderBootError({
+        stage: 'window.error',
+        message: event.message || 'Erreur de script au démarrage',
+        stack: loc,
+        location: loc,
+      });
+    }
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    if (document.documentElement.classList.contains('rk-pret')) return;
+    window.__rkReportBootError(event.reason || 'Promesse rejetée au démarrage', 'unhandledrejection');
+  });
+  /* The watchdog counts from the end of the page's download, not from this first script: on the
+     iPhone over 5G the 2 MB page and its parsing took longer than 5 s, reported as a crash
+    . A mount that only came late clears that report. */
+  function clearLateTimeout() {
+    const root = document.documentElement;
+    if (!root.classList.contains('rk-pret') || root.dataset.bootStage !== 'timeout') return;
+    root.classList.remove('rk-boot-error');
+    delete root.dataset.bootError;
+    delete root.dataset.bootStage;
+    const panel = document.getElementById('rk-boot-error');
+    if (panel) panel.remove();
+  }
+  function armWatchdog() {
+    setTimeout(() => {
+      if (document.documentElement.classList.contains('rk-pret') || reported) return;
+      window.__rkReportBootError(
+        new Error('Montage interrompu : la classe .rk-pret n’a pas été posée sous 5 s.'),
+        'timeout'
+      );
+      document.documentElement.dataset.bootStage = 'timeout';
+      new MutationObserver(clearLateTimeout).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+    }, BOOT_TIMEOUT_MS);
+  }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', armWatchdog, { once: true });
+  else armWatchdog();
+})();
+</script>
+<meta name="theme-color" content="#eef2fb">
+<script>
+// iOS paints the notch area with theme-color: it follows the Dashboard's mode, not the phone's
+document.querySelector('meta[name="theme-color"]').content =
+  document.documentElement.dataset.theme === 'dark' ? '#0a0e1f' : '#eef2fb';
+</script>
+<style>/* Keep the page hidden until Ranketta finishes mounting (.rk-pret).
+  On boot failure (.rk-boot-error), .page stays hidden and #rk-boot-error displays the exact error
+  and stack trace so neither the user nor an agent ever mistakes a JS crash for an old theme. */
+html{background:#FFFFFF;color:#171717} html[data-theme="dark"]{background:#0A0A0A;color:#FAFAFA}
+html:not(.rk-pret):not(.rk-boot-error) .page{visibility:hidden}
+html.rk-boot-error .page{display:none!important}
+html.rk-pret #rk-boot,html.rk-boot-error #rk-boot{display:none}
+#rk-boot-error{min-height:100vh;display:grid;place-items:center;padding:24px;font-family:'Geist',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}
+#rk-boot-error .rk-be-card{max-width:760px;width:100%;background:#FFFFFF;border:1px solid #E5E5E5;border-radius:16px;padding:24px 28px}
+html[data-theme="dark"] #rk-boot-error .rk-be-card{background:#1B1B1B;border-color:#2A2A2A}
+#rk-boot-error h1{margin:0 0 8px;font-size:1.25rem;color:#DC2626}
+html[data-theme="dark"] #rk-boot-error h1{color:#F87171}
+#rk-boot-error .rk-be-lead{margin:0 0 12px;font-size:.94rem;color:#525252;line-height:1.5}
+html[data-theme="dark"] #rk-boot-error .rk-be-lead{color:#D4D4D4}
+#rk-boot-error .rk-be-meta{margin:0 0 14px;font-size:.82rem;color:#737373}
+html[data-theme="dark"] #rk-boot-error .rk-be-meta{color:#A3A3A3}
+#rk-boot-error .rk-be-msg{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#F5F5F5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86rem;font-weight:600;word-break:break-word}
+html[data-theme="dark"] #rk-boot-error .rk-be-msg{background:#141414}
+#rk-boot-error .rk-be-stack{margin:0 0 16px;padding:12px;border-radius:10px;background:#F5F5F5;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;line-height:1.45;overflow-x:auto;white-space:pre-wrap;word-break:break-word;color:#525252}
+html[data-theme="dark"] #rk-boot-error .rk-be-stack{background:#141414;color:#D4D4D4}
+#rk-boot-error .rk-be-btn{border:1px solid #E5E5E5;background:#2F55D4;color:#FFFFFF;border-radius:10px;padding:8px 16px;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer}
+html[data-theme="dark"] #rk-boot-error .rk-be-btn{border-color:#2A2A2A;background:#3B63E6}
+</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<title>Dashboard perso</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="gabarit" content="__GABARIT__">
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+/* {{SRC_CSS}} */
+</style>
+</head>
+<body class="rk">
+<div id="rk-boot"></div>
+<script>
+/* {{SRC_BOOT}} */
+</script>
+<svg class="rk-filtres" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
+  
+  <filter id="rk-g-relief" x="-10%" y="-20%" width="120%" height="150%" color-interpolation-filters="sRGB">
+    <feOffset in="SourceAlpha" dy="1.2" result="bas"/><feComposite in="SourceAlpha" in2="bas" operator="out" result="arete"/>
+    <feFlood class="rk-g-reflet"/><feComposite in2="arete" operator="in" result="reflet"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1" result="flou-bas"/>
+    <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
+    <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/><feMergeNode in="reflet"/></feMerge>
+  </filter>
+  
+  <filter id="rk-g-relief-arc" filterUnits="userSpaceOnUse" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feOffset in="SourceAlpha" dy="1.2" result="bas"/><feComposite in="SourceAlpha" in2="bas" operator="out" result="arete"/>
+    <feFlood class="rk-g-reflet"/><feComposite in2="arete" operator="in" result="reflet"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1" result="flou-bas"/>
+    <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
+    <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/><feMergeNode in="reflet"/></feMerge>
+  </filter>
+  <filter id="rk-g-ombre" filterUnits="userSpaceOnUse" x="-5%" y="-10%" width="110%" height="125%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1.2" result="flou-bas"/>
+    <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
+    <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="rk-g-ombre-pt" x="-60%" y="-60%" width="220%" height="240%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1.2" result="flou-bas"/>
+    <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
+    <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs></svg>
+<div class="page">
+  <header class="tete">
+    <nav class="themes" id="onglets" role="tablist" aria-label="Thèmes"></nav>
+  </header>
+  <div class="tuiles" id="tuiles"></div>
+  <div class="scene" id="scene"></div>
+</div>
+<script type="application/json" id="data">
+<!--DONNEES-->
+</script>
+<script>
+// Every POST to server.py must include this header; otherwise the server rejects cross-origin web pages.
+(() => {
+  const nativeFetch = window.fetch;
+  window.fetch = (url, options) => {
+    let opts = options;
+    if (opts && opts.method === 'POST' && String(url).charAt(0) === '/') {
+      const headers = new Headers(opts.headers);
+      headers.set('X-Dashboard', '1');
+      opts = Object.assign({}, opts, { headers });
+    }
+    return nativeFetch.call(window, url, opts);
+  };
+})();
+(() => {
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  // Keep literal 'var PUBLIE = false;' — build/formatters.py replaces this exact string when publishing.
+  var PUBLIE = false;
+  window.__rkOwner = DATA.proprietaire;
+  window.__rkChatModels = DATA.discussion;
+  let briefs = DATA.briefs;
+  let dayIndex = 0;
+  let themeIndex = 0;
+  /* {{SRC_JS}} */
+  try {
+    renderBrief(rkInitialTabId());
+    rkApplyHashRoute(rkParseHashRoute()); /* URL hash (#screen), else session screen, else persisted admin mode */
+    initLiveSync();
+  } catch (bootError) {
+    if (window.__rkReportBootError) window.__rkReportBootError(bootError, 'boot');
+    throw bootError;
+  }
+})();
+</script>
+</body>
+</html>

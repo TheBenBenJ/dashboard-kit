@@ -1,0 +1,210 @@
+body.rk .nt-barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+body.rk .nt-barre .rk-search {
+  flex: 0 1 440px;
+  width: auto;
+}
+body.rk .nt-lu {
+  margin-left: auto;
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+}
+:root body.rk [data-part='epingles'] {
+  margin: 0 0 18px;
+}
+body.rk [data-part='epingles'] > .rk-contenu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  padding: 14px 22px 22px !important;
+}
+
+body.rk .nt-carte {
+  --rk-texte: #1d1a10;
+  --rk-t2: #4f4932;
+  --rk-t3: #766d4e;
+  --rk-t4: #a2986f;
+}
+:root[data-theme='dark'] body.rk .nt-carte {
+  --rk-texte: #fff8e2;
+  --rk-t2: #ddd5bb;
+  --rk-t3: #b5ab89;
+  --rk-t4: #8d8464;
+  background: linear-gradient(165deg, #4a4329, #3a3522);
+  box-shadow: none;
+}
+body.rk .nt-mur {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+body.rk .nt-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+body.rk .nt-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: linear-gradient(165deg, #fff6d6, #fbeecb);
+  box-shadow: 0 5px 16px rgba(110, 90, 30, 0.1);
+  cursor: pointer;
+  outline: 0;
+  overflow-wrap: anywhere;
+  transition: box-shadow 0.15s;
+}
+body.rk .nt-carte:hover {
+  box-shadow: 0 8px 22px rgba(110, 90, 30, 0.18);
+}
+body.rk .nt-carte:focus-visible {
+  outline: 2px solid var(--rk-t4);
+  outline-offset: 2px;
+}
+body.rk .nt-titre {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--rk-texte);
+}
+body.rk .nt-texte {
+  width: 100%;
+  white-space: pre-wrap;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  color: var(--rk-t2);
+}
+body.rk .nt-texte.court {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 16;
+  overflow: hidden;
+}
+body.rk :is(.nt-texte, .nt-cases) a {
+  color: var(--rk-bleu);
+  text-underline-offset: 2px;
+}
+body.rk .nt-cases {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+body.rk .nt-cases li {
+  display: flex;
+  gap: 8px;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  color: var(--rk-t2);
+}
+body.rk .nt-cases li.fait span {
+  text-decoration: line-through;
+  color: var(--rk-t4);
+}
+body.rk .nt-case {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1.5px solid var(--rk-t4);
+  border-radius: var(--r-2xs);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  color: var(--rk-t3);
+}
+body.rk .nt-case .ico {
+  width: 10px;
+  height: 10px;
+}
+body.rk .nt-plus {
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  color: var(--rk-t3);
+}
+body.rk .nt-masque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-md);
+  letter-spacing: 0.12em;
+  color: var(--rk-t3);
+}
+body.rk .nt-masque .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--rk-bleu);
+}
+body.rk .nt-lien {
+  display: block;
+  width: 100%;
+  text-decoration: none;
+}
+body.rk .nt-lien b {
+  display: block;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--rk-texte);
+}
+body.rk .nt-lien small {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--rk-t3);
+}
+body.rk .nt-img {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-md);
+}
+body.rk .rk-fiche-corps .nt-texte {
+  margin: 0 0 14px;
+  font-size: var(--fs-lg);
+  line-height: 1.6;
+  color: var(--rk-texte);
+}
+body.rk .rk-fiche-corps .nt-cases {
+  margin: 0 0 14px;
+  padding: 0;
+  gap: 7px;
+}
+body.rk .rk-fiche-corps .nt-img {
+  margin: 0 0 14px;
+}
+body.rk .rk-fiche-corps .nt-lien {
+  margin: 0 0 14px;
+}
+@media (max-width: 700px) {
+  body.rk .nt-barre .rk-search {
+    flex-basis: 100%;
+  }
+  body.rk .nt-lu {
+    display: none;
+  }
+  body.rk .nt-mur,
+  body.rk .nt-col {
+    gap: 12px;
+  }
+  body.rk .nt-carte {
+    padding: 16px;
+  }
+  body.rk [data-part='epingles'] > .rk-contenu {
+    padding: 12px 18px 18px !important;
+  }
+}

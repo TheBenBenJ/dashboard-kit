@@ -1,0 +1,112 @@
+body.rk .rk-moi-w {
+  position: relative;
+  display: inline-flex;
+}
+body.rk .rk-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max-content;
+  min-width: 272px;
+  max-width: calc(100vw - 28px);
+  padding: 7px;
+  border: 1px solid var(--rk-bord);
+  border-radius: var(--r-lg);
+  background: var(--rk-panneau);
+  box-shadow: var(--rk-ombre-l);
+  display: none;
+  z-index: 40;
+  text-align: left;
+  white-space: normal;
+  transform-origin: calc(100% - 20px) 0;
+}
+body.rk .rk-menu.ouvert {
+  display: block;
+  animation: rk-menu-ouvre 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes rk-menu-ouvre {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+body.rk .rk-mn-g + .rk-mn-g {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rk-bord-2);
+}
+body.rk .rk-mn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 5px 10px 5px 6px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--rk-texte);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+body.rk .rk-mn:hover,
+body.rk .rk-mn:focus-visible {
+  background: var(--rk-pilule);
+}
+body.rk .rk-mn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+body.rk .rk-menu .rk-mn-p {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  background: var(--rk-pilule);
+  color: var(--rk-bleu);
+}
+body.rk .rk-menu .rk-mn-p > svg {
+  color: inherit;
+  margin: 0;
+  width: 18px;
+  height: 18px;
+}
+body.rk .rk-menu .rk-mn-t {
+  flex: 1;
+  min-width: 0;
+}
+body.rk .rk-menu :is(.rk-mn-t, .rk-mn-t > span) {
+  display: block;
+  overflow: visible;
+  font: inherit;
+  letter-spacing: normal;
+  color: inherit;
+}
+
+body.rk .rk-menu .rk-mn-s small {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--rk-t3);
+}
+body.rk .rk-mn-s small:not(:empty) + small:not(:empty)::before {
+  content: '·';
+  margin: 0 5px;
+}
+
+body.rk .rk-mn .maison-switch:not(.on) {
+  background: color-mix(in srgb, var(--rk-t4) 45%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  body.rk .rk-menu.ouvert {
+    animation: none;
+  }
+}

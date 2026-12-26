@@ -1,0 +1,146 @@
+body.rk .rk-tabbar {
+  display: none;
+}
+@media (max-width: 860px) {
+
+  body.rk {
+    --tb-h: 62px;
+    --tb-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
+  }
+  body.rk .rk-tabbar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: var(--tb-bottom);
+    z-index: 60;
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    height: var(--tb-h);
+  }
+  body.rk .rk-tb-capsule {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: stretch;
+    position: relative;
+    isolation: isolate;
+    padding: 4px;
+    border-radius: var(--r-pill);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body.rk .rk-tb-capsule::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  body.rk .rk-tb-capsule::before,
+  body.rk .rk-tb-bubble,
+  body.rk .rk-tb-btn {
+    z-index: 1;
+  }
+
+  body.rk .rk-tb-lens {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  body.rk .rk-tb-bubble {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / var(--tb-count, 5));
+    border-radius: var(--r-pill);
+    pointer-events: none;
+    transform: translateX(calc(var(--tb-rank, 0) * 100%));
+    transition:
+      transform 0.45s cubic-bezier(0.3, 1.4, 0.45, 1),
+      scale 0.25s,
+      background-color 0.25s;
+  }
+  body.rk .rk-tb-held > .rk-tb-bubble {
+    scale: 1.08 1.12;
+  }
+
+  body.rk .rk-tb-carried > .rk-tb-bubble {
+    scale: 1.12 1.2;
+    transition-duration: 0.1s, 0.25s, 0.25s;
+    transition-timing-function: ease-out;
+  }
+  body.rk .rk-tb-over {
+    scale: 1.12;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.rk :is(.rk-tb-bubble, .rk-tb-btn) {
+      transition: none;
+    }
+  }
+  body.rk .rk-tb-btn {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: scale 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.rk .rk-tb-btn .ico {
+    width: 22px;
+    height: 22px;
+  }
+
+  body.rk .page {
+    padding-bottom: calc(var(--tb-h) + var(--tb-bottom) + 26px) !important;
+  }
+}
+
+:host > .rk-lens-root,
+:host > .rk-lens-root > rk-lens-body.rk {
+  display: contents;
+}
+:host > .rk-lens-root::before,
+:host > .rk-lens-root > rk-lens-body.rk::before {
+  content: none;
+}
+.rk-lens-root :is(.rk-lens-edges, .rk-lens-end, .rk-lens-band, .rk-lens-ring) {
+  position: absolute;
+  overflow: hidden;
+}
+
+.rk-lens-root :is(.rk-lens-edges, .rk-lens-end) {
+  top: 0;
+  bottom: 0;
+}
+.rk-lens-root .rk-lens-ring {
+  border-radius: 50%;
+}
+.rk-lens-root :is(.rk-lens-plane, .rk-lens-ambient, .rk-lens-sheet) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.rk-lens-root .rk-lens-ambient {
+  background: var(--v-ambient);
+}

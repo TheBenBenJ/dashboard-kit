@@ -1,0 +1,197 @@
+@media (orientation: landscape) and (max-height: 500px) {
+  :root body.rk {
+
+    --stage-left: max(14px, calc(env(safe-area-inset-left, 0px) - 6px));
+    --stage-right: max(14px, calc(env(safe-area-inset-right, 0px) - var(--rk-card-in)));
+    --stage-h: calc(100dvh - 28px);
+  }
+
+  :root body.rk .diapo.active {
+    min-height: calc(100dvh + 80px);
+  }
+
+  :root
+    body.rk
+    :is(
+      #journal .journee.hero,
+      .nw-poster,
+      .bk-ana,
+      .pc-overview > .pc-row:first-child > .rk-cadre,
+      .bloc:first-child > .rk-cadre:has(> .mq-lecteur, > .lecture > .rk-lc > .rk-li:nth-child(2)),
+      .tl-scenes > .maison-accs,
+      .vt-heros,
+      .fi-grille > .rk-cadre:first-child
+    ) {
+    min-height: var(--stage-h);
+  }
+
+  :root body.rk .so-wall {
+    --so-row: calc((var(--stage-h) - 8px) / 2);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  :root body.rk #journal .journee.hero {
+    display: grid;
+    align-content: space-between;
+    padding-block: 14px;
+  }
+  :root body.rk #journal .hero .hm-trace {
+    height: 56px;
+  }
+  :root body.rk #journal .hero .sem {
+    margin-top: 8px;
+  }
+  :root body.rk #journal .hero .jd {
+    padding-block: 9px 6px;
+  }
+  :root body.rk #journal .hero .jd .mt-glyphe {
+    width: 28px;
+    height: 28px;
+  }
+
+  :root body.rk :is(.pc-overview > .pc-row:first-child, .bloc:first-child) > .rk-cadre > .lecture {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  :root
+    body.rk
+    :is(.pc-overview > .pc-row:first-child, .bloc:first-child)
+    > .rk-cadre
+    > .lecture
+    > .rk-lc {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+  :root
+    body.rk
+    :is(.pc-overview > .pc-row:first-child, .bloc:first-child)
+    > .rk-cadre
+    > .lecture
+    > .rk-lc
+    > .rk-li {
+    padding-block: 4px;
+  }
+
+  :root body.rk .bk-ana > .bk-ana-in {
+    flex: 1;
+    align-content: center;
+  }
+  :root body.rk .bk-ana .bk-hero-in > :is(.bk-h, .bk-courbe-box, .bk-leg) {
+    display: none;
+  }
+
+  :root body.rk .bk-ana > .rk-contenu {
+    margin-block: -8px;
+  }
+  :root body.rk .bk-ana > .rk-more {
+    display: none;
+  }
+  :root body.rk .bk-acc .bk-ana .bk-chiffres {
+    margin-block: 10px;
+  }
+  :root body.rk .bk-acc .bk-ana .anneau {
+    flex-wrap: nowrap;
+  }
+  :root body.rk .bk-acc .bk-ana .anneau svg {
+    flex: none;
+    width: 132px;
+    height: 132px;
+  }
+
+  :root body.rk .vt-heros .vt-infos {
+    min-height: var(--stage-h);
+    gap: 12px;
+    padding-block: 12px;
+  }
+
+  :root body.rk .mq-lecteur {
+    align-content: space-between;
+    flex: 1;
+    gap: 16px;
+    padding-top: 18px;
+  }
+
+  :root body.rk .fi-grille > .rk-cadre:first-child .fi-page {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 9px;
+    min-height: 92px;
+    padding: 8px 10px;
+  }
+  :root body.rk .fi-page > i {
+    flex: none;
+  }
+  :root body.rk .fi-page b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  :root body.rk .lv > .pc-row.pair.nw-first {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :root body.rk .lv > .pc-row:first-child > .lv-thread {
+    height: var(--stage-h);
+  }
+  :root body.rk .lv > .pc-row:first-child > .lv-thread > .rk-contenu {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  :root body.rk .lv > .lv-markets {
+    height: var(--stage-h);
+  }
+  :root body.rk .lv > .lv-markets > .bk-ana-in {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  :root body.rk .lv-markets .lv-list {
+    align-self: stretch;
+    overflow-y: auto;
+  }
+  :root body.rk .lv-worth .lv-curve {
+    height: 92px;
+    margin-block: 8px;
+  }
+  :root body.rk .lv-worth .bk-chiffres {
+    margin-block: 0;
+  }
+  :root body.rk .lv-list > .rk-li {
+    padding-block: 5px;
+  }
+
+  :root body.rk .nt-barre {
+    flex-wrap: nowrap;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 861px) {
+  :root body.rk .page {
+    padding-left: calc(var(--stage-left) - 14px);
+  }
+  :root body.rk nav#onglets {
+    left: calc(var(--stage-left) - 14px);
+  }
+  :root body.rk :is(#journal, .scene) {
+    padding-left: 14px;
+    padding-right: var(--stage-right);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 860px) {
+  :root body.rk {
+    --stage-h: calc(100dvh - 24px - var(--tb-h) - var(--tb-bottom));
+  }
+  :root body.rk .lv-markets .lv-marks {
+    display: none;
+  }
+  :root body.rk .lv-worth .lv-curve {
+    height: 74px;
+  }
+}

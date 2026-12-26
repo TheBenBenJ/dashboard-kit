@@ -160,6 +160,17 @@ def _records(data: Data, _now: datetime, _days: int) -> Part:
     return Part([item["said"] for item in data["records"][:RECORDS_SENT]], about)
 
 
+def _groceries(data: Data, now: datetime, days: int) -> Part:
+    """What was ordered and when, latest first, then what the person wrote.
+
+    Never the whole mail, which holds an address and a means of payment.
+    """
+    kept = {"sender": "de", "subject": "objet", "received": "reçu"}
+    mails = [{name: mail[key] for key, name in kept.items()} for mail in data["mails"][: -MAILS_SENT - 1 : -1]]
+    written = _records(data, now, days)
+    return Part([*mails, *written.items], written.context)
+
+
 def _car(data: Data, now: datetime, days: int) -> Part:
     """How far each car can go and what it is doing, never where it is, then what its papers say."""
     named = (
@@ -193,8 +204,8 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "wealth": ("patrimoine", _records),
     "medical": ("dossier santé", _records),
     "home": ("maison", _home),
+    "groceries": ("courses", _groceries),
     "car": ("voiture", _car),
-    "groceries": ("courses", _records),
 }
 
 

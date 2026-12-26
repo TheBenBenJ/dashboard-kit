@@ -1,0 +1,295 @@
+:root body.rk .rk-halo,
+:root body.rk .carte.journee.jour-agenda.rk-halo:not(.hero),
+:root body.rk .rk-kpis:not(.plat) .rk-kpi.rk-halo {
+  --halo-force: 24%;
+  background:
+    radial-gradient(
+      85% 130% at 100% 0,
+      color-mix(in srgb, var(--halo) var(--halo-force), transparent),
+      transparent 64%
+    ),
+    radial-gradient(
+      70% 100% at 0 100%,
+      color-mix(in srgb, var(--halo-2) calc(var(--halo-force) / 2), transparent),
+      transparent 62%
+    ),
+    var(--v-glass) !important; 
+}
+:root[data-theme='dark'] body.rk .rk-halo.rk-halo.rk-halo.rk-halo {
+  --halo-force: 30%;
+}
+
+:root body.rk .hs {
+  display: grid;
+  gap: 18px;
+}
+:root body.rk .hs > h2 {
+  margin: 14px 4px -4px;
+  color: var(--rk-texte);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+:root body.rk .hs-row {
+  display: grid;
+  gap: 18px;
+}
+:root body.rk .hs-row.photos {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+:root body.rk .hs-row.cartes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (min-width: 1181px) {
+  :root body.rk .hs-row.cartes:not(:has(> :nth-child(4))) {
+    grid-template-columns: repeat(auto-fit, minmax(268px, 1fr));
+  }
+}
+
+:root body.rk .journal-gauche {
+  gap: 18px;
+}
+:root body.rk :is(.journal-gauche, .journal-droite) > .journee {
+  margin: 0;
+}
+:root body.rk .journal-gauche > .journee.hero {
+  border-radius: var(--r-xl) !important; 
+}
+
+:root body.rk .hs-photo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 216px;
+  padding: 18px 22px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  background:
+    linear-gradient(rgba(6, 9, 22, 0.12) 20%, rgba(6, 9, 22, 0.84)),
+    var(--hs-photo, none) center / cover,
+    linear-gradient(150deg, #274b86, #1d6a63);
+  box-shadow: var(--v-shadow);
+  color: #fff;
+}
+:root body.rk .hs-photo > span,
+:root body.rk .hs-photo > small {
+  color: rgba(255, 255, 255, 0.84);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+:root body.rk .hs-photo > b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+:root body.rk .hs-teams {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0;
+}
+:root body.rk .hs-teams b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+:root body.rk .hs-teams .blason {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: var(--fs-xs);
+}
+:root body.rk .hs-teams .blason.rk-club {
+  background: #fff;
+}
+:root body.rk .hs-teams .blason img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+:root body.rk .hs-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 20px 14px;
+  border-radius: var(--r-xl);
+  outline: 1px solid var(--v-rim);
+  outline-offset: -1px;
+}
+:root body.rk .hs-card:focus-visible,
+:root body.rk .hs-photo:focus-visible {
+  outline: 2px solid var(--rk-bleu);
+  outline-offset: 2px;
+}
+:root body.rk .hs-card > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+:root body.rk .hs-card > header h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--v-text-2);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root body.rk .hs-card > header .ico {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--halo);
+}
+:root body.rk .hs-card > header .hs-chev {
+  width: 14px;
+  height: 14px;
+  color: var(--rk-t3);
+  transform: rotate(-90deg);
+}
+:root body.rk .hs-big {
+  color: var(--rk-texte);
+  font-size: var(--fs-3xl);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+:root body.rk .hs-card > p {
+  display: -webkit-box;
+  margin: 5px 0 0;
+  overflow: hidden;
+  color: var(--v-text-2);
+  font-size: var(--fs-base);
+  line-height: 1.38;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:root body.rk .hs-card dl {
+  margin: auto 0 0;
+  padding-top: 12px;
+}
+:root body.rk .hs-card dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: var(--fs-base);
+}
+:root body.rk .hs-card dl > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--rk-texte) 9%, transparent);
+}
+:root body.rk .hs-card dt {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--v-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root body.rk .hs-card dd {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--rk-texte);
+  font-weight: 600;
+}
+:root body.rk .hs-gauge {
+  height: 7px;
+  margin-top: 16px;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--halo) 24%, transparent);
+}
+:root body.rk .hs-gauge i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--halo);
+}
+:root body.rk .hs-week {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+:root body.rk .hs-week span {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--rk-t3);
+  font-size: var(--fs-xs);
+}
+:root body.rk .hs-week .auj {
+  color: var(--rk-texte);
+  font-weight: 600;
+}
+:root body.rk .hs-week i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rk-texte) 11%, transparent);
+}
+:root body.rk .hs-week i.on {
+  background: var(--halo);
+}
+:root body.rk .hs-week .auj i {
+  outline: 2px solid var(--halo);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1180px) {
+  :root body.rk .hs-row.cartes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  :root body.rk .hs,
+  :root body.rk .hs-row {
+    gap: 12px;
+  }
+  :root body.rk .hs-photo {
+    min-height: 176px;
+  }
+  :root body.rk .hs-card {
+    padding: 15px 16px 16px;
+  }
+  :root body.rk .hs-card dl {
+    display: none;
+  }
+  :root body.rk .hs-big {
+    font-size: var(--fs-xl);
+  }
+  :root body.rk .hs-week i {
+    width: 13px;
+    height: 13px;
+  } 
+  :root body.rk .hs-card > header .hs-chev {
+    display: none;
+  }
+  :root body.rk .rk-kpis.accueil .rk-kpi > small {
+    font-size: var(
+      --fs-base
+    ) !important; 
+  }
+  :root body.rk .tuiles .afaire li > .c b {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}

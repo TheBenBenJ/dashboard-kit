@@ -1,0 +1,133 @@
+body.rk .rk-day-source {
+  cursor: grab;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none; 
+  user-select: none;
+}
+
+body.rk-tri-en-cours :disabled {
+  pointer-events: none;
+}
+body.rk .rk-day-tray {
+  position: fixed;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  left: 0;
+  z-index: 90; 
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  width: min(560px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 8px;
+  border-radius: var(--r-xl);
+  background: var(--v-float);
+  box-shadow: var(--rk-ombre-l);
+}
+body.rk .rk-day-tray > div {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 58px;
+  border-radius: var(--r-md);
+  color: var(--rk-texte);
+}
+body.rk .rk-day-tray small {
+  font-size: var(--fs-sm);
+  color: var(--rk-t3);
+}
+body.rk .rk-day-tray b {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+body.rk .rk-day-tray > [data-vide] {
+  opacity: 0.4;
+}
+:root:root body.rk .rk-day-target.rk-day-target {
+  background: var(--v-track, rgba(127, 127, 127, 0.16));
+}
+:root:root body.rk .rk-day-target.rk-day-target.rk-day-over,
+:root:root body.rk .rk-day-target.rk-day-target.rk-day-over :is(small, b, span) {
+  color: #fff;
+}
+:root:root body.rk .rk-day-target.rk-day-target.rk-day-over {
+  background: var(--rk-bleu);
+}
+body.rk .rk-day-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 95;
+  max-width: 240px;
+  padding: 8px 14px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--v-float);
+  box-shadow: var(--rk-ombre-m);
+  color: var(--rk-texte);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+body.rk .rk-day-ghost[hidden] {
+  display: none;
+}
+
+body.rk .rk-undo {
+  position: fixed;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+  left: 0;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin: 0 auto;
+  padding: 10px 12px 10px 18px;
+  border-radius: var(--r-xl);
+  background: var(--v-float);
+  box-shadow: var(--rk-ombre-l);
+  color: var(--rk-texte);
+  font-size: var(--fs-md);
+}
+
+body.rk .rk-seg.rk-day-choices {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+body.rk .rk-seg.rk-day-choices > button {
+  padding-right: 2px;
+  padding-left: 2px;
+}
+body.rk .rk-day-choices b {
+  font-weight: inherit;
+}
+@media (max-width: 700px) {
+  body.rk .rk-day-choices :is(span span, b) {
+    display: block; 
+  }
+  body.rk .rk-seg.rk-day-choices > button {
+    height: auto;
+    min-height: 48px;
+    border-radius: var(--r-md);
+    line-height: 1.3;
+  }
+  body.rk .rk-seg.rk-day-choices {
+    border-radius: var(--r-lg);
+  }
+}
+body.rk .rk-seg.rk-day-choices > button:disabled {
+  opacity: 0.4;
+}
+body.rk .rk-reminder-list {
+  margin-bottom: 14px;
+}
+body.rk .rk-program-choices {
+  margin-top: 14px;
+}

@@ -920,6 +920,22 @@ Durée : 5 minutes. Coût : Gratuit. Il te faut : Une liste, un ticket de caisse
 - Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.
 - Débrancher cette rubrique efface ses fiches et ses documents.
 
+### Mails de commande
+
+Tes commandes Carrefour Drive, HelloFresh, PrepMyMeal et Uber Eats, lues dans leurs mails. Rien n'est commandé.
+
+Durée : 2 minutes. Coût : Gratuit. Il te faut : La boîte mail où arrivent tes confirmations de commande.
+
+- Dans « Boîte mail », prends celle qui reçoit ces messages, ou remplis-en une autre.
+- **Gmail** : Pour Gmail, crée un mot de passe d'application (la validation en deux étapes doit être active). [Mots de passe d'application Google](https://myaccount.google.com/apppasswords)
+- Appuie sur « Tester » : le Dashboard dit combien de mails de commande il trouve chez chacun.
+
+À savoir :
+
+- Seuls ces quatre services sont lus. Leurs mails sont gardés sur ta machine, aucun autre mail n'est ouvert.
+- Si l'un d'eux change la forme de ses mails, la lecture peut s'arrêter jusqu'à une mise à jour.
+- Outlook.com et Hotmail ne marchent pas : Microsoft refuse ce type de connexion.
+
 ## Notifications
 
 ### ntfy, sur le téléphone

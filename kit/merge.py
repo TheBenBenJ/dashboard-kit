@@ -97,16 +97,28 @@ def _home(parts: list[Data]) -> Data:
 
 def _records(parts: list[Data]) -> Data:
     """The records of several lists, and what is said of each; the settings are those of the first one."""
+    if not parts:
+        return {"records": [], "about": "", "settings": {}}
     about = "\n".join(filter(None, (part["about"] for part in parts)))
     return {"records": _all(parts, "records"), "about": about, "settings": parts[0]["settings"]}
 
 
 def _car(parts: list[Data]) -> Data:
     """What the services last read of each car, beside what the person wrote or imported about theirs."""
-    read, written = [], []
-    for part in parts:
-        (written if "records" in part else read).append(part)
-    return {"read": read, **(_records(written) if written else {"records": [], "about": "", "settings": {}})}
+    read, written = _apart(parts)
+    return {"read": read, **_records(written)}
+
+
+def _groceries(parts: list[Data]) -> Data:
+    """The mails of the shops, one that arrives in two mailboxes once, beside what the person wrote or imported."""
+    read, written = _apart(parts)
+    mails = {mail["id"]: mail for mail in _all(read, "mails")}
+    return {"mails": sorted(mails.values(), key=lambda mail: mail["received"]), **_records(written)}
+
+
+def _apart(parts: list[Data]) -> tuple[list[Data], list[Data]]:
+    """What services read, and the lists of the person."""
+    return [part for part in parts if "records" not in part], [part for part in parts if "records" in part]
 
 
 def _alone(parts: list[Data]) -> Data:
@@ -129,7 +141,7 @@ _MERGES: dict[str, Callable[[list[Data]], Data]] = {
     "car": _car,
     "wealth": _records,
     "medical": _records,
-    "groceries": _records,
+    "groceries": _groceries,
 }
 
 

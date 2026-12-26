@@ -174,3 +174,10 @@ Each one with its reason. Change it here when it changes.
     next to it and the value before: no colour, no arrow, no word says whether it is good. The person writes what they want
     to raise, and one page holds what a doctor asks first. A dose is copied from the prescription, checked by the person,
     and the dashboard only counts boxes and days.
+49. **An order is read in the mail of the shop, by who shows it.** No shop of food opens an interface to its customers, and
+    each writes a confirmation. The kit only knows who writes and which subjects speak of an order; the program already
+    reads what they say, so the mails are given to it whole instead of being understood twice. An AI is told the shop, the
+    subject and the day, never the rest: a receipt holds an address and a means of payment.
+50. **One place to write each thing.** The program of the page has its own forms for a loan, a car or a wealth, and does not
+    read the records of the kit: with it, the lists of records are no longer offered, rather than filled for nothing. Those
+    a person already wrote are kept and stay in the settings, and `KIT_PROGRAM=none` shows them again.

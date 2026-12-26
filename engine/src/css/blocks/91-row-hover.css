@@ -1,0 +1,129 @@
+body.rk
+  :where(
+    .rk-li.ouvrable,
+    .rk-f-kv.ouvrable,
+    .jour-agenda .sem-jour .pt.ouvrable,
+    .cf-n,
+    .rk-kpis.plat .rk-kpi.ouvrable,
+    .rk-pc-palier ul.sem > li.ouvrable
+  ) {
+  --li-x: 8px;
+  --li-fond: var(--rk-cadre);
+  position: relative;
+}
+body.rk
+  :where(
+    .rk-li.ouvrable,
+    .rk-f-kv.ouvrable,
+    .jour-agenda .sem-jour .pt.ouvrable,
+    .cf-n,
+    .rk-kpis.plat .rk-kpi.ouvrable,
+    .rk-pc-palier ul.sem > li.ouvrable
+  ):where(:hover, :focus-visible, :active) {
+  isolation: isolate;
+  z-index: 1;
+}
+body.rk
+  :where(
+    .rk-li.ouvrable,
+    .rk-f-kv.ouvrable,
+    .jour-agenda .sem-jour .pt.ouvrable,
+    .cf-n,
+    .rk-kpis.plat .rk-kpi.ouvrable,
+    .rk-pc-palier ul.sem > li.ouvrable
+  ):where(:hover, :focus-visible, :active)::after {
+  content: '';
+  position: absolute;
+  inset: var(--li-h, 0px) calc(var(--li-x) - var(--li-out, 16px)) calc(0px - var(--li-b, 0px))
+    calc(var(--li-g, var(--li-x)) - var(--li-out, 16px));
+  z-index: -1;
+  border-radius: var(--r-sm);
+  background: var(--li-fond);
+  pointer-events: none;
+}
+body.rk .jour-agenda .sem-jour .pt.ouvrable,
+body.rk .rk-pc-palier ul.sem > li.ouvrable,
+body.rk .cf-n {
+  --li-x: 16px;
+}
+body.rk .rk-f-kv.ouvrable {
+  --li-x: 0px;
+}
+
+body.rk .rk-kpis.plat .rk-kpi.ouvrable {
+  --li-x: 16px;
+  --li-b: 8px;
+  overflow: visible;
+}
+body.rk .rk-kpis.plat .rk-kpi.ouvrable.d {
+  --li-g: 0px;
+}
+body.rk .rk-kpis.plat .rk-kpi.ouvrable.d > .rk-sw {
+  margin-left: 0;
+}
+@container (min-width: 860px) {
+  body.rk .rk-lc > .rk-li.ouvrable {
+    --li-x: 22px;
+  }
+}
+
+body.rk .rk-fiche {
+  --li-out: 10px;
+}
+
+body.rk .rk-fiche-corps ul.rk-liste > .rk-li.ouvrable {
+  --li-x: 0px;
+  --li-fond: var(--rk-relief);
+}
+
+:root body.rk .rk-f-pied > .rk-btn:not(.bleu) {
+  position: relative;
+}
+:root body.rk .rk-fiche .rk-lect-pan > .rk-f-pied > .rk-btn:not(.bleu):is(:hover, :focus-visible) {
+  isolation: isolate;
+  color: var(--rk-texte);
+  box-shadow: none !important;
+}
+:root
+  body.rk
+  .rk-fiche
+  .rk-lect-pan
+  > .rk-f-pied
+  > :is(
+    .rk-btn:not(.bleu):is(:hover, :focus-visible),
+    .rk-btn:not(.bleu):is(:hover, :focus-visible) + .rk-btn:not(.bleu)
+  ) {
+  border-top-color: transparent !important;
+}
+:root body.rk .rk-f-pied > .rk-btn:not(.bleu):is(:hover, :focus-visible)::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(0px - var(--li-out));
+  z-index: -1;
+  border-radius: var(--r-sm);
+  background: var(--rk-cadre);
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  body.rk .cf-n {
+    --li-x: 10px;
+  }
+  body.rk .rk-kpis.plat .rk-kpi.ouvrable:nth-child(odd) {
+    --li-g: 6px;
+  }
+  body.rk .rk-kpis.plat .rk-kpi.ouvrable:nth-child(odd) > .rk-sw {
+    margin-left: 0;
+  }
+}
+
+body.rk table.t tbody tr:where(:hover, .ouvrable:focus-visible) td:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm) !important;
+}
+body.rk table.t tbody tr:where(:hover, .ouvrable:focus-visible) td:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0 !important;
+}
+@media (max-width: 860px) {
+  body.rk table.t.t-detail tbody tr:is(:hover, .ouvrable:focus-visible) {
+    border-radius: var(--r-sm);
+  }
+}

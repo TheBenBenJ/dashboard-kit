@@ -2,6 +2,7 @@
   "id": "wealth-papers",
   "name": "Mes documents",
   "capability": "wealth",
+  "shown_by": "kit",
   "summary": "Ton patrimoine à partir de tes documents : relevés, offre de prêt, estimation. Ou écrit à la main.",
   "guide": {
     "duration": "5 minutes",

@@ -8,17 +8,15 @@ import email.message
 import html
 import re
 from datetime import timedelta
-from typing import Any
 
 from kit.contract import Context, ProviderError
-from kit.mailbox import Mailbox, header, imap_day, open_mailbox, received
+from kit.mailbox import WHOLE_MAIL, Mailbox, chosen_mailbox, header, imap_day, open_mailbox, received
 from kit.shapes import Account, BankData, Transaction
 from kit.wording import counted
 
 DEFAULT_DAYS = 35
 DAILY_SUBJECT = "Balance quotidienne"
 ALERT_TITLE = "Alerte de transactions"
-WHOLE_MAIL = "BODY.PEEK[]"
 MONTHS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
 # Used when the person names none: the banks Bankin' users have most often.
 COMMON_BANKS = (
@@ -126,16 +124,6 @@ def read_transactions(texts: list[str], mail_id: str) -> list[Transaction]:
     return found
 
 
-def _settings(context: Context) -> dict[str, Any]:
-    """The mailbox to read: one already connected, else the one described here."""
-    chosen = context.text("mailbox")
-    if not chosen:
-        return context.settings
-    if chosen not in context.linked:
-        raise ProviderError("la boîte mail choisie n'est plus branchée")
-    return context.linked[chosen]
-
-
 def _balances(context: Context, mailbox: Mailbox) -> tuple[list[Account], str]:
     """The accounts of the latest daily mail, and its day."""
     # The machine may have been off, or a mail unreadable: the most recent that can be read wins.
@@ -162,7 +150,7 @@ def _transactions(context: Context, mailbox: Mailbox) -> list[Transaction]:
 
 def collect(context: Context) -> BankData:
     """The latest balances and the operations of the period."""
-    with open_mailbox(_settings(context), Mailbox) as mailbox:
+    with open_mailbox(chosen_mailbox(context), Mailbox) as mailbox:
         mailbox.open_everything()
         accounts, day = _balances(context, mailbox)
         transactions = _transactions(context, mailbox)

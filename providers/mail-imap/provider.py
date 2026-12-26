@@ -4,7 +4,6 @@ import email
 import email.message
 import hashlib
 import json
-import urllib.parse
 from datetime import timedelta
 from pathlib import Path
 
@@ -12,9 +11,8 @@ from kit.attachments import WholeMailbox
 from kit.contract import Context, Lead
 from kit.desktop import mail_accounts
 from kit.filing import Fetched, FilingMailbox
-from kit.http import with_query
 from kit.mail_text import read_mail
-from kit.mailbox import Mailbox, header, imap_day, open_mailbox, received, sender
+from kit.mailbox import Mailbox, header, imap_day, open_mailbox, page_of, received, sender
 from kit.shapes import Attachment, Letter, Mail, MailData, OpenedLetter
 from kit.wording import counted
 
@@ -23,15 +21,6 @@ MAILS_KEPT = 30
 HABITS_READ = 300  # mails of each folder, the last ones: they say who writes about what
 READ, STARRED = "\\Seen", "\\Flagged"
 HEADERS = "BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE MESSAGE-ID)]"
-GMAIL, GMAIL_PAGE = "imap.gmail.com", "https://mail.google.com/mail/"
-
-
-def _link(context: Context, ident: str) -> str:
-    """The page of one mail. Only Gmail opens one from its identifier."""
-    if context.text("host") != GMAIL or not ident:
-        return ""
-    page = with_query(GMAIL_PAGE, authuser=context.text("user"))
-    return f"{page}#search/{urllib.parse.quote(f'rfc822msgid:{ident}', safe='')}"
 
 
 def _mail(context: Context, message: email.message.Message) -> Mail:
@@ -42,7 +31,7 @@ def _mail(context: Context, message: email.message.Message) -> Mail:
         subject=header(message, "Subject") or "Sans objet",
         received=moment.isoformat() if moment else "",
         address=address,
-        link=_link(context, header(message, "Message-ID").strip("<>")),
+        link=page_of(context.settings, header(message, "Message-ID").strip("<>")),
     )
 
 

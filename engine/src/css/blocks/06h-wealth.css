@@ -1,0 +1,108 @@
+body.rk .pat .bk-ana .carte {
+  padding: 0 !important;
+  border: 0;
+  background: none !important;
+  box-shadow: none;
+}
+body.rk .pat .pat-anneau .anneau {
+  display: grid;
+  place-items: center;
+  margin-top: 6px;
+}
+body.rk .pat .pat-anneau .anneau svg {
+  width: 210px;
+  height: 210px;
+  max-width: none;
+}
+body.rk .pat .pat-point {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+body.rk .pat .pat-bien > .rk-li-dr {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.rk .pat .pat-part {
+  display: none;
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+}
+body.rk .pat .pat-pied {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+body.rk .pat .pat-pied > .rk-cadre {
+  min-width: 0;
+  margin: 0 !important;
+}
+body.rk .pat .pat-pied > .rk-cadre:only-child {
+  grid-column: 1 / -1;
+}
+body.rk .pat .pat-cols {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+body.rk .pat .pat-cols > div {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+  text-align: center;
+}
+body.rk .pat .pat-cols small {
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+}
+
+body.rk .pat .pat-trace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 180px;
+  padding-top: 26px;
+  box-sizing: border-box;
+}
+body.rk .pat .pat-trace b {
+  flex: none;
+  margin-top: -26px;
+  font-size: var(--fs-md);
+  line-height: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.rk .pat .pat-trace i {
+  flex: none;
+  width: 100%;
+  max-width: 92px;
+  border-radius: var(--r-sm) var(--r-sm) var(--r-2xs) var(--r-2xs);
+  background: color-mix(in srgb, var(--pat-c) 36%, transparent);
+}
+body.rk .pat .moi .pat-trace i {
+  background: linear-gradient(color-mix(in srgb, var(--pat-c) 72%, #fff), var(--pat-c));
+}
+body.rk .pat-fiche .note {
+  line-height: 1.5;
+}
+@container bk (min-width: 640px) {
+  body.rk .pat .pat-pied {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body.rk .pat .pat-part {
+    display: inline;
+  }
+  body.rk .pat .pat-part + b {
+    min-width: 5em;
+    text-align: right;
+  }
+}

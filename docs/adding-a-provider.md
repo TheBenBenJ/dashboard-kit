@@ -46,6 +46,7 @@ assistant is drawn from the manifest.
 - `oauth` (`authorize_url`, `token_url`, `scope`, `params`) adds the « Autoriser » button; the form needs `client_id`, and
   `client_secret` unless the service accepts PKCE alone; `context.access_token()` gives a valid token. `{callback}` in the
   text to copy of a step becomes the address to declare in the application.
+- `shown_by`: `program` or `kit`, when only one of the two pages that can show the day has a screen for what it reads.
 - `forbids` lists what the terms of the service refuse, and the core applies it: `ai`, no routine reads its data; `disk`,
   its data is never written (notes never are, whatever the service). **Read the terms of the service before writing the provider**, and say it in the first
   `limits`.

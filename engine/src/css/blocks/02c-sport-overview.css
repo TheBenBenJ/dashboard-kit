@@ -1,0 +1,624 @@
+:root body.rk .so-overview[hidden],
+:root body.rk .so-views .so-off {
+  display: none;
+}
+:root body.rk .so-poster {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  gap: 14px;
+  min-height: 272px;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  outline: 1px solid var(--v-rim);
+  outline-offset: -1px;
+  background:
+    linear-gradient(rgba(8, 9, 18, 0.34), rgba(8, 9, 18, 0.2) 35%, rgba(8, 9, 18, 0.82)),
+    var(--so-photo, none) center 65% / cover,
+    linear-gradient(150deg, #7a1f2b, #2b1220);
+  box-shadow: var(--v-shadow);
+  color: #fff;
+}
+:root body.rk .so-poster:focus-visible {
+  outline: 2px solid var(--rk-bleu);
+  outline-offset: 2px;
+}
+:root body.rk .so-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+:root body.rk .so-top > span {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+:root body.rk .so-duel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+:root body.rk .so-team {
+  display: grid;
+  gap: 9px;
+  justify-items: center;
+}
+:root body.rk .so-team > b {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+:root body.rk .so-team > .blason {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 50%;
+  text-shadow: none;
+}
+:root body.rk .so-team > .blason img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+:root body.rk .so-when strong {
+  display: block;
+  font-size: var(--fs-4xl);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+:root body.rk .so-when small {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: var(--fs-base);
+}
+:root body.rk .so-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  font-size: var(--fs-base);
+}
+:root body.rk .so-poster > em {
+  margin-top: -8px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: var(--fs-xs);
+  font-style: normal;
+  text-align: center;
+}
+
+:root body.rk .so-wall {
+  --so-row: 172px;
+  display: grid;
+  grid-auto-flow: dense;
+  grid-auto-rows: var(--so-row);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:root body.rk .so-wall > * {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+:root body.rk .so-wall > .so-poster:not(:focus-visible) {
+  outline: 0;
+}
+:root body.rk .so-wall > :is(.so-big, .so-wide) {
+  grid-column: span 2;
+}
+:root body.rk .so-wall > :is(.so-big, .so-tall) {
+  grid-row: span 2;
+}
+:root body.rk .so-wall > .so-full {
+  grid-column: 1 / -1;
+  grid-row: span 2;
+}
+:root body.rk .so-tile {
+  --so-light: #2c3a6b;
+  --so-main: #1d2a55;
+  --so-deep: #101632;
+  --so-pad: 14px;
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  padding: var(--so-pad);
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(150deg, var(--so-light), var(--so-main) 55%, var(--so-deep));
+  color: #fff;
+  text-decoration: none;
+}
+:root body.rk .so-tile[data-tone='foot'] {
+  --so-light: #e2231a;
+  --so-main: #8d0f12;
+  --so-deep: #2a0708;
+}
+:root body.rk .so-tile[data-tone='f1'] {
+  --so-light: #ff5a3d;
+  --so-main: #c01228;
+  --so-deep: #4d0716;
+}
+:root body.rk .so-tile:is([data-tone='mma'], [data-tone='omnisports']) {
+  --so-light: #8f55f0;
+  --so-main: #4c23a3;
+  --so-deep: #1d0f42;
+}
+:root body.rk .so-tile[data-tone='bleus'] {
+  --so-light: #4a7bf5;
+  --so-main: #1f3fae;
+  --so-deep: #0d1a4d;
+}
+:root body.rk .so-tile[data-tone='titre'] {
+  --so-light: #0fb5a5;
+  --so-main: #0a4f55;
+  --so-deep: #06262b;
+}
+:root body.rk .so-tile:focus-visible {
+  outline: 2px solid var(--rk-bleu);
+  outline-offset: 2px;
+}
+:root body.rk .so-tile b {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.22;
+}
+:root body.rk .so-tile small {
+  color: rgba(255, 255, 255, 0.84);
+  font-size: var(--fs-sm);
+}
+
+:root body.rk .so-article {
+  align-content: end;
+}
+:root body.rk .so-article > img {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+:root body.rk .so-article > .so-text {
+  display: grid;
+  gap: 4px;
+}
+
+:root body.rk .so-article:has(> img) {
+  background: #04070f;
+}
+
+:root body.rk .so-article:has(> img) > .so-text {
+  --so-fade: 56px;
+  margin: 0 calc(-1 * var(--so-pad)) calc(-1 * var(--so-pad));
+  padding: var(--so-fade) var(--so-pad) var(--so-pad);
+  background: linear-gradient(
+    to top,
+    rgba(4, 7, 16, 0.94),
+    rgba(4, 7, 16, 0.64) calc(100% - var(--so-fade)),
+    rgba(4, 7, 16, 0.3) calc(100% - var(--so-fade) / 2),
+    rgba(4, 7, 16, 0)
+  );
+}
+:root body.rk .so-article small {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+:root body.rk .so-article b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  text-wrap: pretty;
+}
+:root body.rk .so-article:is(.so-big, .so-full) b {
+  -webkit-line-clamp: 5;
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.02em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+:root body.rk .so-article.so-tall b {
+  -webkit-line-clamp: 7;
+}
+:root body.rk .so-article.so-wide b {
+  -webkit-line-clamp: 3;
+}
+
+:root body.rk .so-figure.so-tall[style*='--so-photo'] {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--so-light) 84%, transparent),
+      color-mix(in srgb, var(--so-main) 74%, transparent) 45%,
+      color-mix(in srgb, var(--so-deep) 94%, transparent)
+    ),
+    var(--so-photo) center / cover;
+}
+:root body.rk .so-figure > strong {
+  font-size: calc(var(--fs-5xl) * 1.35);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+:root body.rk .so-figure > strong > small {
+  margin-left: 0.4em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root body.rk .so-figure > .so-word {
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+:root body.rk .so-figure > .so-text > :is(b, small) {
+  display: block;
+}
+:root body.rk .so-figure > .so-text > small {
+  margin-top: 2px;
+}
+:root body.rk .so-facts-list {
+  display: none;
+}
+:root body.rk .so-tall > .so-text > .so-facts-list {
+  display: grid;
+  gap: 3px;
+  margin: 14px 0 0;
+  font-size: var(--fs-xs);
+}
+:root body.rk .so-facts-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+:root body.rk .so-facts-list dt {
+  color: rgba(255, 255, 255, 0.78);
+}
+:root body.rk .so-facts-list dd {
+  margin: 0;
+  text-align: right;
+}
+
+:root body.rk .so-tele > h3 {
+  margin: 0;
+  color: #fff;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+:root body.rk .so-tele > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root body.rk .so-tele li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+:root body.rk .so-tele li :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root body.rk .so-tele li small {
+  font-size: var(--fs-xs);
+}
+:root body.rk .so-tele time {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+:root body.rk .so-wall.so-following {
+  grid-auto-rows: minmax(var(--so-row), auto);
+}
+:root body.rk .so-following > .so-article b {
+  -webkit-line-clamp: none;
+}
+:root body.rk .so-wall.so-following > .so-full {
+  grid-row: auto; 
+}
+:root body.rk .so-overview > .so-wall + .so-following {
+  margin-top: -8px; 
+}
+
+:root body.rk .so-flags {
+  display: flex;
+}
+:root body.rk .so-figure .so-flags {
+  margin-bottom: 8px;
+}
+:root body.rk .so-flags > .blason {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: var(--fs-2xs);
+}
+:root body.rk .so-tele .so-flags > .blason {
+  width: 26px;
+  height: 26px;
+}
+:root body.rk .so-flags > .blason + .blason {
+  margin-left: -8px;
+}
+:root body.rk .so-flags > .blason img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root body.rk .so-overview .tv-li {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+:root body.rk .so-overview .tv-li:has(> .rk-li-chev) {
+  grid-template-columns: 46px minmax(0, 1fr) auto 14px;
+}
+:root body.rk .so-overview .tv-jour .tv-li {
+  grid-template-columns: 46px minmax(0, 1fr) auto auto;
+}
+:root body.rk .so-overview .tv-li.rk-li > .rk-li-pic {
+  width: 46px;
+  height: 32px;
+  overflow: visible;
+  border: 0 !important; 
+  outline: 0;
+  background: none !important;
+}
+:root body.rk .so-overview .tv-li .tv-vis {
+  display: flex;
+}
+:root body.rk .so-overview .tv-li .tv-vis > .blason {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  font-size: var(--fs-2xs);
+}
+:root body.rk .so-overview .tv-li .tv-vis > .blason + .blason {
+  margin-left: -9px;
+}
+:root body.rk .so-overview .tv-li .tv-vis > .blason img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:root body.rk .so-overview .tv-li .rk-li-dr > .chaine {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--rk-t2);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+:root
+  body.rk
+  :is(.so-overview .tv-vis, .so-flags, .so-ranks > li)
+  > .blason
+  img[src*='/countries/'] {
+  transform: scale(1.55);
+}
+:root body.rk .so-overview :is(.tv-li .tv-vis, .so-flags) > .blason img:not([src*='/countries/']) {
+  box-sizing: border-box;
+  padding: 3px;
+  object-fit: contain;
+}
+:root body.rk .so-overview .tv-li b .vs {
+  margin: 0 0.3em;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  vertical-align: baseline;
+}
+:root body.rk .so-overview .tv-li b > .sp-camp + .sp-camp {
+  margin-left: 0;
+}
+:root body.rk .so-overview .tv-li.rk-li > .rk-li-tx > b {
+  display: block; 
+  overflow: visible;
+  white-space: normal;
+}
+
+:root body.rk .so-overview .sp-col-t {
+  padding-inline: 0;
+}
+:root body.rk .so-overview .sp-bleus > .rk-liste > .rk-li {
+  margin-inline: 0;
+}
+:root body.rk .so-overview .sp-l1-day > b {
+  font-size: var(--fs-lg);
+}
+:root body.rk .so-overview .pr-tete .rk-lc-tete b {
+  font-size: var(--fs-lg);
+  letter-spacing: -0.015em;
+}
+
+:root body.rk .so-ranks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root body.rk .so-ranks > li {
+  display: grid;
+  grid-template-columns: 16px 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+:root body.rk .so-ranks :is(i, span:last-child) {
+  color: var(--rk-t2);
+  font-size: var(--fs-sm);
+  font-style: normal;
+}
+:root body.rk .so-ranks b {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+:root body.rk .so-ranks > li > .blason {
+  width: 26px;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+:root body.rk .so-ranks > li > .blason img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:root body.rk .pc-row.pair.so-trio {
+  display: flex;
+  flex-wrap: wrap;
+}
+:root body.rk .so-trio > * {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+:root body.rk .so-views > .rk-seg {
+  margin-bottom: 14px;
+}
+:root body.rk .so-stage > .carte {
+  margin: 0;
+}
+:root body.rk .so-overview .so-stage > .carte:not(.compos) {
+  padding: 0 !important; 
+  border: 0;
+  background: none !important; 
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+@media (min-width: 861px) {
+  :root body.rk .so-even > .so-stage {
+    display: grid;
+  }
+  :root body.rk .so-even > .so-stage > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  :root body.rk .so-even > .so-stage > .so-off {
+    display: block;
+    visibility: hidden;
+  }
+}
+@media (min-width: 861px) {
+
+  :root body.rk .so-league > .rk-cadre > .rk-contenu,
+  :root body.rk .so-league .so-even,
+  :root body.rk .so-league .so-even > .so-stage > .carte,
+  :root body.rk .so-league .so-even div:has(> .sp-cl-l1),
+  :root body.rk .so-league .sp-cl-l1 {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+  :root body.rk .so-league .so-even > .rk-seg {
+    align-self: flex-start;
+  }
+  :root body.rk .so-league .so-even > .so-stage {
+    flex: 1 1 auto;
+  }
+  :root body.rk .so-league .sp-cl-l1 {
+    justify-content: space-between;
+  }
+}
+:root body.rk .so-col {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+}
+:root body.rk .magazine.hero.so-news {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 861px) {
+
+  :root body.rk .pc-row:not(.pair) > .rk-cadre .so-news > .hero-liste {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  :root body.rk .so-wall {
+    --so-row: 212px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  :root body.rk .so-overview > .so-wall + .so-following {
+    margin-top: -4px;
+  }
+
+  :root body.rk .so-col > .so-wall.so-following {
+    min-height: 340px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    contain: size;
+  }
+  :root body.rk .so-team > .blason {
+    width: 84px;
+    height: 84px;
+  }
+  :root body.rk .so-team > .blason img {
+    width: 58px;
+    height: 58px;
+  }
+  :root body.rk .so-team > b {
+    font-size: var(--fs-xl);
+  }
+  :root body.rk .so-when strong {
+    font-size: var(--fs-5xl);
+  }
+}
+
+@media (min-width: 1280px) {
+  :root body.rk .so-tile {
+    --so-pad: 20px;
+  }
+  :root body.rk .so-tile b {
+    font-size: var(--fs-lg);
+  }
+  :root body.rk .so-col > .so-following b {
+    font-size: var(--fs-md);
+  }
+  :root body.rk .so-article:is(.so-big, .so-full) b {
+    font-size: var(--fs-4xl);
+  }
+  :root body.rk .so-figure > strong:not(.so-word) {
+    font-size: calc(var(--fs-5xl) * 1.9);
+  }
+  :root body.rk .so-figure > .so-word {
+    font-size: var(--fs-3xl);
+  }
+  :root body.rk .so-tall > .so-text > .so-facts-list {
+    font-size: var(--fs-sm);
+  }
+  :root body.rk .so-tele > h3 {
+    font-size: var(--fs-lg);
+  }
+  :root body.rk .so-tele > ul {
+    gap: 12px;
+  }
+}

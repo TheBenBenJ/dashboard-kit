@@ -8,7 +8,17 @@ from unittest import mock
 from kit.connections import TOKEN_KEY, Draft
 from kit.dashboard import Dashboard, Install
 from kit.giving import Giving
-from kit.shapes import Article, CarData, DayForecast, File, FilesData, NewsData, WeatherData
+from kit.shapes import (
+    Article,
+    CarData,
+    DayForecast,
+    File,
+    FilesData,
+    GroceriesData,
+    NewsData,
+    OrderMail,
+    WeatherData,
+)
 from tests.support import KitTest
 
 
@@ -79,6 +89,18 @@ class Handed(KitTest):
     def test_what_is_written_about_a_car_stays_in_the_page_of_the_kit(self) -> None:
         self.dashboard.parts.accept({"capability": "car", "records": [{"kind": "car", "values": {"name": "Zoé"}}]})
         self.assertEqual(self.giving.refresh(), set())
+
+    def test_the_orders_are_given_without_what_the_person_wrote(self) -> None:
+        self.dashboard.parts.accept(
+            {"capability": "groceries", "records": [{"kind": "product", "values": {"name": "Lait"}}]}
+        )
+        self.assertEqual(self.giving.refresh(), set())
+        mail = OrderMail("shop@example.org", "Commande", "2026-12-24T10:00:00+01:00", "a", "Lait 2 €")
+        settings = {"service": "gmail", "user": "a@example.org", "password": "p"}
+        self.plug("groceries-mail", GroceriesData([mail]), **settings)
+        self.assertEqual(self.giving.refresh(), {"groceries"})
+        given = self.read("groceries")
+        self.assertEqual((list(given), given["mails"][0]["text"]), (["mails"], "Lait 2 €"))
 
     def test_the_mails_of_an_unplugged_mailbox_are_emptied(self) -> None:
         """Without a file, the program would keep the last mails it saw."""
