@@ -9,12 +9,12 @@ import subprocess
 import sys
 import time
 import unicodedata
-import urllib.parse
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from build.context import CONFIG, INCIDENTS, TITLES
+from core.documents_index import INDEX_FILE, document_url, read_documents_index
 from core.models import FileCard, FileFolder, FilesBlock, Theme
 from core.paths import cache_path, documents_root
 
@@ -40,7 +40,7 @@ DRIVE_MIME = {
     "application/vnd.google-apps.script": ".gscript",
 }
 
-FILES_INDEX_PATH = cache_path("papiers-index.json")
+FILES_INDEX_PATH = cache_path(INDEX_FILE)
 
 
 def parse_file_stem(stem: str) -> tuple[str | None, str, str]:
@@ -129,7 +129,7 @@ def _icloud_card(path: Path, root: Path) -> FileCard:
         date_from_name=date_name,
         folder=_strip_numeric_prefix(folder),
         path_label=" › ".join(_strip_numeric_prefix(part) for part in rel.split("/")[:-1]),
-        url="/documents/" + urllib.parse.quote(rel),
+        url=document_url(rel),
         file_type=file_type,
         size_label=format_file_size(st.st_size),
         modified_iso=datetime.date.fromtimestamp(st.st_mtime).isoformat(),
@@ -239,18 +239,18 @@ def build_drive_block(cfg: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def theme_files(index_path: Path | None = None) -> dict[str, Any] | None:
-    """Return the Fichiers tab, using papiers-index.json cache when configured and fresh."""
+    """Return the Fichiers tab, using papiers-index.json when configured and fresh, or when the folder is away."""
     target_index = index_path if index_path is not None else FILES_INDEX_PATH
     cfg = CONFIG.get("papiers") or {}
-    minutes = cfg.get("index_minutes")
-    if minutes and "--forcer" not in sys.argv:
-        try:
-            cached = json.loads(target_index.read_text(encoding="utf-8"))
-            if cached["reglages"] == cfg and time.time() - cached["t"] < minutes * SECONDS_PER_MINUTE:
-                return cached["theme"]
-        except (OSError, ValueError, KeyError):
-            pass
+    minutes = cfg.get("index_minutes") or 0
+    index = read_documents_index(cfg, target_index) if minutes else None
+    is_fresh = index is not None and time.time() - index.read_at < minutes * SECONDS_PER_MINUTE
+    if index and is_fresh and "--forcer" not in sys.argv:
+        return index.theme
     theme = scan_files_theme()
+    if theme is None and index:
+        INCIDENTS.append(("papiers", "Dossier des documents illisible : la dernière liste reste affichée"))
+        return index.theme
     if minutes and theme:
         target_index.parent.mkdir(parents=True, exist_ok=True)
         tmp = target_index.with_suffix(".tmp")
@@ -263,7 +263,7 @@ def theme_files(index_path: Path | None = None) -> dict[str, Any] | None:
 
 def _match_icloud_pin(pin: dict[str, Any], all_files: list[FileCard]) -> FileCard | None:
     if pin.get("fichier"):
-        target_url = "/documents/" + urllib.parse.quote(pin["fichier"])
+        target_url = document_url(pin["fichier"])
         return next((card for card in all_files if card.url == target_url), None)
     if pin.get("motif"):
         needle = pin["motif"].lower()
