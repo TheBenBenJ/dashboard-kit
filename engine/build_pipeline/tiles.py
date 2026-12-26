@@ -10,10 +10,13 @@ from typing import Any
 
 from build.admin.tiles import candidate_dirs, freshest_copy, outlook_tiles, tidy_tile
 from build.context import INCIDENTS, date_fr
+from build.due_reminders import booster_tiles, car_due_tiles
 from build.health.treatments import pharmacy_reminder_tile, treatments_state
 from build.store_incidents import report_store_failure
+from core.car_records import with_car_records
 from core.clock import PARIS_TZ
 from core.follow_ups import due_follow_ups, read_follow_ups
+from core.given_records import CAR, MEDICAL, records_of
 from core.models import ActionTile
 from core.paths import store_path
 from panels.problems import done_follow_ups
@@ -24,8 +27,6 @@ from .shapes import DailyKnowledge
 
 Tiles = list[dict[str, Any]]
 
-CAR_DEADLINE_HORIZON_DAYS = 60
-CAR_DEADLINE_URGENT_DAYS = 14
 MAIL_SORTING_STALE_SECONDS = 3600
 MAIL_WITHOUT_FOLDER_ALERT_COUNT = 5
 SPAM_SUBJECT_MAX_CHARS = 60
@@ -209,28 +210,32 @@ def _append_mail_sorting_tiles(tiles: Tiles) -> None:
         record_build_failure("a-traiter", "Rangement Gmail : état non lu", exc)
 
 
+def _read_store(name: str) -> dict[str, Any]:
+    """A JSON object of the stores, empty when the file does not exist."""
+    path = store_path(name)
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return data if isinstance(data, dict) else {}
+
+
 def _append_car_deadline_tiles(tiles: Tiles, brief_date: str) -> None:
-    """Add a tile per car deadline due within the horizon."""
+    """Add a tile per car deadline that is near, those of the papers included."""
     try:
-        car_path = store_path("voiture.json")
-        logbook = json.loads(car_path.read_text(encoding="utf-8")) if car_path.exists() else {}
-        today = datetime.date.fromisoformat(brief_date)
-        for deadline in logbook.get("echeances") or []:
-            days = (datetime.date.fromisoformat(deadline["date"]) - today).days if deadline.get("date") else None
-            if days is not None and days <= CAR_DEADLINE_HORIZON_DAYS:
-                tiles.append(
-                    ActionTile(
-                        theme="voiture",
-                        section="Voiture",
-                        icon="voiture",
-                        title=deadline["titre"],
-                        reason=date_fr(deadline["date"], "date+rel"),
-                        priority="haute" if days <= CAR_DEADLINE_URGENT_DAYS else "moyenne",
-                    ).to_dict()
-                )
-    except (OSError, ValueError, KeyError) as exc:
+        logbook = with_car_records(_read_store("voiture.json"), records_of(CAR))
+        reading = _read_store("voiture-releve.json").get("etat") or {}
+        mileage = reading.get("km") or (logbook.get("vehicule") or {}).get("km")
+        tiles.extend(car_due_tiles(logbook, mileage, datetime.date.fromisoformat(brief_date)))
+    except BUILD_ERRORS as exc:
         say(f"accueil : carnet de la voiture non lu, {exc}")
         record_build_failure("voiture", "Carnet de la voiture : échéances non lues", exc)
+
+
+def _append_booster_tiles(tiles: Tiles, brief_date: str) -> None:
+    """Add a tile per vaccine booster that is near, by the medical papers."""
+    try:
+        tiles.extend(booster_tiles(records_of(MEDICAL), datetime.date.fromisoformat(brief_date)))
+    except BUILD_ERRORS as exc:
+        say(f"accueil : rappels de vaccin non lus, {exc}")
+        record_build_failure("pacing", "Rappels de vaccin : tuiles non construites", exc)
 
 
 def _at_or_under(value: Any, mark: float) -> bool:
@@ -300,6 +305,7 @@ def attach_home_tiles(brief: dict[str, Any], *, now: datetime.datetime, quotes_u
     _append_follow_up_tiles(tiles, brief["date"])
     _append_file_and_vat_tiles(tiles)
     _append_mail_sorting_tiles(tiles)
+    _append_booster_tiles(tiles, brief["date"])
     _append_car_deadline_tiles(tiles, brief["date"])
     _append_fuel_tile(tiles, brief["date"])
     brief["savoir"] = _daily_knowledge()

@@ -666,7 +666,7 @@ function renderListBlock(block, brief) {
   });
   const update = () => {
     const checkedCount = (block.items || []).filter(isChecked).length;
-    count.textContent = checkedCount + ' produit' + (checkedCount > 1 ? 's' : '') + ' cochés';
+    count.textContent = checkedCount + (checkedCount > 1 ? ' produits cochés' : ' produit coché');
   };
   const model = { aisles, order, storageKey, isChecked, update };
   const due = (block.items || []).filter((product) => product.du);
