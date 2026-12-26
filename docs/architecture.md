@@ -133,8 +133,9 @@ declaring it.
 
 ## The program of the page
 
-`engine/` is a whole dashboard, exported by the same tool as `web/page/` and **never edited here**. When it is there, it
-shows the day at `/`, and the screens of the kit are its settings, at `/reglages/`. Without it, the kit shows its own page.
+`engine/` is a whole dashboard, **edited here** (formerly brought by an export). When it is there, it
+shows the day at `/`, and the screens of the kit are its settings, at `/reglages/`. Without it, the kit shows its own
+page (`web/page/`, kept for `KIT_PROGRAM=none`).
 
 Its tests, tools and documentation come with it: `engine/docs/architecture.md` is its map, `engine/tools/verify.sh` runs
 its checks (ruff, mypy, Biome, Node and TypeScript), on the settings of an invented person (`engine/fixtures/`).

@@ -1,10 +1,11 @@
 """The program the page comes from, run by the kit with the data and the settings of one person.
 
-`engine/` is a whole dashboard, exported as it is and never edited here. It runs in processes of its own: a server
-that answers the kit alone, and a pass that reads the public sources and builds the page again. Everything it writes,
-its home folder included, stays in the data folder of the kit; what makes it somebody's is there, never in the program.
-`KIT_PROGRAM` names another folder, for a machine that has the program elsewhere: it is only read. `KIT_ADDONS` names a
-folder of modules (`engine/core/addons.py`): screens and tasks one installation adds to the program without changing it.
+`engine/` is a whole dashboard, edited here and checked by `engine/tools/verify.sh`. It runs in processes of its own:
+a server that answers the kit alone, and a pass that reads the public sources and builds the page again. Everything it
+writes, its home folder included, stays in the data folder of the kit; what makes it somebody's is there, never in the
+program. `KIT_PROGRAM` names another folder, for a machine that has the program elsewhere: it is only read. `KIT_ADDONS`
+names a folder of modules (`engine/core/addons.py`): screens and tasks one installation adds to the program without
+changing it.
 """
 
 from __future__ import annotations
