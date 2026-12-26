@@ -1,0 +1,48 @@
+"""The last reading of the owner's documents, for when their folder cannot be read."""
+
+from __future__ import annotations
+
+import json
+import urllib.parse
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from core.paths import cache_path
+
+INDEX_FILE = "papiers-index.json"
+DOCUMENTS_ROUTE = "/documents/"
+
+
+def document_url(relative: str) -> str:
+    """The address that serves a document, from its place in the folder."""
+    return DOCUMENTS_ROUTE + urllib.parse.quote(relative)
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentsIndex:
+    """What the Fichiers screen showed at the last reading (`theme`), and when (seconds since the epoch)."""
+
+    read_at: float
+    theme: dict[str, Any]
+
+    def documents(self) -> list[PurePosixPath]:
+        """The documents this program serves, by their place in the folder; those opened at Google are not."""
+        return [
+            PurePosixPath(urllib.parse.unquote(card["lien"].removeprefix(DOCUMENTS_ROUTE)))
+            for block in self.theme.get("blocs") or []
+            for folder in block.get("dossiers") or []
+            for card in folder.get("fichiers") or []
+            if card["lien"].startswith(DOCUMENTS_ROUTE)
+        ]
+
+
+def read_documents_index(settings: dict[str, Any], path: Path | None = None) -> DocumentsIndex | None:
+    """The index made with these settings (`papiers`), None when there is none or when it is damaged."""
+    try:
+        saved = json.loads((path or cache_path(INDEX_FILE)).read_text(encoding="utf-8"))
+        if saved["reglages"] != settings:
+            return None
+        return DocumentsIndex(read_at=float(saved["t"]), theme=dict(saved["theme"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None

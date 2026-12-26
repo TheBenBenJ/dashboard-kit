@@ -10,17 +10,17 @@ import sys
 import threading
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any
 
 from api.state import RECOVERABLE_ERRORS
 from core import budget_categories
 from core.car_records import RecordedCost, recorded_costs, with_car_records
 from core.clock import paris_today
+from core.documents_index import document_url, read_documents_index
 from core.followed_car import CAR, car_charges, is_described, typed_vehicle
 from core.given import given
 from core.given_records import records_of
@@ -254,26 +254,38 @@ def _with_recorded_costs(charges: list[dict[str, Any]], recorded: list[RecordedC
     return charges + [CarCost(cost.label, cost.monthly, cost.company, None).to_dict() for cost in added]
 
 
+def _documents_in(folder: str, files_cfg: dict[str, Any]) -> list[PurePath]:
+    """The documents of a folder of the owner, by their place; from the last index when the disk cannot be read."""
+    root = documents_root(files_cfg)
+    if not folder or root is None:
+        return []
+    if not root.is_dir():
+        index = read_documents_index(files_cfg)
+        return [document for document in index.documents() if document.is_relative_to(folder)] if index else []
+    try:
+        return [path.relative_to(root) for path in (root / folder).rglob("*") if path.is_file()]
+    except OSError as error:
+        logger.warning("papers of the car unreadable: %s", error)
+        return []
+
+
+def _car_papers(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """The papers of the car, the last name first: the files of its folder that carry one of its names."""
+    files_cfg = cfg.get("papiers") or {}
+    patterns = (cfg.get("voiture") or {}).get("documents") or {}
+    extensions = {extension.lower() for extension in files_cfg.get("extensions", ["pdf"])}
+    documents = _documents_in(patterns.get("dossier", ""), files_cfg)
+    return [
+        CarDocument(name=document.stem, url=document_url(str(document))).to_dict()
+        for document in sorted(documents, key=lambda document: document.name, reverse=True)
+        if document.suffix.lower().lstrip(".") in extensions
+        and any(word in document.name for word in patterns.get("motifs", []))
+    ]
+
+
 def car_extras() -> dict[str, Any]:
     """Return local car logbook, matching iCloud documents, and car budget items."""
     cfg = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
-    files_cfg, documents = cfg.get("papiers") or {}, []
-    root = documents_root(files_cfg)
-    patterns = (cfg.get("voiture") or {}).get("documents") or {}
-    exts = {e.lower() for e in files_cfg.get("extensions", ["pdf"])}
-    try:
-        folder = patterns.get("dossier", "")
-        candidates = sorted((root / folder).rglob("*"), key=lambda p: p.name, reverse=True) if folder and root else []
-        for f in candidates:
-            if (
-                f.is_file()
-                and f.suffix.lower().lstrip(".") in exts
-                and any(m in f.name for m in patterns.get("motifs", []))
-            ):
-                url = "/documents/" + urllib.parse.quote(str(f.relative_to(root)))
-                documents.append(CarDocument(name=f.stem, url=url).to_dict())
-    except OSError:
-        pass
     items = (
         budget_categories.normalize_fixed_charges(((cfg.get("finances") or {}).get("budget") or {}).get("postes") or [])
         or []
@@ -290,7 +302,7 @@ def car_extras() -> dict[str, Any]:
     if vehicle := typed_vehicle(cfg):
         logbook["vehicule"] = {**vehicle, **(logbook.get("vehicule") or {})}
     logbook = with_car_records(logbook, records)
-    return CarExtras(logbook=logbook, documents=documents, costs=costs).to_dict()
+    return CarExtras(logbook=logbook, documents=_car_papers(cfg), costs=costs).to_dict()
 
 
 def car_hosting() -> dict[str, str | None] | None:

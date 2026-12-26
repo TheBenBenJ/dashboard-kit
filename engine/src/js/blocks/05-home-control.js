@@ -50,6 +50,7 @@ const HOME_OBJECTS = {
   serrure: 'son',
 };
 const HOME_IDLE_LINE = '';
+const HOME_UNREAD_LINE = 'Pas de réponse';
 const HOME_LOCK_WORDS = { on: 'Verrouillée', off: 'Déverrouillée' };
 const HOME_SCENE_TONES = {
   lune: 'nuit',
@@ -469,14 +470,25 @@ function homeApplyStates(home, states) {
     listener(accessories);
   });
 }
+function homeShowUnread(home) {
+  Object.keys(home.deviceStates).forEach((name) => {
+    home.deviceStates[name](null);
+  });
+  home.sceneListeners.forEach((listener) => {
+    listener(null);
+  });
+}
 function homeReadStates(home) {
   if (home.reading) return;
   home.reading = rkFetchJson('/home/state')
     .then((response) => response.json())
     .then((result) => {
       if (result && result.etat) homeApplyStates(home, result.etat);
+      else homeShowUnread(home);
     })
-    .catch(() => {})
+    .catch(() => {
+      homeShowUnread(home);
+    })
     .then(() => {
       home.reading = null;
     });
@@ -630,7 +642,7 @@ function homeBuildSwitch(home, options) {
 function homeBuildSceneToggle(home, pair) {
   const scene = homeSceneStyle(pair.group, pair.picto || 'tv');
   const key = 'scene:' + homeNormalize(pair.group);
-  const { card } = homeBuildTile({
+  const { card, line } = homeBuildTile({
     picto: scene.picto,
     tone: scene.tone,
     title: pair.group,
@@ -647,6 +659,10 @@ function homeBuildSceneToggle(home, pair) {
   card.appendChild(sw);
   if (pair.suit)
     home.sceneListeners.push((accessories) => {
+      if (!accessories && (sw.disabled || home.remembered[key])) return;
+      card.classList.toggle('muet', !accessories);
+      line.textContent = accessories ? HOME_IDLE_LINE : HOME_UNREAD_LINE;
+      if (!accessories) return;
       const names = Object.keys(pair.suit);
       if (sw.disabled || !names.every((name) => accessories[name] && accessories[name].etat))
         return;
@@ -763,14 +779,16 @@ function homeBuildAccessoryCard(home, accessory) {
   card.appendChild(sw);
   home.deviceStates[homeNormalize(accessory.nom)] = (reading) => {
     if (sw.disabled) return;
-    card.classList.toggle('muet', !reading.etat);
-    if (reading.etat) {
-      homeRemember(home, key, reading.etat);
-      sw.setState(reading.etat);
+    if (!reading && (!accessory.hasReader || home.remembered[key])) return;
+    const { etat, erreur } = reading || {};
+    card.classList.toggle('muet', !etat);
+    if (etat) {
+      homeRemember(home, key, etat);
+      sw.setState(etat);
     } else {
       card.classList.remove('on');
-      subtitle.textContent = 'Pas de réponse';
-      sw.title = 'Pas de réponse' + (reading.erreur ? ' : ' + reading.erreur : '');
+      subtitle.textContent = HOME_UNREAD_LINE;
+      sw.title = HOME_UNREAD_LINE + (erreur ? ' : ' + erreur : '');
     }
   };
   return card;
@@ -793,6 +811,15 @@ function homeFileShortcut(grouped, shortcut, meta) {
     accessory[meta.etat === 'off' ? 'off' : 'on'] = shortcut.nom;
   } else others.push(shortcut.nom);
 }
+function homeMarkRead(rooms, shortcuts) {
+  const readers = shortcuts.filter((meta) => meta.genre === 'etat');
+  const read = new Set(readers.map((meta) => homeNormalize(meta.accessoire)));
+  Object.values(rooms)
+    .flatMap(Object.values)
+    .forEach((accessory) => {
+      accessory.hasReader = read.has(homeNormalize(accessory.nom));
+    });
+}
 function homeGroupShortcuts(data) {
   const index = (data.index && data.index.raccourcis) || {};
   const homeAppRooms = (data.ordre && data.ordre.pieces) || [];
@@ -804,6 +831,7 @@ function homeGroupShortcuts(data) {
     grouped.count++;
     homeFileShortcut(grouped, shortcut, meta);
   });
+  homeMarkRead(grouped.rooms, Object.values(index));
   return grouped;
 }
 function homeBuildSceneRow(home, items) {
