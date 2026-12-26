@@ -174,6 +174,9 @@ shows the day at `/`, and the screens of the kit are its settings, at `/reglages
 - `configure.py bring FOLDER` copies the data, the settings, the secrets and the pictures of a dashboard that ran by
   itself. The kit must be stopped; what it already had is set aside, never erased. With `--rehearse`, the former one goes
   on: the copy has no secret and reads nothing by itself, so that both pages can be compared side by side.
+- `configure.py pack FOLDER FILE` writes the same things in one file (`.tar.gz`, readable by its owner alone), and
+  `bring FILE` takes it, on this machine or another: that file is all that makes a dashboard somebody's. The secrets are
+  left out unless `--secrets` asks for them. `kit/moving.py` only takes from it the places of a dashboard.
 
 ## From a routine to its answer
 

@@ -8,6 +8,7 @@ import socket
 import stat
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from dataclasses import replace
@@ -20,7 +21,7 @@ from kit.auth import Auth
 from kit.contract import ProviderError
 from kit.dashboard import Dashboard, Install
 from kit.engine import GATE_HEADER, LOCK, Engine, is_installed
-from kit.moving import Former, move_in
+from kit.moving import Former, Packed, move_in, pack
 from kit.server import SETTINGS, build_server
 from tests.support import KitTest
 
@@ -319,3 +320,51 @@ class Moving(EngineTest):
     def test_another_folder_is_refused(self) -> None:
         with self.assertRaises(ProviderError):
             Former.of(Path(self.folder))
+
+    def tree(self) -> dict[str, tuple[bytes, int]]:
+        """What is in the folder of the engine, with the age of each file the former dashboard gave."""
+        engine = self.folder / "engine"
+        paths = [path for path in engine.rglob("*") if path.is_file() and path.name != "journal.log"]
+        return {str(path.relative_to(engine)): (path.read_bytes(), path.stat().st_mtime_ns) for path in paths}
+
+    def test_one_file_gives_the_same_dashboard_as_its_folder(self) -> None:
+        os.utime(self.former / "data/stores/agenda.json", ns=(1_700_000_000_123_456_789,) * 2)
+        self.bring()
+        from_folder = self.tree()
+        path = self.folder / "mine.tar.gz"
+        pack(Former.of(self.former, home=self.former / "account"), path)
+        move_in(Packed(path), self.folder / "engine", datetime(2026, 12, 24, 23, 0))
+        from_file = self.tree()
+        self.assertEqual({name: item[0] for name, item in from_file.items()}, {k: v[0] for k, v in from_folder.items()})
+        store = "data/stores/agenda.json"
+        self.assertAlmostEqual(from_file[store][1], from_folder[store][1], delta=1_000_000)
+
+    def refused_file(self, *members: tarfile.TarInfo) -> None:
+        """A file with these entries is refused, and what the kit had stays with nothing beside it."""
+        path = self.folder / "strange.tar.gz"
+        with tarfile.open(path, "w:gz") as archive:
+            for member in members:
+                archive.addfile(member)
+        with self.assertRaises(ProviderError):
+            move_in(Packed(path), self.folder / "engine", datetime(2026, 12, 24, 22, 0))
+        self.assertTrue((self.folder / "engine" / "config" / "kept.json").is_file())
+        self.assertFalse((self.folder / "engine.arriving").exists())
+
+    def test_a_file_only_fills_the_places_of_a_dashboard(self) -> None:
+        self.engine.prepare()
+        (self.engine.config / "kept.json").write_text("{}")
+        for name in ("../out.json", "/tmp/out.json", "config/../../out.json", "data/output/a.html", "home/.ssh/id"):
+            with self.subTest(name):
+                self.refused_file(tarfile.TarInfo(name))
+        link = tarfile.TarInfo("config/link.json")
+        link.type, link.linkname = tarfile.SYMTYPE, "/etc/passwd"
+        self.refused_file(link)
+        self.refused_file(tarfile.TarInfo("config/owner.json"))  # neither data nor settings
+
+    def test_a_damaged_file_changes_nothing(self) -> None:
+        path = self.folder / "mine.tar.gz"
+        pack(Former.of(self.former, home=self.former / "account"), path)
+        path.write_bytes(path.read_bytes()[:-60])
+        with self.assertRaises(ProviderError):
+            move_in(Packed(path), self.folder / "engine", datetime(2026, 12, 24, 22, 0))
+        self.assertFalse((self.folder / "engine").exists())
