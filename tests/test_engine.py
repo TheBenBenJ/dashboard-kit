@@ -296,6 +296,7 @@ class Moving(EngineTest):
             "data/stores/agenda.json": "{}",
             "data/stores/.half.json.x.tmp": "",
             "data/output/brief.html": "old page",
+            "data/output/brief-data.json": '{"briefs": []}',
             "config/routine-config.json": '{"mine": true}',
             "config/example/routine-config.json": "{}",
             "assets/me.jpg": "photo",
@@ -312,11 +313,16 @@ class Moving(EngineTest):
         return move_in(former, self.folder / "engine", datetime(2026, 12, 24, 22, 0))
 
     def test_what_is_the_owners_comes_and_the_rest_stays(self) -> None:
-        self.assertEqual(self.bring(), {"data": 1, "config": 2, "home": 1})
+        self.assertEqual(self.bring(), {"data": 2, "config": 2, "home": 1})
         engine = self.folder / "engine"
         found = sorted(str(path.relative_to(engine)) for path in engine.rglob("*.*") if path.is_file())
         kept = [name for name in found if name.startswith(("data", "home")) or "assets" in name]
-        places = ["config/assets/me.jpg", "data/stores/agenda.json", "home/.config/dashboard/secrets/bank.json"]
+        places = [
+            "config/assets/me.jpg",
+            "data/output/brief-data.json",
+            "data/stores/agenda.json",
+            "home/.config/dashboard/secrets/bank.json",
+        ]
         self.assertEqual(kept, places)
         self.assertEqual(json.loads((engine / "config" / "routine-config.json").read_text()), {"mine": True})
         self.assertEqual(stat.S_IMODE((engine / places[2]).stat().st_mode), 0o600)
@@ -330,7 +336,7 @@ class Moving(EngineTest):
     def test_a_rehearsal_leaves_the_secrets(self) -> None:
         former = replace(Former.of(self.former, home=self.former / "account"), home=None)
         self.assertEqual(
-            move_in(former, self.folder / "engine", datetime(2026, 12, 24, 22, 0)), {"data": 1, "config": 2}
+            move_in(former, self.folder / "engine", datetime(2026, 12, 24, 22, 0)), {"data": 2, "config": 2}
         )
 
     def test_the_day_that_was_moved_in_is_not_written_again(self) -> None:

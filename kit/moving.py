@@ -25,12 +25,19 @@ from kit.contract import ProviderError
 from kit.engine import PROGRAM, Engine
 
 DATA_FOLDERS = ("stores", "logs", "cache")  # the page itself is built again
+ARCHIVES = Path("output") / "brief-data.json"  # the archived days kept by the build, not the HTML page
 SECRETS = Path(".config") / "dashboard"  # in the home folder of the program
 PRIVATE_DIR, PRIVATE_FILE = 0o700, 0o600
 NEEDED = (Path("data") / "stores", Path("config") / "routine-config.json")  # without them, it is no dashboard
 # The only places a file may fill: it could have been made by somebody else.
 PLACES = tuple(
-    PurePosixPath(name) for name in ("config", "home/.config/dashboard", *(f"data/{x}" for x in DATA_FOLDERS))
+    PurePosixPath(name)
+    for name in (
+        "config",
+        "home/.config/dashboard",
+        f"data/{ARCHIVES.as_posix()}",
+        *(f"data/{x}" for x in DATA_FOLDERS),
+    )
 )
 
 
@@ -62,6 +69,9 @@ class Former:
         """Every file to take, with its place in the folder of the engine."""
         for name in DATA_FOLDERS:
             yield from _under(self.data / name, Path("data") / name)
+        archives = self.data / ARCHIVES
+        if archives.is_file():
+            yield archives, Path("data") / ARCHIVES
         for path in sorted(self.config.glob("*.json")):
             yield path, Path("config") / path.name
         yield from _under(self.config / "assets", Path("config") / "assets")

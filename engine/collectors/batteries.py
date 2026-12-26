@@ -114,6 +114,7 @@ def emit(line: str) -> None:
 
 def write_json_atomically(path: Path, document: dict[str, Any]) -> None:
     """Write through a temporary file so server.py never reads a half-written level."""
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     temporary.replace(path)
