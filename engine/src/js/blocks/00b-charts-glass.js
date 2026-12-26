@@ -1,3 +1,9 @@
+/*
+ * Glass chart redesign: shared helpers for two-line chart headers, compact dashed grids, gradient
+ * fills, value pills, rounded-top bars, normal-zone bands, and the per-vendor food spending list
+ * with real brand logos (Piste A).
+ */
+
 const GLASS_MAX_DASHED_TICKS = 3;
 const GLASS_GRADIENT_TOP_OPACITY = 0.28;
 const GLASS_PILL_HEIGHT_PX = 20;
@@ -22,28 +28,61 @@ const GLASS_SPARK_MIN_HEIGHT_PX = 2;
 const GLASS_WEEK_LOOKBACK = 7;
 const GLASS_TIME_BARS_MIN_COUNT = 4;
 const GLASS_TIME_X_LABELS_TARGET = 3;
+
+/* the glow of lit marks: its blur (a share of the ring, or px), how far it reaches, its opacity */
 const RING_GLOW_BLUR_RATIO = 0.03;
 const BARS_GLOW_BLUR_PX = 5;
 const CURVE_GLOW_BLUR_PX = 4;
 const GLOW_REACH_PER_BLUR = 4;
 const GLOW_OPACITY = 0.4;
+/* the light across a mark: the share of its own colour on the pale side, and where it fades */
 const LIGHT_COLOR_SHARE = '62%';
 const LIGHT_START = '12%';
 const LIGHT_END = '72%';
 let glassGradientSequence = 0;
+
+/**
+ * Formats a value with its unit using a non-breaking space.
+ * @param {number} value the numeric value
+ * @param {string} [unit] optional unit suffix
+ * @param {number} [decimals] optional decimal places
+ * @returns {string} formatted value
+ */
 function glassFormatValue(value, unit, decimals) {
   return formatNumber(value, decimals) + (unit ? '\u00a0' + unit : '');
 }
+
+/**
+ * Formats a signed variation with proper minus sign (`\u2212`).
+ * @param {number} delta numeric difference
+ * @param {string} [unit] optional unit suffix
+ * @param {number} [decimals] optional decimal places
+ * @returns {string} signed delta text
+ */
 function glassFormatSignedDelta(delta, unit, decimals) {
   const sign = delta >= 0 ? '+' : '\u2212';
   return sign + glassFormatValue(Math.abs(delta), unit, decimals);
 }
+
+/**
+ * Formats a percentage change between two values (`+12 %` or `−37 %`).
+ * @param {number} current current value
+ * @param {number} previous previous baseline value
+ * @returns {string|null} percentage string, or null when previous is zero
+ */
 function glassFormatPercentDelta(current, previous) {
   if (!previous) return null;
   const pct = Math.round(((current - previous) / previous) * 100);
   const sign = pct >= 0 ? '+' : '\u2212';
   return sign + Math.abs(pct) + '\u00a0%';
 }
+
+/**
+ * Reduces Y-axis ticks so the chart draws at most three dashed horizontal grid lines.
+ * @param {number[]} ticks raw tick values in ascending order
+ * @param {boolean} [hasZeroBaseline] true when 0 is a solid baseline (allows 0 + 3 dashed ticks)
+ * @returns {number[]} compact tick list
+ */
 function chartCompactTicks(ticks, hasZeroBaseline = false) {
   const limit = hasZeroBaseline ? GLASS_MAX_DASHED_TICKS + 1 : GLASS_MAX_DASHED_TICKS;
   if (ticks.length <= limit) return ticks;
@@ -55,6 +94,13 @@ function chartCompactTicks(ticks, hasZeroBaseline = false) {
   }
   return picked;
 }
+
+/**
+ * Picks at most 3 or 4 evenly spaced x-axis indices (always including first and last).
+ * @param {number} count total points or categories
+ * @param {number} [target] desired label count (3 or 4)
+ * @returns {Set<number>} indices that receive a label
+ */
 function chartSparseXIndices(count, target = GLASS_TIME_X_LABELS_TARGET) {
   const indices = new Set();
   if (count <= 0) return indices;
@@ -66,6 +112,13 @@ function chartSparseXIndices(count, target = GLASS_TIME_X_LABELS_TARGET) {
   for (let slot = 0; slot <= steps; slot++) indices.add(Math.round((slot * (count - 1)) / steps));
   return indices;
 }
+
+/**
+ * Appends a vertical fade-to-transparent `<linearGradient>` to the SVG and returns its `url(#...)`.
+ * @param {SVGElement} root the chart svg
+ * @param {string} color CSS colour or `var(--...)`
+ * @returns {string} `url(#rk-ag-...)`
+ */
 function chartAppendAreaGradient(root, color) {
   const id = 'rk-ag-' + ++glassGradientSequence;
   const defs = svg('defs');
@@ -88,6 +141,15 @@ function chartAppendAreaGradient(root, color) {
   root.appendChild(defs);
   return 'url(#' + id + ')';
 }
+
+/**
+ * A layer whose marks cast a soft glow of their own colour (the blurred copy sits under them).
+ * @param {SVGElement} root the chart svg
+ * @param {{ width: number, height: number, blur: number }} frame the chart's frame and the blur,
+ *   in viewBox units
+ * @returns {{ defs: SVGElement, layer: SVGElement }} the chart's definitions and the group to draw
+ *   the glowing marks in
+ */
 function chartGlowLayer(root, { width, height, blur }) {
   const defs = svg('defs');
   const id = 'rk-gl-' + ++glassGradientSequence;
@@ -115,6 +177,15 @@ function chartGlowLayer(root, { width, height, blur }) {
   root.appendChild(layer);
   return { defs, layer };
 }
+
+/**
+ * Draws the last measured point of a curve: a full dot in a pale ring of its colour, the look of
+ * the mini curves, so today's value is found first. The dot stays out of the glow layer: its
+ * surface-coloured edge would blur into a grey smudge.
+ * @param {SVGElement} root the chart svg
+ * @param {{ x: number, y: number, color: string, plain?: boolean }} point the point, its CSS
+ *   colour, and `plain` for a reference line, which gets no ring
+ */
 function chartAppendLastDot(root, { x, y, color, plain = false }) {
   if (!plain)
     root.appendChild(
@@ -139,6 +210,15 @@ function chartAppendLastDot(root, { x, y, color, plain = false }) {
     })
   );
 }
+
+/**
+ * Appends the gradient that lights one colour from its pale side to its full one.
+ * @param {SVGElement} defs the chart's definitions
+ * @param {string} color CSS colour or `var(--...)`
+ * @param {object} light the gradient's direction, as SVG attributes (`x1`, `y1`, `x2`, `y2`, and
+ *   `gradientUnits` when the light covers the whole chart instead of each mark)
+ * @returns {string} `url(#rk-li-...)`
+ */
 function chartAppendLight(defs, color, light) {
   const id = 'rk-li-' + ++glassGradientSequence;
   const gradient = svg('linearGradient', { id, ...light });
@@ -152,6 +232,14 @@ function chartAppendLight(defs, color, light) {
   defs.appendChild(gradient);
   return 'url(#' + id + ')';
 }
+
+/**
+ * The glow and the light of a ring's arcs: one light over the whole ring, from the top left.
+ * @param {SVGElement} root the ring's svg
+ * @param {number} size the side of its square viewBox
+ * @returns {{ layer: SVGElement, paint: function(string): string }} the group to draw the arcs in,
+ *   and the stroke to give an arc from its CSS colour
+ */
 function ringGlassLayer(root, size) {
   const { defs, layer } = chartGlowLayer(root, {
     width: size,
@@ -161,6 +249,17 @@ function ringGlassLayer(root, size) {
   const light = { gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: size, y2: size };
   return { layer, paint: (color) => chartAppendLight(defs, color, light) };
 }
+
+/**
+ * The glow and the light of a bars chart. Each bar is lit on its own, from the top (vertical) or
+ * the left (horizontal); in a stacked chart one light covers the plot, or every part of a bar
+ * would start pale again. Only the marks drawn in `layer` glow.
+ * @param {SVGElement} root the chart svg
+ * @param {{ width: number, height: number, horizontal?: boolean, stacked?: boolean }} frame the
+ *   chart's frame and the kind of bars
+ * @returns {{ layer: SVGElement, paint: function(string): string }} the group of the glowing bars,
+ *   and the fill to give a bar from its CSS colour (one gradient per colour)
+ */
 function barsGlassLayer(root, { width, height, horizontal = false, stacked = false }) {
   const { defs, layer } = chartGlowLayer(root, { width, height, blur: BARS_GLOW_BLUR_PX });
   const light = stacked
@@ -173,6 +272,13 @@ function barsGlassLayer(root, { width, height, horizontal = false, stacked = fal
   };
   return { layer, paint };
 }
+
+/**
+ * Draws a vertical bar path with rounded free corners and a flat edge on the baseline.
+ * @param {{ left: number, zero: number, width: number, height: number, radius?: number,
+ *   downward?: boolean }} spec bar geometry
+ * @returns {string} SVG path `d` attribute
+ */
 function chartRoundedBarPath({
   left,
   zero,
@@ -209,6 +315,14 @@ function chartRoundedBarPath({
     'Z'
   );
 }
+
+/**
+ * Writes a value above its mark inside an SVG chart, clamped within the plot bounds: plain text, no
+ * pill behind it.
+ * @param {SVGElement} root the chart svg
+ * @param {{ anchorX: number, anchorY: number, text: string, width: number, marginLeft: number,
+ *   marginRight: number, marginTop: number }} options label placement and bounds
+ */
 function chartAppendValueLabel(root, options) {
   const { anchorX, anchorY, text, width, marginLeft, marginRight, marginTop } = options;
   const textWidth = typeof rkTextWidth === 'function' ? rkTextWidth(text) : text.length * 6.8;
@@ -227,6 +341,12 @@ function chartAppendValueLabel(root, options) {
   group.appendChild(label);
   root.appendChild(group);
 }
+
+/**
+ * Detects a normal-zone band (`haut` and `bas` constant reference series) in a `lignes` block.
+ * @param {object} block the lines block
+ * @returns {{ high: number, low: number, bandIndices: Set<number>, dataSeries: object[] }|null}
+ */
 function linesExtractZoneBand(block) {
   const series = block.series || [];
   let highIdx = -1;
@@ -255,6 +375,13 @@ function linesExtractZoneBand(block) {
   if (!dataSeries.length) return null;
   return { high: highVal, low: lowVal, bandIndices, dataSeries };
 }
+
+/**
+ * Extracts the complete/current month indices and monthly totals of a food-spending block.
+ * @param {object} block the `barres` block with `par_fournisseur`
+ * @returns {{ categories: string[], completeEnd: number, lastComplete: number,
+ *   prevComplete: number, hasCurrent: boolean, totals: number[] }}
+ */
 function vendorsMonthSummary(block) {
   const categories = block.categories || [];
   const series = block.series || [];
@@ -273,9 +400,21 @@ function vendorsMonthSummary(block) {
     totals,
   };
 }
+
+/**
+ * Full French month name from a short month label (`nov.` -> `Novembre`).
+ * @param {string} shortLabel abbreviated month
+ * @returns {string} capitalized full month name
+ */
 function glassFullMonthName(shortLabel) {
   return rkCapitalize(rkMonthName(shortLabel));
 }
+
+/**
+ * Header metadata for a per-vendor food spending card (last complete month total & variation).
+ * @param {object} block the food spending block
+ * @returns {{ figure: string, subtitle: string, pill: string|null }}
+ */
 function vendorsHeaderMeta(block) {
   const summary = vendorsMonthSummary(block);
   const { categories, lastComplete, prevComplete, hasCurrent, totals } = summary;
@@ -295,6 +434,12 @@ function vendorsHeaderMeta(block) {
   const pill = delta ? delta + ' sur ' + categories[prevComplete] : null;
   return { figure, subtitle, pill };
 }
+
+/**
+ * Builds the 3-month mini-bar spark for one food vendor row.
+ * @param {Array<number|null>} values monthly amounts over complete months
+ * @returns {HTMLElement} the mini-bar cluster
+ */
 function vendorsBuildMiniBars(values) {
   const spark = el('span', 'rk-viz rk-alim-spark');
   const maxVal = Math.max.apply(null, values.map((val) => Number(val) || 0).concat([1]));
@@ -309,6 +454,14 @@ function vendorsBuildMiniBars(values) {
   });
   return spark;
 }
+
+/**
+ * Builds one vendor row for Piste A: real brand logo, name & last complete month amount on line 1,
+ * 3-month mini-bars, range/pause note & variation pill on line 2.
+ * @param {object} entry series object (`nom`, `valeurs`, `note`)
+ * @param {object} context `{ block, summary, tooltip }`
+ * @returns {HTMLLIElement} the row
+ */
 function vendorsBuildRow(entry, context) {
   const { block, summary, tooltip } = context;
   const { categories, completeEnd, lastComplete, prevComplete, hasCurrent } = summary;
@@ -354,6 +507,13 @@ function vendorsBuildRow(entry, context) {
   row.addEventListener('mouseleave', tooltip.hide);
   return row;
 }
+
+/**
+ * Renders the Piste A food-spending card: one row per vendor with real brand logos, sorted by
+ * last complete month's spending descending.
+ * @param {object} block the `barres` block with `par_fournisseur: true`
+ * @returns {HTMLElement} the card
+ */
 function barsBuildVendorsCard(block) {
   const card = el('div', 'carte graphe rk-alim-carte');
   card.appendChild(el('h4', null, block.titre));
@@ -372,6 +532,12 @@ function barsBuildVendorsCard(block) {
   card.appendChild(list);
   return card;
 }
+
+/**
+ * Header metadata for a single-series `ligne` block (last value + 7-day or step delta).
+ * @param {object} block the line block
+ * @returns {{ figure: string, pill: string|null }|null}
+ */
 function lineHeaderMeta(block) {
   const points = block.points || [];
   if (!points.length) return null;
@@ -392,6 +558,12 @@ function lineHeaderMeta(block) {
   }
   return { figure, pill };
 }
+
+/**
+ * Header metadata for a `lignes` block: last value & zone status when a normal band exists.
+ * @param {object} block the lines block
+ * @returns {{ figure: string, subtitle?: string, pill: string|null, pillDot?: string }|null}
+ */
 function linesHeaderMeta(block) {
   const band = linesExtractZoneBand(block);
   const mainSeries = band ? band.dataSeries : block.series || [];
@@ -426,6 +598,12 @@ function linesHeaderMeta(block) {
   }
   return { figure, pill };
 }
+
+/**
+ * Computes the mean of non-missing values in a single-series vertical `barres` block.
+ * @param {object} block the bars block
+ * @returns {{ average: number, lastVal: number|null, lastIdx: number, decimals: number }|null}
+ */
 function barsSingleSeriesStats(block) {
   if (
     block.orientation === 'horizontale' ||
@@ -461,6 +639,12 @@ function barsSingleSeriesStats(block) {
   const lastVal = values[lastIdx] == null ? null : values[lastIdx];
   return { average: sum / measured.length, lastVal, lastIdx, decimals };
 }
+
+/**
+ * Header metadata for a single-series vertical `barres` block (current figure + average pill).
+ * @param {object} block the bars block
+ * @returns {{ figure: string, pill: string }|null}
+ */
 function barsHeaderMeta(block) {
   const stats = barsSingleSeriesStats(block);
   if (!stats || stats.lastVal == null) return null;
@@ -470,6 +654,13 @@ function barsHeaderMeta(block) {
     pill: 'moy.\u00a0' + glassFormatValue(stats.average, unit, stats.decimals),
   };
 }
+
+/**
+ * Computes the two-line glass header metadata (key figure + variation/average pill) for a chart
+ * block, or null when the block keeps its plain title header.
+ * @param {object} block the block's wire data
+ * @returns {{ figure?: string, subtitle?: string, pill?: string|null, pillDot?: string }|null}
+ */
 function rkChartHeaderMeta(block) {
   if (!block || !block.type) return null;
   if (block.type === 'barres' && block.par_fournisseur) return vendorsHeaderMeta(block);

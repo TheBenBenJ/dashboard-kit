@@ -39,10 +39,11 @@ from build.store_incidents import report_store_failure
 from core.owner import owner
 from core.paths import store_path
 
-DEFAULT_ESTIMATE_KM = 10
-UNRANKED_RECORD_RANK = 9
-METERS_ROUND_STEP = 100
+DEFAULT_ESTIMATE_KM = 10  # distance used to estimate a time when the goal gives none
+UNRANKED_RECORD_RANK = 9  # records of an unknown type sort after the known ones
+METERS_ROUND_STEP = 100  # records are compared rounded to the nearest 100 m
 
+# Time scales as distance^1.13 (calibrated on continuous 2024-2025 runs; Riegel's 1.06 flatters short runs).
 TEN_KM_EXPONENT = 1.13
 
 CUT_STOP_RATIO = 0.1

@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
-"""Strava sessions straight from the official API, without any AI: updates seances-strava.json (the routine's format)."""
+"""Strava sessions straight from the official API, without any AI: updates seances-strava.json (the routine's format).
+
+Tokens live in the secrets store (`python3 core/keychain_secrets.py set strava`). The access token is renewed
+automatically. Three files are written:
+- seances-strava.json: the sessions since `depuis`, with the details read a few at a time (splits, best efforts,
+  calories, the pace and heart-rate curve of the last runs);
+- courses-historique.json: every run of the account, for the fitness index of the builders (once a day);
+- muscu-historique.json: every strength session, with the watch's calories and the description where the owner notes
+  their exercises (once a day, details a few per run).
+
+The lines printed are shown by the refresh journal and the JSON keys are read by the builders: both are a contract
+and stay in French. Entry point: `python3 collectors/strava.py` (exit 0, or 1 and a "strava : échec" line).
+"""
 
 from __future__ import annotations
 
@@ -18,42 +30,44 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.given.health import given_activities, is_from_strava
-from core.clock import paris_today
-from core.given import given
-from core.keychain_secrets import read_json_secret, write_secret
-from core.owner import owner
-from core.paths import store_path
+from collectors.given.health import given_activities, is_from_strava  # noqa: E402
+from core.clock import paris_today  # noqa: E402
+from core.given import given  # noqa: E402
+from core.keychain_secrets import read_json_secret, write_secret  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import store_path  # noqa: E402
 
 API_URL = "https://www.strava.com/api/v3"
 TOKEN_URL = "https://www.strava.com/oauth/token"
 REQUEST_TIMEOUT_SECONDS = 25
-TOKEN_REFRESH_MARGIN_SECONDS = 120
-SESSION_PAGES_MAX = 6
+TOKEN_REFRESH_MARGIN_SECONDS = 120  # a token about to expire is renewed
+SESSION_PAGES_MAX = 6  # pages of 100 activities
 SESSION_PAGE_SIZE = 100
-HISTORY_PAGES_MAX = 10
+HISTORY_PAGES_MAX = 10  # pages of 200 activities
 HISTORY_PAGE_SIZE = 200
-HISTORY_OVERLAP_DAYS = 3
-MIN_DETAIL_KM = 2
-MAX_RUN_DETAILS_PER_PASS = 8
+HISTORY_OVERLAP_DAYS = 3  # an incremental history rereads this many days before its last known activity
+MIN_DETAIL_KM = 2  # a run shorter than this gets no detail and no curve
+MAX_RUN_DETAILS_PER_PASS = 8  # one request per run
 MAX_STRENGTH_CALORIE_READS_PER_PASS = 4
-SERIES_RUNS = 3
+SERIES_RUNS = 3  # the curve is drawn for the last runs only
 SERIES_MIN_POINTS = 60
 SERIES_MAX_POINTS = 240
-MIN_RUNNING_SPEED_MS = 0.6
+MIN_RUNNING_SPEED_MS = 0.6  # below it the pace is not shown
 SECONDS_PER_MINUTE = 60
 METERS_PER_KM = 1000
-KM_DECIMALS = 3
-LOCAL_START_CHARS = 19
-ISO_DATE_CHARS = 10
-CLOCK_START, CLOCK_END = 11, 16
+KM_DECIMALS = 3  # distance points of a curve are kept to the metre
+LOCAL_START_CHARS = 19  # YYYY-MM-DDTHH:MM:SS of `start_date_local`
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+CLOCK_START, CLOCK_END = 11, 16  # HH:MM inside an ISO timestamp
 KILOJOULES_TO_KCAL = 0.239
-STRENGTH_DETAILS_DEFAULT = "6"
+STRENGTH_DETAILS_DEFAULT = "6"  # environment MUSCU_DETAILS: details read per pass in the strength history
 BEST_EFFORT_NAMES = ("400m", "1K", "1 mile", "5K", "10K", "Half-Marathon")
 RUN_TYPES = ("Run", "TrailRun", "VirtualRun")
 STRENGTH_TYPES = ("WeightTraining", "Workout", "Crossfit")
 GIVEN_SOURCE = "service branché"
 KEPT_FROM_PREVIOUS = ("splits", "efforts", "detail_le", "serie", "kcal_lu")
+# What a request or the reading of its answer can raise: the network (OSError covers timeouts and HTTP errors), bad
+# JSON (ValueError), a missing or null field (KeyError, TypeError, IndexError, AttributeError).
 STRAVA_READ_ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError)
 TYPES: dict[str | None, str] = {
     "Run": "Course",
@@ -509,7 +523,7 @@ def _read_strength_details(sessions: dict[str, dict[str, Any]], token: str, maxi
             continue
         try:
             detail = api_request(f"{API_URL}/activities/{session['id']}", token=token)
-        except STRAVA_READ_ERRORS as error:
+        except STRAVA_READ_ERRORS as error:  # Strava's request limit: keep what is read, the rest at the next pass
             say(f"strava : détail de la séance {session['id']} non relevé ({error})")
             break
         session.update(
@@ -525,7 +539,12 @@ def _read_strength_details(sessions: dict[str, dict[str, Any]], token: str, maxi
 
 
 def read_strength_history(token: str, maximum: int | None = None) -> None:
-    """Every strength session of the account, for the Forme tab: muscu-historique.json."""
+    """Every strength session of the account, for the Forme tab: muscu-historique.json.
+
+    The list is read once a day (every page the first time), then the detail of each session, newest first, a few per
+    pass: the watch's calories and the description, where the exercises are sometimes noted ("- x4 54kg 8RM rowing"),
+    which the page build reads.
+    """
     path = store_path("muscu-historique.json", ensure=True)
     state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"seances": []}
     sessions = {s["id"]: s for s in state["seances"]}
@@ -567,7 +586,12 @@ def _run_entry(activity: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_run_history(token: str) -> None:
-    """Every run of the account since the start (the API's list, no detail): courses-historique.json."""
+    """Every run of the account since the start (the API's list, no detail): courses-historique.json.
+
+    The page build makes the fitness index of several years from it. Read once a day; after the first pass (every page)
+    only the last known days and beyond. `s_tot`, the total time stops included: everything is reread once for the runs
+    noted without it.
+    """
     path = store_path("courses-historique.json", ensure=True)
     state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"courses": []}
     today = datetime.date.today().isoformat()
@@ -595,6 +619,6 @@ def read_run_history(token: str) -> None:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001  # the script's last line of defence: one line for the journal, exit 1
         say(f"strava : échec {type(error).__name__} {error}")
         sys.exit(1)

@@ -51,7 +51,10 @@ class PacingState:
 
 
 def compute_pacing_state() -> PacingState:
-    """Compute shared pacing, easy-pace HR, and daily recovery once for all themes; nothing for who does not pace."""
+    """Compute shared pacing, easy-pace HR, and daily recovery once for all themes; nothing for who does not pace.
+
+    A failing step keeps its neutral value and is reported in the build log and `incidents.json`.
+    """
     state = PacingState()
     if not CONFIG.get("pacing"):
         return state
@@ -82,7 +85,7 @@ def compute_pacing_state() -> PacingState:
 
 
 def _home_only_theme() -> ThemeDict:
-
+    """The devices and the scenes, for who has neither the Mac's batteries nor a connected car."""
     return Theme("maison", TITLES.get("maison", "Télécommande"), [SimpleBlock("maison", "Raccourcis Maison")]).to_dict()
 
 
@@ -121,7 +124,8 @@ def build_car_theme() -> ThemeDict | None:
 
 
 def build_notes_theme() -> ThemeDict | None:
-    """Build the live Notes tab: those of the services plugged in around this program, else Google Keep when `notes-etat.json` exists."""
+    """Build the live Notes tab: those of the services plugged in around this program, else Google Keep when
+    `notes-etat.json` exists."""
     lists = written_lists()
     if lists is not None:
         return Theme("notes", TITLES.get("notes", "Notes"), [SimpleBlock("notes", extra={"listes": lists})]).to_dict()

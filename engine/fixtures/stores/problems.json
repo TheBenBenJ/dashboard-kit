@@ -1,0 +1,27 @@
+{
+ "epoch": 1795505100,
+ "host": "server",
+ "server": {},
+ "checks": {},
+ "open": [
+  {
+   "id": "tech:backup-late",
+   "family": "technical",
+   "family_label": "Technique",
+   "title": "Sauvegarde exemple en retard",
+   "since": "2026-11-23T03:00",
+   "since_text": "depuis hier, 3 h",
+   "todo": "Relancer la sauvegarde.",
+   "detail": "Dernière sauvegarde réussie avant-hier (exemple).",
+   "where": "server",
+   "where_label": "Serveur",
+   "source": "fixtures",
+   "monitor": null,
+   "link": null,
+   "opened": 1795485600,
+   "first_seen": 1795485600,
+   "notified": 1795485600
+  }
+ ],
+ "resolved": []
+}

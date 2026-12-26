@@ -11,7 +11,7 @@ from core.market_series import history_start_if_short, thin, weekly_with_daily, 
 from core.models import LineSeries
 
 MIN_CURVE_POINTS = 3
-MAX_CURVE_POINTS = 90
+MAX_CURVE_POINTS = 90  # a card's curve is 200 px wide and eleven cards carry five curves each
 
 
 @dataclass(slots=True, frozen=True)
@@ -61,7 +61,11 @@ def _label(scale: _Scale, points: list[list[Any]]) -> str:
 
 
 def _change_pct(quote: dict[str, Any], scale: _Scale, points: list[list[Any]]) -> float:
-    """Variation from the first point of the scale to the last known price, in percent."""
+    """Variation from the first point of the scale to the last known price, in percent.
+
+    Over 24 h, an exchange-traded line takes the change of the day: the last 15-minute bar of the day before is not its
+    official close, and the card would contradict the « Jour » column. Cryptos trade all day: 24 h is 24 h.
+    """
     if scale.days == 1 and quote.get("classe") != "Crypto" and "var_jour_pct" in quote:
         return quote["var_jour_pct"]
     return round((quote["dernier"] / points[0][1] - 1) * PERCENT, 2)

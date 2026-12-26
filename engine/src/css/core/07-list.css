@@ -1,3 +1,6 @@
+/* The rows of every list (`rkListRow`) and the line that opens a whole list (`02c-list.js`). The only place that sets
+   their height, their text and what separates them: a screen adds the drawing of its own pictures, nothing else. No
+   line between two rows, in a card or in a sheet */
 body.rk .rk-liste {
   list-style: none;
   margin: 0;
@@ -38,7 +41,7 @@ body.rk .rk-li-pic .ico {
   width: 18px;
   height: 18px;
 }
-
+/* a photo in place of the pictogram; its grey box stays when the picture is missing. A year has its own width */
 body.rk .rk-li-photo {
   flex: none;
   width: 104px;
@@ -60,7 +63,8 @@ body.rk .rk-li-photo:has(> .lr-year) {
   height: auto;
   background: none;
 }
-
+/* the text is read, not cut: two lines for the title, three for the detail; what is on the right keeps its place, so a
+   button never makes a row taller */
 body.rk .rk-li-tx {
   flex: 1;
   min-width: 0;
@@ -114,7 +118,7 @@ body.rk .rk-li > .rk-li-chev {
   color: var(--rk-t4);
   transform: rotate(-90deg);
 }
-
+/* the title of a row that opens an address covers the row */
 body.rk .rk-li-link {
   color: inherit;
   text-decoration: none;
@@ -124,7 +128,7 @@ body.rk .rk-li-link::before {
   position: absolute;
   inset: 0;
 }
-
+/* the line that opens the whole list: its label starts like the titles of the card, its total is grey */
 body.rk .rk-more {
   margin-top: 4px;
 }
@@ -132,7 +136,7 @@ body.rk .rk-li-more .rk-li-dr {
   color: var(--rk-t3);
   font-size: var(--fs-base);
 }
-
+/* the cards of Home draw their own rows (tick, priority): this line keeps the shape of every other */
 :root body.rk :is(.afaire, .sem-jour) .rk-more {
   display: block;
   padding: 0;
@@ -144,7 +148,7 @@ body.rk .rk-li-more .rk-li-dr {
   display: flex;
   border: 0;
 }
-
+/* the same rows in the sheet of the whole list: the card stays behind, the sheet is the frame */
 :root body.rk .rk-fiche-corps :is(.afaire, .jour-agenda, .sem-jour) {
   margin: 0;
   padding: 0 !important;
@@ -155,14 +159,14 @@ body.rk .rk-li-more .rk-li-dr {
   border-radius: 0;
   background: none;
 }
-
+/* an article beside its photo; the rows share the height of the card next to them */
 body.rk .magazine.hero .hero-liste {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
 }
-
+/* two columns when the card is wide enough */
 body.rk .rk-liste.deux {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

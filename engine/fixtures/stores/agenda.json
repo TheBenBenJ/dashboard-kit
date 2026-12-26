@@ -1,0 +1,11 @@
+{
+ "genere_a": "2026-11-24T08:00",
+ "source": "eventkit",
+ "jours": [
+  {
+   "date": "2026-11-24",
+   "label": "Aujourd'hui",
+   "evenements": []
+  }
+ ]
+}

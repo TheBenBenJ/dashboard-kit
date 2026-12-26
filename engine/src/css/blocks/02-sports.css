@@ -1,3 +1,4 @@
+/* ---- sports on TV ---- */
 .carte.tv {
   padding: 18px 20px 14px;
 }
@@ -30,7 +31,7 @@
   margin: 0;
   padding: 0;
 }
-
+/* the whole day in a single column so matchups, subtitles and badges stay easy to scan */
 .tv-jour:not(.replie) ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -39,7 +40,7 @@
 .tv-bloc.replie ul {
   display: none;
 }
-
+/* the sport once above its programmes, instead of on every row */
 .tv-groupe {
   display: flex;
   align-items: center;
@@ -115,7 +116,7 @@
   width: 16px;
   height: 16px;
 }
-
+/* ---- TV <-> bets link ---- */
 .cible {
   animation: cible 1.8s ease-out;
 }
@@ -127,7 +128,7 @@
     box-shadow: 0 0 0 0 transparent;
   }
 }
-
+/* ---- weekly tasks and ignored senders ---- */
 .journal-droite .afaire.taches {
   margin-top: 0;
 }
@@ -185,7 +186,7 @@
   text-decoration: line-through;
   color: var(--texte-3);
 }
-
+/* ---- probable lineups ---- */
 .carte.compos {
   padding: 18px 20px 14px;
   margin-top: 12px;
@@ -371,11 +372,11 @@
     padding: 14px;
   }
 }
-
+/* Sport cards: ESPN flags and crests as they are; the card adapts to its own width (container sp) */
 body.rk .sp {
   container: sp / inline-size;
 }
-
+/* list rows keep their 8 px hover padding, pulled out by the same amount so picto and text share the header's left edge */
 body.rk .sp .rk-liste > .rk-li {
   margin-inline: -8px;
 }
@@ -409,7 +410,7 @@ body.rk .sp-drap {
   background: var(--rk-cadre);
   box-shadow: var(--rk-ombre-s);
 }
-
+/* a hairline only, no gloss on flags and crests */
 body.rk .sp-drap::after {
   content: '';
   position: absolute;
@@ -421,7 +422,7 @@ body.rk .sp-drap::after {
 :root[data-theme='dark'] body.rk .sp-drap::after {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
-
+/* Sport band (rkKpiBanner, tid « foot »): uniform figure on top, a rule, then the duel band. Crests and flags share one finish (.rk-ecu-w), the .sp-drap effect extended to crests */
 body.rk .rk-kpis.rk-kpis-duel .rk-kpis-in .rk-kpi {
   padding: 20px 18px 18px;
 }
@@ -529,7 +530,7 @@ body.rk .rk-ecu-w.club {
 body.rk .rk-ecu-w.club img {
   object-fit: contain;
 }
-
+/* club crests have no outline, no tile and no shadow: the frame is for flags only */
 body.rk .rk-ecu-w.club {
   padding: 0;
   background: none;
@@ -562,7 +563,7 @@ body.rk .sp-drap img {
   transform: scale(1.07);
   border-radius: 0;
 }
-
+/* ESPN image is square with flag centered and raw dark edges: scale(1.07) crops raw outline while ::after adds a crisp uniform hairline */
 body.rk .sp-drap.sans {
   border-radius: var(--r-xs);
   box-shadow: inset 0 0 0 1px var(--rk-bord);
@@ -631,7 +632,7 @@ body.rk .sp .sp-duels > .rk-li {
   min-height: 64px;
   padding-block: 10px;
 }
-
+/* Ligue 1: crests are square and shown in full; followed club in bold (no status dot, rule 3); standings zone in a 3 px capsule matching the legend */
 body.rk .sp-l1 .sp-drap.sp-club {
   width: 22px;
   height: 22px;
@@ -750,7 +751,9 @@ body.rk .sp-forme i[data-r='D'] {
     display: none;
   }
 }
-
+/* ---- TV guide: time on the right, like the calendar ---- */
+/* ---- TV guide: collapsed groups (past, upcoming later) ---- */
+/* ---- Evening bets (blocParis): the evening at the top, one ruled row per match, flags side by side, aligned numbers, analysis in a sheet ---- */
 body.rk .pr,
 body.rk .pr-f {
   container: pr / inline-size;
@@ -816,13 +819,13 @@ body.rk .pr-ecu.neutre .ico {
   width: 15px;
   height: 15px;
 }
-
+/* missing logo: neutral crest, never a colored square with initials */
 @container pr (max-width: 560px) {
   body.rk .pr-tete .rk-lc-tete b {
     font-size: var(--fs-xl);
   }
 }
-
+/* bet sheet: both crests, the bet in one sentence, then a plain list */
 body.rk .rk-f-tete > .pr-f-duo {
   flex: none;
   align-self: center;
@@ -853,7 +856,7 @@ body.rk .rk-fiche .pr-f > p.pr-f-pari {
   line-height: 1.16;
   text-wrap: balance;
 }
-
+/* the only state with a colour: odds that pay more than the fair ones */
 body.rk .pr-f > .rk-etat[data-ton='vert']::before {
   content: '';
   width: 8px;
@@ -880,7 +883,10 @@ body.rk .pr-f p.pr-f-src {
   line-height: 1.5;
   color: var(--rk-t3);
 }
-
+/* ---- TV guide: channel badges in a column: each row was its own grid, the time column took the width of its button
+   ("Agenda" or "Dans l'agenda") and the badge centered vertically on the title; fixed-width time column across all
+   rows, badge top-aligned on the time line ---- */
+/* TV as a rkLigne: the state is the line's modifier, the blue is a shape (charter A1), the star is the agenda button */
 body.rk .tv-li.vedette .rk-li-tx > b::before {
   content: '';
   display: inline-block;
@@ -949,16 +955,17 @@ body.rk .tv-li .rk-li-tx > small {
   overflow-x: auto;
   scrollbar-width: none;
 }
-
+/* the loser of a result: the flag faded, as in the former result columns */
 body.rk .tv-li .tv-vis .blason.battu {
   opacity: 0.45;
 }
-
+/* a sport event's line (a bet: the bet, odds and edge) wraps instead of scrolling out of sight */
 body.rk .tv-li.sp-ev .rk-li-tx > small {
   white-space: normal;
   overflow-x: visible;
 }
-
+/* a long match wraps on two lines rather than lose a club's name; the time or score stays level with its first line.
+   The TV programme keeps its ellipsis */
 body.rk .tv-li.sp-ev > .rk-li-tx > b {
   white-space: normal;
   overflow: visible;
@@ -969,7 +976,7 @@ body.rk .tv-li.sp-ev > .rk-li-tx > b {
 body.rk .tv-li.sp-ev > time.tv-h {
   align-self: baseline;
 }
-
+/* one box per side of a match: the line breaks between the two clubs, inside a name only if it is alone too wide */
 body.rk .tv-li.sp-ev b > .sp-camp {
   display: inline-block;
   max-width: 100%;
@@ -981,7 +988,7 @@ body.rk .tv-li.sp-ev b > .sp-camp > .vs {
   margin-left: 0;
 }
 body.rk .tv-li .rk-li-tx b .vs {
-  display: inline; 
+  display: inline; /* a box of its own, the dash could wrap alone under a long name */
   margin: 0 7px;
   font-size: var(--fs-xs);
   font-weight: 700;
@@ -989,7 +996,8 @@ body.rk .tv-li .rk-li-tx b .vs {
   text-transform: uppercase;
   vertical-align: 1px;
 }
-
+/* every sport event, TV programme included, in one grid at every width. The text box melts into the grid, so that its
+   title and its line take the two lines */
 body.rk .tv-li {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
@@ -1017,7 +1025,7 @@ body.rk .tv-li > .rk-li-tx > small {
   grid-row: 2;
   min-width: 0;
 }
-
+/* anything more in the text (the bet link of a TV row) on a third line */
 body.rk .tv-li > .rk-li-tx > :not(b, small) {
   grid-column: 2 / 4;
 }
@@ -1026,7 +1034,8 @@ body.rk .tv-li > time.tv-h {
   grid-row: 1;
   justify-self: end;
 }
-
+/* .rk-liste: one more class than the narrow journal list (03-fitness.css, loaded later), which caps the box at 44 %
+   of its cell and stacked the chips */
 body.rk .rk-liste .tv-li > .rk-li-dr,
 body.rk .tv-li > .rk-li-dr {
   grid-column: 3;
@@ -1036,13 +1045,13 @@ body.rk .tv-li > .rk-li-dr {
   min-width: 0;
   max-width: 100%;
 }
-
+/* the guide: the title gives up the width of the time only, not of the wider channel badge and star */
 body.rk .tv-jour .tv-li {
   grid-template-columns: 36px minmax(0, 1fr) auto auto;
   row-gap: 4px;
   padding-block: 8px;
 }
-
+/* both teams stay readable: a long title takes a second line rather than losing the opponent */
 body.rk .tv-jour .tv-li > .rk-li-tx > b {
   grid-column: 2 / 4;
   white-space: normal;
@@ -1056,7 +1065,7 @@ body.rk .tv-jour .tv-li > .rk-li-dr {
 body.rk .tv-jour .tv-li > .rk-li-tx > :not(b, small) {
   grid-column: 2 / 5;
 }
-
+/* a programme on air: a green dot before its time (the state shown by a dot, rule 3) */
 body.rk .tv-li > time.tv-h.direct b::before {
   content: '';
   display: inline-block;
@@ -1067,7 +1076,7 @@ body.rk .tv-li > time.tv-h.direct b::before {
   background: var(--rk-vert);
   vertical-align: 2px;
 }
-
+/* a row that opens a sheet (a bet) ends with its chevron, centred on the two lines */
 body.rk .tv-li:has(> .rk-li-chev) {
   grid-template-columns: 36px minmax(0, 1fr) auto 14px;
 }
@@ -1075,13 +1084,14 @@ body.rk .tv-li > .rk-li-chev {
   grid-column: 4;
   grid-row: 1 / 3;
 }
-
+/* A bet's details stay on one line even when a desktop column is narrow. */
 body.rk .rk-liste .tv-li.pr-ev > .rk-li-tx > small {
   white-space: nowrap;
   overflow-x: auto;
 }
 @media (max-width: 600px) {
-
+  /* phone: the right column takes its chips' width up to 152 px and ellipsizes long channel names so channel and star
+     always stay side by side on line 2 */
   body.rk .tv-li,
   body.rk .tv-li:has(> .rk-li-chev) {
     grid-template-columns: 36px minmax(0, 1fr) fit-content(152px);
@@ -1093,18 +1103,19 @@ body.rk .rk-liste .tv-li.pr-ev > .rk-li-tx > small {
     width: 28px;
     height: 28px;
   }
-
+  /* a row that opens opens on a tap anywhere: no chevron column on a phone */
   body.rk .tv-li > .rk-li-chev {
     display: none;
   }
-
+  /* in a narrow journal list (the bets), the list's own placing of the trailing box and the chevron
+     (03-fitness.css, loaded later: one more class to outrank it) gives way to the grid of the row */
   body.rk .rk-jl .tv-li.sp-ev .rk-li-pic ~ .rk-li-dr {
     padding-left: 0;
   }
   body.rk .rk-jl .tv-li.sp-ev:has(> .rk-li-chev) {
     padding-right: 8px;
   }
-
+  /* Keep the details and the verdicts readable without changing a row's height. */
   body.rk .rk-liste .tv-li.pr-ev > .rk-li-tx > small {
     grid-column: 2 / 4;
   }
@@ -1123,7 +1134,7 @@ body.rk .rk-liste .tv-li.pr-ev > .rk-li-tx > small {
     white-space: nowrap;
   }
 }
-
+/* ---- Groceries and Football per the charter: meal cells and channels neutral, provider shown by a dot ---- */
 body.rk .chaine {
   background: var(--rk-cadre);
   color: var(--rk-t2);
@@ -1132,7 +1143,9 @@ body.rk .chaine {
 body.rk .repas .repas-legende i {
   border-radius: 50%;
 }
+/* columns too narrow for name: dot and legend suffice */
 
+/* Competition identity on the next-match poster. */
 body.rk .affiche small.affiche-compet {
   display: inline-flex;
   align-items: center;

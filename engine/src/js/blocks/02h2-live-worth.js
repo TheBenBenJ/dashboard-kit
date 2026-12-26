@@ -1,8 +1,25 @@
+/*
+ * The usual tabs of Investissement and Patrimoine follow the prices too: their amounts are
+ * rewritten in place from GET /live/markets, at the pace of « En direct », instead of waiting for
+ * the next page.
+ */
+
+/**
+ * Follows the portfolio while a card is on screen, its state at the end of the card's title.
+ * @param {HTMLElement} card
+ * @param {function(LiveMarkets): void} draw
+ */
 function followLiveWorth(card, draw) {
   const badge = rkStatusBadge('');
   card.querySelector('.rk-cadre-t').appendChild(badge);
   rkWatchLive({ host: card, url: '/live/markets', everyMs: LIVE_MARKETS_POLL_MS, badge, draw });
 }
+
+/**
+ * Brings a quote of the page to its live price. What was paid does not move, so the gain follows.
+ * @param {Object} item - a quote (wire keys), changed in place: its sheet reads it when it opens
+ * @param {LiveLine} line
+ */
 function applyLiveQuote(item, line) {
   item.dernier = line.dernier;
   item.var_jour_pct = line.var_jour_pct;
@@ -12,6 +29,13 @@ function applyLiveQuote(item, line) {
   item.plus_value = line.valeur - cost;
   item.plus_value_pct = cost > 0 ? (item.plus_value / cost) * INVEST_PERCENT : 0;
 }
+
+/**
+ * Rewrites the row of a quote. A crypto already priced by CoinGecko keeps that price and its 24 h
+ * move (navUpdateCryptoCard): two sources would take turns in the same cell.
+ * @param {HTMLElement} row
+ * @param {Object} item - a quote (wire keys)
+ */
 function updateLiveInvestRow(row, item) {
   if (!row.classList.contains('en-direct')) {
     liveFlashText(row.querySelector('.prix'), formatPrice(item.dernier, item.devise));
@@ -24,10 +48,16 @@ function updateLiveInvestRow(row, item) {
   const gain = item.plus_value || 0;
   worth.nextElementSibling.replaceWith(investMove(gain, investSigned(gain, 0, '€')));
 }
+
+/**
+ * Investissement › Portefeuille: the total, the gain, the day's move and every line.
+ * @param {HTMLElement} section
+ * @param {Theme} theme
+ */
 function followInvestments(section, theme) {
   const page = section.querySelector('.inv:not(.lv)');
   const card = page && page.querySelector('.bk-ana');
-  if (!card || !theme.parties) return;
+  if (!card || !theme.parties) return; // a published page has no server behind it
   const quotes = (title) => theme.blocs.find((block) => block.titre === title)?.items || [];
   const held = quotes(INVEST_LINES_TITLE);
   const items = [...held, ...quotes(INVEST_MARKS_TITLE)];
@@ -49,6 +79,12 @@ function followInvestments(section, theme) {
     updateLiveAllocation(card, totals, held);
   });
 }
+
+/**
+ * @param {HTMLElement} card - « Ton portefeuille »
+ * @param {Object} totals - see investTotals
+ * @param {AnalysisBlock} [reading]
+ */
 function updateLiveTotals(card, totals, reading) {
   liveFlashText(card.querySelector('.bk-gros b'), formatEuros(totals.value));
   const percent = investSigned(totals.gainPercent, 1, '%');
@@ -57,6 +93,14 @@ function updateLiveTotals(card, totals, reading) {
   const figures = buildBudgetFigureRow(investFigures(totals, reading));
   card.querySelector('.bk-chiffres').replaceWith(figures);
 }
+
+/**
+ * The figures of the allocation ring: its total must not disagree with the one above it. The arcs
+ * wait for the next page, a day on the markets does not move them by a visible amount.
+ * @param {HTMLElement} card - « Ton portefeuille »
+ * @param {Object} totals - see investTotals
+ * @param {Array<Object>} held - quotes (wire keys)
+ */
 function updateLiveAllocation(card, totals, held) {
   const center = card.querySelector('.rk-an-c1');
   if (!center) return;
@@ -71,6 +115,13 @@ function updateLiveAllocation(card, totals, held) {
     if (worth) liveSetText(row.querySelector('.rk-an-val'), formatEuros(worth));
   });
 }
+
+/**
+ * Patrimoine › Bilan: the investments, and the net worth that counts them. The ring keeps its
+ * shares until the next page: a day on the markets does not move them by a visible amount.
+ * @param {HTMLElement} section
+ * @param {Array<Object>} [assets] - see wealthAssets; none when the part was not laid out
+ */
 function followWealth(section, assets) {
   const invested = (assets || []).find((asset) => asset.name === WEALTH_INVESTED_NAME);
   if (!invested) return;

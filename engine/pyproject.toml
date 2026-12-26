@@ -1,0 +1,47 @@
+[tool.ruff]
+target-version = "py311"  # the oldest Python the public kit accepts: this code is its engine
+line-length = 120
+
+# Readability guardrails (docs/refactor-py-plan.md, chantier 0). The ceilings below are the targets; every file that
+# exceeds one today is listed in per-file-ignores with exactly the rules it breaks. A cleaned file leaves the list (the
+# cleanup of a module ends by deleting its line), and a new file is never added to it.
+[tool.ruff.lint]
+select = [
+  "E", "F", "W", "I", "UP",
+  "C901",    # cyclomatic complexity
+  "PLR0912", # too many branches
+  "PLR0913", # too many arguments
+  "PLR0915", # too many statements
+  "BLE001",  # blind `except Exception`
+  "T201",    # print() instead of logging (interactive tools list themselves below)
+]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]  # an annotation is never evaluated, as with 3.14
+
+[tool.ruff.lint.mccabe]
+max-complexity = 12
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 12
+max-statements = 50
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = "."
+packages = ["core", "api", "panels", "collectors", "build", "build_pipeline", "write_brief_parts", "tools"]
+modules = ["server", "refresh"]  # tools/types.sh adds the modules this installation has besides
+exclude = ['^\.venv', '^\.venv-garmin', '^data/']
+ignore_missing_imports = true
+follow_imports = "silent"  # report only the packages listed above; other zones join when they are annotated
+show_error_codes = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = ["core.*", "addons.*", "api.*", "panels.*", "collectors.*", "build.*", "build_pipeline.*", "write_brief_parts.*", "tools.*", "server", "refresh", "car_bridge"]
+disallow_untyped_defs = true
+check_untyped_defs = true
+warn_return_any = false
+

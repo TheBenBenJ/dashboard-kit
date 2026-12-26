@@ -1,4 +1,8 @@
-"""Background workers: debounced page rebuilds, Google Tasks sync (tasks and reminders), context reruns, batteries."""
+"""Background workers: debounced page rebuilds, Google Tasks sync (tasks and reminders), context reruns, batteries.
+
+These run outside any request, so every failure is logged and swallowed at the loop level: a broken
+Google call or a missing adb relay must never stop the thread that keeps the page fresh.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,17 @@
-"""Idempotent creation and updates of Google Calendar events found in WhatsApp and Messages conversations."""
+"""Idempotent creation and updates of Google Calendar events found in WhatsApp and Messages conversations.
+
+Uses the Dashboard's existing Google Calendar grant (`google_dashboard`, through `core.google_api`) and the configured
+write calendar (`agenda.calendrier_ecriture`, defaulting to `DEFAULT_CALENDAR`). Persistent sync state lives in
+`data/stores/messages-agenda.json`, keyed by event (its conversation and its day, `conversation_event_key`), so:
+- an unchanged event makes zero Google Calendar API calls;
+- an updated event, or one moved to another day under the same title, patches the existing Google event instead of
+  creating a twin;
+- a manually deleted Google event (HTTP 404/410) is remembered and never recreated for the same reading;
+- before creating a new event, the target day is checked to adopt a matching existing event (our private marker or
+  the same normalized title on the same day, within 30 minutes when timed).
+
+Raw message texts are never sent to Google Calendar: only the synthesized title, location, action and detail.
+"""
 
 from __future__ import annotations
 
@@ -250,7 +263,8 @@ def _state_record(spec: CalendarEventSpec, uid: str, digest: str) -> dict[str, A
 
 
 def _patch_body(body: dict[str, Any]) -> dict[str, Any]:
-    """The payload that also clears what the event no longer has: Google merges a patch into the stored event, so an event losing its hour would keep `dateTime` next to `date` and be refused."""
+    """The payload that also clears what the event no longer has: Google merges a patch into the stored event, so an
+    event losing its hour would keep `dateTime` next to `date` and be refused."""
     cleared = {"date": None, "dateTime": None, "timeZone": None}
     return {"location": "", **body, "start": {**cleared, **body["start"]}, "end": {**cleared, **body["end"]}}
 
@@ -263,7 +277,11 @@ def conversation_event_key(conversation_key: str, day: str) -> str:
 def follow_moved_events(
     conversation_key: str, titles: dict[str, str], state: dict[str, dict[str, Any]], *, today: datetime.date
 ) -> None:
-    """Give the upcoming entries of a conversation their event's current key, in place (`titles`: title by event key)."""
+    """Give the upcoming entries of a conversation their event's current key, in place (`titles`: title by event key).
+
+    An entry follows its event when the event changed day under the same title; an entry kept under the conversation's
+    own key (the former way, one event per conversation) also follows by its day.
+    """
     left_behind = {
         old_key: entry
         for old_key, entry in state.items()
@@ -306,7 +324,10 @@ def sync_event(
     today: datetime.date,
     call: CalendarCall,
 ) -> str:
-    """Ensure `spec` exists in Google Calendar without duplicates."""
+    """Ensure `spec` exists in Google Calendar without duplicates. Updates `state` in place.
+
+    Returns one of: `"unchanged"`, `"skipped_deleted"`, `"updated"`, `"adopted"`, `"created"`.
+    """
     digest = spec.digest()
     existing_entry = state.get(spec.key)
     active = isinstance(existing_entry, dict) and str(existing_entry.get("date") or "") >= today.isoformat()

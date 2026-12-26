@@ -1,0 +1,53 @@
+{
+ "contrat": {
+  "capital": 20000,
+  "fa_plus": 25.0,
+  "extension": 15.0,
+  "taux": 5.5,
+  "taeg": 5.9,
+  "preteur": "Crédit Auto Exemple",
+  "type": "Crédit ballon",
+  "numero": "SYNTH-0001",
+  "client": "CLI-0001",
+  "surete": "Gage",
+  "vehicule": "Peugeot 208",
+  "immatriculation": "AA-000-AA",
+  "serie": "VF3SYNTH000000001",
+  "mise_en_circulation": "2022-04-08",
+  "livraison": "2025-03-14",
+  "km_livraison": 12000,
+  "vendeur": "Concession Synthétique"
+ },
+ "plan": [
+  {
+   "n": 1,
+   "date": "2026-10-05",
+   "avec": 340.0,
+   "hors": 300.0,
+   "agios": 80.0,
+   "restant": 19780.0,
+   "cumul": 80.0,
+   "solde": 19780.0
+  },
+  {
+   "n": 2,
+   "date": "2026-11-05",
+   "avec": 340.0,
+   "hors": 300.0,
+   "agios": 79.0,
+   "restant": 19559.0,
+   "cumul": 159.0,
+   "solde": 19559.0
+  },
+  {
+   "n": 3,
+   "date": "2028-03-05",
+   "avec": 9500.0,
+   "hors": 9500.0,
+   "agios": 45.0,
+   "restant": 0.0,
+   "cumul": 2500.0,
+   "solde": 0.0
+  }
+ ]
+}

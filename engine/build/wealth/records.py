@@ -1,4 +1,9 @@
-"""The wealth and the loans as the records of the program around this one correct them."""
+"""The wealth and the loans as the records of the program around this one correct them.
+
+A record takes the place of the figure of the settings it speaks of: the savings, the investments, the home, a good or
+a loan of the same name. A loan the « Emprunt maison » part cannot hold (a car, studies, another start) is counted as a
+debt of its own. Pure functions: the day and the settings are given.
+"""
 
 from __future__ import annotations
 
@@ -13,9 +18,10 @@ from build.wealth.mortgage import build_amortization_schedule, paid_installment_
 from core.given_records import GivenRecord, latest_first
 
 HOME_WORDS = re.compile(r"immo|maison|appartement|logement|habitat|r[ée]sidence|taux z[ée]ro|\bptz\b|travaux", re.I)
+# What the portfolio of « Investissement » already counts at its last price: such a record would count it twice.
 LISTED_TYPES = frozenset(("share", "fund", "crypto"))
 MONTH_CHARS = 7
-LAST_DUE_DAY = 28
+LAST_DUE_DAY = 28  # every month has it
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +139,7 @@ def loans_with_records(typed: dict[str, Any] | None, loans: list[GivenRecord]) -
         is_changed = True
     if not is_changed:
         return LoansTold(typed, tuple(others))
+    # The total typed was the one of the former lines: it is added up again.
     operation = {key: value for key, value in (settings.get("operation") or {}).items() if key != "total"}
     day = settings.get("jour_echeance") or (min(int(first.text("start")[-2:]), LAST_DUE_DAY) if first else 1)
     told = {**settings, "debut": start, "jour_echeance": day, "operation": operation, "prets": lines}

@@ -1,0 +1,172 @@
+{
+ "date": "2026-11-24",
+ "freelance": {
+  "previsionnel_depuis": 11,
+  "mois": [
+   {
+    "mois": "janvier",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "février",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "mars",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "avril",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "mai",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "juin",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "juillet",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "août",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "septembre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "octobre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "novembre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   },
+   {
+    "mois": "décembre",
+    "ht": 6400,
+    "net": 4600,
+    "charges": 1400,
+    "impots": 350,
+    "cfe": 50,
+    "jours": 16,
+    "epargne": 1200
+   }
+  ],
+  "echeances": [
+   {
+    "libelle": "URSSAF",
+    "montant": 1150,
+    "date": "2026-12-05"
+   },
+   {
+    "libelle": "TVA",
+    "montant": 920,
+    "date": "2026-12-16"
+   }
+  ],
+  "kpis": [
+   {
+    "libelle": "CA HT annuel",
+    "valeur": "76 800 €",
+    "note": "prévisionnel"
+   },
+   {
+    "libelle": "Revenu net",
+    "valeur": "55 200 €",
+    "note": "4 600 €/mois"
+   }
+  ],
+  "trimestres": [
+   [
+    "T1",
+    "19 200 €",
+    "4 200 €",
+    "3 840 €",
+    "payé",
+    "payé"
+   ],
+   [
+    "T2",
+    "19 200 €",
+    "4 200 €",
+    "3 840 €",
+    "payé",
+    "payé"
+   ]
+  ],
+  "tjm": 550,
+  "client": "Client Synthétique"
+ }
+}

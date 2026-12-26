@@ -1,4 +1,11 @@
-"""Sports TV live-broadcast collector and replay filter (`xmltvfr.fr` + LFP/ESPN/Jolpica/IJF)."""
+"""Sports TV live-broadcast collector and replay filter (`xmltvfr.fr` + LFP/ESPN/Jolpica/IJF).
+
+Layout: this file runs the collection (cache, XMLTV fetch, assembly of the result); the work is split by stage into
+`collectors/sports/tv_schedule/`: `model` (constants, data types, pure helpers, shared state), `parsing` (XMLTV
+programmes), `calendars` (official calendars, ESPN), `filters` (live or replay rules), `grid` (per-day grid) and
+`night` (every match of the night, with or without a channel). Each stage is a class extending the previous one, so
+`TvScheduleCollector` keeps the same methods as before the split.
+"""
 
 from __future__ import annotations
 
@@ -15,8 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.shared.incident_log import report_incident
-from collectors.sports.tv_schedule.model import (
+from collectors.shared.incident_log import report_incident  # noqa: E402
+from collectors.sports.tv_schedule.model import (  # noqa: E402,F401  (re-exported: tests and collectors/web.py import them)
     CACHE_ERRORS,
     DEFAULT_DISPLAY_DAYS,
     ENGLISH_TEAM_NAMES,
@@ -30,9 +37,9 @@ from collectors.sports.tv_schedule.model import (
     _parse_xmltv_instant,
     _teams_match,
 )
-from collectors.sports.tv_schedule.night import NightMatches
-from core.paths import store_path
-from core.tv_evenings import NIGHT_END
+from collectors.sports.tv_schedule.night import NightMatches  # noqa: E402
+from core.paths import store_path  # noqa: E402
+from core.tv_evenings import NIGHT_END  # noqa: E402
 
 
 class TvScheduleCollector(NightMatches):
@@ -61,6 +68,7 @@ class TvScheduleCollector(NightMatches):
         days_grid = self._drop_team_clashes(days_grid, confirmed, [*display_days, morning_after])
         self._sort_and_cap_days(days_grid)
         self._add_night_matches(xml_root, days_grid)
+        # The last evening goes on after midnight: only that night is kept of the day after it.
         days_grid[morning_after] = [item for item in days_grid[morning_after] if item["heure"] < NIGHT_END]
         if not days_grid[morning_after]:
             del days_grid[morning_after]
@@ -90,6 +98,7 @@ class TvScheduleCollector(NightMatches):
             ):
                 return old
         except CACHE_ERRORS as error:
+            # The cache exists (checked above) but cannot be read: journaled, then refetched as if absent.
             report_incident("tv", "schedule cache (programme-tv.json)", error)
             return None
         return None

@@ -1,5 +1,26 @@
 #!/usr/bin/env python3
-"""Two-way sync between the dashboard's tasks and the default Google Tasks list."""
+"""Two-way sync between the dashboard's tasks and the default Google Tasks list.
+
+The dashboard side is `routine-config.json` -> `taches_semaine.items`. `server.py` makes one pass every minute and one
+right after an addition, a tick or a deletion. It is the only one talking to Google: the token is in the secrets store
+(`python3 core/keychain_secrets.py set google_taches`), out of reach of the voice assistants started over SSH, which go
+through POST /taches. With no token nothing happens and the dashboard works alone.
+
+Every dashboard task has its Google task, linked in `taches-google.json` (not in git):
+- "every week": once ticked it stays done in Google and a new one is created the following week. Deleted in Google
+  ("Delete completed tasks"), it comes back the following week: only the page's x removes it;
+- "this week only": not done by the end of the week, it disappears on both sides;
+- created in Google or by an assistant (`jusqua_fait`): stays until ticked, then until the end of the tick's week.
+
+Ticks are compared with the state of the last pass: the side that changed wins (when both changed, it is in the same
+direction). The title comes from Google, the page cannot edit it. The due date moves from both sides: each link keeps
+the date Google last had (`echeance`), so that a task re-read just after the page moved it does not bring its former
+date back. A task's shopping list (`liste`) is written once, in the notes. Google subtasks stay in Google. A failure
+goes to incidents.json, never to the page.
+
+The persisted keys (`cle`, `libelle`, `jusqua_fait`, `liens`, ...) are French wire keys shared with the page and the
+files on disk: they are never renamed here.
+"""
 
 from __future__ import annotations
 
@@ -24,17 +45,19 @@ API_URL = "https://tasks.googleapis.com/tasks/v1"
 TASKS_PATH = "/lists/@default/tasks"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 HTTP_UNAUTHORIZED = 401
-REQUEST_TIMEOUT_SECONDS = 6
+REQUEST_TIMEOUT_SECONDS = 6  # per call: a voice assistant waits for the pass that follows its addition
 TOKEN_EXPIRY_MARGIN_SECONDS = 60
 DEFAULT_TOKEN_LIFETIME_SECONDS = 3000
 PAGE_SIZE = 100
 TITLE_MAX_LENGTH = 80
-ISO_DATE_CHARS = 10
-INCIDENT_ERROR_MAX_CHARS = 160
+# Possible gap between the Mac's clock and Google's; reading a change twice has no effect.
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+INCIDENT_ERROR_MAX_CHARS = 160  # how much of an error the incident journal keeps
 CLOCK_SKEW_MARGIN = datetime.timedelta(minutes=5)
 SYNC_LOCK = threading.Lock()
 _TOKEN_CACHE: dict[str, Any] = {}
-FileSignature = tuple[int, int, int]
+FileSignature = tuple[int, int, int]  # inode, modification time in ns, size in bytes
+# The last answer of ticked_by_page, by (path, week, signature of brief-data.json): one entry at most.
 _TICKED_BY_PAGE_CACHE: dict[tuple[str, str, FileSignature], frozenset[str]] = {}
 
 ACTION_CREATE = "creer"
@@ -47,7 +70,7 @@ REFUSED_AUTHORIZATION_CODES = (400, 401)
 
 @dataclass(frozen=True, slots=True)
 class Action:
-    """One thing to do in Google."""
+    """One thing to do in Google. `value` is the body to create, the tick state, or the Google id to delete."""
 
     kind: str
     key: str
@@ -58,9 +81,9 @@ class Action:
 class Reconciliation:
     """What a comparison of Google and the dashboard found."""
 
-    changes: int = 0
-    ticks: dict[str, str | None] = field(default_factory=dict)
-    actions: list[Action] = field(default_factory=list)
+    changes: int = 0  # changes brought into the dashboard's config
+    ticks: dict[str, str | None] = field(default_factory=dict)  # shared ticks to write, by "perso:tache:<week>:<key>"
+    actions: list[Action] = field(default_factory=list)  # what is left to send to Google
 
 
 def week_key(day: datetime.date) -> str:
@@ -79,12 +102,14 @@ def checked_in_earlier_week(task: dict[str, Any], week: str, ticked: set[str]) -
 
 
 def is_visible(task: dict[str, Any], day: datetime.date, week: str, ticked: set[str]) -> bool:
-    """Whether the task is to be shown this week."""
+    """Whether the task is to be shown this week. `ticked`: the "tache:..." keys of mails.traites."""
     if task.get("ponctuelle_semaine") and task["ponctuelle_semaine"] != week:
-        return False
+        return False  # a task added for another week does not come back
     if task.get("a_partir_du") and day.isoformat() < task["a_partir_du"]:
         return False
     if task.get("mensuelle"):
+        # A task of the month (invoices): visible from the 1st until ticked; ticked in an earlier week of the month,
+        # it does not come back.
         first = day.replace(day=1)
         weeks_of_month = {week_key(first + datetime.timedelta(days=k)) for k in range((day - first).days + 1)}
         if any(f"tache:{other}:{task['cle']}" in ticked for other in weeks_of_month - {week}):
@@ -93,7 +118,10 @@ def is_visible(task: dict[str, Any], day: datetime.date, week: str, ticked: set[
 
 
 def set_due_date(item: dict[str, Any], due: Any) -> None:
-    """Set or remove the due date (YYYY-MM-DD..., ValueError otherwise)."""
+    """Set or remove the due date (YYYY-MM-DD..., ValueError otherwise).
+
+    In a coming week the task only shows on the page from its Monday.
+    """
     day = datetime.date.fromisoformat(str(due)[:ISO_DATE_CHARS]) if due else None
     item.pop("echeance", None)
     item.pop("a_partir_du", None)
@@ -253,6 +281,7 @@ class _Reconciler:
         """A Google task the dashboard does not know: match it to a task still unlinked, or create the task."""
         if task.get("deleted") or done or not title:
             return
+        # Same title as a task still unlinked: the same task (first sync, lost state, a Google answer never received).
         item = next(
             (
                 x
@@ -278,20 +307,21 @@ class _Reconciler:
         if item and (item.get("jusqua_fait") or item.get("ponctuelle_semaine")):
             self.items.remove(item)
             self.result.changes += 1
-        elif item:
+        elif item:  # "every week": comes back in Google next week
             self.links[key] = {"id": None, "fait": False, "semaine": self.week}
 
     def _send_dashboard_tasks(self) -> None:
         """What the dashboard owes Google: creations and ticks."""
         for item in list(self.items):
             key, link = item["cle"], self.links.get(item["cle"])
-            if item.get("jusqua_fait"):
+            if item.get("jusqua_fait"):  # copied as soon as added, even if its due date still hides it on the page
                 if checked_in_earlier_week(item, self.week, self.ticked):
                     self.items.remove(item)
                     self.links.pop(key, None)
                     self.result.changes += 1
                     continue
             elif not self._visible(item):
+                # Legacy week-scoped task: never delete an unchecked task from Google Tasks on week rollover.
                 if item.get("ponctuelle_semaine") and link and (link["fait"] or not link["id"]):
                     del self.links[key]
                 continue
@@ -329,7 +359,10 @@ def reconcile(
     day: datetime.date,
     auto: frozenset[str] | set[str] = frozenset(),
 ) -> Reconciliation:
-    """Compare Google and the dashboard, no network: update `config` and `state` in place."""
+    """Compare Google and the dashboard, no network: update `config` and `state` in place.
+
+    `changed`: the Google tasks changed since the last pass; `auto`: tasks the page ticked by itself.
+    """
     return _Reconciler(config, state, day, auto).run(changed)
 
 
@@ -358,12 +391,17 @@ def push_actions(actions: list[Action], state: dict[str, Any], week: str) -> int
         except urllib.error.HTTPError as error:
             if error.code not in GONE_FROM_GOOGLE_CODES:
                 raise
+            # Gone from Google in the meantime: recreated at the next pass if the dashboard still has it.
             links.pop(key, None)
     return len(actions)
 
 
 def _file_signature(path: Path) -> FileSignature | None:
-    """The inode, modification time (ns) and size of `path`, or None when it cannot be stat'ed."""
+    """The inode, modification time (ns) and size of `path`, or None when it cannot be stat'ed.
+
+    The build rewrites the file minutes apart, which moves its modification time (an atomic replace also changes the
+    inode), so an unchanged signature means the last parse still describes the file.
+    """
     try:
         info = path.stat()
     except OSError:
@@ -383,7 +421,13 @@ def _auto_ticked_keys(briefs: Any, week: str) -> frozenset[str]:
 
 
 def ticked_by_page(week: str) -> frozenset[str]:
-    """Tasks that the page build ticked by itself (Carrefour order seen), from the last built page."""
+    """Tasks that the page build ticked by itself (Carrefour order seen), from the last built page.
+
+    The sync asks every minute, but brief-data.json (about 10 MB) only changes when the page is rebuilt, every few
+    minutes: parsing it costs about 70 ms and about 90 MB of memory at its peak. The answer is therefore kept,
+    keyed by the path, the week and the file signature, and the file is parsed again only once it has changed. A
+    missing or unreadable file still gives an empty set and is never cached, so the next pass reads it again.
+    """
     path = output_path("brief-data.json", root=ROOT)
     signature = _file_signature(path)
     if signature is None:
@@ -397,7 +441,7 @@ def ticked_by_page(week: str) -> frozenset[str]:
     except (OSError, ValueError, KeyError):
         return frozenset()
     ticked = _auto_ticked_keys(briefs, week)
-    if _file_signature(path) == signature:
+    if _file_signature(path) == signature:  # not rewritten while being read: the parse matches the signature
         _TICKED_BY_PAGE_CACHE.clear()
         _TICKED_BY_PAGE_CACHE[cache_key] = ticked
     return ticked
@@ -418,12 +462,18 @@ def record_incident(text: str) -> None:
 
 def _fetch_changed_tasks(state: dict[str, Any]) -> list[dict[str, Any]]:
     if state.get("depuis"):
+        # showHidden: the ticks made in the Google applications
         return list_tasks(updatedMin=state["depuis"], showCompleted="true", showHidden="true", showDeleted="true")
-    return list_tasks(showCompleted="false")
+    return list_tasks(showCompleted="false")  # first time: only what is left to do, not the whole history
 
 
 def sync_pass(config_lock: Any, write_ticks: Any, today: datetime.date | None = None) -> dict[str, Any]:
-    """One round trip with Google."""
+    """One round trip with Google.
+
+    Returns {"etat": "ok" | "sans_jeton" | "echec", "dashboard": changes from Google, "google": changes sent}.
+    `config_lock` protects routine-config.json, also written by the server; `write_ticks` records the ticks shared
+    between devices (`write_shared_ticks` of the server).
+    """
     if not read_json_secret("google_taches_jeton"):
         return {"etat": "sans_jeton", "dashboard": 0, "google": 0}
     day = today or paris_today()
@@ -437,6 +487,7 @@ def sync_pass(config_lock: Any, write_ticks: Any, today: datetime.date | None = 
         started = utc_now()
         try:
             changed = _fetch_changed_tasks(state)
+            # Read before taking the lock: brief-data.json is written by the build, not under config_lock.
             auto = ticked_by_page(week_key(day))
             with config_lock:
                 cfg_path = config_path("routine-config.json", root=ROOT)

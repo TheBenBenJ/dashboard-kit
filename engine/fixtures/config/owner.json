@@ -1,0 +1,96 @@
+{
+  "_note": "An invented person: the settings the tests and the captures run with. Nobody's real Dashboard is described here.",
+  "first_name": "Camille",
+  "last_name": "Dupont",
+  "account": "camille",
+  "contact_url": "https://example.org/dashboard",
+  "job": "graphiste",
+  "job_words": ["logo", "webdesign"],
+  "employers": [
+    "Atelier Nord"
+  ],
+  "city": "Lyon",
+  "region": "Rhône",
+  "health_note": "se remet d'une longue fatigue. Un effort de trop se paie un à trois jours plus tard.",
+  "city_area": [
+    "lyon",
+    "villeurbanne"
+  ],
+  "calendar": "camille@example.org",
+  "trip_senders": [
+    "camille.dupont@example.org"
+  ],
+  "car": {
+    "name": "Peugeot 208 hybride",
+    "model": "Peugeot 208",
+    "short": "208",
+    "brand": "peugeot",
+    "lender_site": "example.com",
+    "warranty": "Garant Exemple"
+  },
+  "banks": {
+    "service": "Bankin'",
+    "statements": [
+      "Crédit Agricole de Normandie",
+      "BoursoBank",
+      "Revolut"
+    ],
+    "aliases": [
+      "Revolut (Revolut Bank) FR"
+    ],
+    "co_ownership": [
+      "Résidence des Tilleuls"
+    ],
+    "dropped_suffix": " de Normandie",
+    "lender": "Crédit Agricole de Normandie",
+    "lender_brand": "Crédit Agricole",
+    "lender_site": "credit-agricole.fr",
+    "investments": "Revolut",
+    "investments_site": "revolut.com"
+  },
+  "mac": {
+    "host": "mac-de-camille",
+    "folder": "/Users/camille/dashboard",
+    "app_prefix": "org.example"
+  },
+  "club": {
+    "name": "Stade Rennais",
+    "town": "Rennes",
+    "adjective": "rennais",
+    "words": [
+      "rennes",
+      "rennais",
+      "srfc"
+    ],
+    "team_id": "169",
+    "stadium": "Roazhon Park",
+    "site": "https://www.staderennais.com",
+    "press_name": "Stade Rennais Online",
+    "press_feed": "https://www.stade-rennais-online.com/spip.php?page=backend",
+    "press_slug": "stade-rennais",
+    "forecast_page": "https://www.ruedesjoueurs.com/pronostics/rennes-886531.html"
+  },
+  "history": {
+    "easy_run_day": "2026-10-21",
+    "easy_run_heart": 140,
+    "easy_run_story": "Le mer. 21 oct., 4 km tranquilles : ce que fait ton cœur à allure facile quand tu as récupéré.",
+    "resting_heart_story": "il était bas alors que le cœur à allure facile restait haut",
+    "index_story": "un matin, il était à 100, et le cœur est monté en courant",
+    "steps_since": "janvier 2025",
+    "counted_sets_since": "mai 2026",
+    "food_mails_since": "mi-septembre",
+    "meal_box_stopped_on": "2026-11-10",
+    "workouts_since": "2026-05-01",
+    "strength_since": "2025-03-01"
+  },
+  "brands": [
+    {
+      "word": "atelier nord",
+      "site": "example.org"
+    }
+  ],
+  "hosts": [
+    "mac-de-camille",
+    "serveur"
+  ]
+}

@@ -13,13 +13,15 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-TV_RULES_VERSION = 5
+TV_RULES_VERSION = 5  # Bump when live-filtering rules or channel coverage change to invalidate same-day cache.
+# Secondary channels merged when their parent broadcaster is configured (production preserves routine-config.json).
 EXTRA_CHANNELS_BY_PARENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("bein sports 1", tuple(f"beIN SPORTS MAX {i}" for i in range(4, 11))),
     ("canal+ sport", tuple(f"Canal+ Live {i}" for i in range(1, 19))),
     ("rmc sport 1", ("RMC Sport Live 3", "Sport en France")),
 )
 
+# French-to-English mapping for national teams and clubs referenced by ESPN.
 ENGLISH_TEAM_NAMES = {
     "espagne": "spain",
     "angleterre": "england",
@@ -155,41 +157,42 @@ ZONE_ERRORS = (KeyError, ValueError, OSError)
 
 
 MINUTES_PER_HOUR = 60
+# A live broadcast is kept when it starts within this window around a kickoff (the match then lasts about 100 minutes).
 LIVE_WINDOW_BEFORE = datetime.timedelta(minutes=100)
 LIVE_WINDOW_AFTER = datetime.timedelta(minutes=25)
-LFP_WINDOW_AFTER = datetime.timedelta(minutes=20)
+LFP_WINDOW_AFTER = datetime.timedelta(minutes=20)  # the LFP schedule is stricter than the ESPN one
 F1_NEARBY_SESSION_SECONDS = 4 * 86400
 FETCH_TIMEOUT_S = 20
 SHORT_FETCH_TIMEOUT_S = 15
-XMLTV_FETCH_TIMEOUT_S = 90
-XMLTV_MINUTE_CHARS = 12
-XMLTV_YEAR_END, XMLTV_MONTH_END, XMLTV_DAY_END, XMLTV_HOUR_END = 4, 6, 8, 10
-XMLTV_SECONDS_END = 14
-XMLTV_OFFSET_START, XMLTV_OFFSET_END = 15, 20
-UTC_OFFSET_HOURS, UTC_OFFSET_MINUTES = slice(1, 3), slice(3, 5)
-CLOCK_MINUTES_START = 3
-ISO_DAY_START, ISO_MONTH_START, ISO_MONTH_END = 8, 5, 7
-ISO_DATE_CHARS = 10
-FOLLOWED_NAMES_MAX_DEPTH = 4
-TEAM_KEY_MIN_CHARS = 5
-TEAM_KEY_PREFIX_MIN_CHARS = 6
-TEAM_KEY_PREFIX_MIN_SHARE = 0.8
-RUGBY_WEEKDAYS = (2, 3, 4, 5, 6)
+XMLTV_FETCH_TIMEOUT_S = 90  # the full guide is a large gzip file
+XMLTV_MINUTE_CHARS = 12  # YYYYMMDDHHMM: an XMLTV instant cut after the minutes
+XMLTV_YEAR_END, XMLTV_MONTH_END, XMLTV_DAY_END, XMLTV_HOUR_END = 4, 6, 8, 10  # end offsets of YYYYMMDDHH in an instant
+XMLTV_SECONDS_END = 14  # YYYYMMDDHHMMSS
+XMLTV_OFFSET_START, XMLTV_OFFSET_END = 15, 20  # the ` +ZZZZ` UTC offset after the seconds
+UTC_OFFSET_HOURS, UTC_OFFSET_MINUTES = slice(1, 3), slice(3, 5)  # inside `+HHMM`, after the sign
+CLOCK_MINUTES_START = 3  # HH:MM: the minutes start after the colon
+ISO_DAY_START, ISO_MONTH_START, ISO_MONTH_END = 8, 5, 7  # offsets inside YYYY-MM-DD
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+FOLLOWED_NAMES_MAX_DEPTH = 4  # nesting of the `mma` block of sport-agenda.json that is searched for fighter names
+TEAM_KEY_MIN_CHARS = 5  # shorter single-word team keys are never compared by prefix
+TEAM_KEY_PREFIX_MIN_CHARS = 6  # two keys sharing this many first letters ...
+TEAM_KEY_PREFIX_MIN_SHARE = 0.8  # ... and this share of the shorter key are the same team
+RUGBY_WEEKDAYS = (2, 3, 4, 5, 6)  # Python weekdays (Monday 0): Wednesday to Sunday, the days a rugby match is live
 DEFAULT_DISPLAY_DAYS = 3
 DEFAULT_MAX_ITEMS_PER_DAY = 14
-FIRST_WEEKEND_WEEKDAY = 5
-GALA_START_WEEKDAYS = (3, 4, 5)
-GALA_NIGHT_WEEKDAYS = (4, 5, 6)
+FIRST_WEEKEND_WEEKDAY = 5  # Saturday: before it, `heure_min_semaine` applies
+GALA_START_WEEKDAYS = (3, 4, 5)  # a UFC/PFL gala starts Thursday to Saturday evening (Paris time) ...
+GALA_NIGHT_WEEKDAYS = (4, 5, 6)  # ... and runs past midnight on Friday to Sunday
 GALA_EVENING_FIRST_HOUR = 17
 GALA_NIGHT_LAST_HOUR = 1
-REPLAY_GAP = datetime.timedelta(minutes=30)
-NEXT_MATCHDAY_GRACE = datetime.timedelta(hours=12)
-ESPN_LOOKBACK_DAYS, ESPN_LOOKAHEAD_DAYS = 4, 2
-LFP_SLOT_MINUTES = 115
+REPLAY_GAP = datetime.timedelta(minutes=30)  # a fixture first aired more than this earlier is a replay
+NEXT_MATCHDAY_GRACE = datetime.timedelta(hours=12)  # a later matchday started before this: the earlier one is over
+ESPN_LOOKBACK_DAYS, ESPN_LOOKAHEAD_DAYS = 4, 2  # days read around a broadcast: range(-4, 2)
+LFP_SLOT_MINUTES = 115  # length of a Ligue 1 match slot in the guide
 GUIDE_DESC_CHARS = 160
-FOLLOWED_NAME_MIN_CHARS = 4
-FOLLOWED_SURNAME_MIN_CHARS = 5
-SIMULCAST_WINDOW_MINUTES = 15
+FOLLOWED_NAME_MIN_CHARS = 4  # a followed fighter name shorter than this is ignored
+FOLLOWED_SURNAME_MIN_CHARS = 5  # ... and so is a surname shorter than this
+SIMULCAST_WINDOW_MINUTES = 15  # the same affiche on two channels within this gap is one broadcast
 
 
 @dataclass(frozen=True, slots=True)

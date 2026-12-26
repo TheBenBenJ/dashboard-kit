@@ -1,10 +1,16 @@
-"""Take the comments and the indentation out of the CSS and JavaScript sent to the phone."""
+"""Take the comments and the indentation out of the CSS and JavaScript sent to the phone.
+
+The sources are written to be read: a third of the bundle was documentation that every phone downloaded and parsed after
+each deployment. Only whole-line comments and leading spaces go; names, line breaks and code stay as written, so that
+an error still shows the real function names. The standalone page keeps the full sources.
+"""
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 
+# After these, a slash opens a regular expression; after a name, a number or a closing bracket, it divides.
 _BEFORE_REGEX_CHARS = "(,=:[!&|?{};+-*%~^<>"
 _BEFORE_REGEX_WORDS = re.compile(
     r"(?:^|[^\w$.])(?:return|typeof|case|in|of|delete|void|throw|new|else|do|await|yield)$"

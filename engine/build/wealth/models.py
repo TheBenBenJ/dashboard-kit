@@ -1,4 +1,8 @@
-"""Typed wire shapes of the loan builders of the Patrimoine screen: the amortization schedule of a loan."""
+"""Typed wire shapes of the loan builders of the Patrimoine screen: the amortization schedule of a loan.
+
+Wire keys stay French because `src/js` and the loan builders read them; the attributes are English. Each `to_dict()`
+writes the keys in the order the former hand-built dicts did, so `brief-data.json` stays byte for byte the same.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,10 @@ from typing import Any
 
 @dataclass(slots=True)
 class AmortizationRow:
-    """One month of an amortization schedule, amounts in euros rounded to the cent."""
+    """One month of an amortization schedule, amounts in euros rounded to the cent.
+
+    Wire keys in order: mois, debut, mensualite, capital, interets, fin.
+    """
 
     month: int
     start_balance: float
@@ -31,7 +38,11 @@ class AmortizationRow:
 
 @dataclass(slots=True)
 class AmortizationSchedule:
-    """The monthly schedule of a constant-payment loan, with its optional deferred phase."""
+    """The monthly schedule of a constant-payment loan, with its optional deferred phase.
+
+    Wire keys in order: mensualite (after the deferred phase), mensualite1 (during it, or None), echeances,
+    interets, total (sums over the rows, rounded to the cent).
+    """
 
     payment: float | None
     deferred_payment: float | None

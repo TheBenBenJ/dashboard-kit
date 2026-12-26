@@ -279,7 +279,7 @@ class LiveFilter(ReferenceCalendars):
             if dated_reason:
                 return dated_reason, False
             if ok and is_night(time_str):
-                return None, True
+                return None, True  # its calendar says it is live now: the usual hours of a broadcast do not matter
             confirmed = confirmed or ok
 
         if (

@@ -11,7 +11,7 @@ from build.formatters import DAYS_PER_WEEK, SUNDAY, euros, plural
 from core.budget_models import BarVisual, PartVisual, PartVisualSegment, RankingItem, RankingVisual
 from core.models import KpiBlock, KpiItem
 
-MAX_OUTSIDE_WEEK_SHOWN = 3
+MAX_OUTSIDE_WEEK_SHOWN = 3  # debits outside the current week listed in the alert
 RECENT_WEEKS_WINDOW = 4
 
 

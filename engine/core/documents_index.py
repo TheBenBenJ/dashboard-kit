@@ -1,4 +1,9 @@
-"""The last reading of the owner's documents, for when their folder cannot be read."""
+"""The last reading of the owner's documents, for when their folder cannot be read.
+
+The folder can be away for a while: a disk that is not mounted, an account that has no access to it yet. The page then
+keeps the list it had (the Fichiers screen, the papers of the car) instead of losing a whole screen. The list is what
+`build/files.py` saved with the settings it was made with: other settings, other list.
+"""
 
 from __future__ import annotations
 
@@ -60,4 +65,4 @@ def read_documents_index(settings: dict[str, Any], path: Path | None = None) -> 
             return None
         return DocumentsIndex(read_at=float(saved["t"]), theme=dict(saved["theme"]))
     except (OSError, ValueError, KeyError, TypeError):
-        return None
+        return None  # never read yet: the caller reads the folder

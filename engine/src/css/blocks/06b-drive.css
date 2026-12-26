@@ -1,3 +1,4 @@
+/* Calendar, weekly figures and order rows share a single glass frame. */
 body.rk [data-type='drive_carrefour'] .rk-cadre-t {
   flex-wrap: nowrap;
 }
@@ -24,7 +25,7 @@ body.rk [data-type='drive_carrefour'] .rk-cadre-t .rk-marque img {
   width: 28px;
   height: 28px;
 }
-
+/* Three tiers, as the Forme programme: order week | next order and figures | aisle bubbles. */
 body.rk .dv {
   container-type: inline-size;
   font-variant-numeric: tabular-nums;
@@ -53,10 +54,12 @@ body.rk .dv-label svg {
   color: var(--rk-t3);
 }
 
+/* Left tier: the order week, on the shared week track (`.rk-week-days`, 95-verre.css) */
 body.rk .dv-calendar {
   list-style: none;
 }
 
+/* Middle tier: the next order as a heading, then one row per figure */
 body.rk .dv-session {
   display: flex;
   flex-direction: column;
@@ -146,6 +149,7 @@ body.rk .dv-sheet .dv-head-stat b {
   letter-spacing: -0.03em;
 }
 
+/* Right tier: one bubble per aisle, its area following the count still to buy */
 body.rk .dv-basket {
   display: flex;
   flex-direction: column;
@@ -240,6 +244,7 @@ body.rk .dv-bubble[data-rayon='maison'] {
   }
 }
 
+/* Phone: the week becomes a strip of days above the order, the bubbles follow below */
 @container (max-width: 700px) {
   body.rk .dv-tiers {
     grid-auto-flow: row;
@@ -269,7 +274,7 @@ body.rk .dv-bubble[data-rayon='maison'] {
     font-size: var(--fs-xs);
   }
 }
-
+/* Full order chart and fallback timeline in the detail sheet. */
 body.rk .dv-rythme {
   position: relative;
   width: 100%;
@@ -313,6 +318,7 @@ body.rk .dv-sheet .rk-pc-viz .leg.auj {
   font-weight: 600;
 }
 
+/* Minimal rhythm timeline when fewer than 2 orders carry an amount */
 body.rk .dv-timeline {
   display: flex;
   align-items: center;
@@ -360,6 +366,7 @@ body.rk .dv-tl-track.dashed {
   height: 0;
 }
 
+/* Weekly budget stacked horizontal gauge */
 body.rk .dv-week-gauge {
   position: relative;
   display: flex;
@@ -386,12 +393,14 @@ body.rk .dv-gauge-seg {
   transition: width 0.25s ease;
 }
 
+/* black PrepMyMeal logo: invisible on dark badge */
 :root[data-theme='dark'] body.rk .rk-rp .ag-lg {
   padding: 1px;
   border-radius: var(--r-2xs);
   background: #fff;
 }
 
+/* Product names can wrap, while each price remains on the same line. */
 body.rk .dv-sheet .rk-fiche-corps ul.dv-products {
   background: transparent;
   border-radius: 0;

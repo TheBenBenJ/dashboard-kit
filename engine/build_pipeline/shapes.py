@@ -1,4 +1,8 @@
-"""Typed shapes of the JSON documents the build pipeline reads and the blocks it edits."""
+"""Typed shapes of the JSON documents the build pipeline reads and the blocks it edits.
+
+The `TypedDict`s describe JSON read from disk; the dataclasses are wire shapes the pipeline writes, whose `to_dict()`
+keeps the keys and their order of the former hand-built dicts so `brief-data.json` stays byte for byte the same.
+"""
 
 from __future__ import annotations
 
@@ -51,7 +55,10 @@ class BankSection(TypedDict):
 
 @dataclass(slots=True)
 class DirectMailItem:
-    """An inbox item of a reminder or parcel mail read directly from Gmail, without the routine."""
+    """An inbox item of a reminder or parcel mail read directly from Gmail, without the routine.
+
+    Wire keys in order: id, cle, titre, meta, expediteur, dernier_mail, relances, priorite, action, detail, app, lien.
+    """
 
     item_id: str
     key: str
@@ -86,7 +93,10 @@ class DirectMailItem:
 
 @dataclass(slots=True)
 class DailyKnowledge:
-    """The "savoir" block of the brief: the day's items, with their date and source when `savoir.json` was read."""
+    """The "savoir" block of the brief: the day's items, with their date and source when `savoir.json` was read.
+
+    Wire keys in order: date, items, source (`date` and `source` are left out when the file could not be read).
+    """
 
     items: list[Any]
     date: Any = OMITTED

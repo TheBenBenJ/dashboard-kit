@@ -1,4 +1,16 @@
-"""Event reminders from WhatsApp and Messages conversations, and calls to return, for the « À traiter » inbox."""
+"""Event reminders from WhatsApp and Messages conversations, and calls to return, for the « À traiter » inbox.
+
+The Mac relays its recent conversations (`collectors/messages.py --relay`, `dashboard-messages.json` in the relay
+folder, shapes in `core/messages_relay.py`). The local model reads each conversation once per change (cache keyed by a
+digest of its messages) and lists the upcoming events to remember (`message_events.py`); an event is dropped by rule as
+soon as it is over and the priority comes from its date. The items share the mails' gestures: « C'est fait » hides one
+event until a newer message arrives in its conversation, « Ne plus me parler de … » mutes the conversation
+(`mails.ignores`).
+
+The missed calls need no model: the Mac relays who rang without an answer and was not called since
+(`collectors/messages.py`); each gives an item « 2 appels manqués de X » to do « Rappeler X », « Urgent » when the
+person insisted, hidden by « C'est fait » until a newer missed call, muted with the same « Ne plus me parler de … ».
+"""
 
 from __future__ import annotations
 
@@ -47,30 +59,30 @@ from write_brief_parts.tunables import (
     SECONDS_PER_HOUR,
 )
 
-APP_DOMAINS = {"messages": "apple.com", "whatsapp": "whatsapp.com"}
-WHATSAPP_CHAT_URL = "https://wa.me/"
-OWNER_LABEL = owner().first_name
-TRIAGE_CACHE_VERSION = 3
-MAX_READINGS_PER_PASS = 8
+APP_DOMAINS = {"messages": "apple.com", "whatsapp": "whatsapp.com"}  # the app's logo on the item's row
+WHATSAPP_CHAT_URL = "https://wa.me/"  # opens the conversation in WhatsApp, on the phone as on the Mac
+OWNER_LABEL = owner().first_name  # how the model sees the owner's own messages
+TRIAGE_CACHE_VERSION = 3  # bump when MESSAGE_EVENT_PROMPT changes: every conversation is then read again
+MAX_READINGS_PER_PASS = 8  # model readings per pass; the others wait for the next pass, 10 minutes later
 MAX_MESSAGE_ITEMS = 8
-URGENT_WITHIN_DAYS = 1
-THIS_WEEK_WITHIN_DAYS = 7
-RELAY_STALE_HOURS = 26
-READING_MAX_TOKENS = 900
+URGENT_WITHIN_DAYS = 1  # an event today or tomorrow is « Urgent »
+THIS_WEEK_WITHIN_DAYS = 7  # within a week, « Cette semaine »; later, « Info »
+RELAY_STALE_HOURS = 26  # a relay older than that: the Mac has not relayed for a day (asleep, off, relay stopped)
+READING_MAX_TOKENS = 900  # several events of one conversation
 READING_TIMEOUT_S = 90
-DETAIL_MAX_CHARS = 160
+DETAIL_MAX_CHARS = 160  # a relay error kept in the journal
 NO_ACTION = "Rien à faire."
 ADDED_TO_CALENDAR = "Ajouté à l'agenda."
 INCIDENT_SECTION = "a-traiter"
 INCIDENT_SOURCE = "Messages et WhatsApp (relais du Mac)"
 DENIED_DETAIL = "accès refusé : accorder l'accès complet au disque à « Dashboard messages » sur le Mac"
 NO_JUNK_FILTER_DETAIL = "colonne des appels indésirables absente : seuls les contacts du carnet sont rendus"
-SOURCE_LABELS = {**APP_NAMES, CALLS_SOURCE: "Historique des appels"}
+SOURCE_LABELS = {**APP_NAMES, CALLS_SOURCE: "Historique des appels"}  # the journal's names of the Mac's sources
 CALL_APP_NAMES = {"phone": "Téléphone", "facetime": "FaceTime", "whatsapp": "WhatsApp"}
 CALL_DOMAINS = {"phone": "apple.com", "facetime": "apple.com", "whatsapp": "whatsapp.com"}
 DEFAULT_CALL_SERVICE = "phone"
-INSISTENT_CALLS = 2
-PHONE_URL = "tel:"
+INSISTENT_CALLS = 2  # missed calls since the last contact that make calling back « Urgent »
+PHONE_URL = "tel:"  # dials the number from the page, on the phone
 RELAY_SOURCE_LABEL = "WhatsApp, Messages et appels (relais du Mac)"
 _DIRTY_CALENDAR_OUTCOMES = frozenset({"created", "updated", "adopted", "skipped_deleted"})
 _COUNTED_CALENDAR_OUTCOMES = frozenset({"created", "updated"})
@@ -103,12 +115,15 @@ def conversation_digest(conversation: Conversation) -> str:
 
 
 def _spoken_day(day: datetime.date) -> str:
-
+    """« 2026-12-16 (mercredi) »: the model computes « lundi » or « demain » from it."""
     return f"{day.isoformat()} ({WEEKDAYS[day.weekday()]})"
 
 
 def model_input(conversation: Conversation, today: datetime.date) -> JsonDict:
+    """What the model reads: the app, the conversation, today's date and the messages, the owner's marked.
 
+    A message carries its day only: given the hour it was sent, the model took it for the event's hour.
+    """
     return {
         "app": APP_NAMES[conversation.source],
         "conversation": conversation.name,
@@ -202,7 +217,8 @@ def _model_reading(conversation: Conversation, today: datetime.date) -> list[Eve
 def _reading_of(
     ctx: RunContext, conversation: Conversation, cache: JsonDict, run: ReadingPass
 ) -> list[EventReading] | None:
-    """The cached reading when the conversation did not change, else a new one while the pass has model calls left; without them, the last reading stays until the model reads the new messages."""
+    """The cached reading when the conversation did not change, else a new one while the pass has model calls left;
+    without them, the last reading stays until the model reads the new messages."""
     digest = conversation_digest(conversation)
     cached = cache.get(conversation.key) or {}
     previous = read_events(cached.get("tri"))
@@ -284,7 +300,7 @@ def report_relay_problems(ctx: RunContext, relay: MessagesRelay) -> None:
 
 
 def _load_relay(ctx: RunContext, path: Path) -> MessagesRelay | None:
-
+    """The relayed conversations, None when the Mac never sent any or the file is damaged (then reported)."""
     try:
         return read_relay(path)
     except (OSError, ValueError, TypeError) as error:
@@ -293,7 +309,7 @@ def _load_relay(ctx: RunContext, path: Path) -> MessagesRelay | None:
 
 
 def message_note(relay: MessagesRelay, run: ReadingPass, shown: int, calls: int = 0, scheduled: int = 0) -> str:
-
+    """The note under the inbox: when the Mac read, what was read, the calls to return, what waits for the model."""
     when = relay.read_at[CLOCK_START:CLOCK_END].replace(":", " h ")
     note = f"WhatsApp et Messages relus à {when} : {len(run.read)} conversations, {shown} événement(s) à venir."
     note += f" {scheduled} ajouté(s) à l'agenda." if scheduled else ""
@@ -322,7 +338,8 @@ def is_call_muted(call: MissedCall, ignored: set[str]) -> bool:
 
 
 def call_item(ctx: RunContext, call: MissedCall) -> JsonDict:
-    """The item of one caller to call back (« 2 appels manqués de X », to do « Rappeler X »), with the wire keys of the mails' items."""
+    """The item of one caller to call back (« 2 appels manqués de X », to do « Rappeler X »), with the wire keys of
+    the mails' items."""
     service = call.service if call.service in CALL_APP_NAMES else DEFAULT_CALL_SERVICE
     when = format_clear_date(ctx, call.last_at, include_time=True)
     missed = "Appel manqué" if call.count == 1 else f"{call.count} appels manqués"
@@ -355,7 +372,7 @@ def missed_call_items(ctx: RunContext, calls: list[MissedCall], ignored: set[str
         item = call_item(ctx, call)
         if not is_handled(item["cle"], item["dernier_mail"], handled):
             items.append({key: value for key, value in item.items() if not key.startswith("_")})
-    items.sort(key=lambda item: priority_rank(item["priorite"]))
+    items.sort(key=lambda item: priority_rank(item["priorite"]))  # stable: the most recent caller first
     return items
 
 
@@ -424,7 +441,7 @@ def upcoming_events(
     ]
     if cal_sync is not None and cal_sync.dirty:
         message_calendar.save_state(cal_sync.state, ctx.today, cal_sync.state_path)
-    items.sort(key=lambda item: priority_rank(item["priorite"]))
+    items.sort(key=lambda item: priority_rank(item["priorite"]))  # stable: the most recent conversation first
     return items[:MAX_MESSAGE_ITEMS]
 
 
@@ -435,7 +452,8 @@ def message_items(
     calendar_call: CalendarCall | None = None,
     calendar_state_path: Path | None = None,
 ) -> tuple[list[JsonDict], str]:
-    """Build the « À traiter » items of the events found in the relayed conversations and of the calls to return, syncing calendar events (`agenda: true`) to Google Calendar when available."""
+    """Build the « À traiter » items of the events found in the relayed conversations and of the calls to return,
+    syncing calendar events (`agenda: true`) to Google Calendar when available."""
     relay = _load_relay(ctx, relay_file or mac_relay_path(RELAY_FILE))
     if relay is None:
         return [], ""

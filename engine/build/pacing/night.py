@@ -1,4 +1,8 @@
-"""Night data and morning-check markers of the pacing plan: baselines, thresholds, marker rules."""
+"""Night data and morning-check markers of the pacing plan: baselines, thresholds, marker rules.
+
+Pure: the Garmin days are parameters. The night classification itself stays in `build/pacing/__init__.py` because it
+reads the Paris clock through `paris_now`, which the tests patch there. `build.pacing` re-exports the public names.
+"""
 
 from __future__ import annotations
 
@@ -13,19 +17,24 @@ from build.pacing.state_models import MeasuredNightMarker, NightBaselines, Night
 from core.dates_fr import duration_fr
 from core.pacing_plan import pacing_plan
 
-SLEEP_SCORE_MAX = 100
+# Thresholds below were coded with the pacing theme; no dated instruction from the owner is recorded for them
+# (CLAUDE.md, decisions.md, changelog), so change one only after asking them.
+SLEEP_SCORE_MAX = 100  # a night without a Garmin sleep score is treated as perfect, never as an alert
 BODY_BATTERY_MAX = 100
-SLEEP_HR_ALERT_ABOVE_BASELINE_BPM = 5
-SLEEP_HR_REST_ABOVE_BASELINE_BPM = 2
-MORNING_BASELINE_DAYS = 42
-MORNING_BASELINE_MIN_NIGHTS = 7
+SLEEP_HR_ALERT_ABOVE_BASELINE_BPM = 5  # sleeping heart rate this far above its baseline is a signal
+SLEEP_HR_REST_ABOVE_BASELINE_BPM = 2  # ... and within this margin it counts as rested
+MORNING_BASELINE_DAYS = 42  # rolling window of the morning-check baselines (six weeks)
+MORNING_BASELINE_MIN_NIGHTS = 7  # qualifying nights needed inside that window before a baseline is used
 
+# --- Morning-check rules --------------------------------------------------------------------------------------
+# Thresholds of the pacing plan, calibrated on the watch readings of one person; each one flags a morning marker as
+# "signal" (alert) or "repos" (rested). Units are in the name.
 BASELINE_CLEAN_NIGHT_MAX_PREVIOUS_DAY_MIN_ABOVE_CEILING = (
-    20
+    20  # a reference night follows a day under 20 min over the ceiling
 )
 BASELINE_CLEAN_NIGHT_MAX_RESPIRATION_PER_MIN = 15
 BASELINE_CLEAN_NIGHT_MIN_HRV_MS = 40
-BASELINE_MISSING_HRV_MS = 99
+BASELINE_MISSING_HRV_MS = 99  # a night without HRV is not excluded from the baseline
 WEEK_RESTING_HR_DAYS = 7
 HRV_ALERT_RATIO_OF_WEEKLY_AVERAGE = 0.85
 HRV_ALERT_BELOW_BASELINE_MS = 10
@@ -37,13 +46,14 @@ SLEEP_ALERT_BELOW_HOURS = 6
 SLEEP_LONG_ABOVE_BASELINE_HOURS = 1.5
 WAKE_BODY_BATTERY_ALERT_BELOW = 50
 FULL_WAKE_BODY_BATTERY = 95
-RECHARGE_BEDTIME_HEADROOM = 5
+RECHARGE_BEDTIME_HEADROOM = 5  # a recharge cannot exceed 100 minus the bedtime Body Battery, less this margin
 DEEP_SLEEP_ALERT_BELOW_HOURS = 0.8
 SLEEP_STRESS_ALERT_FROM = 20
 SLEEP_RESPIRATION_ALERT_FROM_PER_MIN = 14
 RECHARGE_ALERT_BELOW = 50
 RECHARGE_RESTED_FROM = 60
 
+# Night states whose markers are reliable enough to inform both the morning check and the traffic light.
 CALCULATED_NIGHT_STATES = ("complète", "résumé en attente")
 NIGHT_WITHOUT_MARKERS_TEXT: dict[str, str] = {
     "pas calculée": "nuit pas encore calculée",
@@ -321,7 +331,7 @@ def _night_marker_specs(entry: dict[str, Any], baselines: dict[str, Any]) -> lis
 
 
 def _note_capped_recharge(marker: dict[str, Any], entry: dict[str, Any]) -> None:
-
+    """Explain a recharge zone that the wake-up Body Battery ceiling moved away from the raw 50/60 thresholds."""
     recharge = entry.get("bb_recharge")
     raw_zone = (
         "signal"

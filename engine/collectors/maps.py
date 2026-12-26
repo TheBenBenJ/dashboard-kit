@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Download the map tiles drawn behind the track of the last runs, without AI."""
+"""Download the map tiles drawn behind the track of the last runs, without AI.
+
+Reads seances-strava.json, takes the same runs as "Ta dernière sortie" of the build (runs of 2 km or more with a
+track, the last two), and downloads once the tiles of Esri's grey canvas (base and labels, dark and light sets)
+around each track into cartes/<layer>/<z>/<x>/<y>.<ext> (see core/maps_renderer.py). Writes cartes.json: one plan per
+run (zoom, tiles, centre), flagged `complet` when every file is there; the build only passes on complete plans. At
+most 200 downloads per pass: the next pass finishes the work.
+Started by refresh.py when seances-strava.json changed, or by hand: python3 collectors/maps.py [--force]
+"""
 
 from __future__ import annotations
 
@@ -18,8 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import maps_renderer as renderer
-from core.paths import cache_path, store_path
+from core import maps_renderer as renderer  # noqa: E402
+from core.paths import cache_path, store_path  # noqa: E402
 
 USER_AGENT = {
     "User-Agent": (
@@ -71,7 +79,10 @@ def _fetch_tile(url: str) -> bytes:
 
 
 def _download_plan_tiles(plan: dict[str, Any], tiles_base: Path, *, force: bool, counts: DownloadCounts) -> None:
-    """Download the missing tiles of one plan, layer by layer, until the per-pass ceiling."""
+    """Download the missing tiles of one plan, layer by layer, until the per-pass ceiling.
+
+    A missing tile leaves the plan incomplete: the page keeps its plain background until the next pass.
+    """
     zoom = plan["z"]
     all_layers = [layer for layers in renderer.LAYERS.values() for layer in layers]
     for folder, extension, template in all_layers:

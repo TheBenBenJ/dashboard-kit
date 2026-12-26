@@ -1,3 +1,4 @@
+/* ======== Admin mode: side menu only shows admin screens and "Retour au Dashboard"; outside admin mode, they are hidden ======== */
 body.rk:not(.rk-admin) nav.themes .onglet.rk-adm,
 body.rk:not(.rk-admin) nav.themes .rk-groupe.rk-adm,
 body.rk:not(.rk-admin) nav.themes .onglet.rk-retour {

@@ -1,20 +1,50 @@
+/*
+ * DOM helpers shared by every block: element and icon builders, the checkbox memory (localStorage,
+ * synced with the live server), number and price formatting, and the « Actualiser » buttons.
+ * Exports (globals): el, svg, createIcon, ICONS, FILLED_ICONS, readStorage, writeStorage,
+ * markItemDone, isItemDone, formatNumber, formatEuros, formatPrice,
+ * formatVariation, rkCapitalize, safeUrl, createRefreshButton.
+ * Depends on the page template (PUBLIE, briefs, dayIndex) and on the shapes of core/00-types.js.
+ */
+
+/**
+ * Whether the page runs on the live server (HTTP port 8765, or HTTPS on its default port), which
+ * keeps the checkboxes and runs the refreshes. A server at another address says so before the page
+ * (`globalThis.__rkServed`), and a program that runs the page gives its settings' address. tools/capture.py rewrites the literal '8765' port for the demo copy:
+ * keep it quoted as it is here.
+ */
 const SYNC_ENABLED =
   !PUBLIE &&
   ((/^https?:$/.test(location.protocol) &&
     (location.port === '8765' ||
       Boolean(globalThis.__rkServed || globalThis.__rkOwner?.reglages))) ||
     (location.protocol === 'https:' && location.port === ''));
+/** Milliseconds before the « Actualiser » label of the mail refresh is restored. */
 const REFRESH_LABEL_RESET_MS = 25000;
+/** Milliseconds between two checkbox syncs while the page is open. */
 const SYNC_INTERVAL_MS = 10000;
+/** A price from this value on has no decimals (in the item's unit). */
 const PRICE_WHOLE_FROM = 1000;
+/** A price from this value on has PRICE_MEDIUM_DECIMALS decimals; below, PRICE_SMALL_DECIMALS. */
 const PRICE_MEDIUM_FROM = 10;
+/** Decimals of a price between PRICE_MEDIUM_FROM and PRICE_WHOLE_FROM. */
 const PRICE_MEDIUM_DECIMALS = 2;
+/** Decimals of a price below PRICE_MEDIUM_FROM, so that a small quote keeps its precision. */
 const PRICE_SMALL_DECIMALS = 4;
+/** Symbols of the currencies a price may come in; any other unit is shown as it is. */
 const CURRENCY_SYMBOLS = {
   EUR: '€',
   USD: '$',
 };
+/** Decimals of a variation in percent (`+1,25 %`). */
 const PERCENT_DECIMALS = 2;
+
+/**
+ * The whole-page « Actualiser » link (mail and agenda): the server re-reads them, the label
+ * says « Relecture… » for a while, then returns to « Actualiser ».
+ *
+ * @returns {HTMLAnchorElement|null} null on the published page (PUBLIE), which cannot refresh
+ */
 function createRefreshButton() {
   if (PUBLIE) return null;
   const link = el('a', 'actualiser');
@@ -43,10 +73,19 @@ function createRefreshButton() {
   });
   return link;
 }
+// every brief starts with the home theme, which the navigation reads as its first tab
 briefs.forEach((brief) => {
   brief.themes.unshift({ id: 'accueil', titre: 'Accueil', accueil: true, blocs: [] });
 });
+/** The SVG namespace, for the elements built by svg() and createIcon(). */
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+/**
+ * The sender of an item, lower-cased, read from the page's current brief (used as the server's
+ * note for a ticked item).
+ *
+ * @param {string} itemKey
+ * @returns {string} the sender, or an empty string when no item has that key
+ */
 function getSenderName(itemKey) {
   let sender = '';
   (briefs[dayIndex].themes || []).forEach((theme) => {
@@ -62,12 +101,22 @@ function getSenderName(itemKey) {
   });
   return sender;
 }
+/**
+ * Remembers that an item is ticked (or not) for the brief of that day, in this browser and, on the
+ * live server, on the server too (so that the other devices see it).
+ *
+ * @param {string} itemKey
+ * @param {boolean} done
+ * @param {string} briefDate - the brief's date (`AAAA-MM-JJ`), the value stored when ticked
+ */
 function markItemDone(itemKey, done, briefDate) {
+  // localStorage can be blocked (private window, disabled storage): the server copy still goes out
   try {
     done
       ? localStorage.setItem('perso:fait:' + itemKey, briefDate)
       : localStorage.removeItem('perso:fait:' + itemKey);
   } catch {
+    // no storage: the tick is then kept by the server only
   }
   if (SYNC_ENABLED) {
     fetch('/tick', {
@@ -82,16 +131,36 @@ function markItemDone(itemKey, done, briefDate) {
     }).catch(() => {});
   }
 }
+/**
+ * Whether an item was ticked on this brief or an earlier one (a tick of a later brief is not read).
+ *
+ * @param {string} itemKey
+ * @param {string} briefDate - `AAAA-MM-JJ`, compared as text
+ * @returns {boolean}
+ */
 function isItemDone(itemKey, briefDate) {
   const value = readStorage('perso:fait:' + itemKey);
   return !!(value && value < briefDate);
 }
+/**
+ * Builds an element in one call: the tag, an optional class and an optional text. The text goes
+ * in as `textContent`, so data from the server never reaches `innerHTML` through this helper.
+ *
+ * @param {string} tag
+ * @param {string} [cls] - class name(s)
+ * @param {string} [text] - text content; `null` or `undefined` leaves it empty
+ * @returns {HTMLElement}
+ */
 function el(tag, cls, text) {
   const created = document.createElement(tag);
   if (cls) created.className = cls;
   if (text != null) created.textContent = text;
   return created;
 }
+/**
+ * The stroked pictograms (viewBox STROKED_ICON_VIEWBOX), by name: the fallback of FILLED_ICONS.
+ * Inner SVG markup, injected by createIcon.
+ */
 const ICONS = {
   accueil: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   'a-traiter':
@@ -237,6 +306,12 @@ const ICONS = {
     '<path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>',
   euro: '<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
 };
+/**
+ * Filled pictograms. Phosphor Icons 2.1.1 (MIT, design-system/phosphor-LICENSE.txt), fill weight,
+ * bold for a picto made of strokes only. createIcon takes the filled one when it exists here, else
+ * the stroked one of ICONS. A picto added to ICONS gets its filled twin here under the same name
+ * (viewBox 0 0 256 256).
+ */
 const FILLED_ICONS = {
   ecarter:
     '<path d="M205.7,194.3a8,8,0,0,1-11.4,11.4L128,139.3,61.7,205.7a8,8,0,0,1-11.4-11.4L116.7,128,50.3,61.7A8,8,0,0,1,61.7,50.3L128,116.7l66.3-66.4a8,8,0,0,1,11.4,11.4L139.3,128Z"/>',
@@ -529,6 +604,7 @@ const FILLED_ICONS = {
   'rk-ciseaux':
     '<path d="M236.52,187.09l-143-97.87a36,36,0,1,0-14.38,17.27l21.39,21.69L79.15,149.54l0,0a35.91,35.91,0,1,0,14.38,17.27l26.91-18.41L170,198.64a32.26,32.26,0,0,0,22.7,9.37,31.52,31.52,0,0,0,4.11-.27l.28,0,36.27-6.11a8,8,0,0,0,3.19-14.5Zm-162.38-97A20,20,0,1,1,80,76,20,20,0,0,1,74.14,90.13Zm0,104A20,20,0,1,1,80,180,20,20,0,0,1,74.14,194.15Zm61-101.5L169.94,57.4a32.19,32.19,0,0,1,26.84-9.14l.28,0,36,6.07a8.21,8.21,0,0,1,6.09,4.42,8,8,0,0,1-2.67,10.12l-69.93,47.85a4,4,0,0,1-4.51,0l-26.31-18A4,4,0,0,1,135.18,92.65Z"/>',
 };
+/** Interface glyphs, drawn filled the same way as FILLED_ICONS (rkSvg). */
 const RK_FILLED_GLYPHS = {
   magnifier:
     '<path d="M168,112a56,56,0,1,1-56-56A56,56,0,0,1,168,112Zm61.66,117.66a8,8,0,0,1-11.32,0l-50.06-50.07a88,88,0,1,1,11.32-11.31l50.06,50.06A8,8,0,0,1,229.66,229.66ZM112,184a72,72,0,1,0-72-72A72.08,72.08,0,0,0,112,184Z"/>',
@@ -547,9 +623,22 @@ const RK_FILLED_GLYPHS = {
   sliders:
     '<path d="M32,80a8,8,0,0,1,8-8H77.17a28,28,0,0,1,53.66,0H216a8,8,0,0,1,0,16H130.83a28,28,0,0,1-53.66,0H40A8,8,0,0,1,32,80Zm184,88H194.83a28,28,0,0,0-53.66,0H40a8,8,0,0,0,0,16H141.17a28,28,0,0,0,53.66,0H216a8,8,0,0,0,0-16Z"/>',
 };
+/**
+ * The accent of the « active » style (tabs, segmented choice, link buttons): 'a1' is blue in a
+ * shape with neutral text; 'a2' tries the full blue pills of the stylesheet (body.rk-a2 rules). It
+ * is read by the stylesheet comments, not by the script.
+ */
 const RK_ACCENT = 'a1';
+/** viewBox of the filled pictograms (FILLED_ICONS, Phosphor). */
 const FILLED_ICON_VIEWBOX = '0 0 256 256';
+/** viewBox of the stroked pictograms (ICONS). */
 const STROKED_ICON_VIEWBOX = '0 0 24 24';
+/**
+ * The drawing of an icon: the filled twin first, else the stroked one.
+ *
+ * @param {string} name - a key of FILLED_ICONS or ICONS
+ * @returns {IconBody} read by createIcon and by the diagrams (09-diagrams.js)
+ */
 function getIconBody(name) {
   const drawing = Object.prototype.hasOwnProperty.call(FILLED_ICONS, name)
     ? FILLED_ICONS[name]
@@ -560,7 +649,19 @@ function getIconBody(name) {
     ? { viewBox: FILLED_ICON_VIEWBOX, className: 'ico plein', markup: drawing }
     : { viewBox: STROKED_ICON_VIEWBOX, className: 'ico', markup: ICONS[name] };
 }
+/**
+ * The class of the pictograms that keep one colour on every screen, whatever the tint of their
+ * cell: cardio orange, strength violet, as in the calendar legend.
+ */
 const ICON_SPORT_CLASSES = { 'rk-course': 'ico-cardio', 'rk-halt': 'ico-muscu' };
+
+/**
+ * An icon as an inline `<svg>`, looked up by name (see getIconBody).
+ *
+ * @param {string} name - a key of FILLED_ICONS or ICONS
+ * @param {string} [cls] - extra class names
+ * @returns {SVGSVGElement}
+ */
 function createIcon(name, cls) {
   const svgElement = document.createElementNS(SVG_NAMESPACE, 'svg');
   const { viewBox, className, markup } = getIconBody(name);
@@ -571,11 +672,24 @@ function createIcon(name, cls) {
   svgElement.innerHTML = markup;
   return svgElement;
 }
+/**
+ * An SVG element in the SVG namespace, with its attributes set.
+ *
+ * @param {string} tag
+ * @param {Record<string, string|number>} attrs
+ * @returns {SVGElement}
+ */
 function svg(tag, attrs) {
   const element = document.createElementNS(SVG_NAMESPACE, tag);
   for (const key in attrs) element.setAttribute(key, attrs[key]);
   return element;
 }
+/**
+ * A localStorage read; a blocked storage reads as "nothing stored".
+ *
+ * @param {string} key
+ * @returns {string|null}
+ */
 function readStorage(key) {
   try {
     return localStorage.getItem(key);
@@ -583,14 +697,35 @@ function readStorage(key) {
     return null;
   }
 }
+/**
+ * Whether a localStorage key is a page memory that the server keeps too (checkboxes), not a
+ * display preference (mode, theme, scroll position) that stays on this device.
+ *
+ * @param {string} key
+ * @returns {boolean}
+ */
 function isSyncableKey(key) {
   return /^perso:/.test(key) && !/^perso:(mode|theme|scroll)/.test(key);
 }
+/**
+ * Writes a memory in localStorage, dropping it when the value is `null`. A blocked storage is
+ * ignored: the page then simply forgets the choice on reload.
+ *
+ * @param {string} key
+ * @param {string|null} value
+ */
 function writeLocalStorage(key, value) {
   try {
     value == null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
   } catch (storageError) {}
 }
+/**
+ * Saves a memory on this device and, for the checkboxes on the live server, sends it to the server
+ * too. The request is fire-and-forget: a failure keeps the local copy only.
+ *
+ * @param {string} key
+ * @param {string|null} value - `null` removes the memory
+ */
 function writeStorage(key, value) {
   writeLocalStorage(key, value);
   if (SYNC_ENABLED && isSyncableKey(key)) {
@@ -603,6 +738,13 @@ function writeStorage(key, value) {
     } catch (fetchError) {}
   }
 }
+/**
+ * Copies into this device the server's checkbox memories that differ from the local ones: the
+ * server is the reference across devices.
+ *
+ * @param {Object<string, string|null>} serverStates - the server's memories, by key
+ * @returns {string[]} the keys that changed on this device
+ */
 function pullServerCheckedStates(serverStates) {
   const changedKeys = [];
   Object.keys(serverStates).forEach((key) => {
@@ -616,6 +758,12 @@ function pullServerCheckedStates(serverStates) {
   });
   return changedKeys;
 }
+/**
+ * Sends once the local ticks the server does not know yet (made before the sync, or while it was
+ * unreachable), so that the other devices get them too.
+ *
+ * @param {Object<string, string|null>} serverStates - the server's memories, by key
+ */
 function pushLocalOnlyCheckedStates(serverStates) {
   const payload = {};
   let count = 0;
@@ -635,6 +783,12 @@ function pushLocalOnlyCheckedStates(serverStates) {
       body: JSON.stringify({ cles: payload }),
     }).catch(() => {});
 }
+/**
+ * Tells the open blocks which checkboxes changed (events `perso:coche` per key, then
+ * `perso:synchro` with all of them) so that they redraw, and refreshes the tab counters.
+ *
+ * @param {string[]} changedKeys
+ */
 function announceCheckedChanges(changedKeys) {
   changedKeys.forEach((key) => {
     document.dispatchEvent(new CustomEvent('perso:coche', { detail: key }));
@@ -644,6 +798,13 @@ function announceCheckedChanges(changedKeys) {
   } catch (countError) {}
   document.dispatchEvent(new CustomEvent('perso:synchro', { detail: changedKeys }));
 }
+/**
+ * Aligns the checkboxes of this device with the server, which is the reference across devices.
+ * On the first sync, the local ticks the server does not know yet are sent once. The events
+ * `perso:coche` (per key) and `perso:synchro` (all changed keys) tell the open blocks to redraw.
+ *
+ * @param {boolean} firstSync - true only for the sync at page load
+ */
 function syncCheckedStates(firstSync) {
   if (!SYNC_ENABLED) return;
   fetch('/ticks', { cache: 'no-store' })
@@ -662,7 +823,16 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) syncCheckedStates(false);
 });
+/** The formats already built, by « decimals always written / decimals at most ». */
 const FRENCH_FORMATS = new Map();
+/**
+ * The browser's French format, built once: `toLocaleString` builds one at each call, 1 500 times for
+ * the schedule of a loan.
+ *
+ * @param {number} minDigits
+ * @param {number} maxDigits
+ * @returns {Intl.NumberFormat}
+ */
 function frenchFormat(minDigits, maxDigits) {
   const key = minDigits + '/' + maxDigits;
   if (!FRENCH_FORMATS.has(key))
@@ -675,7 +845,20 @@ function frenchFormat(minDigits, maxDigits) {
     );
   return FRENCH_FORMATS.get(key);
 }
+/**
+ * A number in the French format (space as thousands separator, comma as decimal mark). The only
+ * number formatter of the page: never `toLocaleString` elsewhere (tests/test_number_format.py).
+ *
+ * @param {number|string} value
+ * @param {number} [fractionDigits] - decimals always written; default 0
+ * @param {number} [maxFractionDigits] - decimals written when they are not zero (« 2 », « 2,5 »);
+ *   default `fractionDigits`
+ * @returns {string}
+ */
 function formatNumber(value, fractionDigits, maxFractionDigits) {
+  /* the page's number format: the typographic minus « − » like the build (`percent()`), and the
+     same no-break space as rkFormatNbsp; the narrow one of fr-FR read as no space in Geist (« 7981
+     pts ») */
   const minDigits = fractionDigits || 0;
   const maxDigits = maxFractionDigits == null ? minDigits : maxFractionDigits;
   return frenchFormat(minDigits, maxDigits)
@@ -683,11 +866,29 @@ function formatNumber(value, fractionDigits, maxFractionDigits) {
     .replace('-', '\u2212')
     .replace(/\u202f/g, '\u00a0');
 }
+/**
+ * An amount in euros, without decimals.
+ *
+ * @param {number|string} value
+ * @returns {string}
+ */
 function formatEuros(value) {
   return formatNumber(value, 0) + ' €';
 }
+/**
+ * A price with its unit. The unit comes from the item's `devise` (wire key): « EUR » and « USD »
+ * are symbols; « pts » is an index or a level, not an amount (« 8 284 pts »); « EUR/USD » is a
+ * currency pair, shown as what 1 € is worth in dollars (« 1 € = 1,0994 $ »). The pair is set by
+ * theme_finances in the build. The decimals shrink with the value so that small quotes keep their
+ * precision.
+ *
+ * @param {number} value
+ * @param {string} [currency] - `EUR`, `USD`, `EUR/USD`, `pts`…
+ * @returns {string}
+ */
 function formatPrice(value, currency) {
   const decimals = priceDecimals(value);
+  /* small quotes keep their precision, but not trailing zeros past the cents (« 4,37 € », not « 4,3700 € ») */
   const amount = formatNumber(value, decimals).replace(/(,\d{2}\d*?)0+$/, '$1');
   const match = /^([A-Z]{3})\/([A-Z]{3})$/.exec(currency || '');
   if (!match) return amount + ' ' + (CURRENCY_SYMBOLS[currency] || currency || '');
@@ -701,23 +902,55 @@ function formatPrice(value, currency) {
     (CURRENCY_SYMBOLS[quote] || quote)
   );
 }
+/**
+ * Decimals of a price: they shrink as the value grows, so that a small quote keeps its precision
+ * and a large one stays short.
+ *
+ * @param {number} value
+ * @returns {number}
+ */
 function priceDecimals(value) {
   if (value >= PRICE_WHOLE_FROM) return 0;
   if (value >= PRICE_MEDIUM_FROM) return PRICE_MEDIUM_DECIMALS;
   return PRICE_SMALL_DECIMALS;
 }
+/**
+ * A variation in percent, signed and coloured by its sign (the classes `plus` and `moins`).
+ *
+ * @param {number} percent
+ * @returns {HTMLSpanElement}
+ */
 function formatVariation(percent) {
   const span = el('span', 'var ' + (percent >= 0 ? 'plus' : 'moins'));
   span.textContent = (percent >= 0 ? '▲ +' : '▼ ') + formatNumber(percent, PERCENT_DECIMALS) + ' %';
   return span;
 }
+/**
+ * First letter in capital, for a word the data gives in lower case.
+ * @param {string} text
+ * @returns {string}
+ */
 function rkCapitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+/**
+ * A link address that is safe to put in `href`: a relative path, or an http(s) address.
+ * Anything else (javascript:, data:…) returns null.
+ *
+ * @param {string} [url]
+ * @returns {string|null}
+ */
 function safeUrl(url) {
   if (/^\/[a-z]/.test(url || '') && /^https?:$/.test(location.protocol)) return url;
   return /^https?:\/\//.test(url || '') ? url : null;
 }
+/**
+ * Reconciles a box's children with a list of nodes, moving only what changed so that a redraw
+ * does not reset scroll positions or running animations.
+ * @param {HTMLElement} box
+ * @param {Array<Node>} nodes - the children the box must end up with, in order
+ * @returns {void}
+ */
 function rkReconcileChildren(box, nodes) {
   nodes.forEach((node, index) => {
     if (box.children[index] !== node) box.insertBefore(node, box.children[index] || null);

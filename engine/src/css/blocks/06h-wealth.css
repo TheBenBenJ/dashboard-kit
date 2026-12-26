@@ -1,3 +1,4 @@
+/* Patrimoine › Bilan (01l-wealth.js): the net worth card with its list, then two column charts. */
 body.rk .pat .bk-ana .carte {
   padding: 0 !important;
   border: 0;
@@ -62,7 +63,7 @@ body.rk .pat .pat-cols small {
   color: var(--rk-t3);
   font-size: var(--fs-base);
 }
-
+/* the amount sits on its column: the plot keeps 26 px above the tallest */
 body.rk .pat .pat-trace {
   display: flex;
   flex-direction: column;

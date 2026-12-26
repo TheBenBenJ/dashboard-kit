@@ -74,10 +74,10 @@ from core.models import (
 )
 from core.owner import owner
 
-UNRANKED_BLOCK_RANK = 3
-MAX_LOW_LINES_SHOWN = 3
-MAX_NEAR_HIGH_LINES = 4
-MAX_LOANS_SHOWN = 4
+UNRANKED_BLOCK_RANK = 3  # blocks of a type missing from the rank table sort after the ranked ones
+MAX_LOW_LINES_SHOWN = 3  # funds listed in the "lowest" finance alert
+MAX_NEAR_HIGH_LINES = 4  # funds listed as close to their high
+MAX_LOANS_SHOWN = 4  # loans listed by monthly payment
 
 __all__ = [
     "BUDGET_COLORS",
@@ -478,7 +478,7 @@ def _month_net_income(today: datetime.date) -> tuple[Any, bool]:
 
 
 def _announced_gaps(budget_cfg: dict[str, Any], fixed_total: float, groups: dict[str, float]) -> list[str]:
-
+    """List where the totals the owner announced differ from the sum of the configured fixed charges."""
     announced = budget_cfg.get("annonces", {})
     diffs = [
         f"total annoncé {euros(announced['total'])}" if announced.get("total") not in (None, fixed_total) else None,
@@ -849,7 +849,7 @@ def _market_alert_summary(lines: list[dict[str, Any]]) -> str | None:
 
 
 def _portfolio_blocks(lines: list[dict[str, Any]], benchmarks: list[dict[str, Any]], held: str) -> list[Any]:
-    """The tab of someone who holds or buys something."""
+    """The tab of someone who holds or buys something. The baskets need monthly plans, the chart a known value."""
     plan_lines = [line for line in lines if line.get("mensualite")]
     valued_lines = [line for line in lines if line.get("valeur")]
     total = sum(line["mensualite"] for line in plan_lines)

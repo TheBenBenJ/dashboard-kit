@@ -1,33 +1,40 @@
-const TRIP_NUDGE_DEG = 1e-5;
-const TRIPS_TILE_PX = 256;
+/*
+ * Travel blocks (Google Maps history read live from GET /trips) and MS_PER_DAY.
+ * Exports: the renderTrips*Block functions and MS_PER_DAY.
+ * Depends on core/02-components.js and 04-car.js (hideEnclosingBlock, carRenderMap).
+ */
+const TRIP_NUDGE_DEG = 1e-5; /* about 1 m: keeps a one-point trace from having zero size */
+const TRIPS_TILE_PX = 256; /* size of one map tile */
 const TRIPS_MAP_WIDTH_PX = 560;
 const TRIPS_MAP_HEIGHT_PX = 420;
-const TRIPS_MAP_MARGIN_PX = 600;
+const TRIPS_MAP_MARGIN_PX = 600; /* tiles loaded this far around the centre of the trace */
 const TRIPS_MAP_MAX_ZOOM = 16;
-const TRIPS_MAP_ZOOM_FLOOR = 3;
-const TRIPS_MIN_KM = 0.1;
+const TRIPS_MAP_ZOOM_FLOOR = 3; /* the zoom search stops above this level */
+const TRIPS_MIN_KM = 0.1; /* below this a mode is not listed */
 const TRIPS_MODES_SHOWN = 5;
-const TRIPS_STATS_WEEKS = 12;
+const TRIPS_STATS_WEEKS = 12; /* weeks in the mini bars and the « 30 j » view */
 const TRIPS_WEEKS_SHOWN = 26;
 const TRIPS_MONTHS_SHOWN = 24;
 const TRIPS_PLACES_SHOWN = 12;
-const TRIPS_IMPORT_RESET_MS = 5000;
+const TRIPS_IMPORT_RESET_MS = 5000; /* the import button goes back to « Importer » after this */
 const TRIPS_SHORT_KM_LIMIT = 10;
 const TRIPS_YEAR_LENGTH = 4;
 const TRIPS_DEGREES_PER_HALF_TURN = 180;
 const TRIPS_DEGREES_PER_TURN = 360;
-const TRIPS_ONE_DECIMAL_FACTOR = 10;
+const TRIPS_ONE_DECIMAL_FACTOR = 10; /* round(x * 10) / 10 keeps one decimal */
 const TRIPS_STATS_WINDOWS = [
   { value: '7j', label: '7 j' },
   { value: '30j', label: '30 j' },
   { value: '12m', label: '12 mois' },
   { value: 'tout', label: 'Tout' },
-];
+]; /* the choices of rkMiniSegments */
 const TRIPS_WEEKS_VIEWS = [
   { value: 'semaines', label: 'Semaines' },
   { value: 'mois', label: 'Mois' },
-];
+]; /* the choices of rkMiniSegments */
 const MS_PER_DAY = 864e5;
+/* Travel: the Google Maps history the owner emails themselves (collecte-deplacements.py), read live via GET
+   /trips (summary) and GET /trips/day (one day): no location is written into brief.html. */
 const TRIP_MODES = {
   voiture: { icon: 'voiture', color: 'rk-bleu' },
   marche: { icon: 'rk-pas', color: 'rk-su-marche' },
@@ -61,6 +68,10 @@ const TRIPS_STATE = {
   pending: null,
   subscribers: [],
 };
+/**
+ * Fetches GET /trips once at a time and hands the summary to every subscribed block.
+ * @returns {Promise<void>} the shared request in flight
+ */
 function tripsLoadState() {
   if (TRIPS_STATE.pending) return TRIPS_STATE.pending;
   TRIPS_STATE.pending = fetch('/trips', { cache: 'no-store' })
@@ -81,11 +92,24 @@ function tripsLoadState() {
     });
   return TRIPS_STATE.pending;
 }
+/**
+ * Registers a block to redraw on each travel summary.
+ * @param {(data: object) => void} listener
+ * @returns {void}
+ */
 function tripsSubscribe(listener) {
   TRIPS_STATE.subscribers.push(listener);
   if (TRIPS_STATE.data) listener(TRIPS_STATE.data);
   else tripsLoadState();
 }
+/**
+ * Sends the chosen Google Maps export as-is and reports the outcome on the button and the status
+ * line of the stats card.
+ * @param {File} file - Timeline.json or a .zip
+ * @param {HTMLElement} button - the import button
+ * @param {HTMLElement} wrapper - the import control, to find the stats card from
+ * @returns {void}
+ */
 function tripsUploadFile(file, button, wrapper) {
   button.disabled = true;
   button.textContent = 'Envoi…';
@@ -124,6 +148,12 @@ function tripsUploadFile(file, button, wrapper) {
       if (status) status.textContent = 'Serveur injoignable';
     });
 }
+/**
+ * The « Importer » button sends the Google Maps export (Timeline.json, or a .zip) as-is to POST
+ * /trips/import; email stays supported (collecte-deplacements.py).
+ * @param {boolean} blue - true for the blue primary style
+ * @returns {HTMLElement}
+ */
 function tripsImportFile(blue) {
   const wrapper = el('span', 'dp-import');
   const field = el('input');
@@ -146,6 +176,12 @@ function tripsImportFile(blue) {
   wrapper.appendChild(field);
   return wrapper;
 }
+/**
+ * Builds a travel block shell redrawn on each summary; hidden outside the server.
+ * @param {string} className - extra class of the card
+ * @param {(card: HTMLElement, data: object) => void} fill
+ * @returns {HTMLElement}
+ */
 function tripsCreateBlock(className, fill) {
   const card = el('div', 'carte ' + className);
   if (!SYNC_ENABLED) {
@@ -160,12 +196,23 @@ function tripsCreateBlock(className, fill) {
   });
   return card;
 }
+/**
+ * Formats a distance in km, with one decimal below 10 km.
+ * @param {number|string|null} distance
+ * @returns {string}
+ */
 function tripsFormatKm(distance) {
   const km = Number(distance || 0);
   return (
     (km < TRIPS_SHORT_KM_LIMIT ? formatNumber(km, 0, 1) : formatNumber(Math.round(km))) + ' km'
   );
 }
+/**
+ * Projects a [lat, lon] point on the Web Mercator pixel grid of a zoom level.
+ * @param {number[]} point - [latitude, longitude]
+ * @param {number} zoom
+ * @returns {{ x: number, y: number }}
+ */
 function tripsProjectPoint(point, zoom) {
   const worldSize = TRIPS_TILE_PX * Math.pow(2, zoom);
   const latRad = (point[0] * Math.PI) / TRIPS_DEGREES_PER_HALF_TURN;
@@ -174,9 +221,21 @@ function tripsProjectPoint(point, zoom) {
     y: ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * worldSize,
   };
 }
+/**
+ * Reduces the x or y coordinates of projected points with Math.min or Math.max.
+ * @param {Array<{ x: number, y: number }>} points
+ * @param {'x'|'y'} axis
+ * @param {(a: number, b: number) => number} pick
+ * @returns {number}
+ */
 function tripsBound(points, axis, pick) {
   return points.reduce((best, point) => pick(best, point[axis]), points[0][axis]);
 }
+/**
+ * Finds the deepest zoom at which the whole trace fits in the map box.
+ * @param {number[][]} points - [latitude, longitude] pairs
+ * @returns {number}
+ */
 function tripsFitZoom(points) {
   let zoom = TRIPS_MAP_MAX_ZOOM;
   for (; zoom > TRIPS_MAP_ZOOM_FLOOR; zoom--) {
@@ -191,6 +250,13 @@ function tripsFitZoom(points) {
   }
   return zoom;
 }
+/**
+ * Lists the [x, y] tiles around the centre of the trace, the shape rkTileMap takes.
+ * @param {number} centerX - centre in pixels
+ * @param {number} centerY - centre in pixels
+ * @param {number} zoom
+ * @returns {number[][]}
+ */
 function tripsTilesAround(centerX, centerY, zoom) {
   const maxIndex = Math.pow(2, zoom) - 1;
   const tiles = [];
@@ -207,6 +273,13 @@ function tripsTilesAround(centerX, centerY, zoom) {
       tiles.push([x, y]);
   return tiles;
 }
+/**
+ * Route map of a day, drawn like « Ta dernière sortie » (rkTileMap, 03e) and the Voiture map
+ * (carRenderMap, 04): Esri grey tiles are read directly; an older day has no tiles on disk.
+ * @param {number[][]} pts - the day's trace as [latitude, longitude] pairs
+ * @param {HTMLElement} mapBox - the box the map is drawn in
+ * @returns {HTMLElement|null} null when there is no trace
+ */
 function tripsRenderMap(pts, mapBox) {
   if (!pts.length) return null;
   if (pts.length === 1) pts = [pts[0], [pts[0][0] + TRIP_NUDGE_DEG, pts[0][1] + TRIP_NUDGE_DEG]];
@@ -237,6 +310,10 @@ function tripsRenderMap(pts, mapBox) {
     mapBox
   );
 }
+/**
+ * Reads the stats window kept in localStorage, falling back to 30 days.
+ * @returns {string} one of the values of TRIPS_STATS_WINDOWS
+ */
 function tripsStoredWindow() {
   let windowKey = '30j';
   try {
@@ -245,6 +322,13 @@ function tripsStoredWindow() {
   if (!TRIPS_STATS_WINDOWS.some(({ value }) => value === windowKey)) windowKey = '30j';
   return windowKey;
 }
+/**
+ * Builds the per-mode KPI banner, each cell with its last 12 weeks as mini bars.
+ * @param {object} totals - the totals of the chosen window, by mode
+ * @param {string[]} modes - the modes to show
+ * @param {Array<object>} weeks - the last weekly summaries
+ * @returns {HTMLElement}
+ */
 function tripsBuildModeBanner(totals, modes, weeks) {
   const banner = rkKpiBanner(
     modes.map((mode) => ({
@@ -261,6 +345,7 @@ function tripsBuildModeBanner(totals, modes, weeks) {
     })),
     'deplacements'
   );
+  /* inside its card: flat, hairlines only, never a framed tile (rule 5, charter « Chiffres ») */
   banner.classList.add('plat');
   [].forEach.call(banner.querySelectorAll('.rk-kpi'), (cell, index) => {
     const mode = modes[index];
@@ -276,6 +361,13 @@ function tripsBuildModeBanner(totals, modes, weeks) {
   });
   return banner;
 }
+/**
+ * Fills the stats area for one window: the KPI banner, or a line saying there is no trip.
+ * @param {HTMLElement} area
+ * @param {object} data - GET /trips
+ * @param {string} windowKey - a value of TRIPS_STATS_WINDOWS
+ * @returns {void}
+ */
 function tripsShowStats(area, data, windowKey) {
   area.textContent = '';
   const totals = (data.totaux || {})[windowKey] || {};
@@ -289,6 +381,12 @@ function tripsShowStats(area, data, windowKey) {
   const weeks = (data.semaines || []).slice(-TRIPS_STATS_WEEKS);
   area.appendChild(tripsBuildModeBanner(totals, modes, weeks));
 }
+/**
+ * Fills the stats card: the window selector, the import button and the per-mode figures.
+ * @param {HTMLElement} card
+ * @param {object} data - GET /trips
+ * @returns {void}
+ */
 function tripsFillStatsCard(card, data) {
   let windowKey = tripsStoredWindow();
   const bar = el('div', 'dp-barre');
@@ -327,10 +425,28 @@ function tripsFillStatsCard(card, data) {
   tripsShowStats(area, data, windowKey);
   tripsHelpPanel(card);
 }
+/**
+ * Block "Déplacements": totals by mode over 7 days, 30 days, 12 months or all time, counted up to
+ * the last export day; each mode's cell shows its last 12 weeks.
+ * @param {object} block - the block (unused: the content comes from GET /trips)
+ * @returns {HTMLElement}
+ */
 function renderTripsStatsBlock(block) {
   return tripsCreateBlock('dp-chiffres', tripsFillStatsCard);
 }
+/**
+ * Adds the "Comment importer" help panel to a card.
+ * @param {HTMLElement} card
+ * @returns {void}
+ */
 function tripsHelpPanel(card) {}
+/**
+ * Builds the header (title, arrows, date field) and body of the day card.
+ * @param {HTMLElement} card
+ * @returns {{ card: HTMLElement, title: HTMLElement, prev: HTMLElement, next: HTMLElement,
+ *   field: HTMLInputElement, body: HTMLElement, current: object|null, loading: boolean }} the day
+ *   view: its elements and its state (the day shown, whether a day is being fetched)
+ */
 function tripsBuildDayView(card) {
   const head = el('div', 'ag-tete');
   const title = el('div', 'ag-titre');
@@ -357,6 +473,12 @@ function tripsBuildDayView(card) {
   const view = { card, title, prev, next, field, body, current: null, loading: false };
   return view;
 }
+/**
+ * Fetches one day (the latest when `day` is empty) and shows it.
+ * @param {object} view - see tripsBuildDayView
+ * @param {string|null} day - an ISO date
+ * @returns {void}
+ */
 function tripsGoToDay(view, day) {
   const settle = view.current
     ? () => {}
@@ -373,6 +495,13 @@ function tripsGoToDay(view, day) {
       view.loading = false;
     });
 }
+/**
+ * Writes the day title (weekday and date, then distance and number of places).
+ * @param {HTMLElement} title
+ * @param {object} data - one day of GET /trips/day
+ * @param {{ visits: object[], trips: object[] }} lists - the day's places and trips
+ * @returns {void}
+ */
 function tripsFillDayTitle(title, data, lists) {
   let km = 0;
   const { visits, trips } = lists;
@@ -395,6 +524,11 @@ function tripsFillDayTitle(title, data, lists) {
     )
   );
 }
+/**
+ * Builds the row of a place visited during the day.
+ * @param {object} visit - a visit of the day
+ * @returns {HTMLElement}
+ */
 function tripsBuildVisitRow(visit) {
   return rkListRow({
     picture:
@@ -409,6 +543,11 @@ function tripsBuildVisitRow(visit) {
     trailing: el('b', 'vt-montant', rkMinutes(visit.min)),
   });
 }
+/**
+ * Builds the row of a trip made during the day, its pictogram in the colour of its mode.
+ * @param {object} trip - a trip of the day
+ * @returns {HTMLElement}
+ */
 function tripsBuildTripRow(trip) {
   const modeDef = TRIP_MODES[trip.mode] || TRIP_MODES.autre;
   const icon = createIcon(modeDef.icon);
@@ -425,6 +564,11 @@ function tripsBuildTripRow(trip) {
     trailing: el('b', 'vt-montant', tripsFormatKm(trip.km)),
   });
 }
+/**
+ * Builds the places and trips of the day in time order.
+ * @param {{ visits: object[], trips: object[] }} lists - the day's places and trips
+ * @returns {HTMLElement}
+ */
 function tripsBuildDayTimeline(lists) {
   const list = el('ul', 'rk-liste');
   const { visits, trips } = lists;
@@ -441,6 +585,12 @@ function tripsBuildDayTimeline(lists) {
     );
   return list;
 }
+/**
+ * Redraws the day card: header, route map, then the places and trips list.
+ * @param {object} view - see tripsBuildDayView
+ * @param {object|null} data - one day of GET /trips/day
+ * @returns {void}
+ */
 function tripsShowDay(view, data) {
   const { card, title, prev, next, field, body } = view;
   if (!data || !data.date) {
@@ -468,6 +618,12 @@ function tripsShowDay(view, data) {
   body.classList.toggle('sans-carte', !map);
   body.appendChild(tripsBuildDayTimeline(lists));
 }
+/**
+ * Block "Un jour": route map, then places and trips in time order; the arrows go to the previous
+ * or next day with data, and the date field jumps to any day.
+ * @param {object} block - the block (unused: the content comes from GET /trips/day)
+ * @returns {HTMLElement}
+ */
 function renderTripsDayBlock(block) {
   const card = el('div', 'carte dp-jour');
   if (!SYNC_ENABLED) {
@@ -484,6 +640,12 @@ function renderTripsDayBlock(block) {
   });
   return card;
 }
+/**
+ * Writes the x-axis labels of the weeks or months chart.
+ * @param {Array<object>} rows - weekly or monthly summaries
+ * @param {string} viewKey - `semaines` or `mois`
+ * @returns {string[]}
+ */
 function tripsWeekCategories(rows, viewKey) {
   return rows.map((row) => {
     if (viewKey === 'mois') {
@@ -496,6 +658,13 @@ function tripsWeekCategories(rows, viewKey) {
     return rkShortDate(row.lundi, 'axe');
   });
 }
+/**
+ * Redraws the weeks chart in place of the previous one (the card element is replaced).
+ * @param {{ card: HTMLElement, view: string }} state - the current card and the chosen view
+ * @param {object} block - the block definition, for its title
+ * @param {object} data - GET /trips
+ * @returns {void}
+ */
 function tripsDrawWeeks(state, block, data) {
   const rows =
     state.view === 'mois'
@@ -542,6 +711,12 @@ function tripsDrawWeeks(state, block, data) {
   if (state.card.parentNode) state.card.parentNode.replaceChild(chart, state.card);
   state.card = chart;
 }
+/**
+ * Block "Semaines": kilometres per week (last 26) or per month (last 24), stacked by mode, as the
+ * bar chart of the other sections (blocBarres).
+ * @param {object} block - the block definition (`titre`)
+ * @returns {HTMLElement}
+ */
 function renderTripsWeeksBlock(block) {
   const state = { card: el('div', 'carte graphe dp-sem'), view: 'semaines' };
   if (!SYNC_ENABLED) {
@@ -558,6 +733,12 @@ function renderTripsWeeksBlock(block) {
   });
   return state.card;
 }
+/**
+ * Fills the sheet of a frequent place: its figures and its map.
+ * @param {HTMLElement} body - the sheet body
+ * @param {object} place - a place of GET /trips
+ * @returns {void}
+ */
 function tripsFillPlaceSheet(body, place) {
   rkSheetRows(body, [
     { label: 'Visites', value: String(place.visites) },
@@ -579,6 +760,12 @@ function tripsFillPlaceSheet(body, place) {
     )
   );
 }
+/**
+ * Opens the sheet of a frequent place: its figures and its map.
+ * @param {string} name - the place name
+ * @param {object} place - a place of GET /trips
+ * @returns {void}
+ */
 function tripsOpenPlaceSheet(name, place) {
   rkOpenSheetModal({
     title: name,
@@ -588,10 +775,15 @@ function tripsOpenPlaceSheet(name, place) {
     },
   });
 }
+/**
+ * Builds the row of a frequent place: name, city and visits, time spent on the right.
+ * @param {object} place - a place of GET /trips
+ * @returns {HTMLElement}
+ */
 function tripsBuildPlaceRow(place) {
   const name = place.nom || (place.ville ? 'Lieu à ' + place.ville : 'Lieu sans nom');
   return rkListRow({
-     picture:
+    /* the house of the Home tab: `maison` is the Remote's light bulb */ picture:
       place.type === 'domicile' ? 'accueil' : place.type === 'travail' ? 'freelance' : 'rk-epingle',
     title: name,
     subtitle: [
@@ -609,6 +801,11 @@ function tripsBuildPlaceRow(place) {
     },
   });
 }
+/**
+ * Block "Lieux": the most visited places; the sheet shows dates and map.
+ * @param {object} block - the block (unused: the content comes from GET /trips)
+ * @returns {HTMLElement}
+ */
 function renderTripsPlacesBlock(block) {
   return tripsCreateBlock('dp-lieux', (card, data) => {
     const places = (data.lieux || []).slice(0, TRIPS_PLACES_SHOWN);

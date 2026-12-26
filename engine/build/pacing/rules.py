@@ -1,4 +1,8 @@
-"""Pacing configuration: the defaults of `routine-config.json` -> `pacing`, and the symptoms and stages of the plan."""
+"""Pacing configuration: the defaults of `routine-config.json` -> `pacing`, and the symptoms and stages of the plan.
+
+`build.pacing` re-exports these names (the tests patch `build.pacing.pacing_cfg`, which the facade and the health
+builders look up there).
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,8 @@ from typing import Any
 from build.context import CONFIG
 from core.pacing_plan import DEFAULT_STAGES, pacing_plan
 
+# Deterministic pacing defaults derived from garmin.json and pacing-journal.json.
+# Post-effort window covers the days following a heavy day plus the next night ("<= 48h + one night").
 DEFAULT_PACING_CONFIG: dict[str, Any] = {
     "plafond_fc": 140,
     "palier": "1",
@@ -19,6 +25,7 @@ DEFAULT_PACING_CONFIG: dict[str, Any] = {
 }
 
 PACING_SYMPTOMS: list[tuple[str, str]] = [(symptom.key, symptom.name) for symptom in pacing_plan().symptoms]
+# Tier definitions expressed in maximum heavy days per week; strength `grille` is [ex_min, ex_max, sets_min, sets_max].
 PACING_STAGES: dict[str, dict[str, Any]] = pacing_plan().stages or DEFAULT_STAGES
 
 

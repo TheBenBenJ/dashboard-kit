@@ -1,4 +1,7 @@
-"""Calendar entries, intraday heart-rate block, source note, live steps KPI and title of the Santé tab."""
+"""Calendar entries, intraday heart-rate block, source note, live steps KPI and title of the Santé tab.
+
+They read no store: `build/health/theme_health.py` reads the data (the tests patch the readers there) and passes it in.
+"""
 
 from __future__ import annotations
 
@@ -12,13 +15,13 @@ from build.health.health_window import _days_ago, _fmt_num, _HealthAccumulator, 
 from core.health_models import CalendarActivityItem, CalendarDaySession, DailyHeartRateBlock, HeartRateMarker
 from core.models import AnalysisPoint, KpiItem, NoteBlock
 
-LAST_MINUTE_OF_DAY = 1439
-HH_MM_MINUTES_TAIL = slice(3, None)
-PEAK_POINT_POSITION = 3
-MIN_HR_READINGS_PER_DAY = 8
-MIN_HR_GAP_MINUTES = 25
-HR_GAP_MEDIAN_FACTOR = 2.5
-RECENT_ACTIVITY_LINKS = 20
+LAST_MINUTE_OF_DAY = 1439  # 23:59 counted in minutes from midnight
+HH_MM_MINUTES_TAIL = slice(3, None)  # "30" inside "08:30": everything after the colon
+PEAK_POINT_POSITION = 3  # the recent peak is inserted at most this far down the list
+MIN_HR_READINGS_PER_DAY = 8  # intraday heart-rate readings needed to draw a day
+MIN_HR_GAP_MINUTES = 25  # minimum gap (minutes) that breaks an intraday heart-rate curve
+HR_GAP_MEDIAN_FACTOR = 2.5  # a gap above this multiple of the median sampling gap breaks the curve
+RECENT_ACTIVITY_LINKS = 20  # linked Strava sessions listed under the calendar
 
 
 def _strength_calendar_entry(session: dict[str, Any]) -> CalendarDaySession:

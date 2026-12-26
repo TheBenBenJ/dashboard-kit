@@ -1,4 +1,10 @@
-"""Conversations and memory cards of the « Discuter » panel: their shapes, their two stores and the 30-day rule."""
+"""Conversations and memory cards of the « Discuter » panel: their shapes, their two stores and the 30-day rule.
+
+The Dashboard keeps the conversations itself instead of resuming a session of the `claude` program: that would leave
+them in its own folder, outside `data/`, and freeze the figures of the first message. They are private: never logged,
+never copied to a ticket. The memory cards hold what the owner wrote or validated and are backed up at night
+(tools/backup_records.py); the conversations are not, and leave 30 days after their last message.
+"""
 
 from __future__ import annotations
 
@@ -21,8 +27,8 @@ RUNNING, DONE, STOPPED, INTERRUPTED, LIMITED, SIGNED_OUT, FAILED = (
     "echec",
 )
 RETRYABLE = (STOPPED, INTERRUPTED, LIMITED, SIGNED_OUT, FAILED)
-KEEP_SECONDS = 30 * 86400
-ARCHIVE_MAX = 30
+KEEP_SECONDS = 30 * 86400  # a conversation leaves 30 days after its last message
+ARCHIVE_MAX = 30  # previous conversations kept per section
 PREVIEW_MAX_CHARS = 90
 CARD_MAX_CHARS = 15_000
 
@@ -47,9 +53,9 @@ class ChatMessage:
     at: int
     model: str = ""
     status: str = DONE
-    resumes_at: int | None = None
-    relaunches: int = 0
-    validated: dict[str, str] = field(default_factory=dict)
+    resumes_at: int | None = None  # when Claude's usage limit ends (Unix seconds)
+    relaunches: int = 0  # automatic relaunches after a restart of the server
+    validated: dict[str, str] = field(default_factory=dict)  # result of each validated proposal, by its rank
 
     def to_dict(self) -> dict[str, Any]:
         """The wire and store form (French keys)."""
@@ -156,7 +162,10 @@ class SectionChats:
 
 @dataclass(slots=True)
 class MemoryCard:
+    """What the owner wants the model to know in a section, in one free text they paste and corrects.
 
+    The model reads it; what it proposes to add only enters by the owner's button.
+    """
 
     text: str = ""
     changed_at: int | None = None
@@ -185,7 +194,10 @@ class MemoryCard:
 
 
 def _read(path: Path) -> dict[str, Any]:
-    """The sections of a store, {} when it does not exist yet."""
+    """The sections of a store, {} when it does not exist yet.
+
+    A damaged file raises: falling back to an empty store would let the next write erase everything.
+    """
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:

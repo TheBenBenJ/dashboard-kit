@@ -1,8 +1,12 @@
-"""Facade for the home-control routes: re-exports every public name of the four themed modules."""
+"""Facade for the home-control routes: re-exports every public name of the four themed modules.
+
+The code lives in car (Peugeot bridge), batteries (battery aggregator), kit (HomeKit shortcuts and
+Mac relay) and tv_wishes (TV calendar wishes). Callers import from api.home; a test that patches a
+module attribute patches it in the module whose code reads it (api.home.car, not api.home)."""
 
 from __future__ import annotations
 
-from api.home.batteries import (
+from api.home.batteries import (  # noqa: F401
     BATTERIES_ADB_FILE,
     BATTERIES_BLE_FILE,
     BATTERIES_MAC_FILE,
@@ -43,7 +47,7 @@ from api.home.batteries import (
     read_watch_batteries,
     remember_batteries,
 )
-from api.home.car import (
+from api.home.car import (  # noqa: F401
     CAR_ACTIONS,
     CAR_ALERTS_TTL_SECONDS,
     CAR_BRIDGE_DIR,
@@ -81,7 +85,7 @@ from api.home.car import (
     car_state,
     car_summary,
 )
-from api.home.kit import (
+from api.home.kit import (  # noqa: F401
     ACCESSORY_READ_TIMEOUT_SECONDS,
     BONJOUR_PROBE_TIMEOUT_SECONDS,
     HOME_LIST_CACHE_SECONDS,
@@ -110,7 +114,7 @@ from api.home.kit import (
     read_accessory_state,
     run_home_shortcut,
 )
-from api.home.tv_wishes import (
+from api.home.tv_wishes import (  # noqa: F401
     CALENDAR_OPEN_TIMEOUT_SECONDS,
     CALENDAR_QUIT_TIMEOUT_SECONDS,
     CALENDAR_RETRY_DELAY_SECONDS,

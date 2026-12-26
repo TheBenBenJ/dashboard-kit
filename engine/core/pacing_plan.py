@@ -1,4 +1,8 @@
-"""What is personal in the pacing: the symptoms the journal follows, their warning signs and the stages of the plan."""
+"""What is personal in the pacing: the symptoms the journal follows, their warning signs and the stages of the plan.
+
+They come from `config/pacing.json`, written with a doctor for one person: the rules (`build/pacing`) are the same for
+everyone, these are not. Without the file, a short common list of symptoms and one stage without any heavy day.
+"""
 
 from __future__ import annotations
 
@@ -51,10 +55,10 @@ class PacingPlan:
     """The personal part of the pacing, typed."""
 
     symptoms: tuple[Symptom, ...] = DEFAULT_SYMPTOMS
-    watched: tuple[str, ...] = ("brouillard", "douleurs", "sommeil")
-    morning: tuple[str, ...] = ("brouillard", "douleurs")
+    watched: tuple[str, ...] = ("brouillard", "douleurs", "sommeil")  # keys whose sign is watched after an effort
+    morning: tuple[str, ...] = ("brouillard", "douleurs")  # keys the morning check repeats
     stop_signs: str = DEFAULT_STOP_SIGNS
-    hrv_floor_ms: int = 0
+    hrv_floor_ms: int = 0  # a night under it is a signal whatever the baseline; none unless it is known
     stages: dict[str, dict[str, Any]] | None = None
 
     @classmethod

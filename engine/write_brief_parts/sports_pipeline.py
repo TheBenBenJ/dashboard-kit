@@ -54,13 +54,17 @@ CLUB = owner().club
 
 @dataclass(slots=True)
 class UpcomingMatch:
-    """The followed team's next match in `jour.json` (`prochain` for the league, `coupe` for any other competition)."""
+    """The followed team's next match in `jour.json` (`prochain` for the league, `coupe` for any other competition).
+
+    Only the league match knows its relative day, channels and place: they stay None, and their keys absent, for a
+    cup match read from the lineups file.
+    """
 
     poster: str
     date: str
     time: str
     when: str
-    competition: str | None
+    competition: str | None  # a cup name missing from CUP_LEAGUE_NAMES comes from the lineups file as is
     home: str
     away: str
     followed_home: bool
@@ -289,7 +293,7 @@ def _fallback_match_reading(
         + (f" Absents : {', '.join(squad.get('absents', []))}." if squad.get("absents") else "")
     )
     if not (squad.get("systeme") or names or squad.get("absents")):
-        club_line = ""
+        club_line = ""  # no lineup collected: no lone name of the club in the match reading
     rival_side = "exterieur" if side == "domicile" else "domicile"
     rival_name, rival = match[rival_side]["nom"], lineup.get(rival_side) or {}
     rival_line = (f"{rival_name} en {rival['systeme']}." if rival.get("systeme") else "") + (
@@ -446,6 +450,7 @@ def build_match_analysis(ctx: RunContext, club_data: JsonDict) -> JsonDict | Non
     probable, official = lineups.get("probable") or {}, lineups.get("officielle") or {}
     facts = _match_facts(ctx, lineups, kickoff, club_data)
 
+    # The 9B model has invented match details in trials; prefer Claude's summary or collected facts.
     reading = _followed_match_claude_reading(ctx)
     if reading and reading.get("analyse"):
         ctx.text_origins["compos"] = "routine Claude"

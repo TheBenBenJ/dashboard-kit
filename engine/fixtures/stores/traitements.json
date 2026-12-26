@@ -1,0 +1,68 @@
+{
+ "maj": "2026-11-22",
+ "pharmacie": {
+  "nom": "Pharmacie Exemple",
+  "tel": "00 00 00 00 00"
+ },
+ "ordonnances": [
+  {
+   "id": "o1",
+   "prescripteur": "Dr Exemple",
+   "role": "généraliste",
+   "date": "2026-10-05",
+   "fin": "2027-01-05",
+   "renouvellements": 2,
+   "delivrances": [
+    "2026-10-06"
+   ],
+   "detail": "3 mois"
+  }
+ ],
+ "traitements": [
+  {
+   "id": "t1",
+   "nom": "Traitement A 10 mg",
+   "court": "Traitement A",
+   "classe": "classe A",
+   "posologie": "1 le soir",
+   "par_jour": 1,
+   "unite": "comprimé",
+   "ordonnance": "o1",
+   "boite": 30,
+   "stock": {
+    "le": "2026-11-22",
+    "reste": 8
+   }
+  },
+  {
+   "id": "t2",
+   "nom": "Traitement B 20 mg",
+   "court": "Traitement B",
+   "classe": "classe B",
+   "posologie": "1 le matin",
+   "par_jour": 1,
+   "unite": "gélule",
+   "ordonnance": "o1",
+   "boite": 30,
+   "stock": {
+    "le": "2026-11-20",
+    "reste": 28
+   }
+  },
+  {
+   "id": "t3",
+   "nom": "Traitement C",
+   "court": "Traitement C",
+   "classe": "classe C",
+   "posologie": "2 par jour",
+   "boite_jours": 30,
+   "stock": {
+    "le": "2026-11-20",
+    "fraction": 0.5
+   }
+  }
+ ],
+ "rappels": [],
+ "stocks": {},
+ "prises": {}
+}

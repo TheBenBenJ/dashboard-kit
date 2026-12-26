@@ -1,4 +1,7 @@
-"""The models the « Discuter » panel offers: Claude's by its own program, or those plugged in around this one."""
+"""The models the « Discuter » panel offers: Claude's by its own program, or those plugged in around this one.
+
+The page shows no conversation when the list is empty.
+"""
 
 from __future__ import annotations
 

@@ -11,7 +11,7 @@ from core.json_store import write_text_atomic
 
 TICK_KEY_MAX_CHARS = 200
 TICK_VALUE_MAX_CHARS = 40
-TICK_ORDER_VALUE_MAX_CHARS = 4000
+TICK_ORDER_VALUE_MAX_CHARS = 4000  # the order of a list is longer than a tick
 TICK_EXPIRY_SECONDS = 60 * 86400
 
 

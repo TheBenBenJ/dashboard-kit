@@ -1,3 +1,9 @@
+/*
+ * Refresh journal (profile menu). Polled
+ * every second during a run and every two seconds otherwise, only while the sheet is open. The only
+ * place where a source failure is shown.
+ */
+/* Refresh journal: timing and layout, in milliseconds, rows, or SVG units (see rkLogTimeline). */
 const RK_LOG_PAGE = 30;
 const RK_LOG_TICK_MS = 1000;
 const RK_LOG_IDLE_TICKS = 2;
@@ -10,6 +16,7 @@ const RK_LOG_MIN_BAR = 5;
 const RK_LOG_MS_PER_SECOND = 1000;
 const RK_LOG_MINUTES_PER_HOUR = 60;
 const RK_LOG_GAUGE_FULL_PERCENT = 100;
+
 const RK_LOG_STATE = {
   'collectors/web.py': { name: 'Cours et actu', icon: 'actu' },
   'collectors/garmin.py': { name: 'Garmin', icon: 'rk-coeur', brand: 'garmin' },
@@ -33,6 +40,7 @@ const RK_LOG_STATE = {
   'write_brief.py': { name: 'Rédaction', icon: 'sparkles' },
   'build_site.py': { name: 'Page', icon: 'accueil' },
   'collectors/daily_recap.py': { name: 'Récap du jour', icon: 'rk-tel' },
+  /* Legacy script names, kept for three days of entries in actualisations.log. */
   'collecte-web.py': { name: 'Cours et actu', icon: 'actu' },
   'collecte-garmin.py': { name: 'Garmin', icon: 'rk-coeur', brand: 'garmin' },
   'collecte-sante.py': { name: 'Santé', icon: 'sante' },
@@ -55,6 +63,11 @@ const RK_LOG_STATE = {
   'construire.py': { name: 'Page', icon: 'accueil' },
   'recap-du-jour.py': { name: 'Récap du jour', icon: 'rk-tel' },
 };
+/**
+ * Display name of a refresh script: its entry in RK_LOG_STATE, else its file name without prefix.
+ * @param {string} script script key as written in actualisations.log
+ * @returns {string}
+ */
 function rkLogName(script) {
   const entry = RK_LOG_STATE[script];
   return entry
@@ -63,6 +76,12 @@ function rkLogName(script) {
         .replace(/^(?:collectors\/|collecte-)|\.py$/g, '')
         .replace(/^./, (letter) => letter.toUpperCase());
 }
+/**
+ * One-line summary of a step, without repeating the script's name in front of it ("gmail : 85
+ * mails" under the Gmail heading).
+ * @param {object} step a step of a refresh pass
+ * @returns {string}
+ */
 function rkLogSummary(step) {
   const text = String(step.resume || '');
   const match = text.match(/^([^:]{2,24}?)\s*:\s*/);
@@ -70,6 +89,11 @@ function rkLogSummary(step) {
     ? text.slice(match[0].length)
     : text;
 }
+/**
+ * Label of what started a pass, as the server writes it.
+ * @param {object} passage a pass of the refresh journal
+ * @returns {string}
+ */
 function rkLogOrigin(passage) {
   return passage.origine === 'auto'
     ? 'Automatique'
@@ -77,12 +101,27 @@ function rkLogOrigin(passage) {
       ? 'À la demande'
       : passage.origine || '';
 }
+/**
+ * Whether a step is still to come in a running pass.
+ * @param {object} step
+ * @returns {boolean}
+ */
 function rkLogTodo(step) {
   return step.etat === 'attente';
 }
+/**
+ * Whether a step ran, or is running, in its pass (skipped and waiting ones do not count).
+ * @param {object} step
+ * @returns {boolean}
+ */
 function rkLogIsRunning(step) {
   return step.etat !== 'sautee' && step.etat !== 'attente';
 }
+/**
+ * Shows "en cours" next to the refresh item of the profile menu while a pass runs.
+ * @param {HTMLElement} status the menu's status element
+ * @returns {void}
+ */
 function rkLogUpdateMenu(status) {
   fetch('/refresh-runs?n=3', { cache: 'no-store' })
     .then((response) => response.json())
@@ -93,6 +132,13 @@ function rkLogUpdateMenu(status) {
     })
     .catch(() => {});
 }
+/**
+ * SVG markup of the timeline bar of one pass: its height follows the duration, its colour the
+ * outcome.
+ * @param {{t: number, d?: number | null, e: string}} event a pass of the day, as sent by the server
+ * @param {number} maxCount the longest duration of the day, which gets the full height
+ * @returns {string}
+ */
 function rkLogTimelineBar(event, maxCount) {
   const hour = new Date(event.t * RK_LOG_MS_PER_SECOND);
   const height = Math.max(
@@ -122,6 +168,12 @@ function rkLogTimelineBar(event, maxCount) {
     '</title></rect>'
   );
 }
+/**
+ * Draws the day's timeline of refresh passes: one bar per pass, its height follows the duration.
+ * @param {HTMLElement} frame the element that receives the SVG and the axis
+ * @param {object} data the journal from GET /refresh-runs
+ * @returns {void}
+ */
 function rkLogTimeline(frame, data) {
   const events = data.jour || [];
   const maxCount = Math.max.apply(null, events.map((dayEvent) => dayEvent.d || 0).concat(1));
@@ -144,6 +196,36 @@ function rkLogTimeline(frame, data) {
     (failures ? failures + ' avec un échec' : 'aucun échec') +
     '</div>';
 }
+/**
+ * State and elements of one open refresh journal sheet.
+ *
+ * @typedef {Object} RkLogView
+ * @property {HTMLElement} panel - the sheet's content area
+ * @property {number} shown - number of passes asked from the server
+ * @property {string} version - version of the last journal read, to skip unchanged answers
+ * @property {object | null} data - last journal read (GET /refresh-runs)
+ * @property {number} clockSkew - server clock minus browser clock, in seconds
+ * @property {boolean} reading - a read is in flight
+ * @property {number} requestedAt - time of the last refresh request (ms), 0 for none
+ * @property {number} failedAt - time of the last refused request (ms), 0 for none
+ * @property {number} ticks - seconds elapsed since the sheet opened
+ * @property {Object<string, boolean>} openRows - passes whose steps are shown
+ * @property {Object<string, {sig: string, n: Node}>} cache - rows kept between two paints
+ * @property {HTMLElement} head - status, current step, button and gauge
+ * @property {HTMLElement} statusEl - status badge holder
+ * @property {HTMLElement} textEl - current step or next pass text
+ * @property {HTMLButtonElement} button - the refresh button
+ * @property {HTMLElement} gauge - progress gauge of a running pass
+ * @property {HTMLElement} gaugeFill - filled part of the gauge
+ * @property {HTMLElement} timeline - day timeline
+ * @property {HTMLElement} body - sections of passes
+ */
+/**
+ * Builds the sheet's elements and the state of one journal view. The state lives in an object
+ * rather than in closures so that each part of the sheet is a small function of its own.
+ * @param {HTMLElement} panel the sheet's content area, which receives the head, timeline and body
+ * @returns {RkLogView}
+ */
 function rkLogCreateView(panel) {
   const head = el('div', 'rk-jr-tete');
   const statusEl = el('span');
@@ -188,6 +270,11 @@ function rkLogCreateView(panel) {
   view.settle = rkHoldLoading(view.body, { key: 'fiche-actualisations', guess: [{ rows: 8 }] });
   return view;
 }
+/**
+ * Asks the server for a refresh pass, then reads the journal; a refusal shows "Échec" for a moment.
+ * @param {RkLogView} view
+ * @returns {void}
+ */
 function rkLogRequestRefresh(view) {
   view.requestedAt = Date.now();
   rkLogUpdateButton(view);
@@ -202,6 +289,11 @@ function rkLogRequestRefresh(view) {
       rkLogUpdateButton(view);
     });
 }
+/**
+ * Sets the label of the refresh button from the state of the pass and of the last request.
+ * @param {RkLogView} view
+ * @returns {void}
+ */
 function rkLogUpdateButton(view) {
   const running = view.data && view.data.passages.some((pass) => pass.etat === 'en_cours');
   const now = Date.now();
@@ -215,6 +307,12 @@ function rkLogUpdateButton(view) {
   if (view.button.textContent !== label) view.button.textContent = label;
   view.button.disabled = label === 'En cours' || label === 'Demandé';
 }
+/**
+ * Returns the node cached under a key, building it again only when its signature changed: an
+ * unchanged row stays in place, so no flickering logo and no lost focus.
+ * @param {{ view: RkLogView, key: string, signature: string, build: () => Node }} options
+ * @returns {Node}
+ */
 function rkLogCachedNode({ view, key, signature, build }) {
   let entry = view.cache[key];
   if (!entry || entry.sig !== signature) {
@@ -223,11 +321,23 @@ function rkLogCachedNode({ view, key, signature, build }) {
   }
   return entry.n;
 }
+/**
+ * Time elapsed since a start, by the server's clock.
+ * @param {RkLogView} view
+ * @param {number} start Unix time in seconds
+ * @returns {string}
+ */
 function rkLogElapsed(view, start) {
   return rkDuration(Math.floor(Date.now() / RK_LOG_MS_PER_SECOND + view.clockSkew - start), {
     precise: true,
   });
 }
+/**
+ * One step of a pass: its pictogram, name, outcome badge and one-line summary.
+ * @param {RkLogView} view
+ * @param {object} step a step of a refresh pass
+ * @returns {HTMLElement}
+ */
 function rkLogStepRow(view, step) {
   const entry = RK_LOG_STATE[step.s] || {};
   let badge = null;
@@ -257,6 +367,12 @@ function rkLogStepRow(view, step) {
   if (entry.brand) rkApplyBrandBadge(li.querySelector('.rk-li-pic'), entry.brand);
   return li;
 }
+/**
+ * The rows of a pass's steps; the skipped ones are grouped in one "still fresh" row at the end.
+ * @param {RkLogView} view
+ * @param {object} passage a pass of the refresh journal
+ * @returns {Array<Node>}
+ */
 function rkLogStepRows(view, passage) {
   const steps = passage.etapes
     .filter((step) => step.etat !== 'sautee')
@@ -293,6 +409,12 @@ function rkLogStepRows(view, passage) {
   );
   return steps;
 }
+/**
+ * Status badge of a pass in the day list: running, interrupted, failures or number of steps ok.
+ * @param {object} passage
+ * @param {Array<object>} failedSteps the steps of the pass that failed
+ * @returns {HTMLElement}
+ */
 function rkLogPassageBadge(passage, failedSteps) {
   if (passage.etat === 'en_cours') return rkStatusBadge('En cours', 'bleu');
   if (passage.etat === 'interrompu') return rkStatusBadge('Interrompu', 'ambre');
@@ -303,6 +425,12 @@ function rkLogPassageBadge(passage, failedSteps) {
     );
   return rkStatusBadge(passage.etapes.filter(rkLogIsRunning).length + ' ok', 'vert');
 }
+/**
+ * One pass in the day list; a click opens or closes its steps.
+ * @param {RkLogView} view
+ * @param {object} passage
+ * @returns {HTMLElement}
+ */
 function rkLogPassageRow(view, passage) {
   const failedSteps = passage.etapes.filter((step) => step.etat === 'echec');
   const timeEl = el('span', null, rkShortDate(passage.debut, 'heure'));
@@ -331,6 +459,11 @@ function rkLogPassageRow(view, passage) {
   li.classList.add('rk-jr-p');
   return li;
 }
+/**
+ * Heading of a section of the journal body, kept while its text does not change.
+ * @param {{ view: RkLogView, key: string, heading: string, subtitle: string }} options
+ * @returns {Node}
+ */
 function rkLogSectionTitle({ view, key, heading, subtitle }) {
   return rkLogCachedNode({
     view,
@@ -344,6 +477,13 @@ function rkLogSectionTitle({ view, key, heading, subtitle }) {
     },
   });
 }
+/**
+ * Shows the status badge of the head, rebuilt only when it changes.
+ * @param {RkLogView} view
+ * @param {string} label empty for no badge
+ * @param {string} [tone]
+ * @returns {void}
+ */
 function rkLogShowStatus(view, label, tone) {
   const key = label + '|' + (tone || '');
   if (view.statusEl.dataset.sig === key) return;
@@ -351,6 +491,12 @@ function rkLogShowStatus(view, label, tone) {
   view.statusEl.textContent = '';
   if (label) view.statusEl.appendChild(rkStatusBadge(label, tone));
 }
+/**
+ * Head of the sheet while a pass runs: status, current step with its clock, progress gauge.
+ * @param {RkLogView} view
+ * @param {object} running the running pass
+ * @returns {void}
+ */
 function rkLogRenderRunningHead(view, running) {
   const active = running.etapes.filter((step) => step.etat === 'en_cours')[0];
   const left = running.etapes.filter(rkLogTodo).length;
@@ -369,6 +515,13 @@ function rkLogRenderRunningHead(view, running) {
       (RK_LOG_GAUGE_FULL_PERCENT * (stepTotal - left - (active ? 1 : 0))) / Math.max(1, stepTotal)
     ) + '%';
 }
+/**
+ * Head of the sheet: the running pass, else the outcome of the last one and the next planned time.
+ * @param {RkLogView} view
+ * @param {object | undefined} running the running pass, if any
+ * @param {object | undefined} last the pass to summarise (the running one, else the latest)
+ * @returns {void}
+ */
 function rkLogRenderHeader(view, running, last) {
   view.textEl.textContent = '';
   view.gauge.hidden = !running;
@@ -392,6 +545,11 @@ function rkLogRenderHeader(view, running, last) {
       ? 'Prochain passage vers ' + rkShortDate(data.prochain, 'heure')
       : '';
 }
+/**
+ * Makes the rows whose text is truncated expand on click; the others stay inert.
+ * @param {RkLogView} view
+ * @returns {void}
+ */
 function rkLogMeasure(view) {
   view.body.querySelectorAll('.rk-li[data-jr-s]:not([data-vu])').forEach((li) => {
     const small = li.querySelector('.rk-li-tx small');
@@ -402,6 +560,13 @@ function rkLogMeasure(view) {
       });
   });
 }
+/**
+ * The "latest pass" (or "running") section: its title and the list of its steps.
+ * @param {RkLogView} view
+ * @param {object} last the pass to show
+ * @param {object | undefined} running the running pass, if any
+ * @returns {Array<Node>} the title and the list
+ */
 function rkLogLastSection(view, last, running) {
   const listEl = rkLogCachedNode({
     view,
@@ -424,6 +589,12 @@ function rkLogLastSection(view, last, running) {
     listEl,
   ];
 }
+/**
+ * Passes grouped by day label, in the order the server sent them, without the one already shown.
+ * @param {Array<object>} passages
+ * @param {object | undefined} last the pass already shown in the "latest" section
+ * @returns {Array<{label: string, passages: Array<object>}>}
+ */
 function rkLogGroupByDay(passages, last) {
   const days = [];
   const byDay = {};
@@ -438,6 +609,12 @@ function rkLogGroupByDay(passages, last) {
   });
   return days;
 }
+/**
+ * The rows of one day: each pass, followed by its steps when it is open.
+ * @param {RkLogView} view
+ * @param {Array<object>} passages the passes of the day
+ * @returns {Array<Node>}
+ */
 function rkLogDayRows(view, passages) {
   const rows = [];
   passages.forEach((passage) => {
@@ -466,6 +643,11 @@ function rkLogDayRows(view, passages) {
   });
   return rows;
 }
+/**
+ * The "older passes" button, which widens the page and reads the journal again.
+ * @param {RkLogView} view
+ * @returns {Node}
+ */
 function rkLogMoreNode(view) {
   return rkLogCachedNode({
     view,
@@ -486,6 +668,11 @@ function rkLogMoreNode(view) {
     },
   });
 }
+/**
+ * Redraws the whole sheet from the last journal read, reusing the rows that did not change.
+ * @param {RkLogView} view
+ * @returns {void}
+ */
 function rkLogPaint(view) {
   const passages = view.data.passages;
   const real = passages.filter((pass) => pass.etat !== 'refus');
@@ -513,6 +700,12 @@ function rkLogPaint(view) {
   rkLogMeasure(view);
   rkLogUpdateButton(view);
 }
+/**
+ * Reads the journal (only what changed since the last version) and repaints; one read at a time,
+ * none while the page is hidden.
+ * @param {RkLogView} view
+ * @returns {void}
+ */
 function rkLogLoad(view) {
   if (view.reading || document.hidden) return;
   view.reading = true;
@@ -538,6 +731,13 @@ function rkLogLoad(view) {
       view.reading = false;
     });
 }
+/**
+ * One second of the sheet's clock: moves the running clocks, refreshes the button and reads the
+ * journal every second during a pass and every RK_LOG_IDLE_TICKS seconds otherwise.
+ * @param {RkLogView} view
+ * @param {number} timer the interval to stop once the sheet left the page
+ * @returns {void}
+ */
 function rkLogTick(view, timer) {
   if (!document.contains(view.panel)) {
     clearInterval(timer);
@@ -553,6 +753,12 @@ function rkLogTick(view, timer) {
   )
     rkLogLoad(view);
 }
+/**
+ * Opens the refresh journal sheet, live while a pass runs. Passes are listed by day, the open one
+ * shows its steps. Requests go out by POST /refresh; the journal is read from
+ * GET /refresh-runs.
+ * @returns {void}
+ */
 function rkOpenRefreshLogModal() {
   rkOpenSheetModal({
     title: 'Actualisations',

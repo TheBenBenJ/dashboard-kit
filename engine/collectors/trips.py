@@ -1,5 +1,22 @@
 #!/usr/bin/env python3
-"""Google Maps location history, received by mail."""
+"""Google Maps location history, received by mail.
+
+The owner exports their Timeline from the Maps app and mails the file to themselves (a .json, or a .zip for a big one:
+Gmail refuses an attachment over 25 MB). This script, without AI:
+1. looks in Gmail (IMAP, read-only, core/gmail_imap.py) for recent mails with a .json or .zip attachment, sent by one
+   of the addresses of routine-config.json -> deplacements.expediteurs or by the Gmail account itself: anything else
+   is ignored (a mail is data, and a stranger could send a forged history);
+2. reads each attachment with core/trips_store.py (phone export, Android or iPhone shape, or former Takeout files),
+   merges it into deplacements-historique.json (the days of the new export replace the same days, the others stay);
+3. names the frequent and recent places by reverse geocoding (Nominatim, OpenStreetMap, one request a second, at most
+   deplacements.noms_par_passage per run, cached for good in lieux-cache.json); home and work keep the names Google
+   gives them;
+4. writes deplacements.json, the summary the tab reads (GET /trips).
+
+A mail already read is never read again (its Gmail id is kept).
+By hand: python3 collectors/trips.py [--fichier export.json|export.zip [--sans-noms]]
+The page's Import button (POST /trips/import, api/write/__init__.py) runs it the same way, without naming places.
+"""
 
 from __future__ import annotations
 
@@ -30,29 +47,30 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core import trips_store
-from core.owner import owner
-from core.paths import config_path, log_path, store_path
+from core import trips_store  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import config_path, log_path, store_path  # noqa: E402
 
 CONFIG = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
 TRIPS_CONFIG = CONFIG.get("deplacements", {})
+# Besides the Gmail account itself; routine-config.json -> deplacements.expediteurs replaces this list.
 DEFAULT_SENDERS = owner().trip_senders
 USER_AGENT = {"User-Agent": "brief-perso/1.0 (tableau de bord personnel, usage privé)"}
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/reverse?"
 NOMINATIM_TIMEOUT_SECONDS = 12
-NOMINATIM_DELAY_SECONDS = 1.1
-NOMINATIM_ZOOM_BUILDING = 18
-ISO_DATE_CHARS = 10
+NOMINATIM_DELAY_SECONDS = 1.1  # the service allows one request a second
+NOMINATIM_ZOOM_BUILDING = 18  # OpenStreetMap zoom level that resolves a building
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
 GEOCODE_ERROR_MAX_CHARS = 60
-MAX_UNZIPPED_BYTES = 700 * 2**20
+MAX_UNZIPPED_BYTES = 700 * 2**20  # an attachment, once unzipped: beyond this it is not opened
 BYTES_PER_MEGABYTE = 2**20
 IMAP_TIMEOUT_SECONDS = 60
-MAILS_READ_PER_PASS = 20
+MAILS_READ_PER_PASS = 20  # the most recent matching mails
 MAILS_REMEMBERED = 200
 DEFAULT_MAIL_DAYS = 30
 DEFAULT_NAMES_PER_PASS = 30
 RECENT_PLACE_DAYS = 60
-GEOCODE_RETRY_DAYS = 7
+GEOCODE_RETRY_DAYS = 7  # a failed lookup is asked again after this many days
 SUBJECT_MAX_CHARS = 40
 DATE_HEADER_MAX_CHARS = 25
 GMAIL_ALL_MAIL = '"[Gmail]/Tous les messages"'
@@ -125,7 +143,10 @@ def _json_files_of_zip(body: bytes) -> Iterator[tuple[str, Any]]:
 
 
 def import_sources(history: dict[str, Any], sources: JsonSources, origin: str) -> str | None:
-    """Read the files of one mail (or file given by hand) and merge them into `history`."""
+    """Read the files of one mail (or file given by hand) and merge them into `history`.
+
+    Returns a line for the journal, or None if none was a location history.
+    """
     content = trips_store.ExportContent()
     names = []
     for name, data in sources:
@@ -181,7 +202,7 @@ def _import_mail(
 ) -> str | None:
     """Import one mail; returns its journal line, or None when it is skipped (left out of the mails already seen)."""
     header = _fetched_tuple(
-        mailbox.fetch(mail_index, "(X-GM-MSGID BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])")
+        mailbox.fetch(mail_index, "(X-GM-MSGID BODY.PEEK[HEADER.FIELDS (FROM SUBJECT)])")  # type: ignore[arg-type]  # typeshed says str; imaplib accepts the bytes id it listed
     )
     if header is None:
         return None
@@ -191,8 +212,8 @@ def _import_mail(
     envelope = email.message_from_bytes(header[1])
     sender = email.utils.parseaddr(decode_header_text(envelope.get("From", "")))[1].lower()
     if sender not in allowed:
-        return None
-    body = _fetched_tuple(mailbox.fetch(mail_index, "(BODY.PEEK[])"))
+        return None  # not kept in mails_vus: adding the address to the settings makes the mail count
+    body = _fetched_tuple(mailbox.fetch(mail_index, "(BODY.PEEK[])"))  # type: ignore[arg-type]  # typeshed says str; imaplib accepts the bytes id it listed
     if body is None:
         return None
     sources = _attachment_sources(email.message_from_bytes(body[1]))
@@ -230,7 +251,7 @@ def read_gmail(history: dict[str, Any]) -> list[str]:
         try:
             mailbox.logout()
         except (OSError, imaplib.IMAP4.error):
-            pass
+            pass  # the session is closed anyway: nothing useful to do about a failed goodbye
     history["mails_vus"] = sorted(seen)[-MAILS_REMEMBERED:]
     return lines
 
@@ -277,7 +298,10 @@ def _reverse_geocode(visit: dict[str, Any]) -> dict[str, Any]:
 
 
 def name_places(history: dict[str, Any], cache: dict[str, Any], limit: int) -> int:
-    """Reverse geocode frequent then recent places, never twice (failures retried after 7 days)."""
+    """Reverse geocode frequent then recent places, never twice (failures retried after 7 days).
+
+    Fills `cache` in place and returns the number of places named.
+    """
     if limit <= 0:
         return 0
     named = 0
@@ -299,7 +323,7 @@ def _collect_lines(history: dict[str, Any]) -> list[str]:
         write_json(
             store_path("deplacements-releve.json", ensure=True),
             {"le": datetime.datetime.now().isoformat(timespec="minutes"), "lignes": lines},
-        )
+        )  # refresh.py's clock
         return lines
     path = Path(sys.argv[sys.argv.index("--fichier") + 1]).expanduser()
     summary = import_sources(history, list(json_files(path.name, path.read_bytes())), f"fichier {path.name}")
@@ -323,6 +347,7 @@ def _run() -> int:
         _emit("; ".join(lines) or "aucun export Google Maps reçu")
         return 0
     cache = _read_places_cache()
+    # An import from the page answers at once (--sans-noms); the next run names the places.
     names_per_pass = TRIPS_CONFIG.get("noms_par_passage", DEFAULT_NAMES_PER_PASS)
     named = 0 if "--sans-noms" in sys.argv else name_places(history, cache, names_per_pass)
     if named:
@@ -337,6 +362,7 @@ def _run() -> int:
 
 def main() -> int:
     """Entry point: import, name places, write the summary, print the journal line parsed by refresh.py."""
+    # The page's import (api/write/__init__.py) and the refresh run never merge at the same time.
     with open(log_path(LOCK_NAME, ensure=True), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         return _run()

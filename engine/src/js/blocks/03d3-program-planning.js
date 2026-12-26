@@ -1,4 +1,18 @@
+/*
+ * Changing the week's programme from its card: a session moves by dragging it to a free day, is
+ * cancelled in one press, or is planned from the programme and the activities already done. The
+ * card changes at once, the server follows (`POST /weekly-workout`), then Google Calendar; a
+ * refusal puts the week back. Every change can be undone.
+ */
+
+/** The day's fields that travel with a session. */
 const PROGRAM_SESSION_KEYS = ['seance', 'cat', 'teinte', 'adapte'];
+
+/**
+ * The days a session can go to: from today on, without another session.
+ * @param {ProgramContext} ctx
+ * @returns {Array<DayTarget>} every day of the week, the others disabled, in the strip's order
+ */
 function programDayTargets(ctx) {
   return ctx.week.map((day) => ({
     date: day.date,
@@ -8,9 +22,21 @@ function programDayTargets(ctx) {
     disabled: Boolean(day.passe || day.seance || day.fait),
   }));
 }
+
+/**
+ * Whether the session of a day is still ahead and the Dashboard's own (not a calendar event).
+ * @param {ProgramDay} day
+ * @returns {boolean}
+ */
 function programDayMovable(day) {
   return Boolean(SYNC_ENABLED && day.seance && !day.passe && !day.fait && !day.agenda);
 }
+
+/**
+ * Sends a change of the week.
+ * @param {{ action: string, nom: string, vers?: string }} body
+ * @returns {Promise<{ ok: boolean, nom?: string }>} rejects with a message to show
+ */
 function programSend(body) {
   return fetch('/weekly-workout', {
     method: 'POST',
@@ -27,10 +53,24 @@ function programSend(body) {
     }
   );
 }
+
+/**
+ * Draws the card again from its block, open on a session.
+ * @param {ProgramContext} ctx
+ * @param {string} [name]
+ * @returns {void}
+ */
 function programRedraw(ctx, name) {
   const shown = ctx.programBlock.cardShown;
   if (shown?.isConnected) shown.replaceWith(rkWorkoutProgram(ctx.programBlock, name));
 }
+
+/**
+ * Takes a session off its day.
+ * @param {Array<ProgramDay>} week
+ * @param {string} name
+ * @returns {Object} the fields it leaves, to put them on another day
+ */
 function programLift(week, name) {
   const day = week.find((entry) => entry.seance === name && !entry.agenda);
   const session = {};
@@ -41,6 +81,14 @@ function programLift(week, name) {
   });
   return session;
 }
+
+/**
+ * Applies a change to the card, sends it, then offers to undo it.
+ * @param {ProgramContext} ctx
+ * @param {{ body: Object, change: function(Array<ProgramDay>): void, done: string,
+ *   undo: function(): void, name?: string }} step `name` is the session to show afterwards
+ * @returns {Promise<void>}
+ */
 function programApply(ctx, { body, change, done, undo, name }) {
   const { programBlock } = ctx;
   const before = programBlock.semaine.map((day) => ({ ...day }));
@@ -54,6 +102,15 @@ function programApply(ctx, { body, change, done, undo, name }) {
       rkUndoBar('« ' + body.nom + ' » : ' + error.message + '.');
     });
 }
+
+/**
+ * Moves a session to a day of the week, or puts a cancelled one back.
+ * @param {ProgramContext} ctx
+ * @param {string} name
+ * @param {string} date
+ * @param {Object} [session] - its fields when it is no longer in the week
+ * @returns {Promise<void>}
+ */
 function programMove(ctx, name, date, session) {
   const from = ctx.programBlock.semaine.find((day) => day.seance === name && !day.agenda);
   return programApply(ctx, {
@@ -71,6 +128,13 @@ function programMove(ctx, name, date, session) {
     undo: () => (from ? programMove(ctx, name, from.date) : programCancel(ctx, name)),
   });
 }
+
+/**
+ * Cancels a session of the week.
+ * @param {ProgramContext} ctx
+ * @param {string} name
+ * @returns {Promise<void>}
+ */
 function programCancel(ctx, name) {
   const { date } = ctx.programBlock.semaine.find((day) => day.seance === name && !day.agenda);
   let lifted = {};
@@ -83,6 +147,14 @@ function programCancel(ctx, name) {
     undo: () => programMove(ctx, name, date, lifted),
   });
 }
+
+/**
+ * Plans one more session. The card waits for the answer: the server may number a repeat.
+ * @param {ProgramContext} ctx
+ * @param {PlannableSession} choice
+ * @param {string} date
+ * @returns {Promise<void>}
+ */
 function programPlan(ctx, choice, date) {
   const { programBlock } = ctx;
   return programSend({ action: 'planifier', nom: choice.nom, vers: date }).then(({ nom }) => {
@@ -97,6 +169,12 @@ function programPlan(ctx, choice, date) {
     rkUndoBar(nom + ' : ' + rkShortDate(date), () => programCancel(ctx, nom));
   });
 }
+
+/**
+ * The sheet that plans a session: a day, then a session of the programme or an activity done.
+ * @param {ProgramContext} ctx
+ * @returns {void}
+ */
 function programOpenPlanning(ctx) {
   const days = programDayTargets(ctx);
   let date = days.find((day) => !day.disabled).date;
@@ -125,6 +203,14 @@ function programOpenPlanning(ctx) {
     },
   });
 }
+
+/**
+ * One titled list of sessions to plan.
+ * @param {string} title
+ * @param {Array<PlannableSession>} choices
+ * @param {function(PlannableSession): void} onChoose
+ * @returns {HTMLElement}
+ */
 function programChoiceList(title, choices, onChoose) {
   const part = el('div', 'rk-program-choices');
   part.appendChild(el('h5', null, title));
@@ -141,6 +227,12 @@ function programChoiceList(title, choices, onChoose) {
   });
   return part;
 }
+
+/**
+ * Lets the days of the strip be dragged onto each other.
+ * @param {ProgramContext} ctx
+ * @returns {void}
+ */
 function programBindDrag(ctx) {
   const nodes = [...ctx.strip.children];
   nodes.forEach((node, index) => {
@@ -159,6 +251,13 @@ function programBindDrag(ctx) {
     },
   });
 }
+
+/**
+ * The buttons that change the week, under the session shown.
+ * @param {ProgramContext} ctx
+ * @param {HTMLElement} actions
+ * @returns {void}
+ */
 function programAppendActions(ctx, actions) {
   if (!SYNC_ENABLED) return;
   const free = programDayTargets(ctx).filter((day) => !day.disabled);
@@ -175,6 +274,13 @@ function programAppendActions(ctx, actions) {
     })
   );
 }
+
+/**
+ * The days as buttons, for who does not drag.
+ * @param {ProgramContext} ctx
+ * @param {ProgramDay} day
+ * @returns {void}
+ */
 function programOpenMove(ctx, day) {
   rkOpenSheetModal({
     title: day.seance,

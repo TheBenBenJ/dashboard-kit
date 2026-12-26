@@ -15,7 +15,8 @@ from build.health.shared import dedupe_sessions, garmin_extra_days, garmin_fitne
 from core.dates_fr import duration_fr
 from core.paths import store_path
 
-PLAN_SESSIONS_PER_WEEK_HIGH = 3
+PLAN_SESSIONS_PER_WEEK_HIGH = 3  # a plan week with three sessions keeps the middle one optional
+# With two runs a week, odd plan weeks take the fourth session of the plan week instead of the second one.
 ODD_WEEK_SECOND_SESSION_INDEX = 3
 
 logger = logging.getLogger(__name__)
@@ -263,7 +264,7 @@ def _last_executions(
         planned_name = weekly_run_plan(prog, day_date).get(day_date.weekday())
         if planned_name and by_name[planned_name]["cat"] == cat:
             last_by_name[planned_name] = summary
-        if cat == "muscu" or session["type"] == RUN_TYPE:
+        if cat == "muscu" or session["type"] == RUN_TYPE:  # the page says « Dernière course »: a walk is not one
             last_by_cat[cat] = summary
     return last_by_name, last_by_cat
 

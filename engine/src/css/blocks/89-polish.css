@@ -1,3 +1,5 @@
+/* Late polish layer: relief tokens, card tiles, neutral headers, notes & switches */
+/* ---- shorter gradients, no dark bottom hairline, drop shadows and blue glow cut roughly in half ---- */
 body.rk .rk-bascule button[aria-pressed='true'],
 body.rk .rk-btn.bleu,
 body.rk .rk-pc-trt .tr-case:checked,
@@ -74,11 +76,12 @@ body.rk :is(.rk-btn:not(.bleu)):hover {
 body.rk .maison-acc-carte {
   background-image: var(--rk-brillance-clair);
 }
-
+/* Home: highlight over the state color (on, in progress, failed), which remains */
 body.rk .maison-acc-carte:not(:hover) {
   box-shadow: var(--rk-relief-ombre-s);
 }
-
+/* ---- counters and countdowns without pills: grey text in tabular numerals, count in text color; countdown moves below
+   the time, in blue; "Itinéraire" becomes a link ---- */
 body.rk .afaire > header .compte,
 body.rk .jour-agenda .sem-jour h3 em {
   color: var(--rk-t3);
@@ -89,14 +92,16 @@ body.rk .jour-agenda .sem-jour h3 em {
   white-space: nowrap;
   letter-spacing: 0;
 }
-
+/* neutral label */
 body.rk .afaire > header .compte b,
 body.rk .jour-agenda .sem-jour h3 em b {
   color: var(--rk-texte);
   font-weight: 600;
   font-size: inherit;
 }
-
+/* the hour and its countdown on two lines, the « Itinéraire » button beside them, never under: a row with a route is as
+   tall as one without. Default to a single right-aligned column so rows without « Itinéraire » stack the hour directly
+   above « dans … » instead of auto-placing the hour in an empty left column. */
 body.rk .jour-agenda .sem-jour .pt > time {
   display: grid;
   grid-template-columns: auto;
@@ -126,7 +131,10 @@ body.rk .jour-agenda .sem-jour .pt > time:has(> .itin) > .dans {
   grid-column: 2;
   grid-row: 2;
 }
-
+/* phone: the route button keeps its pictogram only, so the title keeps its room (the row says « itinéraire » to a
+   screen reader through its aria-label). Centred: no gap, or the hidden word, an empty flex item, pushed the arrow 3 px
+   left; and the arrow's outline sits 16 units right and below the centre of its 256-unit box, so it moves back by 6.25
+   % of its size */
 @media (max-width: 600px) {
   body.rk .jour-agenda .sem-jour .pt > time > .itin {
     width: 30px;
@@ -167,7 +175,9 @@ body.rk .jour-agenda .sem-jour .pt .itin .ico {
   width: 13px;
   height: 13px;
 }
-
+/* ---- subtly raised charts: same language as components, without color gradients (flat fills stay): bars,
+   slices and ring arcs get a 1 px highlight on the top edge and a short shadow (filter #rk-g-relief); curves and dots
+   get a shadow only (#rk-g-ombre); texts, grids, hover zones and "no reading" bars stay crisp ---- */
 .rk-g-reflet {
   flood-color: #ffffff;
   flood-opacity: 0.3;
@@ -204,7 +214,8 @@ body.rk
   circle:is([fill^='var(--serie'], [stroke^='var(--serie']) {
   filter: url(#rk-g-ombre-pt);
 }
-
+/* ---- table category labels: a dot in the group's color, matching the ring when construire.py provides it
+   (b.couleurs), then the name in dark grey; no background or border ---- */
 body.rk .pastille-t {
   display: inline-flex !important;
   align-items: center;
@@ -219,7 +230,7 @@ body.rk .pastille-t {
   line-height: 1.35;
   white-space: nowrap;
 }
-
+/* the dot only for a value that has its chart's colour (b.couleurs, class c) */
 body.rk .pastille-t.c::before {
   content: '';
   flex: none;
@@ -228,7 +239,9 @@ body.rk .pastille-t.c::before {
   border-radius: 50%;
   background: var(--c);
 }
-
+/* 9 px, or the dots are barely seen; flat, no gloss (rule 4) */
+/* ---- no colored accent stripe: direct debit = small light subtly raised card, group color on a corner dot (color goes
+   on a dot, never on background or border) ---- */
 body.rk .calp-prel {
   border: 1px solid var(--rk-relief-bord) !important;
   background: var(--rk-relief);
@@ -245,7 +258,7 @@ body.rk .calp-prel b::before {
   margin-right: 5px;
   vertical-align: 1px;
 }
-
+/* calendar adapts to its card width, not viewport width (220 px tile at 861 px wide, 692 px at 760): amount under logo and label, then without label or "week" column (above, rule at 720 px), then dot beside logo so amount never overflows its cell */
 .calp-carte {
   container-type: inline-size;
 }
@@ -295,7 +308,10 @@ body.rk .calp-prel b::before {
     margin: 0;
   }
 }
-
+/* ---- no pill anywhere. States and categories = a colored dot + text; counters, variations, stats and info = plain
+   text; clickable items = subtle relief. Kept: TV channels and crests (logos), avatar, calendar markers, meal cells in
+   brand colors ---- */
+/* 1. states and categories: a colored dot and plain text, no label behind them */
 body.rk .etiquette {
   display: inline-flex !important;
   align-items: center;
@@ -330,13 +346,15 @@ body.rk .etiquette.muscu {
 body.rk .etiquette.cardio {
   --p: var(--rk-cardio);
 }
-
+/* 2. tab counters as neutral labels; plain text for variations, stats, header and weather info */
 body.rk .rk-onglets .rk-badge {
   height: auto;
   padding: 0;
   margin-left: 4px;
 }
-
+/* dot-separated lists that wrap (bullets, exercises): every item carries its dot in front, and the list hides the strip
+   on its left where the first dot of each line falls, so that no line starts with « · » (« · Soulevé de terre roumain »
+   opened the second line of the Forme tile) */
 body.rk .puces {
   --rk-sep: 21px;
   margin-left: calc(-1 * var(--rk-sep));
@@ -376,7 +394,7 @@ body.rk .affiche .rebours {
   padding: 0 !important;
   color: var(--rk-bleu) !important;
 }
-
+/* 3. clickable items: subtle relief, like other buttons */
 body.rk :is(.actualiser, .rk-docs :is(a, button)) {
   background: var(--rk-relief) !important;
   border: 1px solid var(--rk-relief-bord) !important;
@@ -394,7 +412,10 @@ body.rk .actualiser .ico {
 body.rk :is(.actualiser, .rk-docs :is(a, button)):hover {
   border-color: var(--rk-t4) !important;
 }
-
+/* ---- checkboxes: light circle in subtle relief; on hover border turns blue and checkmark appears in light grey;
+   checked = raised blue, white checkmark, small pop on click only (class rk-pop added by the "change" listener, not on
+   every tab render); shopping list and post-exertion malaise leave native rendering (rounded square for malaise, which
+   is a setting rather than a task); urgent items keep their red border ---- */
 body.rk :is(.afaire input[type='checkbox'], .rk-pc-trt .tr-case, .liste-rayon .liste-item input) {
   -webkit-appearance: none !important;
   appearance: none;
@@ -491,7 +512,9 @@ body.rk
   outline: 2px solid color-mix(in srgb, var(--rk-bleu) 45%, transparent);
   outline-offset: 2px;
 }
-
+/* ---- no tinted box with a colored border. Medical record appointments and reference document link = neutral subtly
+   raised cards; "today" without border: day number in a blue circle (direct debits calendar), day header suffices for
+   meals, whose cells keep their brand color ---- */
 body.rk .rk-ref {
   background: var(--rk-relief) !important;
   border: 1px solid var(--rk-relief-bord) !important;
@@ -512,7 +535,10 @@ body.rk .calp-jour.auj .calp-num span {
   color: #fff;
   font-weight: 600;
 }
-
+/* ---- modern relief: no more white → grey gradient, white edge highlight or gloss (2012 app style); relief comes from
+   a flat fill, a translucent hairline and a soft two-layer shadow (tight contact + wide downward-offset diffusion);
+   blue stays flat with a subtle blue glow; recessed items are just an inner hairline; charts without edge highlight.
+   Same variables as before, so everything using them follows. Weather card: frosted glass, a shadow under each day ---- */
 body.rk {
   --rk-relief-bord: rgba(15, 23, 42, 0.08);
   --rk-relief-ombre: 0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 6px -2px rgba(15, 23, 42, 0.08);
@@ -536,7 +562,9 @@ body.rk {
   --rk-brillance: none;
   --rk-brillance-clair: none;
 }
-
+/* same shadow strength as at 14:25 ("a little but not too much"): what modernizes it is dropping gradients and bevels, not heavier shadows;
+   no blue glow ("too AI"); non-clickable labels keep their border but lose their shadow */
+/* hardcoded gradients converted to flat fills */
 body.rk .maison-switch i {
   background: #ffffff !important;
   box-shadow: var(--rk-ombre-s) !important;
@@ -547,7 +575,7 @@ body.rk nav.themes .onglet[aria-selected='true'] {
     inset 0 0 0 1px rgba(255, 255, 255, 0.1),
     var(--rk-ombre-s) !important;
 }
-
+/* hover on clickable items: shadow stretches slightly, like lifting a card */
 body.rk
   :is(
     .rk-btn:not(.bleu),
@@ -569,14 +597,17 @@ body.rk
   ):hover {
   box-shadow: var(--rk-ombre-s) !important;
 }
-
+/* charts, legends and breakdown bars: a short shadow, no more highlight or bevel */
 .rk-g-reflet {
   flood-opacity: 0 !important;
 }
 .rk-g-ombre {
   flood-opacity: 0.12;
 }
-
+/* legend and donut keys are flat points: relief means clickable, and a key is not */
+/* ---- tile cards: the whole card lifts off the page, like a day on the weather sky (lighter hairline, contact shadow +
+   diffuse drop shadow); content stays unchanged: white ruled panel, ruled lists, indicator strip in cells. Rejected:
+   each task, email or reading item as a separate tile, or strip cells as tiles ---- */
 body.rk {
   --rk-tuile-bord: rgba(15, 23, 42, 0.08);
   --rk-tuile-ombre:
@@ -597,18 +628,20 @@ body.rk {
   border-color: var(--rk-bord-2) !important;
   box-shadow: none !important;
 }
-
+/* :root: the old rule body.rk :is(.carte:not(.affiche),…,.afaire…){box-shadow:none!important} has specificity (0,3,1) due to :not() and was wiping out the shadow on À faire, calendar and carousels */
 :root
   body.rk
   :is(.rk-cadre, .rk-kpis, .afaire, .panneau, .jour-agenda)
   :is(.rk-cadre, .rk-kpis, .afaire, .panneau, .jour-agenda) {
   box-shadow: none !important;
 }
-
+/* a card inside a card never lifts twice */
 body.rk .journee.hero {
   box-shadow: var(--rk-tuile-ombre) !important;
 }
-
+/* without !important: hover keeps its taller shadow */
+/* ---- gauges and charts without gradients: flat fill in the subject's color; solid backgrounds behind the run trace
+   and session visual ---- */
 body.rk .rk-prog i {
   background: var(--t);
 }
@@ -618,21 +651,23 @@ body.rk .rk-prog.plein i {
 body.rk .rk-so-map {
   background: var(--rk-cadre);
 }
-
+/* selected session tile: its square turns solid blue, like any "selected" icon (charter), no more blue fill or border */
+/* Fitness week and tiles on phone: "✓ Faite" wrapped, "Manquée" was clipped, state dot disappeared, "Séance Tempo" overflowed its tile */
 @media (max-width: 480px) {
   body.rk .rk-parties:has(button:nth-child(3)) button {
     padding: 0 10px;
     font-size: var(--fs-base);
   }
 }
-
+/* three parts fit on the line */
 body.rk .rk-cadre > .carte.defile.t-fixe,
 body.rk .carte.defile.t-fixe {
   max-height: min(520px, 70vh);
   overflow-y: auto !important;
   overscroll-behavior-y: contain;
 }
-
+/* « Tes dernières dépenses », no dark header bar, no row overlap: keep the transparent glass thead outside the
+   scrollable tbody so scrolled rows clip cleanly below the header */
 body.rk .rk-cadre > .carte.defile.t-fixe:has(> table.t-reports),
 body.rk .carte.defile.t-fixe:has(> table.t-reports) {
   display: flex;
@@ -687,7 +722,7 @@ body.rk .carte.defile.t-fixe > table.t-reports td > :is(.t-tx, .pastille-t) {
 body.rk .carte.defile.t-fixe > table.t-reports td.p > .rk-marque {
   flex-shrink: 0;
 }
-
+/* tile with the initial where a row has no logo: same footprint as the logo, so the names of a column stay aligned */
 body.rk .rk-marque.rk-marque-initiale {
   display: inline-grid;
   place-items: center;
@@ -701,7 +736,8 @@ body.rk .rk-marque.rk-marque-initiale {
   font-weight: 700;
   line-height: 1;
 }
-
+/* the Claude logo is claude.ai's favicon, an orange tile that leaves a thin white rim of the mark around it, where the
+   other agents sit inside the mark: the tile fills the whole mark as a clean disc, without the white mark behind */
 :root body.rk .rk-marque:has(> img[src*='domain=claude.ai']) {
   background: transparent;
   box-shadow: none;
@@ -711,7 +747,7 @@ body.rk .rk-marque.rk-marque-initiale {
   height: 100%;
   border-radius: 50%;
 }
-
+/* « Tes dernières dépenses »: a row opens the Budget's expense sheet, its « Compte en » is text, in the grey pill when moved or hidden, a chevron at the end (no native select in the Budget) */
 body.rk table.t tbody tr.ouvrable {
   cursor: pointer;
 }
@@ -750,7 +786,8 @@ body.rk .t-reports tr.bk-op-cache td:not(.compte-en) {
     padding-right: 12px !important;
   }
 }
-
+/* 3-column detail table ([label, numeric value, source], e.g. Patrimoine): on phone, stack the source under the
+   label so label and value stay fully visible side by side without horizontal scrolling */
 @media (max-width: 860px) {
   body.rk table.t.t-detail,
   body.rk table.t.t-detail tbody {
@@ -820,7 +857,7 @@ body.rk .t-reports tr.bk-op-cache td:not(.compte-en) {
     padding-left: 34px !important;
   }
 }
-
+/* on phone, « Compte en » stays on screen without sliding the table */
 body.rk .rk-rappel {
   display: flex;
   justify-content: center;
@@ -834,7 +871,7 @@ body.rk nav.themes .rk-rappel svg {
   fill: currentColor;
   stroke: none;
 }
-
+/* task lists: drag to reorder; handle only appears on hover, long press on touch */
 body.rk li[data-tri] {
   position: relative;
 }
@@ -891,14 +928,14 @@ body.rk-tri-en-cours * {
     display: none;
   }
 }
-
+/* switch in ink color, black in light mode and white in dark mode, identical everywhere (Home, Budget, Car): color stays on icon */
 body.rk .maison-switch {
   --t: var(--rk-encre) !important;
 }
 body.rk .maison-switch.on i {
   background: var(--rk-encre-fond) !important;
 }
-
+/* « Mails qui demandent un geste »: one canonical row per mail; once done, its text greys out and its title is struck, as the old checkbox did */
 @media (max-width: 860px) {
   body.rk .it-liste .it-li {
     flex-wrap: nowrap;
@@ -918,7 +955,7 @@ body.rk .it-li.fait .rk-li-tx {
 body.rk .it-li.fait .rk-li-tx > b {
   text-decoration: line-through;
 }
-
+/* time scale of the market charts: the full width of the phone, its content's on larger screens */
 body.rk .rk-echelle {
   margin-bottom: 12px;
 }

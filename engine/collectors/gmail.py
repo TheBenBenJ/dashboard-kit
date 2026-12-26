@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Direct reading of Gmail (IMAP, read-only), without AI: classify recent mails by rules and write mails-direct.json."""
+"""Direct reading of Gmail (IMAP, read-only), without AI: classify recent mails by rules and write mails-direct.json.
+
+Credentials in the secrets store (`python3 core/keychain_secrets.py set gmail`). Nothing is modified in the mailbox: no
+mail is marked read, nothing is moved. Rules in routine-config.json -> gmail.regles; the fine extraction (amounts,
+products) stays with the routine.
+
+Bankin' mails are also read for the bank tab: the daily balances (banque-soldes.json), the transactions and the alerts
+(banque-mouvements.json, a sliding window, and banque-historique.json, the accumulated history of the budget tracking).
+The JSON keys (`mails`, `objet`, `categorie`, `solde`, `mouvements`...) and the printed line (shown by the refresh
+journal) are a French contract and are not renamed.
+"""
 
 from __future__ import annotations
 
@@ -21,8 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.given.accounts import given_balances, given_mails, given_movements
-from collectors.shared.accounts import (
+from collectors.given.accounts import given_balances, given_mails, given_movements  # noqa: E402
+from collectors.shared.accounts import (  # noqa: E402
     ISO_DATE_CHARS,
     AccountBalance,
     BankAlert,
@@ -35,32 +45,34 @@ from collectors.shared.accounts import (
     known_balances,
     known_movements,
 )
-from collectors.shared.incident_log import report_incident
-from core import gmail_imap
-from core.given import given
-from core.keychain_secrets import read_json_secret
-from core.owner import owner
-from core.paths import config_path, store_path
+from collectors.shared.incident_log import report_incident  # noqa: E402
+from core import gmail_imap  # noqa: E402
+from core.given import given  # noqa: E402
+from core.keychain_secrets import read_json_secret  # noqa: E402
+from core.owner import owner  # noqa: E402
+from core.paths import config_path, store_path  # noqa: E402
 
 CONFIG = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
 CFG = CONFIG.get("gmail", {})
 IMAP_DATE = "%d-%b-%Y"
 ALL_MAIL = '"[Gmail]/Tous les messages"'
-EXTRACT_LENGTH = 400
+EXTRACT_LENGTH = 400  # characters kept of a mail's text
 DEFAULT_MAX_MAILS = 150
-DEFAULT_MAX_EXTRACTS = 80
+DEFAULT_MAX_EXTRACTS = 80  # extracts read per pass: each one is a full fetch
 HISTORY_OVERLAP_DAYS = 3
 DEFAULT_MOVEMENT_DAYS = 7
-DEFAULT_LOOKBACK_DAYS = 3
-ACCOUNT_LABEL_MAX_CHARS = 40
-OVERDRAFT_SCAN_CHARS = 300
+DEFAULT_LOOKBACK_DAYS = 3  # days of mail read when the config sets no `jours`
+ACCOUNT_LABEL_MAX_CHARS = 40  # an account label from the mail is cut to this length
+OVERDRAFT_SCAN_CHARS = 300  # the start of a mail's text searched for an overdraft warning
 DEFAULT_BANKS = list(owner().banks.statements)
-BANK_PREFIX = re.compile(rf"^({owner().banks.pattern})\s*")
+BANK_PREFIX = re.compile(rf"^({owner().banks.pattern})\s*")  # a bank at the start of an account name
+# What reading a mail can raise: the IMAP protocol, the network, a malformed message or an unexpected shape.
 MAIL_ERRORS = (imaplib.IMAP4.error, OSError, ValueError, TypeError, AttributeError, KeyError, IndexError)
-DATE_ERRORS = (TypeError, ValueError, AttributeError, OverflowError)
+DATE_ERRORS = (TypeError, ValueError, AttributeError, OverflowError)  # an unreadable Date header
 AMOUNT = re.compile(r"^(-?\d{1,3}(?: \d{3})*,\d{2}) ?€$")
 OPERATION_DATE = re.compile(r"^(?:Lun|Mar|Mer|Jeu|Ven|Sam|Dim)\. (\d{1,2}) (\w+) (\d{4})$")
-OPERATION_DAY_GROUP, OPERATION_MONTH_GROUP, OPERATION_YEAR_GROUP = 1, 2, 3
+OPERATION_DAY_GROUP, OPERATION_MONTH_GROUP, OPERATION_YEAR_GROUP = 1, 2, 3  # groups of OPERATION_DATE
+# Cells of a Bankin' transaction around its amount: the label before it, then date, account and category after it.
 LABEL_CELL_OFFSET = -1
 DATE_CELL_OFFSET = 1
 ACCOUNT_CELL_OFFSET = 2
@@ -115,11 +127,11 @@ def mail_text(msg: email.message.Message) -> str:
                     break
     if not raw:
         return ""
-    raw = re.sub(r"<!--.*?-->|<head\b.*?</head>", " ", raw, flags=re.S | re.I)
+    raw = re.sub(r"<!--.*?-->|<head\b.*?</head>", " ", raw, flags=re.S | re.I)  # Outlook comments, duplicate title
     raw = re.sub(r"<(style|script).*?</\1>", " ", raw, flags=re.S | re.I)
     raw = re.sub(r"<[^>]+>", " ", raw)
-    raw = re.sub(r"&nbsp;|&#160;", "¦", raw)
-    raw = re.sub("[­͏​-‏⁠﻿]", "", html.unescape(raw))
+    raw = re.sub(r"&nbsp;|&#160;", "¦", raw)  # Bankin' separates the label from the amount by a non-breaking space
+    raw = re.sub("[­͏​-‏⁠﻿]", "", html.unescape(raw))  # invisible padding (preheader)
     return re.sub(r"\s+", " ", raw.replace("\xa0", "¦")).strip()
 
 
@@ -128,7 +140,7 @@ def _amount(text: str) -> float:
 
 
 def parse_balances(text: str, banks: list[str]) -> list[dict[str, Any]]:
-    """"Banque Compte Chèques 1 243,57 € Livret 41,90 € ..." -> [{banque, compte, ...}]."""
+    """ "Banque Compte Chèques 1 243,57 € Livret 41,90 € ..." -> [{banque, compte, ...}]."""
     accounts, bank = [], ""
     text = text.split("Balance quotidienne", 1)[-1]
     text = text.replace(" ", " ")
@@ -189,7 +201,8 @@ def read_balance_history(m: imaplib.IMAP4_SSL) -> tuple[int, int]:
 
 
 def html_cells(msg: email.message.Message) -> list[str]:
-    """The mail's HTML cut into cells (one per td, tr, p, div, br): Bankin' puts label, amount, date, account and category in neighbouring boxes."""
+    """The mail's HTML cut into cells (one per td, tr, p, div, br): Bankin' puts label, amount, date, account and
+    category in neighbouring boxes."""
     for part in msg.walk():
         if part.get_content_type() == "text/html":
             payload = part.get_payload(decode=True)
@@ -212,7 +225,7 @@ class _BankLookup(dict):
         super().__init__()
         self.accounts = accounts
 
-    def get(
+    def get(  # type: ignore[override]  # narrower than dict.get on purpose
         self, name: str, default: str | None = None
     ) -> str | None:
         """Return the bank of an account, matching a suffix or a substring of the known names."""
@@ -231,7 +244,8 @@ def _known_accounts() -> dict[str, str]:
 
 
 def _window_start(history: dict[str, Any], tracked_since: str | None, days: int) -> datetime.date:
-
+    """First day to read: the sliding window, extended back to the last archived mail (3 days of margin) or to the
+    start of the tracking, so a Mac switched off for a week leaves no gap."""
     start = datetime.date.today() - datetime.timedelta(days=days)
     if not tracked_since:
         return start
@@ -345,7 +359,10 @@ def _bankin_events(
 
 
 def read_bankin_movements(m: imaplib.IMAP4_SSL) -> tuple[int, int]:
-    """Operations and alerts sent by Bankin' ("Notification transactions", "Bouclier" overdraft) over `banque.jours_mouvements` days, read without AI in the HTML's cells -> banque-mouvements.json (sliding window, for the day's alerts), and accumulated since finances.budget.suivi.depuis in banque-historique.json (budget tracking."""
+    """Operations and alerts sent by Bankin' ("Notification transactions", "Bouclier" overdraft) over
+    `banque.jours_mouvements` days, read without AI in the HTML's cells -> banque-mouvements.json (sliding window, for
+    the day's alerts), and accumulated since finances.budget.suivi.depuis in banque-historique.json (budget tracking:
+    nothing is ever removed from it)."""
     window = _movement_window()
     history = known_movements()
     since = _window_start(history, window.tracked_since, window.days)
@@ -376,7 +393,7 @@ def _mail_extract(
 ) -> str | None:
     """The first EXTRACT_LENGTH characters of a mail's text, read once and kept in the cache (full fetch)."""
     try:
-        status, body = m.fetch(ident, "(BODY.PEEK[])")
+        status, body = m.fetch(ident, "(BODY.PEEK[])")  # type: ignore[arg-type]  # typeshed says str; imaplib accepts the bytes id it listed
         if status == "OK" and body and isinstance(body[0], tuple):
             extract = re.sub(r"\s+", " ", mail_text(email.message_from_bytes(body[0][1])).replace("¦", " ")).strip()
             cache[key] = extract[:EXTRACT_LENGTH]
@@ -393,7 +410,7 @@ def _mail_entry(
 ) -> dict[str, Any] | None:
     """One mail of mails-direct.json from its headers (None when the fetch gives nothing)."""
     status, fetched = m.fetch(
-        ident,
+        ident,  # type: ignore[arg-type]  # typeshed says str; imaplib accepts the bytes id it listed
         "(X-GM-THRID X-GM-MSGID BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])",
     )
     if status != "OK" or not fetched or not fetched[0]:
@@ -481,6 +498,7 @@ def read_gmail(*, has_bank: bool) -> int:
     m = _open_mailbox(identity)
     _, data = m.search(None, f'(SINCE "{since}")')
     ids = data[0].split()[-CFG.get("maximum", DEFAULT_MAX_MAILS) :]
+    # Extract of each mail's text, read once (cache by Gmail id): the routine judges on this local reading.
     cache_path = store_path("mails-extraits.json", ensure=True)
     try:
         cache = json.loads(cache_path.read_text(encoding="utf-8"))
@@ -509,6 +527,6 @@ def read_gmail(*, has_bank: bool) -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001  # the script's last line of defence: one line for the journal, exit 1
         say(f"gmail : échec {type(error).__name__} {error}")
         sys.exit(1)

@@ -1,3 +1,4 @@
+/* ---- home: daily card (greeting, rituals, essentials, figure of the day, up next) ---- */
 .journee header {
   margin-bottom: 14px;
 }
@@ -14,7 +15,7 @@
 .journee .pt.tuile .pic {
   color: var(--accent);
 }
-
+/* ---- home: weather + week card, background colored by sky condition ---- */
 .journee.hero {
   padding: 20px 22px 16px;
   color: #fff;
@@ -26,7 +27,7 @@
   --ligne: rgba(255, 255, 255, 0.16);
   --doux: rgba(255, 255, 255, 0.72);
 }
-
+/* the skies, shared with the Forme running slot tile (95-verre.css) */
 :root {
   --rk-ciel-pluie: linear-gradient(160deg, #1c3b66 0%, #285f85 50%, #2f7f95 100%);
   --rk-ciel-nuage: linear-gradient(160deg, #46586c 0%, #637789 50%, #7e92a4 100%);
@@ -161,14 +162,14 @@
     gap: 10px;
   }
 }
-
+/* ---- add tasks ---- */
 .afaire.taches li {
   position: relative;
 }
 .afaire.taches li {
   grid-template-columns: 22px 1fr auto;
 }
-
+/* ---- home ---- */
 body.rk #journal {
   gap: 18px;
 }
@@ -199,7 +200,7 @@ body.rk .afaire > header .compte {
   flex: none;
   margin-left: auto;
 }
-
+/* "0 / 5" on a single line, on phone as well */
 body.rk .afaire > ul,
 body.rk .afaire > .sous-sem + ul {
   background: var(--rk-panneau);
@@ -225,7 +226,7 @@ body.rk .afaire li .p {
   border-radius: var(--r-sm) !important;
   color: var(--rk-bleu);
 }
-
+/* grey square, blue icon, like home's Today view */
 body.rk .afaire .c b {
   color: var(--rk-texte) !important;
   font-weight: 500 !important;
@@ -267,7 +268,7 @@ body.rk .panneau > header h3 {
 body.rk .panneau > header h3 .ico {
   color: var(--rk-t2) !important;
 }
-
+/* Magazine cards: blurred full-frame photo backdrop. */
 body.rk .magazine a.mag-fond {
   position: relative;
   isolation: isolate;
@@ -288,7 +289,8 @@ body.rk .magazine a.mag-fond::before {
 body.rk .magazine a.mag-fond small {
   color: var(--rk-t2);
 }
-
+/* Canonical blurred photo & brand/competition logo backdrop (`rkPaintBackdrop`): stays strictly inside the content card
+   (`.rk-panneau`, `.rk-kpi`, `.carte.cote`, Apprendre, Voiture, Notes, Bureau). */
 body.rk .rk-fond-img {
   position: relative;
   isolation: isolate;
@@ -340,13 +342,14 @@ body.rk .rk-cadre.rk-fond-img::before {
 :root[data-theme='dark'] body.rk .rk-cadre.rk-fond-img::before {
   opacity: 0.52;
 }
-
+/* phone: the 14 px gutter of every card, the header one pixel further for the track's hairline (as 19 against 18
+   above); these rules sat in core/07-responsive.css, which loads before this file, so the desktop padding always won */
 @media (max-width: 860px) {
   body.rk .panneau > header {
     padding: 14px 12px 12px 15px !important;
   }
 }
-
+/* section panel padding (.rk-cadre>.carte); 2 px remained at top */
 @media (min-width: 761px) and (max-width: 1320px) {
   body.rk .panneau > header .actualiser {
     width: 32px;
@@ -362,7 +365,7 @@ body.rk .rk-cadre.rk-fond-img::before {
     margin: 0;
   }
 }
-
+/* two narrow columns: À traiter header overflowed panel, "Tout voir" was clipped; same header as on phone. In @media: a @container on .panneau would hijack unnamed @containers inside tiles */
 @media (max-width: 700px) {
   body.rk .actualiser .ico {
     margin: 0;
@@ -374,7 +377,7 @@ body.rk .rk-lecture-page {
 body.rk .rk-lecture-page.active {
   display: block;
 }
-
+/* ---- home: weather and week card regains its sky background ---- */
 body.rk .journee.hero {
   border-radius: var(--r-lg) !important;
 }
@@ -405,7 +408,7 @@ body.rk .rk-seg button {
   cursor: pointer;
   white-space: nowrap;
 }
-
+/* a day something is dragged to shows its own ground (09-day-drag.css) */
 body.rk .rk-seg button:where(:not(.rk-day-target)) {
   background: transparent !important;
 }
@@ -418,7 +421,9 @@ body.rk .taches > .note {
   margin: 10px 0 0 !important;
   padding: 0 14px 6px;
 }
-
+/* « + Nouvelle tâche », the last open row: the « + » in the checkbox column, grey like the « × » of the rows; the field
+   is bare, the options only show once it is entered. !important: the glass fields (95-verre) and the round checkboxes
+   (`.afaire input`) both match this input */
 body.rk .tache-nouvelle form {
   grid-column: 1 / -1;
   display: grid;
@@ -426,7 +431,7 @@ body.rk .tache-nouvelle form {
   gap: 12px;
   align-items: center;
 }
-
+/* same box as the checkboxes, same size as the « × » (`.tache-x`) */
 body.rk .tache-nouvelle .signe {
   justify-self: end;
   width: 20px;
@@ -451,7 +456,7 @@ body.rk .tache-nouvelle .signe {
   letter-spacing: inherit;
   cursor: text;
 }
-
+/* iOS zooms into a field under 16 px (95-verre forces that size): drawn at the 14.5 px of the task titles */
 @media (max-width: 520px), (pointer: coarse) {
   :root body.rk .afaire .tache-nouvelle input[type='text'] {
     width: calc(100% * 16 / 14.5);
@@ -497,7 +502,9 @@ body.rk .tache-nouvelle .rk-btn {
     animation: none;
   }
 }
-
+/* a task not added, removed or ticked: one grey line under the form, aligned on the week's line */
+/* ---- TV watchlist: event goes into the calendar ---- */
+/* ---- today's schedule in its own box, matching card colors ---- */
 body.rk .jour-agenda {
   background: var(--rk-panneau) !important;
   background-image: none;
@@ -544,7 +551,7 @@ body.rk .jour-agenda .sem-jour .pt {
   border-radius: 0;
   background: none;
 }
-
+/* time on the right */
 body.rk .jour-agenda .sem-jour .pt > time {
   grid-column: 3;
   grid-row: 1;
@@ -613,7 +620,7 @@ body.rk .jour-agenda .sem-jour .pt.sport .pic {
   background: var(--rk-cadre) !important;
   box-shadow: none !important;
 }
-
+/* sessions: pale lavender and pale orange (#EDE9FE, #FFEDD5) are not visible enough on a grey background */
 body.rk .jour-agenda .sem-jour .pt .pic.rk-a-logo {
   background: #fff !important;
   border-color: #e5e5e5;
@@ -674,7 +681,7 @@ body.rk .journee.hero .sem {
     padding-top: 4px;
   }
 }
-
+/* ---- À faire and Cette semaine: logo flush left, checkbox on the right ---- */
 body.rk .afaire li.avec-logo {
   grid-template-columns: 22px 32px minmax(0, 1fr) auto !important;
 }
@@ -699,7 +706,7 @@ body.rk .afaire li.avec-logo > .af-prio {
   grid-column: 4;
   grid-row: 1;
 }
-
+/* phone too, the priority stays on the right and the text gives way: a row with a badge is as tall as one without */
 body.rk .afaire li > .c b {
   display: block;
   overflow: hidden;
@@ -730,7 +737,7 @@ body.rk .afaire.taches li > .rk-f-x {
   grid-row: 1;
   margin-left: 0;
 }
-
+/* ---- Reading view: "Apprendre" tab ---- */
 body.rk #rk-lecture .rk-savoir {
   display: none;
 }
@@ -740,7 +747,7 @@ body.rk #rk-lecture.savoir .rk-savoir {
 body.rk #rk-lecture.savoir .rk-lectures {
   display: none;
 }
-
+/* ---- shared sheet (rkOpenSheetModal) ---- */
 body.rk .rk-lecteur {
   position: fixed;
   inset: 0;
@@ -771,7 +778,7 @@ body.rk .rk-lect-pan h2 {
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
-
+/* both: on a phone `html` has its own overflow, so the one of `body` does not reach the page */
 :root:has(> body.rk-lect-ouvert),
 body.rk.rk-lect-ouvert {
   overflow: hidden;
@@ -792,7 +799,7 @@ body.rk.rk-lect-ouvert {
     font-size: var(--fs-2xl);
   }
 }
-
+/* logo cell of a price row (tileMarketLogo, investments list) */
 body.rk .vgc-logo {
   width: 30px;
   height: 30px;
@@ -817,7 +824,7 @@ body.rk .vgc-logo .ico {
   height: 17px;
   color: var(--rk-bleu);
 }
-
+/* Batteries: top-bar pill and Home card, only when charging is needed; on phone, icon, dot and lowest level, logo alone on the left */
 body.rk {
   --rk-ambre-p: #f59e0b;
 }
@@ -832,7 +839,8 @@ body.rk .rk-batt-carte ul.rk-liste {
 body.rk #tuiles > .rk-batt-carte {
   margin-bottom: 18px;
 }
-
+/* Battery indicators: horizontal tiles matching the Télécommande switches (.maison-accs / .maison-acc-carte) inside
+   #rk-batteries. */
 body.rk .bt-anneaux {
   display: flex;
   flex-wrap: wrap;
@@ -1004,7 +1012,7 @@ body.rk .bt-n {
   line-height: 1.15;
   color: var(--rk-texte);
 }
-
+/* the level is the quiet second line of the tile */
 body.rk #rk-batteries .bt-an .bt-n {
   color: var(--rk-t2);
 }
@@ -1055,7 +1063,8 @@ body.rk .bt-an small {
   body.rk .bt-an small {
     font-size: var(--fs-xs);
   }
-
+  /* two compact tiles per row, the size of the switches above; half a screen is too narrow for a level on the right, so
+     it goes under the name */
   body.rk #rk-batteries .bt-anneaux {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -1067,7 +1076,7 @@ body.rk .bt-an small {
     align-content: center;
     justify-items: start;
     gap: 0 8px;
-    padding: 8px 4px 8px 10px; 
+    padding: 8px 4px 8px 10px; /* « Télécommande » fits whole */
   }
   body.rk #rk-batteries .bt-r {
     grid-row: 1 / span 2;
@@ -1084,7 +1093,7 @@ body.rk .bt-an small {
   body.rk #rk-batteries .bt-corps {
     display: contents;
   }
-
+  /* above the green backlight, as the direct children of the tile are */
   body.rk #rk-batteries .bt-corps > * {
     position: relative;
     z-index: 1;
@@ -1092,7 +1101,7 @@ body.rk .bt-an small {
   }
   body.rk #rk-batteries .bt-nom {
     grid-row: 1;
-    align-self: end; 
+    align-self: end; /* name and level meet at the middle of the ring */
     font-size: var(--fs-base);
     line-height: 1.2;
   }
@@ -1110,7 +1119,9 @@ body.rk .bt-an small {
     line-height: 1.2;
   }
 }
-
+/* ---- Calendar: monthly or weekly calendar grid, selected day beside it; an appointment is a solid blue block,
+   calendar marker; matches, birthdays and TV watchlist as neutral badges with logo or icon; direct debits and public
+   holidays as plain text ---- */
 body.rk .ag-cal {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 316px;
@@ -1126,7 +1137,7 @@ body.rk .ag-tete {
   gap: 10px 12px;
   margin-bottom: 16px;
 }
-
+/* what does not fit goes to the next line, never under the arrows (« Novembr‹ 2026 · 9 séances » of Forme at 1 015 px) */
 body.rk .ag-titre {
   display: flex;
   align-items: baseline;
@@ -1380,7 +1391,7 @@ body.rk .ag-sent .ag-j {
   gap: 3px;
   padding: 2px 2px 8px;
 }
-
+/* a line between two days, in the middle of the gap of the track */
 body.rk .ag-sent .ag-j {
   position: relative;
 }
@@ -1577,7 +1588,7 @@ body.rk .ag-jour .rk-li {
   align-items: flex-start;
   border-radius: 0;
 }
-
+/* the time stays level with the title (a calendar), the chevron is centred on the row like in every other list */
 body.rk .ag-jour .rk-li > .rk-li-chev {
   align-self: center;
 }
@@ -1764,7 +1775,7 @@ body.rk .rk-li-pic.rk-a-logo .ag-lg:only-child {
     height: 10px;
   }
 }
-
+/* ---- readings, modeled on the direct debits table: large header figure, one row per item with figure right-aligned; brand logo or status dot, no more icon square or overlaid pill ---- */
 body.rk .lecture {
   display: flex;
   flex-direction: column;
@@ -1808,14 +1819,14 @@ body.rk .rk-lc .rk-li {
 body.rk .rk-lc:not(.peu) .rk-li {
   flex: 0 0 auto;
 }
-
+/* consistent row height across all readings, never stretched to fill card */
 body.rk .rk-damier > .bloc[data-type='analyse'] {
   align-self: start;
 }
 body.rk .rk-damier > .bloc[data-type='analyse'] > .rk-cadre {
   height: auto;
 }
-
+/* card ends at its last row: no large empty gap below when adjacent figures are taller */
 body.rk .rk-lc .rk-li-pic {
   position: relative;
   width: 36px;
@@ -1825,7 +1836,7 @@ body.rk .rk-lc .rk-li-pic {
   border: 0 !important;
   box-shadow: none !important;
 }
-
+/* every row has its icon or logo, never a solid square */
 body.rk .rk-lc .rk-marque.mini {
   margin: 0;
 }
@@ -1853,7 +1864,7 @@ body.rk .rk-lc .rk-li[data-sujet] .rk-li-pic .ico {
   width: 18px;
   height: 18px;
 }
-
+/* one subject, one icon in its color on neutral square, flat: row is not clickable */
 body.rk .rk-lc-etat {
   display: none;
   vertical-align: middle;
@@ -1872,7 +1883,7 @@ body.rk .rk-li[data-ton='alerte'] .rk-lc-etat {
 body.rk .rk-li[data-ton='mauvais'] .rk-lc-etat {
   background: var(--rk-rouge);
 }
-
+/* state shown by a dot before the title, never on the icon */
 body.rk .lecture h4.rk-lc-tete.a-feu {
   display: flex;
   align-items: center;
@@ -1881,7 +1892,7 @@ body.rk .lecture h4.rk-lc-tete.a-feu {
 body.rk .rk-lc-tete.a-feu > div {
   min-width: 0;
 }
-
+/* daily traffic light: solid icon on neutral square (rkFeuPic), no more housed traffic-light widget */
 body.rk .rk-lc .rk-li-tx b {
   font-size: var(--fs-md);
   font-weight: 500;

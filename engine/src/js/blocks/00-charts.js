@@ -1,3 +1,16 @@
+/*
+ * Chart primitives of the Dashboard: tooltips, sparklines, bar and line charts, area charts and the
+ * axis helpers they share. Shared helpers (attachTooltip, rkFitWidth, rkTextWidth) are used by the
+ * block files; the render* functions turn one block of build/ into a card.
+ */
+
+/**
+ * Populates a chart tooltip bubble from either a plain string or a structured glass object
+ * (`{ label, value, color, detail, rows }`).
+ * @param {HTMLElement} bubble the `.bulle` node
+ * @param {string|{ label?: string, value?: string, color?: string, detail?: string,
+ *   rows?: Array<{ label?: string, value: string, color?: string }> }} content tooltip payload
+ */
 function tooltipFillBubble(bubble, content) {
   if (!content || typeof content !== 'object') {
     bubble.classList.remove('bulle-v2');
@@ -21,6 +34,13 @@ function tooltipFillBubble(bubble, content) {
   });
   if (content.detail) bubble.appendChild(el('small', 'bulle-sub', content.detail));
 }
+
+/**
+ * Adds the tooltip bubble of a chart to its container; the chart calls `tooltip.show(event, text)`
+ * on hover and `tooltip.hide()` on leave, so every chart shows its values the same way.
+ * @param {HTMLElement} container the card or chart box that holds the bubble
+ * @returns {ChartTooltip} the bubble's controls
+ */
 function attachTooltip(container) {
   const bubble = el('div', 'bulle');
   container.appendChild(bubble);
@@ -47,12 +67,21 @@ const SPARK_WIDTH_PX = 200;
 const SPARK_HEIGHT_PX = 46;
 const SPARK_HEIGHT_LARGE_PX = 90;
 const SPARK_PADDING_PX = 3;
+/* foot of the area kept free for the dates a price card writes over it, in viewBox units */
 const SPARK_DATES_ROOM_PX = 11;
 const SPARK_AREA_OPACITY = 0.14;
 const SPARK_STROKE_PX = 2;
+/* a share of the drawing's height, which the card stretches: the blur follows it */
 const SPARK_GLOW_BLUR_RATIO = 0.04;
 const SPARK_LAST_DOT_PX = 8;
 const SPARK_LAST_RING_PX = 14;
+
+/**
+ * Draws the last price of a curve: a dot in a pale ring. Both are zero-length strokes, which stay
+ * round in a drawing stretched to its card, where a circle would become an oval.
+ * @param {SVGElement} root the sparkline
+ * @param {{ x: number, y: number }} point the last point, in viewBox units
+ */
 function sparkAppendLastDot(root, { x, y }) {
   [
     { size: SPARK_LAST_RING_PX, opacity: GLASS_LAST_RING_OPACITY },
@@ -73,6 +102,19 @@ function sparkAppendLastDot(root, { x, y }) {
     );
   });
 }
+
+/**
+ * The curve of a price (cards of blocCours): the smoothed line (rkCourbe) and, under it, its area
+ * down to the bottom, flat in its colour, the drawing of rkSparkMini. The curve runs from one edge
+ * of the drawing to the other.
+ * @param {Array<Array>} series the price points, each `[date, price]` (wire shape of blocCours)
+ * @param {object} [options]
+ * @param {boolean} [options.large] true for the taller drawing
+ * @param {boolean} [options.flush] true when the drawing touches the edges of its card: no last
+ *   dot, which the card would cut in half
+ * @param {boolean} [options.datesRoom] true to keep the foot of the area free for the dates
+ * @returns {SVGElement} the sparkline
+ */
 function sparkline(series, { large = false, flush = false, datesRoom = false } = {}) {
   const width = SPARK_WIDTH_PX;
   const height = large ? SPARK_HEIGHT_LARGE_PX : SPARK_HEIGHT_PX;
@@ -115,16 +157,27 @@ function sparkline(series, { large = false, flush = false, datesRoom = false } =
   if (!flush) sparkAppendLastDot(root, points[points.length - 1]);
   return root;
 }
+
 const MARKETS_SCROLL_STEP_PX = 242;
 const MARKETS_END_TOLERANCE_PX = 4;
 const MARKETS_AUTOSCROLL_MS = 4500;
+
+/**
+ * The variations and the curve of a price card on one time scale: the curve takes the direction of
+ * the variation written right above it, its dates at both ends under it (a green « 1 mois » used to
+ * sit on a red curve, CAC 40). Without scales (older data), the day, the month and the 3 months the
+ * series covers.
+ * @param {HTMLElement} card the card, emptied of its former variations and curve
+ * @param {object} item a `blocCours` item of build/
+ * @param {string|undefined} periodId the scale's id
+ */
 function marketsDrawCard(card, item, periodId) {
   card.querySelectorAll('.cote-echelle, svg').forEach((node) => {
     node.remove();
   });
   const period = (item.periodes || []).find((entry) => entry.id === periodId);
   const rows = period
-    ? [{ label: '', change: period.variation_pct }]
+    ? [{ label: '', change: period.variation_pct }] /* the selector above names the scale */
     : item.periodes
       ? []
       : [
@@ -137,6 +190,7 @@ function marketsDrawCard(card, item, periodId) {
   card.classList.toggle('hausse', change >= 0);
   card.classList.toggle('baisse', change < 0);
   const nodes = rows.map((row) => {
+    /* `ligne-jour`: the row the live crypto prices rewrite (navUpdateCryptoCard) */
     const daily = periodId === '24h' || row.label === 'Jour';
     const line = el('div', 'lignes cote-echelle' + (daily ? ' ligne-jour' : ''));
     if (row.label) line.appendChild(el('span', null, row.label));
@@ -155,6 +209,14 @@ function marketsDrawCard(card, item, periodId) {
     card.insertBefore(node, plan);
   });
 }
+
+/**
+ * Builds one card of the markets carousel: logo, name, price, variation and curve on the chosen
+ * time scale, and the monthly plan when there is one.
+ * @param {object} item a `blocCours` item of build/
+ * @param {string|undefined} periodId the scale's id
+ * @returns {HTMLElement} the card
+ */
 function marketsBuildCard(item, periodId) {
   const card = el('div', 'carte cote');
   card.dataset.sym = item.symbole;
@@ -187,6 +249,14 @@ function marketsBuildCard(item, periodId) {
   marketsDrawCard(card, item, periodId);
   return card;
 }
+
+/**
+ * Wires the arrows and the automatic scroll of the markets carousel (paused while hovered, off
+ * for people who prefer reduced motion).
+ * @param {HTMLElement} strip the carousel frame
+ * @param {HTMLElement} track the scrolling track of cards
+ * @returns {function(number): void} moves the track one step to the left (-1) or to the right (1)
+ */
 function marketsBindCarousel(strip, track) {
   function scrollStep(direction) {
     const end =
@@ -207,12 +277,20 @@ function marketsBindCarousel(strip, track) {
     }, MARKETS_AUTOSCROLL_MS);
   return scrollStep;
 }
+
+/**
+ * Renders the carousel of price cards of a `blocCours` block.
+ * @param {object} block the markets block of build/
+ * @returns {HTMLElement} the carousel
+ */
 function renderMarketsBlock(block) {
   const strip = el('div', 'bande');
   const track = el('div', 'piste');
+  /* the scales of the line that has the most: one may lack a history */
   const periods = block.items
     .map((item) => item.periodes || [])
     .reduce((longest, entry) => (entry.length > longest.length ? entry : longest), [])
+    /* a short line reads « Depuis AAAA » on its own card, never on the shared switch */
     .map(({ id, libelle }) => ({ id, libelle: CHART_PERIOD_LABELS[id] || libelle }));
   const shown = chartPeriodShown(block.titre, periods);
   const cards = block.items.map((item) => ({
@@ -237,12 +315,21 @@ function renderMarketsBlock(block) {
   strip.appendChild(nextButton);
   return strip;
 }
+
 const AXIS_SMALL_RATIO_MAX = 2;
 const AXIS_MEDIUM_RATIO_MAX = 5;
 const AXIS_STEP_SMALL = 0.5;
 const AXIS_STEP_LARGE = 2;
 const AXIS_EPSILON_RATIO = 0.01;
+/** Ticks are 1, 2 or 5 times a power of this base, the base of the decimal numbers we read. */
 const AXIS_DECIMAL_BASE = 10;
+
+/**
+ * The tick values of a value axis, from 0 up past `max` in round steps (1, 2 or 5 times a power
+ * of ten), so grid lines of every chart land on readable numbers.
+ * @param {number} max the largest value to show
+ * @returns {number[]} the ticks, the last one at or above `max`
+ */
 function computeYAxis(max) {
   const power = Math.pow(AXIS_DECIMAL_BASE, Math.floor(Math.log10(max || 1)));
   const ratio = max / power;
@@ -258,7 +345,14 @@ function computeYAxis(max) {
   if (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + stepSize);
   return ticks;
 }
+
 const BARS_BLOCK_DEFAULT_WIDTH_PX = 560;
+
+/**
+ * The « en chiffres » variant of a bars block: a flat banner of figures instead of a chart.
+ * @param {object} block the bars block, with `en_chiffres` set
+ * @returns {HTMLElement} the card
+ */
 function barsBuildFiguresCard(block) {
   const card = el('div', 'carte rk-chiffres');
   const banner = rkKpiBanner(
@@ -274,6 +368,13 @@ function barsBuildFiguresCard(block) {
   card.appendChild(banner);
   return card;
 }
+
+/**
+ * Appends the legends under a bars chart: one swatch per series, the forecast hint, and the
+ * measured/estimated swatches of a monthly block.
+ * @param {HTMLElement} card the chart card
+ * @param {object} block the bars block
+ */
 function barsAppendLegends(card, block) {
   if (block.series.length > 1) {
     const legend = el('div', 'legende');
@@ -296,6 +397,7 @@ function barsAppendLegends(card, block) {
   if (block.estimes && block.estimes.some(Boolean)) {
     const estimateLegend = el('div', 'legende');
     const colour = 'var(--' + (block.series[0].couleur || 'serie-1') + ')';
+    /* monthly block legend: solid measured, outlined estimated */
     [
       { label: 'Montre', estimated: false },
       { label: 'Estimé, jours sans montre', estimated: true },
@@ -314,10 +416,23 @@ function barsAppendLegends(card, block) {
     card.appendChild(estimateLegend);
   }
 }
+
+/**
+ * The bars of the chosen time scale, which replace the block's own (one scale per `periodes`).
+ * @param {BarsBlock} block the bars block
+ * @returns {{categories: string[], valeurs: number[]}|null} null when the block has no scale
+ */
 function barsPeriodValues(block) {
   const period = chartPeriodShown(block.titre, block.periodes);
   return period && { categories: period.categories, valeurs: period.valeurs };
 }
+
+/**
+ * Renders a `blocBarres` block: vertical or horizontal bars drawn again at the card's own width
+ * once it is laid out, plus its legends.
+ * @param {object} block the bars block of build/
+ * @returns {HTMLElement} the card
+ */
 function renderBarsBlock(block) {
   if (block.en_chiffres) return barsBuildFiguresCard(block);
   if (block.par_fournisseur) return barsBuildVendorsCard(block);
@@ -349,9 +464,16 @@ function renderBarsBlock(block) {
   if (!horizontal) barsAppendLegends(card, block);
   return card;
 }
+
 const FIT_MIN_CARD_WIDTH_PX = 160;
 const FIT_CHANGE_TOLERANCE_PX = 2;
 const FIT_VIEWBOX_WIDTH_INDEX = 2;
+
+/**
+ * Redraws a chart at its card's inner width (capped by the svg's max-width).
+ * @param {object} state the fitter state of rkFitWidth
+ * @param {boolean} again true to redraw even when the width did not change
+ */
 function fitWidthInCard(state, again) {
   const { card } = state;
   const chart = card.querySelector(':scope > svg');
@@ -361,6 +483,7 @@ function fitWidthInCard(state, again) {
   const maxWidthText = getComputedStyle(chart).maxWidth;
   const maxWidth = /px$/.test(maxWidthText) ? parseFloat(maxWidthText) : 0;
   if (maxWidth > 0) width = Math.min(width, maxWidth);
+  /* a percentage (100 %) is no cap: read as 100 px it kept every .cf-mini at its first 180 px */
   width = Math.round(width);
   if (
     width < FIT_MIN_CARD_WIDTH_PX ||
@@ -376,6 +499,11 @@ function fitWidthInCard(state, again) {
   if (redrawn) card.replaceChild(redrawn, chart);
   fitWidthWaitForFont(state);
 }
+
+/**
+ * Labels are measured again once Geist has loaded: waits for the font, then redraws once.
+ * @param {object} state the fitter state of rkFitWidth
+ */
 function fitWidthWaitForFont(state) {
   const font = rkTextWidth.labelFont;
   if (font && !state.waitsForFont && document.fonts && !document.fonts.check(font)) {
@@ -388,6 +516,15 @@ function fitWidthWaitForFont(state) {
     );
   }
 }
+
+/**
+ * A chart drawn at its card's own width: a fixed 560 or 980 frame stretched by CSS scaled its text
+ * with the drawing (22 px for Déplacements, drawn after its fetch, out of SHP_W; 6.6 px on a phone;
+ * 7.6 px for a 980 frame on the vertical screen). Once the card is laid out, redraw(w) gives the
+ * svg for its width, so the text keeps 11.5 px.
+ * @param {HTMLElement} card the card that holds the chart's svg
+ * @param {(width: number, height: number|null) => (SVGElement|null)} redraw draws the chart
+ */
 function rkFitWidth(card, redraw) {
   if (typeof ResizeObserver === 'undefined') return;
   const state = {
@@ -397,6 +534,10 @@ function rkFitWidth(card, redraw) {
     waitsForFont: false,
   };
   const ruler = el('span', 'rk-regle');
+  /*
+   * a ruler of no height across the card is observed, not the card: the redraw changes the card's
+   * height, never the ruler's size (no ResizeObserver loop error)
+   */
   ruler.style.cssText =
     'position:absolute;left:0;right:0;top:0;height:0;visibility:hidden;pointer-events:none';
   card.appendChild(ruler);
@@ -404,7 +545,14 @@ function rkFitWidth(card, redraw) {
     fitWidthInCard(state, false);
   }).observe(ruler);
 }
+
 const TEXT_DIGIT_WIDTH_PX = 6.9;
+
+/**
+ * The canvas that measures labels. One that belongs to no page when the browser has it: measuring in
+ * a canvas of the page makes the browser compute the style of the whole page again, 6 ms per label.
+ * @returns {CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D}
+ */
 function textRuler() {
   if (typeof OffscreenCanvas !== 'undefined') {
     const context = new OffscreenCanvas(1, 1).getContext('2d');
@@ -412,10 +560,17 @@ function textRuler() {
   }
   return document.createElement('canvas').getContext('2d');
 }
+/**
+ * Measures a chart label at 11.5 px in the page's font (digits are tabular, 6.9 px each), so
+ * labels can be laid out before they are drawn.
+ * @param {string|number} labelText the label
+ * @returns {number} its width in px
+ */
 function rkTextWidth(labelText) {
   labelText = String(labelText);
   const context = rkTextWidth.canvasContext || (rkTextWidth.canvasContext = textRuler());
   const digitCount = (labelText.match(/\d/g) || []).length;
+  /* a chart label at 11.5 px in the page's font, whose digits are tabular (6.9 px each) */
   if (!rkTextWidth.labelFont)
     rkTextWidth.labelFont =
       '11.5px ' +
@@ -469,6 +624,18 @@ const HBARS_ICON_SINGLE_PX = 18;
 const HBARS_CORNER_RADIUS_PX = 6;
 const HBARS_NEGATIVE_OPACITY = 0.85;
 const HBARS_VALUE_GAP_PX = 6;
+
+/**
+ * The colour of a horizontal bar: the block's own colour, a brand colour when the name is a
+ * known brand, else green/red by sign (moves of a price, the charter's rule for prices) or the
+ * palette (a plain ranking).
+ * @param {object} block the bars block
+ * @param {object} options
+ * @param {boolean} options.signed true when the bars are moves, up or down
+ * @param {number} options.index the bar's position
+ * @param {number} options.value the bar's value
+ * @returns {string} a CSS colour
+ */
 function hbarsTint(block, { signed, index, value }) {
   const own = (block.couleurs || [])[index];
   if (own) return /^#/.test(own) ? own : 'var(--' + own + ')';
@@ -480,11 +647,27 @@ function hbarsTint(block, { signed, index, value }) {
   if (!signed) return HBARS_PALETTE[index % HBARS_PALETTE.length];
   return value >= 0 ? 'var(--rk-vert,var(--bon))' : 'var(--rk-rouge,var(--mauvais))';
 }
+
+/**
+ * The text written at the end of a horizontal bar: signed when the bars are moves.
+ * @param {boolean} signed true when the bars are moves, up or down
+ * @param {string} unit the block's unit
+ * @param {number} value the bar's value
+ * @returns {string} the value with its unit
+ */
 function hbarsValueText(signed, unit, { value, decimals = 1 }) {
   return (
     (signed && value >= 0 ? '+' : '') + formatNumber(value, decimals) + (unit ? ' ' + unit : '')
   );
 }
+
+/**
+ * The height of a row and of its bar: fixed, or stretched to the height a vignette leaves.
+ * @param {boolean} pair true when each name sits above its bar
+ * @param {number} count the number of rows
+ * @param {number} [heightOverride] the height a home vignette leaves the chart
+ * @returns {{ rowHeight: number, barHeight: number }} the sizes in px
+ */
 function hbarsRowSizes(pair, count, heightOverride) {
   let rowHeight = pair ? HBARS_ROW_PAIR_PX : HBARS_ROW_SINGLE_PX;
   if (heightOverride)
@@ -506,11 +689,21 @@ function hbarsRowSizes(pair, count, heightOverride) {
       );
   return { rowHeight, barHeight };
 }
+
+/**
+ * Sizes the rows of the horizontal bars: whether names go above their bars, the row and bar
+ * heights, the frame height and the zero line.
+ * @param {object} block the bars block
+ * @param {number} width the frame width
+ * @param {number} [heightOverride] the height a home vignette leaves the chart
+ * @returns {object} the layout
+ */
 function hbarsBuildLayout(block, width, heightOverride) {
   const count = block.categories.length;
   const values = block.valeurs;
   const unit = block.unite || '';
   const positive = values.every((amount) => amount >= 0);
+  /* a day when every price rises is still made of moves, not a ranking */
   const signed = !!block.signe || !positive;
   const logos =
     typeof rkResolveBrand === 'function' &&
@@ -538,6 +731,8 @@ function hbarsBuildLayout(block, width, heightOverride) {
     heightOverride && count * rowHeight + HBARS_FRAME_PADDING_PX <= heightOverride + 1
       ? heightOverride
       : Math.ceil(count * rowHeight + HBARS_FRAME_PADDING_PX);
+  /* names above their bars: the bars start under the name (not under its logo), one px in for the
+     negative bars' 1 px gap to the zero line, so the longest never leaves the frame */
   const barsLeft = pair ? logoColumn + HBARS_PAIR_BAR_INSET_PX : nameColumn;
   const barsRight = width - valueMax - HBARS_VALUE_RIGHT_PX;
   const lowest = Math.min(0, Math.min.apply(null, values));
@@ -564,6 +759,13 @@ function hbarsBuildLayout(block, width, heightOverride) {
     ceiling: heightOverride ? (height - count * rowHeight) / 2 : HBARS_TOP_MARGIN_PX,
   };
 }
+
+/**
+ * Draws the name of a row and its brand logo when it has one.
+ * @param {object} layout the horizontal bars layout
+ * @param {{ itemName: string, brand: object|null, y: number, barY: number }} row the row's
+ *   name, brand and vertical positions
+ */
 function hbarsAppendName(layout, row) {
   const { root, pair, barHeight, nameColumn, logoColumn } = layout;
   const { itemName, brand, y, barY } = row;
@@ -607,6 +809,13 @@ function hbarsAppendName(layout, row) {
       )
     );
 }
+
+/**
+ * Draws one row of the horizontal bars: name, logo, bar, value, and the tooltip on the bar.
+ * @param {object} layout the horizontal bars layout, with `root`, `glass` and `tooltip`
+ * @param {number} value the row's value
+ * @param {number} index the row's position
+ */
 function hbarsAppendRow(layout, value, index) {
   const { block, root, glass, tooltip, zero, scale, positive, signed, unit, logos } = layout;
   const { pair, rowHeight, barHeight, ceiling } = layout;
@@ -647,6 +856,22 @@ function hbarsAppendRow(layout, value, index) {
   });
   bar.addEventListener('mouseleave', tooltip.hide);
 }
+
+/**
+ * Horizontal bars in a frame `width` wide (rkFitWidth: the card's width; `heightOverride`: the
+ * height a vignette of the home screen leaves them). One row per name: its logo, the name, the
+ * bar from zero (all negative: from a zero line on the right, leftwards; mixed: from a zero line
+ * where it falls), the value at the bar's end or right of the zero line. When the names beside
+ * the bars would take more than 45 % of the width or leave the bars less than a third of it
+ * (phone, narrow vignette: a fund with a long name), each name goes on its own line above
+ * its bar and the bars take the whole width; the text keeps 11.5 px at every width.
+ * @param {object} block the bars block of build/
+ * @param {object} options
+ * @param {number} options.width the frame width in px
+ * @param {ChartTooltip} options.tooltip the chart's tooltip
+ * @param {number} [options.heightOverride] the height a vignette leaves the chart
+ * @returns {SVGElement} the chart
+ */
 function rkHorizontalBarsSvg(block, { width, tooltip, heightOverride = null }) {
   const layout = hbarsBuildLayout(block, width, heightOverride);
   layout.tooltip = tooltip;
@@ -655,6 +880,7 @@ function rkHorizontalBarsSvg(block, { width, tooltip, heightOverride = null }) {
     role: 'img',
     'aria-label': block.titre,
   });
+  /* in a vignette, the rows centred in the height they do not fill */
   if (!layout.positive)
     layout.root.appendChild(
       svg('line', {
@@ -707,6 +933,17 @@ const BARS_FORECAST_OPACITY = 0.45;
 const BARS_KILO = 1000;
 const BARS_TICK_TEXT_GAP_PX = 6;
 const BARS_TICK_TEXT_DROP_PX = 4;
+
+/**
+ * Splits a bar label on two lines at the space that makes both halves the narrowest, so the few
+ * bars of a small chart keep every name; it records the new widest half in `labelWidth`.
+ * @param {string[]} parts the label as one line (a one-element array)
+ * @param {object} options
+ * @param {number} options.index the category's position
+ * @param {number[]} options.labelWidth the measured widths, updated in place
+ * @param {number} options.groupWidth the width one category owns
+ * @returns {string[]} one or two lines
+ */
 function barsSplitLabel(parts, { index, labelWidth, groupWidth }) {
   const words = parts[0].split(' ');
   let best = null;
@@ -719,6 +956,14 @@ function barsSplitLabel(parts, { index, labelWidth, groupWidth }) {
   labelWidth[index] = best.width;
   return best.halves;
 }
+
+/**
+ * Finds the smallest step (one label every `step` bars, counted from the last one) at which the
+ * labels of a long series no longer touch.
+ * @param {number[]} labelWidth the measured widths
+ * @param {number} groupWidth the width one category owns
+ * @returns {number} the label step
+ */
 function barsLabelStep(labelWidth, groupWidth) {
   const count = labelWidth.length;
   let step = 1;
@@ -733,6 +978,15 @@ function barsLabelStep(labelWidth, groupWidth) {
   }
   return step;
 }
+
+/**
+ * Lays out the labels under the bars once the width is the card's: few bars wrap their names on
+ * two lines, many bars skip labels.
+ * @param {object} block the bars block
+ * @param {number} groupWidth the width one category owns
+ * @param {boolean} fit true when drawn at the card's width
+ * @returns {{ lines: string[][], labelWidth: number[], step: number }} the label layout
+ */
 function barsLabelLayout(block, groupWidth, fit) {
   const lines = block.categories.map((categoryName) => [String(categoryName)]);
   if (!fit) return { lines, labelWidth: [], step: 1 };
@@ -747,6 +1001,15 @@ function barsLabelLayout(block, groupWidth, fit) {
     step: 1,
   };
 }
+
+/**
+ * Finds the bars far above the others (a flight among drives): they go over a break so the scale
+ * stays readable; none when the series does not qualify.
+ * @param {object} block the bars block
+ * @param {number[]} totals the stacked total of each category
+ * @param {number} floor the lowest value of the scale
+ * @returns {{ outliers: number[], cap: number, peak: number }} the indexes and the scale cap
+ */
 function barsFindOutliers(block, totals, floor) {
   const count = block.categories.length;
   let outliers = [];
@@ -782,6 +1045,13 @@ function barsFindOutliers(block, totals, floor) {
   } else outliers = [];
   return { outliers, cap, peak };
 }
+
+/**
+ * Centres a run of total tags on their bars, clamped to the frame and in their order.
+ * @param {{ tagWidth: number, anchorX: number, x?: number }[]} run the tags that touch
+ * @param {number} width the frame width
+ * @returns {object[]} the same tags, with their `x` set
+ */
 function barsPlaceTagRun(run, width) {
   const runWidth =
     run.reduce((runningTotal, totalTag) => runningTotal + totalTag.tagWidth, 0) +
@@ -800,6 +1070,12 @@ function barsPlaceTagRun(run, width) {
   });
   return run;
 }
+
+/**
+ * Builds the totals of the outlier bars in one row above the plot: two that would touch move
+ * apart around their bars, in their order.
+ * @param {object} layout the bars layout (its `tags` are filled, each with an `x`)
+ */
 function barsSpreadTags(layout) {
   const { outliers, totals, unit, groupWidth, width } = layout;
   outliers.forEach((i) => {
@@ -824,6 +1100,14 @@ function barsSpreadTags(layout) {
     } else runIndex++;
   }
 }
+
+/**
+ * The highest value of the series, estimates included (the estimated no-watch days sit in the
+ * scale).
+ * @param {object} block the bars block
+ * @param {object[]} series the series of the block
+ * @returns {number} the maximum, stacked when the bars are
+ */
 function barsMaxValue(block, series) {
   let max = block.empile
     ? Math.max.apply(
@@ -844,6 +1128,12 @@ function barsMaxValue(block, series) {
   });
   return max;
 }
+
+/**
+ * The width of one bar: a single stacked bar per date, or the share of the group a series owns.
+ * @param {object} layout the bars layout
+ * @returns {number} the bar width in px
+ */
 function barsBarWidth(layout) {
   const { block, series, groupWidth } = layout;
   const isSingle = block.empile || series.length === 1;
@@ -858,6 +1148,12 @@ function barsBarWidth(layout) {
     Math.min(BARS_WIDTH_MAX_PX, (groupWidth - inset) / series.length - BARS_BAR_GAP_PX)
   );
 }
+
+/**
+ * Computes the vertical scale of the plot: ticks, the room of the break band, the bar width and
+ * where the zero line falls.
+ * @param {object} layout the bars layout, completed in place
+ */
 function barsComputeScale(layout) {
   const hasBreak = layout.outliers.length > 0;
   const maxValue = barsMaxValue(layout.block, layout.series);
@@ -874,6 +1170,19 @@ function barsComputeScale(layout) {
   layout.scale = layout.bodyHeight / (layout.top - layout.floor);
   layout.zero = layout.marginTop + layout.plotHeight + layout.floor * layout.scale;
 }
+
+/**
+ * Gathers everything the drawing steps of the vertical bars need (sizes, label layout, outliers,
+ * scale), so each step takes one object instead of thirty variables.
+ * @param {object} block the bars block
+ * @param {object} options
+ * @param {number} options.width the frame width in px
+ * @param {ChartTooltip} options.tooltip the chart's tooltip
+ * @param {boolean} [options.fit] true when drawn at the card's width (labels laid out for it),
+ *   false when drawn at the chart's own width
+ * @param {number} [options.heightOverride] the height a home vignette leaves the chart
+ * @returns {object} the layout
+ */
 function barsBuildLayout(block, { width, tooltip, fit = false, heightOverride = null }) {
   const height =
     heightOverride || (width < BARS_NARROW_WIDTH_PX ? BARS_HEIGHT_NARROW_PX : BARS_HEIGHT_WIDE_PX);
@@ -931,12 +1240,25 @@ function barsBuildLayout(block, { width, tooltip, fit = false, heightOverride = 
   barsComputeScale(layout);
   return layout;
 }
+
+/**
+ * The y of a value: above the break, what exceeds the scale is squeezed into the top band.
+ * @param {object} layout the bars layout
+ * @param {number} value the value to place
+ * @returns {number} the y coordinate
+ */
 function barsValueY(layout, value) {
   const { outliers, top, zero, bodyHeight, bandGap, bandHeight, peak, scale } = layout;
   return outliers.length && value > top
     ? zero - bodyHeight - bandGap - ((value - top) / (peak - top)) * bandHeight
     : zero - value * scale;
 }
+
+/**
+ * Draws one horizontal grid line and its value label (thousands as « 2 k »).
+ * @param {object} layout the bars layout
+ * @param {number} tick the value of the line
+ */
 function barsAppendGridTick(layout, tick) {
   const { root, zero, scale, width } = layout;
   const y = zero - tick * scale;
@@ -961,9 +1283,21 @@ function barsAppendGridTick(layout, tick) {
       : formatNumber(tick);
   root.appendChild(labelText);
 }
+
+/**
+ * Draws the horizontal grid lines and their value labels, so bar heights read against round values.
+ * @param {object} layout the bars layout
+ */
 function barsAppendGrid(layout) {
   layout.ticks.forEach((tick) => barsAppendGridTick(layout, tick));
 }
+
+/**
+ * Draws the outlined bar of an estimated no-watch day, over a light fill.
+ * @param {object} layout the bars layout
+ * @param {{ category: string, dataSeries: object, slot: number, groupX: number,
+ *   estimate: object }} bar the bar to draw
+ */
 function barsAppendEstimate(layout, bar) {
   const { block, root, tooltip, scale, zero, barWidth } = layout;
   const { category, dataSeries, slot, groupX, estimate } = bar;
@@ -1021,6 +1355,12 @@ function barsAppendEstimate(layout, bar) {
   });
   shape.addEventListener('mouseleave', tooltip.hide);
 }
+
+/**
+ * Draws a hollow dashed capsule at the baseline for an empty or missing period (« en creux »).
+ * @param {object} layout the bars layout
+ * @param {{ category: string, slot: number, groupX: number }} bar the bar to draw
+ */
 function barsAppendMissing(layout, bar) {
   const { block, root, tooltip, zero, barWidth } = layout;
   const { category, slot, groupX } = bar;
@@ -1048,6 +1388,14 @@ function barsAppendMissing(layout, bar) {
   });
   shape.addEventListener('mouseleave', tooltip.hide);
 }
+
+/**
+ * Draws one segment of a stacked bar: flat on the base, 1.5 px gap between segments, rounded top
+ * on the highest non-zero segment.
+ * @param {object} layout the bars layout
+ * @param {{ category: string, dataSeries: object, slot: number, index: number, value: number,
+ *   left: number }} bar the segment to draw
+ */
 function barsAppendStackedSegment(layout, bar) {
   const { series, root, glass, tooltip, barWidth, block } = layout;
   const { category, dataSeries, slot, index, value, left } = bar;
@@ -1098,6 +1446,14 @@ function barsAppendStackedSegment(layout, bar) {
   });
   shape.addEventListener('mouseleave', tooltip.hide);
 }
+
+/**
+ * Draws one bar of a grouped or single-series chart: rounded top, flat on the baseline; in a
+ * single-series time chart, the current bar is full and glows, and earlier bars are muted.
+ * @param {object} layout the bars layout
+ * @param {{ category: string, dataSeries: object, index: number, value: number, left: number,
+ *   height: number, forecast: boolean }} bar the bar to draw
+ */
 function barsAppendGroupedBar(layout, bar) {
   const { block, root, glass, tooltip, zero, barWidth, singleStats } = layout;
   const { category, dataSeries, index, value, left, height, forecast } = bar;
@@ -1115,6 +1471,7 @@ function barsAppendGroupedBar(layout, bar) {
       radius: GLASS_BAR_CORNER_PX,
       downward: value < 0,
     }),
+    /* a faded bar keeps its plain colour: pale and transparent at once, it turned grey */
     fill: opacity < 1 ? color : glass.paint(color),
     opacity,
   });
@@ -1131,6 +1488,14 @@ function barsAppendGroupedBar(layout, bar) {
   });
   shape.addEventListener('mouseleave', tooltip.hide);
 }
+
+/**
+ * Draws the bar of one series on one date, picking the look that fits: estimate, missing reading,
+ * stacked segment or grouped bar.
+ * @param {object} layout the bars layout
+ * @param {{ category: string, index: number, slot: number, groupX: number }} cell the date and
+ *   the series slot to draw
+ */
 function barsAppendBar(layout, cell) {
   const { block, series, barWidth, zero, top } = layout;
   const { category, index, slot, groupX } = cell;
@@ -1156,6 +1521,14 @@ function barsAppendBar(layout, cell) {
   if (block.empile) barsAppendStackedSegment(layout, bar);
   else barsAppendGroupedBar(layout, bar);
 }
+
+/**
+ * Writes the label of a category under its bars (on two lines when it was wrapped), only every
+ * `step` bars so labels never touch.
+ * @param {object} layout the bars layout
+ * @param {string} category the category's name
+ * @param {number} index the category's position
+ */
 function barsAppendCategoryLabel(layout, category, index) {
   const { root, count, step, fit, labelWidth, lines, groupWidth, width, height, wrapped, sparseX } =
     layout;
@@ -1177,6 +1550,12 @@ function barsAppendCategoryLabel(layout, category, index) {
   else text.textContent = category;
   root.appendChild(text);
 }
+
+/**
+ * Draws the slanted band of the panel's colour across one outlier bar: the break of the scale.
+ * @param {object} layout the bars layout
+ * @param {number} i the outlier's category index
+ */
 function barsAppendBreak(layout, i) {
   const { root, groupWidth, barWidth, zero, bodyHeight, bandGap } = layout;
   const x = BARS_MARGIN_LEFT_PX + i * groupWidth + (groupWidth - barWidth) / 2;
@@ -1206,9 +1585,19 @@ function barsAppendBreak(layout, i) {
     })
   );
 }
+
+/**
+ * Draws the break of the scale across each outlier bar, so a reader sees those bars are cut.
+ * @param {object} layout the bars layout
+ */
 function barsAppendBreaks(layout) {
   layout.outliers.forEach((i) => barsAppendBreak(layout, i));
 }
+
+/**
+ * Draws the totals of the outlier bars above the plot.
+ * @param {object} layout the bars layout
+ */
 function barsAppendTags(layout) {
   layout.tags.forEach((tag) => {
     const text = svg('text', {
@@ -1221,6 +1610,23 @@ function barsAppendTags(layout) {
     layout.root.appendChild(text);
   });
 }
+
+/**
+ * The vertical bars of blocBarres in a frame `width` wide. Labels under the bars: one every few
+ * bars when they would touch, counted from the last one. A bar above four times the third
+ * quartile (the weeks of a flight among the drives; 8 bars or more, one in five at most, stacked
+ * or a single series, no estimate) goes over a break: the scale is the ordinary bars' one, what
+ * goes beyond it fills a band above the break, its total written above the plot (« 1 984 km »);
+ * no bar ever leaves the frame.
+ * @param {object} block the bars block of build/
+ * @param {object} options
+ * @param {number} options.width the frame width in px
+ * @param {ChartTooltip} options.tooltip the chart's tooltip
+ * @param {boolean} [options.fit] drawn at the card's width (labels laid out for it),
+ *   false when drawn at the chart's own width
+ * @param {number} [options.heightOverride] the height a vignette of the home screen leaves it
+ * @returns {SVGElement} the chart
+ */
 function rkBarsSvg(block, { width, tooltip, fit = false, heightOverride = null }) {
   const layout = barsBuildLayout(block, { width, tooltip, fit, heightOverride });
   const { series, groupWidth, barWidth, singleStats } = layout;
@@ -1272,6 +1678,14 @@ function rkBarsSvg(block, { width, tooltip, fit = false, heightOverride = null }
   return layout.root;
 }
 const AXIS_LABEL_MIN_GAP_PX = 8;
+
+/**
+ * Labels of a time axis that never touch: one every step points, counted from the last one, 8 px
+ * apart at least (the rule of the vertical bars).
+ * @param {string[]} labels the axis labels
+ * @param {number} stepSize the distance between two points in px
+ * @returns {number} the label step (1 = every point)
+ */
 function rkAxisStep(labels, stepSize) {
   const labelWidth = labels.map((labelText) => rkTextWidth(labelText));
   const widest = Math.max.apply(null, labelWidth.concat([0]));
@@ -1279,6 +1693,7 @@ function rkAxisStep(labels, stepSize) {
   while (step < labels.length && step * stepSize < widest + AXIS_LABEL_MIN_GAP_PX) step++;
   return step;
 }
+
 const LINE_MARGIN_LEFT_PX = 44;
 const LINE_MARGIN_BOTTOM_PX = 24;
 const LINE_MARGIN_TOP_PX = 26;
@@ -1298,6 +1713,13 @@ const LINE_DOT_RADIUS_PX = 4;
 const LINE_LABEL_BASELINE_PX = 6;
 const LINE_TICK_TEXT_GAP_PX = 6;
 const LINE_TICK_TEXT_DROP_PX = 4;
+
+/**
+ * Crops the value axis to the data (« Épargne en fin de mois » does not start at 0 with an empty
+ * bottom), with headroom above for the last value.
+ * @param {number[]} values the series values
+ * @returns {{ floor: number, ticks: number[], top: number }} the axis
+ */
 function lineComputeAxis(values) {
   const lowest = Math.min.apply(null, values);
   const highest = Math.max.apply(null, values);
@@ -1317,13 +1739,33 @@ function lineComputeAxis(values) {
   const top = rawTicks[rawTicks.length - 1] + stepSize * LINE_TOP_EPSILON_RATIO;
   return { floor, ticks: chartCompactTicks(rawTicks, false), top };
 }
+
+/**
+ * The x of a point of the line chart.
+ * @param {object} layout the line layout
+ * @param {number} index the point's position
+ * @returns {number} x in px
+ */
 function lineX(layout, index) {
   return LINE_MARGIN_LEFT_PX + (index / Math.max(1, layout.points.length - 1)) * layout.plotWidth;
 }
+
+/**
+ * The y of a value of the line chart.
+ * @param {object} layout the line layout
+ * @param {number} value the value
+ * @returns {number} y in px
+ */
 function lineY(layout, value) {
   const { marginTop, plotHeight, floor, top } = layout;
   return marginTop + plotHeight - ((value - floor) / (top - floor)) * plotHeight;
 }
+
+/**
+ * Draws one grid line of the line chart and its value label.
+ * @param {object} layout the line layout
+ * @param {number} tick the value of the line
+ */
 function lineAppendGridTick(layout, tick) {
   const { root, width } = layout;
   const y = lineY(layout, tick);
@@ -1348,9 +1790,24 @@ function lineAppendGridTick(layout, tick) {
       : formatNumber(tick);
   root.appendChild(labelText);
 }
+
+/**
+ * Draws the grid lines and value labels of the line chart, so the curve reads against round values.
+ * @param {object} layout the line layout
+ */
 function lineAppendGrid(layout) {
   layout.ticks.forEach((tick) => lineAppendGridTick(layout, tick));
 }
+
+/**
+ * Draws the gradient-faded area and smoothed 2.5 px curve from `from` to `to`: the measured part
+ * glows, the forecast is dashed and plain.
+ * @param {object} layout the line layout
+ * @param {object} options
+ * @param {number} options.from the first point index
+ * @param {number} options.to the last point index
+ * @param {boolean} [options.dashed] true for the forecast part
+ */
 function lineAppendTrace(layout, { from, to, dashed = false }) {
   const { root, points, values, width, height, marginTop, plotHeight, areaFill } = layout;
   const pointList = [];
@@ -1386,9 +1843,23 @@ function lineAppendTrace(layout, { from, to, dashed = false }) {
     })
   );
 }
+
+/**
+ * Picks at most 3 evenly spaced date labels (start, middle, end) for a clean glass time axis.
+ * @param {object} layout the line layout
+ * @returns {Set<number>} the indexes that get a label
+ */
 function lineLabelIndexes(layout) {
   return chartSparseXIndices(layout.points.length, GLASS_TIME_X_LABELS_TARGET);
 }
+
+/**
+ * Writes the date label under a point; the first and last labels are anchored to their ends so
+ * they never overflow the frame.
+ * @param {object} layout the line layout
+ * @param {Array} point the point, `[label, value]` (wire shape of blocCourbe)
+ * @param {number} i the point's position
+ */
 function lineAppendPointLabel(layout, point, i) {
   const { root, points, height } = layout;
   const labelText = svg('text', {
@@ -1399,6 +1870,13 @@ function lineAppendPointLabel(layout, point, i) {
   labelText.textContent = point[0];
   root.appendChild(labelText);
 }
+
+/**
+ * Draws the dot of the focal point: marked by a pale ring when measured, hollow for a forecast.
+ * @param {object} layout the line layout
+ * @param {Array} point the point, `[label, value]` (wire shape of blocCourbe)
+ * @param {number} i the point's position
+ */
 function lineAppendDot(layout, point, i) {
   const { root, cut } = layout;
   const x = lineX(layout, i);
@@ -1419,6 +1897,12 @@ function lineAppendDot(layout, point, i) {
     })
   );
 }
+
+/**
+ * Adds a dashed hover crosshair, active dot, and full-plot hover zone showing the two-line glass
+ * tooltip for the nearest point.
+ * @param {object} layout the line layout
+ */
 function lineAppendHover(layout) {
   const { root, points, tooltip, cut, block, marginTop, plotHeight, plotWidth, width } = layout;
   const cross = svg('line', {
@@ -1477,6 +1961,11 @@ function lineAppendHover(layout) {
     dot.setAttribute('opacity', '0');
   });
 }
+
+/**
+ * Draws the sparse date labels, the focal end dot(s), and the hover overlay.
+ * @param {object} layout the line layout
+ */
 function lineAppendPoints(layout) {
   const { points, cut } = layout;
   const labelled = lineLabelIndexes(layout);
@@ -1488,6 +1977,18 @@ function lineAppendPoints(layout) {
   if (cut < points.length) lineAppendDot(layout, points[points.length - 1], points.length - 1);
   lineAppendHover(layout);
 }
+
+/**
+ * Draws a line chart at the given size; used for the first drawing and by rkFitWidth to redraw
+ * at the card's width, and at a vignette's height: the text keeps 11.5 px.
+ * @param {object} block the line block of build/
+ * @param {object} options
+ * @param {ChartTooltip} options.tooltip the chart's tooltip
+ * @param {number} options.cut the index where the forecast starts
+ * @param {number} options.width the frame width in px
+ * @param {number|null} [options.heightOverride] the height a vignette leaves the chart
+ * @returns {SVGElement} the chart
+ */
 function lineDraw(block, { tooltip, cut, width, heightOverride = null }) {
   const points = block.points;
   const values = points.map((point) => point[1]);
@@ -1530,6 +2031,12 @@ function lineDraw(block, { tooltip, cut, width, heightOverride = null }) {
   });
   return layout.root;
 }
+
+/**
+ * Renders a `blocCourbe` block: a line chart with its forecast part dashed.
+ * @param {object} block the line block of build/
+ * @returns {HTMLElement} the card
+ */
 function renderLineBlock(block) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, block.titre));
@@ -1545,6 +2052,7 @@ function renderLineBlock(block) {
   }
   return card;
 }
+
 const AREA_MARGIN_LEFT_PX = 46;
 const AREA_MARGIN_BOTTOM_PX = 24;
 const AREA_MARGIN_TOP_PX = 20;
@@ -1556,12 +2064,32 @@ const AREA_MARK_LABEL_GAP_PX = 5;
 const AREA_MARK_LABEL_DROP_PX = 7;
 const AREA_MARK_ACCENT_STROKE_PX = 1.5;
 const AREA_CURSOR_OPACITY = 0.45;
+
+/**
+ * The x of a category of the stacked area chart.
+ * @param {object} layout the area layout
+ * @param {number} index the category's position
+ * @returns {number} x in px
+ */
 function areaX(layout, index) {
   return AREA_MARGIN_LEFT_PX + (index / Math.max(1, layout.count - 1)) * layout.plotWidth;
 }
+
+/**
+ * The y of a value of the stacked area chart.
+ * @param {object} layout the area layout
+ * @param {number} value the value
+ * @returns {number} y in px
+ */
 function areaY(layout, value) {
   return AREA_MARGIN_TOP_PX + layout.plotHeight - (value / layout.top) * layout.plotHeight;
 }
+
+/**
+ * Draws one grid line of the area chart and its value label.
+ * @param {object} layout the area layout
+ * @param {number} tick the value of the line
+ */
 function areaAppendGridTick(layout, tick) {
   const { root, width } = layout;
   root.appendChild(
@@ -1585,9 +2113,22 @@ function areaAppendGridTick(layout, tick) {
       : formatNumber(tick);
   root.appendChild(labelText);
 }
+
+/**
+ * Draws the grid lines and value labels of the area chart, so the stack reads against round values.
+ * @param {object} layout the area layout
+ */
 function areaAppendGrid(layout) {
   layout.ticks.forEach((tick) => areaAppendGridTick(layout, tick));
 }
+
+/**
+ * Draws the band of one series on top of the bands below it.
+ * @param {object} layout the area layout
+ * @param {object} dataSeries the series to draw (wire shape: valeurs, couleur)
+ * @param {number[]} base the top of the bands below, per category
+ * @returns {number[]} the top of this band, the base of the next one
+ */
 function areaAppendBand(layout, dataSeries, base) {
   const { root } = layout;
   const ceiling = base.map((baseValue, i) => baseValue + (dataSeries.valeurs[i] || 0));
@@ -1618,12 +2159,23 @@ function areaAppendBand(layout, dataSeries, base) {
   );
   return ceiling;
 }
+
+/**
+ * Draws the stacked bands of the area chart, from the first series up.
+ * @param {object} layout the area layout
+ */
 function areaAppendBands(layout) {
   let base = layout.block.categories.map(() => 0);
   layout.series.forEach((dataSeries) => {
     base = areaAppendBand(layout, dataSeries, base);
   });
 }
+
+/**
+ * Writes the x labels of the area chart; from the last one, a label that would touch the next
+ * is left out.
+ * @param {object} layout the area layout
+ */
 function areaAppendXLabels(layout) {
   const { root, block, height } = layout;
   let lastEdge = Infinity;
@@ -1645,9 +2197,21 @@ function areaAppendXLabels(layout) {
       root.appendChild(xLabel);
     });
 }
+
+/**
+ * Draws the vertical marks (milestones) of the area chart; a mark's name stays inside the plot,
+ * never over the axis (« Fin des lignes 15 ans (M180) » on a narrow card).
+ * @param {object} layout the area layout
+ */
 function areaAppendMarks(layout) {
   (layout.block.reperes || []).forEach((mark) => areaAppendMark(layout, mark));
 }
+
+/**
+ * Draws one vertical mark of the area chart and its name, kept inside the plot.
+ * @param {object} layout the area layout
+ * @param {{ i: number, libelle: string, accent?: boolean }} mark the mark (wire shape of blocAire)
+ */
 function areaAppendMark(layout, mark) {
   const { root, width, plotHeight } = layout;
   const x = areaX(layout, mark.i);
@@ -1700,6 +2264,12 @@ function areaAppendMark(layout, mark) {
   }
   root.appendChild(labelText);
 }
+
+/**
+ * Adds the hover cursor and zone of the area chart: a vertical line and a tooltip with the total
+ * and each series' share at the pointed category.
+ * @param {object} layout the area layout
+ */
 function areaAppendHover(layout) {
   const { root, tooltip, plotWidth, plotHeight } = layout;
   const cursor = svg('line', {
@@ -1731,6 +2301,13 @@ function areaAppendHover(layout) {
     cursor.setAttribute('opacity', 0);
   });
 }
+
+/**
+ * The category under the pointer, clamped to the chart, so the cursor snaps to a real date.
+ * @param {object} layout the area layout
+ * @param {MouseEvent} event the pointer move
+ * @returns {number} the category index
+ */
 function areaHoverIndex(layout, event) {
   const { root, width, count, plotWidth } = layout;
   const box = root.getBoundingClientRect();
@@ -1740,6 +2317,14 @@ function areaHoverIndex(layout, event) {
   );
   return Math.max(0, Math.min(count - 1, pointed));
 }
+
+/**
+ * The structured tooltip of the area chart at one category: the total, then each series from the
+ * top of the stack down.
+ * @param {object} layout the area layout
+ * @param {number} i the category index
+ * @returns {{ label: string, rows: Array<{ label: string, value: string, color?: string }> }}
+ */
 function areaTooltipPayload(layout, i) {
   const { block, series, total } = layout;
   const rows = [
@@ -1755,6 +2340,17 @@ function areaTooltipPayload(layout, i) {
   ];
   return { label: block.categories[i], rows };
 }
+
+/**
+ * Draws a stacked area chart at the given size; used for the first drawing and by rkFitWidth to
+ * redraw at the card's width, and at a vignette's height: the text keeps 11.5 px.
+ * @param {object} model the block with its precomputed `count`, `series`, `total`, `ticks`, `top`
+ * @param {object} options
+ * @param {ChartTooltip} options.tooltip the chart's tooltip
+ * @param {number} options.width the frame width in px
+ * @param {number|null} [options.heightOverride] the height a vignette leaves the chart
+ * @returns {SVGElement} the chart
+ */
 function areaDraw(model, { tooltip, width, heightOverride = null }) {
   const height =
     heightOverride || (width < LINE_NARROW_WIDTH_PX ? AREA_HEIGHT_NARROW_PX : AREA_HEIGHT_WIDE_PX);
@@ -1778,6 +2374,12 @@ function areaDraw(model, { tooltip, width, heightOverride = null }) {
   areaAppendHover(layout);
   return layout.root;
 }
+
+/**
+ * Renders a `blocAire` block: stacked areas with their legend, in the order of the stack.
+ * @param {object} block the area block of build/
+ * @returns {HTMLElement} the card
+ */
 function renderAreaBlock(block) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, block.titre));

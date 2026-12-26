@@ -17,14 +17,15 @@ from core.owner import owner
 from core.pacing_plan import pacing_plan
 from core.paths import store_path
 
+# Easy-pace heart rate indicator: normalizes each run's HR to 6:30/km (390 s/km).
 EASY_PACE_S = 390
-EASY_PACE_BOUNDS_S = (360, 450)
-EASY_PACE_START_S = 480
-EASY_PACE_MIN_S = 300
-EFFORT_RECOVERY_GAPS = (6, 16)
+EASY_PACE_BOUNDS_S = (360, 450)  # 6:00 to 7:30/km
+EASY_PACE_START_S = 480  # exclude first 8 min while HR ramps up
+EASY_PACE_MIN_S = 300  # require >= 5 min at easy pace
+EFFORT_RECOVERY_GAPS = (6, 16)  # <= +6 recovered, <= +16 incomplete, > +16 unrecovered
 EFFORT_RECOVERY_WEEKS = 6
 EFFORT_RECOVERY_FRESH_DAYS = 14
-EFFORT_RECOVERY: dict[str, Any] | None = None
+EFFORT_RECOVERY: dict[str, Any] | None = None  # populated once per build by effort_recovery()
 
 MIN_RUN_DISTANCE_KM = 2
 MIN_SERIES_POINTS = 20
@@ -55,7 +56,11 @@ def easy_hr_pieces(
     pieces: list[tuple[float, float, float, float | None]],
     use_median: bool,
 ) -> str | tuple[float, float] | None:
-    """Estimate heart rate at 6:30/km from run segments [(start_s, dur_s, pace_s_km, hr)]."""
+    """Estimate heart rate at 6:30/km from run segments [(start_s, dur_s, pace_s_km, hr)].
+
+    Returns 'rapide' if >50% of time after 8 min is faster than 6:00/km, None if <5 min
+    in easy pace zone, else (bpm, retained_seconds).
+    """
     after_warmup = [seg for seg in pieces if seg[1] > 0 and seg[2] and seg[0] + seg[1] / 2 >= EASY_PACE_START_S]
     ran_s = sum(seg[1] for seg in after_warmup)
     if ran_s and sum(seg[1] for seg in after_warmup if seg[2] < EASY_PACE_BOUNDS_S[0]) > ran_s / 2:
@@ -116,7 +121,7 @@ def easy_pace_heart(
         return EasyPaceHeart(reason="sans cœur").to_dict()
     for method, segments, use_median in _collect_segment_sources(session, garmin_act):
         res = easy_hr_pieces(segments, use_median)
-        if isinstance(res, str):
+        if isinstance(res, str):  # the only string easy_hr_pieces returns is "rapide"
             return EasyPaceHeart(reason="rapide").to_dict()
         if res:
             return EasyPaceHeart(
@@ -182,7 +187,11 @@ def _load_run_records(today_iso: str) -> tuple[list[dict[str, Any]], set[str]]:
 
 
 def _resolve_baseline(measured: list[dict[str, Any]]) -> tuple[int, str | None, str]:
-    """Resolve easy-pace HR baseline (bpm, date, source) from config value, reference date, or fallback."""
+    """Resolve easy-pace HR baseline (bpm, date, source) from config value, reference date, or fallback.
+
+    Without any baseline told, the run where the heart was the lowest: the strictest one, that never says recovered
+    too early.
+    """
     told = owner().history
     wanted = ((CONFIG.get("sport") or {}).get("recuperation") or {}).get("base", told.easy_run_day)
     base: int | None = None

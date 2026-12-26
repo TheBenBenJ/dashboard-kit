@@ -1,4 +1,9 @@
-"""Typed shapes of `build/calendar/__init__.py`: the home 'Aujourd'hui' card, the 7-day strip, weather, weekly tasks."""
+"""Typed shapes of `build/calendar/__init__.py`: the home 'Aujourd'hui' card, the 7-day strip, weather, weekly tasks.
+
+Wire keys stay French because `src/js` reads them (see `src/js/core/00-types.js`); the attributes are
+English. Some keys exist only on some call sites, so a field left at `OMITTED` is not written: this keeps
+the JSON key set and key order of the former hand-built dicts byte for byte.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +16,12 @@ from build.wire_fields import OMITTED, add_set
 
 @dataclass(slots=True)
 class TodayPriority:
-    """One line of the 'priorites' list of the today card, sorted by ascending `weight` (0 = most urgent)."""
+    """One line of the 'priorites' list of the today card, sorted by ascending `weight` (0 = most urgent).
+
+    Mirrors the `priorites` entries read by `src/js` (home card). Wire key order is fixed in `to_dict`:
+    titre, montant, detail, theme, cat, cle, heure, poids, lien. Every former call site respected that
+    relative order, so one canonical order reproduces them all.
+    """
 
     title: str
     detail: str
@@ -56,7 +66,11 @@ def _truthy(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 @dataclass(slots=True)
 class GridEvent:
-    """One entry of a day of the Agenda calendar grid: holiday, birthday, TV slot, appointment or debit."""
+    """One entry of a day of the Agenda calendar grid: holiday, birthday, TV slot, appointment or debit.
+
+    Wire keys (read by `src/js`) in order: cat, titre, court, detail, lieu, itineraire, trajet_min,
+    depart, organisme, heure, fin. Empty values are dropped, and `court` is dropped when it repeats `titre`.
+    """
 
     cat: str
     title: str
@@ -92,7 +106,11 @@ class GridEvent:
 
 @dataclass(slots=True)
 class SportGridEvent:
-    """A sports entry of the calendar grid (match, race, MMA evening), which lists its hours before its title."""
+    """A sports entry of the calendar grid (match, race, MMA evening), which lists its hours before its title.
+
+    Wire keys in order: cat, ico, heure, fin, titre, court, detail, lieu, logos, score. Empty values are
+    dropped, and `court` is dropped when it repeats `titre`.
+    """
 
     time: str
     end: str
@@ -126,7 +144,12 @@ class SportGridEvent:
 
 @dataclass(slots=True)
 class WeekMarker:
-    """One marker of a day of the home 7-day strip (appointment, session, debit, match, alert)."""
+    """One marker of a day of the home 7-day strip (appointment, session, debit, match, alert).
+
+    Wire keys (read by `src/js`) in order: cat, ico, heure, fin, titre, detail, lien, fait, etat, tache, theme.
+    `icon`, `end`, `link`, `done`, `state` and `task` (a dated task, as `WeekTaskItem` writes it) are written
+    only when set (None counts as set), as each former call site did.
+    """
 
     cat: str
     time: str
@@ -159,7 +182,11 @@ class WeekMarker:
 
 @dataclass(slots=True)
 class ScheduleItem:
-    """One timed entry of the 'items' of the today card (departure, appointment, run slot, groceries stop)."""
+    """One timed entry of the 'items' of the today card (departure, appointment, run slot, groceries stop).
+
+    Wire keys (read by `src/js`) in order: heure, fin, titre, detail, theme, cat, lien. `end` and `link`
+    are written only when set (None counts as set), as each former call site did.
+    """
 
     time: str
     title: str
@@ -187,7 +214,7 @@ class ScheduleItem:
 
 @dataclass(slots=True)
 class WeatherHour:
-    """One hour of a curve."""
+    """One hour of a curve. Wire keys in order: h, t, p, code, t_exact (the last two only on the 7-day strip)."""
 
     hour: str
     temperature: Any
@@ -204,7 +231,9 @@ class WeatherHour:
 
 @dataclass(slots=True)
 class WeatherDay:
-    """Forecast of a day for the Agenda panel."""
+    """Forecast of a day for the Agenda panel. Wire keys in order: tmin, tmax, libelle, pluie_pct, then moment,
+    lever, coucher, heures for today only.
+    """
 
     tmin: Any
     tmax: Any
@@ -231,7 +260,7 @@ class WeatherDay:
 
 @dataclass(slots=True)
 class WeatherSummary:
-    """Today and tomorrow weather of the Agenda panel."""
+    """Today and tomorrow weather of the Agenda panel. Wire keys in order: ville, aujourdhui, demain, releve_a."""
 
     city: Any
     today: WeatherDay
@@ -250,7 +279,7 @@ class WeatherSummary:
 
 @dataclass(slots=True)
 class StripDayWeather:
-    """Forecast shown on a day of the home 7-day strip."""
+    """Forecast shown on a day of the home 7-day strip. Wire keys in order: tmax, tmin, libelle, pluie."""
 
     tmax: Any
     tmin: Any
@@ -264,7 +293,11 @@ class StripDayWeather:
 
 @dataclass(slots=True)
 class StripTodayWeather:
-    """Today's detailed weather on the home 7-day strip."""
+    """Today's detailed weather on the home 7-day strip.
+
+    Wire keys in order: ville, tmin, tmax, libelle, pluie, mm, lever, coucher, heures, then mentions when the service
+    asks to be named.
+    """
 
     city: Any
     tmin: Any
@@ -296,7 +329,9 @@ class StripTodayWeather:
 
 @dataclass(slots=True)
 class RunProjection:
-    """Race time projected from the best recent run."""
+    """Race time projected from the best recent run. Wire keys in order: distance_km, temps, allure, cible, ecart_s,
+    ref, texte.
+    """
 
     distance_km: Any
     duration: str
@@ -321,7 +356,12 @@ class RunProjection:
 
 @dataclass(slots=True)
 class WeekTaskItem:
-    """One task of the weekly checklist."""
+    """One task of the weekly checklist.
+
+    Wire keys in order: cle, libelle, fait, auto, supprimable, ponctuelle, note, sous, echeance, liste (`note` when a
+    Drive order ticked it, `sous` for a task kept until ticked, `echeance` for a task that can move to another day, null
+    without a date yet, `liste` for the products of a shopping reminder).
+    """
 
     key: Any
     label: Any
@@ -350,7 +390,7 @@ class WeekTaskItem:
 
 @dataclass(slots=True)
 class WeekTasks:
-    """The weekly checklist of the home page."""
+    """The weekly checklist of the home page. Wire keys in order: semaine, semaine_iso, libelle, items, faits."""
 
     iso_week: str
     label: str
@@ -369,7 +409,9 @@ class WeekTasks:
 
 @dataclass(slots=True)
 class TodayFigure:
-    """One key metric of the home banner."""
+    """One key metric of the home banner. Wire keys in order: theme, libelle, valeur, note, then the
+    optional ico, teinte, visuel and sans_visuel carried over from the theme's own KPI, so that the
+    home cell draws the same pictogram and mini-chart as in its theme."""
 
     theme: str
     label: str
@@ -395,7 +437,7 @@ class TodayFigure:
 
 @dataclass(slots=True)
 class DailyFigure:
-    """The figure of the day of the today card."""
+    """The figure of the day of the today card. Wire keys in order: libelle, valeur, texte, theme."""
 
     label: str
     value: Any
@@ -409,7 +451,10 @@ class DailyFigure:
 
 @dataclass(slots=True)
 class WeekStripDay:
-    """A day of the home 7-day strip before its markers are added."""
+    """A day of the home 7-day strip before its markers are added.
+
+    Wire keys in order: date, jour, nom, num, auj, marques (`meteo` is added later on the dict when forecast).
+    """
 
     date: str
     short_name: str
@@ -431,7 +476,7 @@ class WeekStripDay:
 
 @dataclass(slots=True)
 class WeekOverview:
-    """The home 7-day strip and today's weather."""
+    """The home 7-day strip and today's weather. Wire keys in order: meteo, jours."""
 
     weather: dict[str, Any] | None
     days: list[dict[str, Any]]
@@ -443,7 +488,7 @@ class WeekOverview:
 
 @dataclass(slots=True)
 class TodayOverview:
-    """The home 'Aujourd'hui' card."""
+    """The home 'Aujourd'hui' card. Wire keys in order: items, sans_heure, priorites, rituels, chiffre, prenom."""
 
     items: list[ScheduleItem]
     priorities: list[TodayPriority]

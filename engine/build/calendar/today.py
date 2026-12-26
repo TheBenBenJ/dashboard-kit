@@ -1,4 +1,9 @@
-"""Pieces of today's screen that read no store: daily figures, priorities taken from the other tabs, rituals."""
+"""Pieces of today's screen that read no store: daily figures, priorities taken from the other tabs, rituals.
+
+The priorities are sorted by weight (the lowest first, ties on the time). `build/calendar/__init__.py` keeps the
+readers of stores and configuration, which the tests patch, and re-exports `today_figures`; the logger keeps the name
+of `build.calendar` so the log lines do not change.
+"""
 
 from __future__ import annotations
 
@@ -17,15 +22,19 @@ from core.weekly_workouts import normalize_title
 
 LOGGER = logging.getLogger("build.calendar")
 
-MAX_OVERVIEW_ITEMS = 5
-MIN_VISIBLE_MAIL_RATIO = 0.12
-DEFAULT_SESSIONS_PER_WEEK = 3
+MAX_OVERVIEW_ITEMS = 5  # items kept in the day overview
+MIN_VISIBLE_MAIL_RATIO = 0.12  # keeps the mail bar visible when a few mails are pending
+DEFAULT_SESSIONS_PER_WEEK = 3  # sessions ring denominator when the program lists none
 
-WEIGHT_PACING_LIGHT = 0
-WEIGHT_STOCK_URGENT = 0
-WEIGHT_MAIL_HIGH = 1
+# Sort weights of the 'priorites' of the today card: the lowest weight is listed first, ties break on the time, and the
+# card keeps the first MAX_TODAY_PRIORITIES. Rule coded with the home card; no dated instruction from the owner is
+# recorded for the individual values (CLAUDE.md, decisions.md and the changelog only fix the card's purpose), so change
+# them only after asking them.
+WEIGHT_PACING_LIGHT = 0  # orange or red pacing light: protects the day before anything else
+WEIGHT_STOCK_URGENT = 0  # medication out of stock or urgent
+WEIGHT_MAIL_HIGH = 1  # mail marked "haute"
 WEIGHT_TREATMENT_REMINDER = 1
-WEIGHT_TREATMENT_APPOINTMENT = 1
+WEIGHT_TREATMENT_APPOINTMENT = 1  # doctor appointment within TREATMENT_APPOINTMENT_DAYS
 WEIGHT_WORKOUT_TODO = 2
 WEIGHT_AGENDA_EVENT = 2
 WEIGHT_FREELANCE_DEBIT_IMMINENT = 2
@@ -37,10 +46,10 @@ WEIGHT_FREELANCE_DEBIT_UPCOMING = 4
 WEIGHT_MILESTONE = 5
 WEIGHT_MAIL_MEDIUM = 6
 WEIGHT_REST_DAY = 7
-WEIGHT_DAY_TILE = 8
+WEIGHT_DAY_TILE = 8  # day tiles not already covered by another priority
 MAX_TODAY_PRIORITIES = 4
 TREATMENT_APPOINTMENT_DAYS = 3
-FREELANCE_DEBIT_WINDOW_DAYS = 7
+FREELANCE_DEBIT_WINDOW_DAYS = 7  # a debit due within a week shows up on the home card
 FREELANCE_DEBIT_IMMINENT_DAYS = 2
 
 _FIGURE_THEMES = (
@@ -60,6 +69,8 @@ class HomeFigureChoice:
     labels: tuple[str, ...]
 
 
+# The home banner: recovery, resting heart rate, savings and net worth. Their colours are set once, on the theme KPIs
+# (d-energie, d-coeur, rk-vert, rk-c-violet), so that a figure has the same colour in its theme and here.
 HOME_FIGURES: tuple[HomeFigureChoice, ...] = (
     HomeFigureChoice("pacing", ("Récupération",)),
     HomeFigureChoice("sante", ("FC au repos",)),
@@ -348,7 +359,10 @@ def _add_event_priorities(
 
 @dataclass(slots=True)
 class TodayRitual:
-    """One ring of the home "Aujourd'hui" card (steps, sessions, Uber Eats streak, inbox)."""
+    """One ring of the home "Aujourd'hui" card (steps, sessions, Uber Eats streak, inbox).
+
+    `to_dict()` writes the wire keys that `src/js` reads, in the historical order; `serie` only exists for steps.
+    """
 
     key: str
     label: str

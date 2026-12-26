@@ -436,7 +436,8 @@ table.t tr.total td.n {
 .prochains .evt {
   grid-template-columns: 118px 1fr auto;
 }
-
+/* no overflow clipping: it only served the corner disc of ::after, hidden since 03-carnet.css, and it cut the first
+   letter of a title that starts on the edge (« Taxes » read « axes » on the phone) */
 .lecture {
   padding: 20px 22px;
   background: linear-gradient(135deg, var(--teinte), var(--surface) 70%);
@@ -1065,7 +1066,7 @@ table.t tr.total td.n {
   opacity: 0.6;
   cursor: wait;
 }
-
+/* « direct » on a live quote: the canonical badge (rkStatusBadge) after the name */
 .cote .live {
   margin-left: 6px;
   vertical-align: 1px;
@@ -1203,7 +1204,7 @@ table.t tr.total td.n {
 .masque {
   display: none !important;
 }
-
+/* ---- polish ---- */
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -1226,14 +1227,14 @@ html {
 .direct .ic {
   font-weight: 700;
 }
-
+/* ---- mobile ---- */
 @media (max-width: 700px) {
   html,
   body {
     overflow-x: hidden;
     overflow-x: clip;
   }
-
+  /* clip: hidden would make body a scroll container, keeping the sticky bar stuck at page top */
   .page {
     padding: 0 12px calc(84px + env(safe-area-inset-bottom));
   }
@@ -1393,7 +1394,7 @@ html {
     margin: 0;
   }
 }
-
+/* ---- task list (home) ---- */
 .tuiles.liste {
   display: block;
   margin: 12px 0 4px;
@@ -1571,7 +1572,7 @@ html {
     gap: 10px;
   }
 }
-
+/* ---- weather, daily figures, mode ---- */
 .meteo-bande {
   display: grid;
   grid-template-columns: auto 1fr 120px;
@@ -1693,7 +1694,8 @@ html {
     font-size: var(--fs-lg);
   }
 }
-
+/* rkViewPager: every view sits in the same cell, so the card keeps one height;
+   the hidden one keeps its room, on a phone too */
 body.rk .rk-vues {
   display: grid;
 }
@@ -1712,7 +1714,7 @@ body.rk .rk-vues-nav {
   gap: 8px;
   margin-left: auto;
 }
-
+/* the shared chevron points down: turned left, then right */
 @media (prefers-reduced-motion: reduce) {
   body.rk .rk-vues > * {
     transition: none;

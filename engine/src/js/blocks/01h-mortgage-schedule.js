@@ -1,11 +1,38 @@
+/*
+ * Interactive mortgage amortization schedule (`type: "echeancier"`), embedded in Patrimoine -> Emprunt maison.
+ * Reuses the Dashboard design system: rkMiniSegments (Mensuel / Annuel), rkButton (Exporter CSV),
+ * rkStatusBadge (Prochaine / Palier), table.t with transparent sticky header, and rkOpenSheetModal
+ * + rkSheetRows for row details.
+ * Exports: renderMortgageScheduleBlock (registered in 00-registry.js).
+ */
+
 const MORTGAGE_CENTS = 100;
 const MORTGAGE_MONTHS_PER_YEAR = 12;
+
+/**
+ * Rounds a euro amount to the nearest cent, matching Python `round(x, 2)`.
+ * @param {number} value
+ * @returns {number}
+ */
 function mortgageRoundCent(value) {
   return Math.round(value * MORTGAGE_CENTS) / MORTGAGE_CENTS;
 }
+
+/**
+ * Formats an amount in euros with two decimals and non-breaking spaces.
+ * @param {number} value
+ * @returns {string}
+ */
 function mortgageFormatEuros(value) {
   return formatNumber(mortgageRoundCent(value), 2) + '\u00a0€';
 }
+
+/**
+ * Computes the month-by-month amortization schedule for one loan line.
+ * Mirrors `build_amortization_schedule` in `build/wealth/mortgage.py`.
+ * @param {MortgageLoanLine} loan
+ * @returns {Array<{mois: number, debut: number, mensualite: number, capital: number, interets: number, fin: number}>}
+ */
 function mortgageAmortizeLoan(loan) {
   const monthlyRate = loan.taux / MORTGAGE_CENTS / MORTGAGE_MONTHS_PER_YEAR;
   const duration = loan.duree;
@@ -41,6 +68,12 @@ function mortgageAmortizeLoan(loan) {
   }
   return rows;
 }
+
+/**
+ * Sums the per-loan schedules month by month, preserving each loan's row under `par`.
+ * @param {Array<Array<object>>} loanSchedules
+ * @returns {Array<object>}
+ */
 function mortgageConsolidateSchedules(loanSchedules) {
   const totalMonths = Math.max(0, ...loanSchedules.map((entries) => entries.length));
   const consolidated = [];
@@ -69,6 +102,13 @@ function mortgageConsolidateSchedules(loanSchedules) {
   }
   return consolidated;
 }
+
+/**
+ * Year and month label for a 1-based installment index from `YYYY-MM`.
+ * @param {string} startYm
+ * @param {number} monthNumber
+ * @returns {{year: number, label: string}}
+ */
 function mortgageMonthInfo(startYm, monthNumber) {
   const parts = String(startYm || '2019-07').split('-');
   const total = Number(parts[1]) - 1 + (monthNumber - 1);
@@ -77,6 +117,13 @@ function mortgageMonthInfo(startYm, monthNumber) {
     ((total % MORTGAGE_MONTHS_PER_YEAR) + MORTGAGE_MONTHS_PER_YEAR) % MORTGAGE_MONTHS_PER_YEAR;
   return { year, label: RK_MONTHS_SHORT[monthZero] + ' ' + year };
 }
+
+/**
+ * Builds filtered monthly or yearly display rows for the current toolbar state.
+ * @param {object} model computed schedules and metadata
+ * @param {{view: string, line: string, year: string}} state active filters
+ * @returns {Array<object>}
+ */
 function mortgageVisibleRows(model, state) {
   const source =
     state.line === 'tout' ? model.consolidated : model.loanSchedules[Number(state.line)] || [];
@@ -131,6 +178,13 @@ function mortgageVisibleRows(model, state) {
       return bucket;
     });
 }
+
+/**
+ * Opens the canonical Dashboard sheet modal for one installment or year row.
+ * @param {object} row
+ * @param {object} model
+ * @param {string} lineFilter
+ */
 function mortgageOpenRowSheet(row, model, lineFilter) {
   const lineTitle =
     lineFilter === 'tout'
@@ -178,6 +232,12 @@ function mortgageOpenRowSheet(row, model, lineFilter) {
     },
   });
 }
+
+/**
+ * Downloads the currently displayed schedule rows as a UTF-8 semicolon-separated CSV file.
+ * @param {Array<object>} rows
+ * @param {string} view
+ */
 function mortgageExportCsv(rows, view) {
   const header = 'Période;Capital début;Mensualité;Amortissement;Intérêts;Capital restant dû\n';
   const formatCsvNum = (val) => String(mortgageRoundCent(val)).replace('.', ',');
@@ -197,6 +257,14 @@ function mortgageExportCsv(rows, view) {
   anchor.download = 'echeancier-' + view + '.csv';
   anchor.click();
 }
+
+/**
+ * Builds a single row element for the mortgage schedule table.
+ * @param {object} row
+ * @param {object} model
+ * @param {string} lineFilter
+ * @returns {HTMLTableRowElement}
+ */
 function mortgageBuildTableRow(row, model, lineFilter) {
   const tr = el('tr', 'ouvrable' + (row.next ? ' em-suivante' : ''));
   const periodCell = el('td', 'p em-per');
@@ -212,6 +280,14 @@ function mortgageBuildTableRow(row, model, lineFilter) {
   rkMakeFocusableAction(tr, () => mortgageOpenRowSheet(row, model, lineFilter));
   return tr;
 }
+
+/**
+ * Builds the toolbar (Mensuel/Annuel segments, line filter, year filter, CSV export).
+ * @param {object} model
+ * @param {{view: string, line: string, year: string}} state
+ * @param {() => void} onRefresh
+ * @returns {HTMLElement}
+ */
 function mortgageBuildToolbar(model, state, onRefresh) {
   const bar = el('div', 'em-barre');
   bar.appendChild(
@@ -264,6 +340,14 @@ function mortgageBuildToolbar(model, state, onRefresh) {
   bar.appendChild(filters);
   return bar;
 }
+
+/**
+ * Draws the rows the first time the schedule is on view, or when `card.drawRows` asks for them:
+ * the 300 months of a loan are most of the work of the screen, for a sheet that is rarely opened.
+ * @param {HTMLElement & {drawRows?: function(): void}} card
+ * @param {function(): void} redraw
+ * @returns {void}
+ */
 function mortgageDrawWhenShown(card, redraw) {
   let isDrawn = false;
   card.drawRows = () => {
@@ -282,6 +366,12 @@ function mortgageDrawWhenShown(card, redraw) {
   });
   observer.observe(card);
 }
+
+/**
+ * Renders the interactive mortgage amortization schedule block inside Patrimoine.
+ * @param {MortgageScheduleBlock} block
+ * @returns {HTMLElement}
+ */
 function renderMortgageScheduleBlock(block) {
   const loans = block.prets || [];
   const loanSchedules = loans.map(mortgageAmortizeLoan);
@@ -312,6 +402,7 @@ function renderMortgageScheduleBlock(block) {
   table.appendChild(thead);
   table.appendChild(tbody);
   table.appendChild(tfoot);
+
   const redraw = () => {
     const rows = mortgageVisibleRows(model, state);
     periodTh.textContent = state.view === 'mensuel' ? 'Mois' : 'Année';
@@ -328,6 +419,7 @@ function renderMortgageScheduleBlock(block) {
     footRow.appendChild(el('td', 'n', ''));
     tfoot.replaceChildren(footRow);
   };
+
   card.appendChild(mortgageBuildToolbar(model, state, redraw));
   card.appendChild(table);
   mortgageDrawWhenShown(card, redraw);

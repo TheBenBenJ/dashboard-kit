@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
-"""Workouts noted in the Google calendar, without AI."""
+"""Workouts noted in the Google calendar, without AI. Writes seances-agenda.json.
+
+Some sessions are only noted there, never published on Garmin nor on Strava.
+
+Two sources:
+- the local database of the Calendar app (read-only copy of Calendar.sqlitedb): the whole history of the calendars
+  named in config.sport.agenda.calendriers, single events and occurrences of recurring series (OccurrenceCache already
+  accounts for deleted or moved occurrences). Reading ~/Library/Group Containers/group.com.apple.calendar needs full
+  disk access for the program that runs the script: without it, the history already collected is kept;
+- agenda.json of agenda.py (EventKit, from today on): today's workouts as they appear, even without database access.
+Titles are classified as cardio or strength from keywords (config.sport.agenda, accents removed); the rest is ignored.
+
+  python3 collectors/calendar_workouts.py              whole history (from a terminal with full disk access)
+  python3 collectors/calendar_workouts.py --sans-base  only today's workouts seen by EventKit (refresh.py, every hour):
+                                                       launchd never touches the database, so no access prompt pops up
+"""
 
 from __future__ import annotations
 
@@ -19,18 +34,18 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.owner import owner
-from core.paths import config_path, store_path
+from core.owner import owner  # noqa: E402
+from core.paths import config_path, store_path  # noqa: E402
 
 CALENDAR_DB = Path.home() / "Library" / "Group Containers" / "group.com.apple.calendar" / "Calendar.sqlitedb"
 OUTPUT = store_path("seances-agenda.json", ensure=True)
-CORE_DATA_EPOCH_S = 978307200
+CORE_DATA_EPOCH_S = 978307200  # 2001-01-01, origin of Core Data dates
 SECONDS_PER_MINUTE = 60
-ENTITY_TYPE_EVENT = 2
-DATABASE_COPY_SUFFIXES = ("", "-wal", "-shm")
+ENTITY_TYPE_EVENT = 2  # CalendarItem rows that are events (not reminders)
+DATABASE_COPY_SUFFIXES = ("", "-wal", "-shm")  # the WAL files hold what the app has not checkpointed yet
 SKIP_DATABASE_FLAG = "--sans-base"
-TV_WISH_MARK = "📺"
-DATABASE_ERRORS = (OSError, sqlite3.Error)
+TV_WISH_MARK = "📺"  # TV wishes added by the Dashboard (POST /tv-wish): never a workout
+DATABASE_ERRORS = (OSError, sqlite3.Error)  # PermissionError is an OSError
 
 DEFAULT_CALENDARS = [owner().calendar]
 DEFAULT_SINCE = "2018-01-01"
@@ -234,7 +249,7 @@ def read_database_rows(database: Path, calendars: list[str]) -> DatabaseRows | N
             "SELECT event_id, COALESCE(occurrence_start_date, occurrence_date, day), occurrence_end_date "
             f"FROM OccurrenceCache WHERE calendar_id IN ({marks})",
             calendar_ids,
-        ):
+        ):  # all-day series: only occurrence_date is filled
             occurrences.setdefault(event_id, []).append((start, end))
     finally:
         con.close()
@@ -248,7 +263,7 @@ def workout_from_times(
     start, end = times
     if start is None:
         return None
-    moment = datetime.datetime.fromtimestamp(start + CORE_DATA_EPOCH_S)
+    moment = datetime.datetime.fromtimestamp(start + CORE_DATA_EPOCH_S)  # Mac local time: midnight stays on its day
     duration = round((end - start) / SECONDS_PER_MINUTE) if end and not all_day else None
     return Workout(
         moment.date().isoformat(),

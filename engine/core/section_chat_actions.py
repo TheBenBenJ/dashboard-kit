@@ -1,4 +1,9 @@
+"""What the model may propose in the « Discuter » panel, and what the owner may validate: shapes and checks, pure.
 
+The model has no tool: it writes a `:::proposition` block in its answer (prompts/section-chat.md), the page shows it as
+a small form, and only the button runs it (api/section_chat/actions.py). What runs is what the form holds, checked again
+here: never the model's text directly.
+"""
 
 from __future__ import annotations
 
@@ -16,14 +21,14 @@ KIND_FIELDS = {
     TICKET: ("titre", "texte"),
 }
 FIELD_MAX_CHARS = {"titre": 80, "jour": 10, "debut": 5, "fin": 5, "lieu": 200, "texte": 4000}
-PROPOSALS_MAX = 3
+PROPOSALS_MAX = 3  # per answer: more would be a form to fill in, not a conversation
 _BLOCK_RE = re.compile(r"^[ \t]*:::[ \t]*proposition[ \t]+(\w+)[^\n]*\n(.*?)^[ \t]*:::[ \t]*$", re.M | re.S)
 _FIELD_RE = re.compile(r"^\s*(titre|jour|debut|fin|lieu)\s*\|\s*(.*?)\s*$")
 _CLOCK_RE = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 
 
 class FieldError(ValueError):
-    ...
+    """A field the owner has to correct; the message is shown on the page."""
 
 
 @dataclass(slots=True)

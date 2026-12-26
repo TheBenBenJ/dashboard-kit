@@ -1,3 +1,4 @@
+/* Mobile responsive layout and drawer overrides (loaded after core components) */
 @media (max-width: 860px) {
   body.rk .rk-barre {
     position: sticky;
@@ -28,7 +29,7 @@
   body.rk .rk-menu .rk-replier {
     display: none;
   }
-
+  /* no collapsible bar: drawer opens via ☰ */
   body.rk .rk-pil {
     height: 36px;
     padding: 0 10px;
@@ -102,7 +103,7 @@
     white-space: nowrap;
   }
 }
-
+/* ---- phone: no sidebar, the bottom tab bar (04b-tab-bar.js) replaces it ---- */
 @media (max-width: 860px) {
   body.rk .page {
     padding: 0 12px 28px !important;
@@ -122,7 +123,7 @@
     margin-bottom: 14px;
   }
 }
-
+/* large screen: centered content, header and tabs aligned on the same column */
 @media (min-width: 861px) {
   body.rk #journal,
   body.rk .scene {
@@ -134,7 +135,7 @@
     padding-right: max(32px, calc((100% - 1440px) / 2 + 32px)) !important;
   }
 }
-
+/* menu blue continues above the page: on overscroll at top, it pulls down and exposed white background; menu uses overflow:auto, hence a shadow instead of a pseudo-element */
 @media (min-width: 861px) {
   body.rk nav.themes {
     box-shadow: 0 -100vh 0 var(--rk-bleu) !important;
@@ -143,7 +144,7 @@
 body.rk nav.themes .onglet.rk-sans-lien {
   display: none !important;
 }
-
+/* phone: brand and profile fit on one line, avatar alone for profile, which holds light/dark and refresh since leaving menu */
 @media (max-width: 480px) {
   body.rk .rk-pil.rk-moi-pil {
     padding: 0 4px;
@@ -152,7 +153,7 @@ body.rk nav.themes .onglet.rk-sans-lien {
     gap: 6px;
   }
 }
-
+/* dark-mode sidebar: midnight blue instead of bright blue, which was lighter in dark mode than light mode, and active tab in solid blue */
 :root[data-theme='dark'] body.rk {
   --rk-menu: #0e1630;
   --rk-menu-picto: #5b7ff0;

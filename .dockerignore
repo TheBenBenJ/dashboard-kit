@@ -7,4 +7,9 @@
 !providers
 !chores
 !web
+# what a change of the program needs, not its running
+engine/tests
+engine/fixtures
+engine/docs
+engine/design-system
 **/__pycache__

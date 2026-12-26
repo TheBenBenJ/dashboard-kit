@@ -1,3 +1,8 @@
+/*
+ * Patrimoine › Emprunt maison: what is left to repay and its curve in one card, then the loans and
+ * what each year costs, and the references behind three rows. It rearranges the framed blocks of
+ * the part, whose data also feeds Home and the Reading view.
+ */
 const HOME_LOAN_PART = 'maison';
 const HOME_LOAN_TITLES = {
   curve: 'Capital restant dû',
@@ -9,6 +14,15 @@ const HOME_LOAN_TITLES = {
 const HOME_LOAN_INSURANCE = /^assurance /i;
 const HOME_LOAN_STEP_POINT = 'Palier.';
 const HOME_LOAN_PERCENT = 100;
+
+/**
+ * Lays out the part. Without its curve, its figures, its loans or its schedule, the blocks stay as
+ * they are.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ */
 function layoutHomeLoan(section, theme, wrappers) {
   const cards = theme.blocs
     .map((block, index) => ({ block, wrapper: wrappers[index] }))
@@ -46,6 +60,13 @@ function layoutHomeLoan(section, theme, wrappers) {
     if (card) card.wrapper.remove();
   });
 }
+/**
+ * « Ton emprunt »: what is left, when it is paid, and the curve down to the last payment.
+ *
+ * @param {{figures: Array<KpiItem>, schedule: MortgageScheduleBlock, curve: AreaBlock}} parts -
+ *   figures: balance, monthly payment, payments made, interest paid
+ * @returns {HTMLElement}
+ */
 function buildHomeLoanCard({ figures, schedule, curve }) {
   const [balance, payment, , interest] = figures;
   const content = el('div', 'rk-contenu bk-ana-in');
@@ -75,9 +96,21 @@ function buildHomeLoanCard({ figures, schedule, curve }) {
   content.appendChild(buildHomeLoanCurve(curve, schedule));
   return rkCard({ className: 'bk-ana', title: 'Ton emprunt', content });
 }
+/**
+ * @param {AreaBlock} curve - categories « juin 2034 (M180) »
+ * @param {number} index
+ * @returns {string} « juin 2034 »
+ */
 function homeLoanMonth(curve, index) {
   return curve.categories[index].replace(/ \(M\d+\)$/, '');
 }
+/**
+ * The curve of the home loan: all its loans together, today and the end of the short ones.
+ *
+ * @param {AreaBlock} curve - one series per loan, month by month
+ * @param {MortgageScheduleBlock} schedule - `payees` months are behind, `palier` ends short loans
+ * @returns {HTMLElement}
+ */
 function buildHomeLoanCurve(curve, { payees, palier }) {
   const months = curve.categories.length;
   const marks = [];
@@ -98,9 +131,20 @@ function buildHomeLoanCurve(curve, { payees, palier }) {
     color: 'rk-c-violet',
   });
 }
+/**
+ * The balance of a loan: solid up to today, dotted after. The names sit in the page, not in the
+ * drawing, which stretches to its card.
+ *
+ * @param {{balances: Array<number>, today: number, start: string, end: string, color: string,
+ *   marks: Array<{index: number, text: string, main?: boolean}>,
+ *   final?: {value: string, text: string}}} loan - `today` is an index of `balances`; `final` is a
+ *   last payment made at once, drawn as the fall at the end
+ * @returns {HTMLElement}
+ */
 function buildLoanCurve({ balances, today, marks, start, end, color, final }) {
   const last = balances.length - 1;
   const highest = Math.max(...balances);
+  /* a last payment made at once falls straight down at the end */
   const width = final && last > 1 ? last - 1 : last;
   const x = (index) => Math.min(index / width, 1) * HOME_LOAN_PERCENT;
   const y = (index) => (1 - balances[index] / highest) * HOME_LOAN_PERCENT;
@@ -148,6 +192,15 @@ function buildLoanCurve({ balances, today, marks, start, end, color, final }) {
   box.appendChild(axis);
   return box;
 }
+/**
+ * The loans, the biggest balance first.
+ *
+ * @param {TableBlock} table - Ligne, Capital, Taux, Durée, Mensualité, Intérêts, Restant dû, Fin
+ * @param {Array<{couleur: string, differe?: number}>} lines - the same loans, in the same order
+ * @param {AnalysisPoint} [step] - what happens when the short loans end
+ * @returns {Array<{name: string, brand: string|null, color: string, note: string,
+ *   balance: number, end: string, figures: Array<Object>, text: string}>}
+ */
 function homeLoanLines(table, lines, step) {
   return table.lignes
     .map(([name, capital, rate, duration, payment, interest, balance, end], index) => ({
@@ -169,6 +222,12 @@ function homeLoanLines(table, lines, step) {
     }))
     .sort((a, b) => b.balance - a.balance);
 }
+/**
+ * « Tes prêts »: a click opens the loan's sheet.
+ *
+ * @param {Array<Object>} lines - see homeLoanLines
+ * @returns {HTMLElement}
+ */
 function buildHomeLoanLines(lines) {
   const list = el('ul', 'rk-liste rk-contenu pret-lignes');
   lines.forEach((line) => {
@@ -194,9 +253,15 @@ function buildHomeLoanLines(lines) {
   });
   return rkCard({ title: lines.length > 1 ? 'Tes prêts' : 'Ton prêt', content: list });
 }
+/**
+ * @param {string|null} brand
+ * @param {string} icon - shown without a known brand
+ * @returns {{picture: string|HTMLElement, logo: boolean}} for rkListRow
+ */
 function loanPicture(brand, icon) {
   return rkRowPicture(brand ? rkResolveBrand(brand) : null, icon);
 }
+/** @param {Object} line - see homeLoanLines */
 function openHomeLoanSheet(line) {
   rkOpenSheetModal({
     title: line.name,
@@ -211,6 +276,14 @@ function openHomeLoanSheet(line) {
     },
   });
 }
+/**
+ * « Ce que tu paies chaque année »: one column per year, this year in full colour. The line under
+ * the title says the amounts of the year pointed or touched.
+ *
+ * @param {BarsBlock} block - series: capital, interest, year by year
+ * @param {MortgageScheduleBlock} schedule - its start gives the first year
+ * @returns {HTMLElement}
+ */
 function buildHomeLoanYears(block, schedule) {
   const [capital, interest] = block.series;
   const first = mortgageMonthInfo(schedule.debut, 1).year;
@@ -232,6 +305,17 @@ function buildHomeLoanYears(block, schedule) {
   content.appendChild(buildPointedColumns({ columns, current: current - first, axis }));
   return rkCard({ title: 'Ce que tu paies chaque année', content });
 }
+/**
+ * Stacked columns of which one is in full colour: the line above says the amounts of the column
+ * pointed or touched, that one otherwise.
+ *
+ * @param {{columns: Array<{title: string, text?: string, forecast?: boolean,
+ *   parts: Array<{name: string, color: string, value: number}>,
+ *   bars: Array<{color: string, value: number}>}>, current: number, axis: Array<string>}} chart -
+ *   `parts` are written, `bars` are drawn from top to bottom, hatched for a `forecast`; `axis`: a name per column, or the
+ *   first and the last
+ * @returns {HTMLElement}
+ */
 function buildPointedColumns({ columns, current, axis }) {
   const heights = columns.map(({ bars }) => bars.reduce((sum, bar) => sum + bar.value, 0));
   const highest = Math.max(...heights, 1);
@@ -266,6 +350,12 @@ function buildPointedColumns({ columns, current, axis }) {
   content.appendChild(names);
   return content;
 }
+/**
+ * @param {string} color - a colour token
+ * @param {string} name
+ * @param {number} value - euros
+ * @returns {HTMLElement}
+ */
 function homeLoanKey(color, name, value) {
   const key = el('span');
   const dot = el('i', 'pret-point');
@@ -274,6 +364,13 @@ function homeLoanKey(color, name, value) {
   key.appendChild(document.createTextNode(name + ' ' + formatEuros(value)));
   return key;
 }
+/**
+ * The month by month schedule, the file and the insurances, each in its sheet.
+ *
+ * @param {HTMLElement} scheduleCard - the schedule already drawn, the same at each opening
+ * @param {TableBlock|null} file - Élément, Détail
+ * @returns {HTMLElement}
+ */
 function buildHomeLoanReferences(scheduleCard, file) {
   const rows = loanTableRows(file);
   const insurances = rows.filter((row) => HOME_LOAN_INSURANCE.test(row.name));
@@ -305,6 +402,13 @@ function buildHomeLoanReferences(scheduleCard, file) {
   });
   return buildLoanReferences(references);
 }
+/**
+ * The last card of a loan's screen: each line opens its sheet.
+ *
+ * @param {Array<{title: string, subtitle: string, fill?: Function, open?: Function}>} references -
+ *   `open` replaces the sheet, for a page elsewhere
+ * @returns {HTMLElement}
+ */
 function buildLoanReferences(references) {
   const list = el('ul', 'rk-liste pret-renvois');
   references.forEach(({ title, subtitle, fill, open }) => {
@@ -314,6 +418,10 @@ function buildLoanReferences(references) {
   });
   return rkCard({ bare: true, content: list });
 }
+/**
+ * @param {TableBlock|null} table - its first column names the row, its last one says it
+ * @returns {Array<{name: string, text: string, brand?: string|null}>}
+ */
 function loanTableRows(table) {
   return (table ? table.lignes : []).map((cells, index) => {
     return {
@@ -323,6 +431,11 @@ function loanTableRows(table) {
     };
   });
 }
+/**
+ * The schedule starts in the past: it opens on the next payment, the last one paid just above.
+ *
+ * @param {HTMLElement} scheduleCard
+ */
 function showHomeLoanNextMonth(scheduleCard) {
   const next = scheduleCard.querySelector('.em-suivante');
   if (!next) return;
@@ -330,10 +443,19 @@ function showHomeLoanNextMonth(scheduleCard) {
   const first = next.previousElementSibling || next;
   months.scrollTop += first.getBoundingClientRect().top - months.getBoundingClientRect().top;
 }
+/**
+ * @param {Array<{name: string}>} rows
+ * @returns {string} « Banque, opération, copropriété »
+ */
 function homeLoanNames(rows) {
   const names = rows.map((row) => row.name).join(', ');
   return names.charAt(0).toUpperCase() + names.slice(1).toLowerCase();
 }
+/**
+ * @param {HTMLElement} area
+ * @param {Array<{name: string, text: string, brand?: string|null}>} rows
+ * @param {{plain?: boolean}} [options] - `plain`: no pictogram, for short facts
+ */
 function fillLoanRows(area, rows, { plain = false } = {}) {
   const list = el('ul', 'rk-liste pret-dossier');
   rows.forEach(({ name, text, brand }) => {

@@ -1,4 +1,8 @@
-"""Template assembly and JavaScript syntax validation (`node --check`)."""
+"""Template assembly and JavaScript syntax validation (`node --check`).
+
+Shared by `build_site.py` and `tools/capture.py` so every build and capture uses the exact same assembled HTML from
+`brief-template.html` + `src/`.
+"""
 
 from __future__ import annotations
 
@@ -23,11 +27,15 @@ logger = logging.getLogger(__name__)
 
 CSS_MARKER = "/* {{SRC_CSS}} */"
 JS_MARKER = "/* {{SRC_JS}} */"
+# The script that paints the loading shapes before the stylesheet's screens and the application: always inlined.
 BOOT_MARKER = "/* {{SRC_BOOT}} */"
 SUBDIRS = ("core", "blocks")
 CHECKED_JS_SUBDIRS = ("boot", *SUBDIRS)
+# Files that only document the code (JSDoc typedefs): syntax-checked like the others, never shipped in the page.
 DOCUMENTATION_ONLY = frozenset({"00-types.js"})
+# Under data/cache: the fingerprint of the last JavaScript that passed every `node --check`.
 JS_CHECK_STAMP = "js-check.json"
+# Logos kept in assets/brands, by the marker that stands for them in the JavaScript.
 BRAND_LOGOS = {
     "__WHATSAPP_LOGO_BASE64__": "whatsapp.svg",
     "__PEUGEOT_LOGO_BASE64__": "peugeot.svg",
@@ -37,6 +45,7 @@ BRAND_LOGOS = {
 }
 GLOW_MARKER = re.compile(r"__([A-Z_]+)_GLOW_BASE64__")
 FOOTBALL_PITCH_MARKER = "__FOOTBALL_PITCH_BASE64__"
+# Files the stylesheet carries, by the marker that stands for them in `src/css`.
 STYLE_FILES = {
     FOOTBALL_PITCH_MARKER: "sports/football-pitch.jpg",
     "__GEIST_LATIN_BASE64__": "fonts/geist-latin.woff2",
@@ -67,7 +76,10 @@ def _embed_style_files(text: str, root: Path) -> str:
 
 
 def _embed_brand_glows(text: str, root: Path) -> str:
-    """Replace `__APPLE_HEALTH_GLOW_BASE64__` with `apple-health-glow.webp`, and so on for every glow a script names."""
+    """Replace `__APPLE_HEALTH_GLOW_BASE64__` with `apple-health-glow.webp`, and so on for every glow a script names.
+
+    The file name comes from the marker so that a new card backdrop needs no change here.
+    """
     return GLOW_MARKER.sub(
         lambda marker: _embedded("brands", f"{marker[1].lower().replace('_', '-')}-glow.webp", root=root), text
     )
@@ -82,7 +94,10 @@ def added_files(suffix: str, root: Path = ROOT) -> list[Path]:
 
 
 def page_files(base_dir: Path, suffix: str) -> list[Path]:
-    """The files of the page in the order it loads them: `core/`, then `blocks/` and the added modules', by name."""
+    """The files of the page in the order it loads them: `core/`, then `blocks/` and the added modules', by name.
+
+    A module's files sit among the blocks: `addons/admin/css/07b-office.css` keeps its rank in the cascade.
+    """
     core, blocks = ([path for path in (base_dir / sub).glob(f"*{suffix}") if path.is_file()] for sub in SUBDIRS)
     blocks += added_files(suffix, base_dir.parent.parent)
     return sorted(core) + sorted(blocks, key=lambda path: path.name)
@@ -231,7 +246,12 @@ def validate_html_scripts(html: str, label: str = "brief.html") -> None:
 
 
 def js_check_fingerprint(node_bin: str, html: str, root: Path = ROOT) -> str:
-    """sha256 of what the `node --check` verdicts depend on: node itself, the src/js files and the page's scripts."""
+    """sha256 of what the `node --check` verdicts depend on: node itself, the src/js files and the page's scripts.
+
+    The scripts are those `validate_html_scripts` checks. The data sits in an `application/json` script, which
+    `extract_scripts` leaves out, so a new build of the same code gives the same fingerprint. Each part is
+    length-prefixed so that two different inputs cannot hash alike by moving bytes from one part to the next.
+    """
     digest = hashlib.sha256()
     node_stat = os.stat(node_bin)
     digest.update(f"node {os.path.realpath(node_bin)} {node_stat.st_size} {node_stat.st_mtime_ns}\n".encode())
@@ -269,7 +289,13 @@ def _record_checked_fingerprint(fingerprint: str) -> None:
 
 
 def validate_page_javascript(html: str, root: Path = ROOT, label: str = "brief.html") -> None:
-    """`validate_js_files` then `validate_html_scripts`, skipped when this exact JavaScript already passed them."""
+    """`validate_js_files` then `validate_html_scripts`, skipped when this exact JavaScript already passed them.
+
+    Why: they start one node process per src/js file and per page script (3.1 s of every build on the server), and
+    every refresh pass rebuilds the page while the code changes only a few times a day. The stamp is written only
+    after both checks passed (a failing check exits first), so broken code is checked, and fails, on every build
+    until it is fixed. Without node, both checks print their warning as before and nothing is recorded.
+    """
     node_bin = shutil.which("node")
     fingerprint = js_check_fingerprint(node_bin, html, root) if node_bin else None
     if fingerprint is not None and fingerprint == _last_checked_fingerprint():

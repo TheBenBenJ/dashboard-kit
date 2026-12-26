@@ -1,8 +1,12 @@
+/* Phone tab bar (04b-tab-bar.js): the four groups in a floating capsule at the bottom, then « Lecture » right of
+   Outils. Layout here; the glass look is in 95-verre.css. Hidden on a wide screen, where the sidebar stays. Under the
+   sheets (.rk-lecteur, 80), above the page. */
 body.rk .rk-tabbar {
   display: none;
 }
 @media (max-width: 860px) {
-
+  /* the bar sits low, over the iPhone home indicator like the system tab bars: 14 px into the 34 px safe area, never
+     closer than 8 px to the screen edge */
   body.rk {
     --tb-h: 62px;
     --tb-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 14px));
@@ -31,7 +35,7 @@ body.rk .rk-tabbar {
     user-select: none;
     -webkit-user-select: none;
   }
-
+  /* bottom to top: the bent copy of the page, the veil of the glass, the bubble, the buttons */
   body.rk .rk-tb-capsule::before {
     content: '';
     position: absolute;
@@ -39,13 +43,13 @@ body.rk .rk-tabbar {
     border-radius: inherit;
     pointer-events: none;
   }
-
+  /* generated first, so it would lie under the copy without a level of its own */
   body.rk .rk-tb-capsule::before,
   body.rk .rk-tb-bubble,
   body.rk .rk-tb-btn {
     z-index: 1;
   }
-
+  /* cut to the shape of the bar; never a graphics layer of its own (04d-glass-lens.js) */
   body.rk .rk-tb-lens {
     position: absolute;
     inset: 0;
@@ -70,7 +74,7 @@ body.rk .rk-tabbar {
   body.rk .rk-tb-held > .rk-tb-bubble {
     scale: 1.08 1.12;
   }
-
+  /* under the finger: right behind it, larger than the bar, and enlarging what it passes over */
   body.rk .rk-tb-carried > .rk-tb-bubble {
     scale: 1.12 1.2;
     transition-duration: 0.1s, 0.25s, 0.25s;
@@ -109,12 +113,13 @@ body.rk .rk-tabbar {
     width: 22px;
     height: 22px;
   }
-
+  /* the page ends above the bar: its height, its gap to the screen edge and 26 px of air */
   body.rk .page {
     padding-bottom: calc(var(--tb-h) + var(--tb-bottom) + 26px) !important;
   }
 }
-
+/* inside the lens (04d-glass-lens.js): these rules only match in its shadow tree, which holds copies of the page */
+/* the two wrappers only carry the classes of the page: no box, so no background over the middle of the bar */
 :host > .rk-lens-root,
 :host > .rk-lens-root > rk-lens-body.rk {
   display: contents;
@@ -127,7 +132,8 @@ body.rk .rk-tabbar {
   position: absolute;
   overflow: hidden;
 }
-
+/* what a pane fills: the straight edges, or a round end, half of a stack of discs with
+   the smallest on top */
 .rk-lens-root :is(.rk-lens-edges, .rk-lens-end) {
   top: 0;
   bottom: 0;

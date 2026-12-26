@@ -1,4 +1,10 @@
+"""The recent WhatsApp and Messages conversations and the missed calls the Mac relays (`dashboard-messages.json`).
 
+Written on the Mac by `collectors/messages.py --relay`, pushed every 5 minutes by the Mac relay (`mac/mac-relay.sh` of
+home-server) into the server's relay folder, read by `write_brief_parts/message_pipeline.py`, which turns the upcoming
+events they mention and the calls to return into « À traiter » items. The keys are English: a contract between those
+two programs only, never sent to the page (the page gets only the items' summaries).
+"""
 
 from __future__ import annotations
 
@@ -9,12 +15,12 @@ from typing import Any
 
 RELAY_FILE = "dashboard-messages.json"
 SOURCE_STATE_OK = "ok"
-SOURCE_STATE_MISSING = "missing"
-SOURCE_STATE_DENIED = "denied"
-SOURCE_STATE_NO_JUNK_FILTER = "no junk filter"
-SOURCES = ("messages", "whatsapp")
-CALLS_SOURCE = "calls"
-READ_SOURCES = (*SOURCES, CALLS_SOURCE)
+SOURCE_STATE_MISSING = "missing"  # the app is not installed on the Mac: nothing to report
+SOURCE_STATE_DENIED = "denied"  # macOS refused the access (Full Disk Access of « Dashboard messages »)
+SOURCE_STATE_NO_JUNK_FILTER = "no junk filter"  # the calls are read, but the junk column is absent: junk is unknown
+SOURCES = ("messages", "whatsapp")  # the sources of conversations
+CALLS_SOURCE = "calls"  # the Mac's call history: the iPhone's calls, synced through iCloud
+READ_SOURCES = (*SOURCES, CALLS_SOURCE)  # every source the Mac's reader reports a state for
 
 
 def _text(data: dict[str, Any], key: str) -> str:
@@ -27,7 +33,7 @@ def _text(data: dict[str, Any], key: str) -> str:
 
 @dataclass(slots=True, frozen=True)
 class RelayedMessage:
-
+    """One message of a conversation: when, who (empty when the owner wrote it) and what."""
 
     at: str
     from_me: bool
@@ -56,7 +62,11 @@ class RelayedMessage:
 
 @dataclass(slots=True)
 class Conversation:
-    """One conversation: its stable key (`<source>:<chat>`), the app it comes from, its name and its last messages."""
+    """One conversation: its stable key (`<source>:<chat>`), the app it comes from, its name and its last messages.
+
+    `contact` is the other person's address for a conversation with one person (a phone number for WhatsApp, a number
+    or an e-mail for Messages), empty for a group.
+    """
 
     key: str
     source: str
@@ -102,7 +112,11 @@ class Conversation:
 
 @dataclass(slots=True, frozen=True)
 class MissedCall:
-    """Someone to call back: calls left unanswered since the last call with them, in either direction."""
+    """Someone to call back: calls left unanswered since the last call with them, in either direction.
+
+    `key` is stable per caller (`call:<number's last digits or address>`), `number` what to dial ("" when the caller
+    is only known by an e-mail, as on FaceTime), `service` the app that rang ("phone", "facetime", "whatsapp").
+    """
 
     key: str
     caller: str
@@ -143,7 +157,8 @@ class MissedCall:
 
 @dataclass(slots=True)
 class MessagesRelay:
-
+    """What the Mac read: when, over how many days, the state of each source, the conversations, the error of a
+    failed reading (the conversations and calls of the last good reading are then kept) and the calls to return."""
 
     read_at: str
     days: int
@@ -170,7 +185,7 @@ class MessagesRelay:
             raise ValueError("relay: object expected")
         sources = data.get("sources", {})
         conversations = data.get("conversations", [])
-        missed_calls = data.get("missed_calls", [])
+        missed_calls = data.get("missed_calls", [])  # absent from the relays written before the calls were read
         if not isinstance(sources, dict) or not isinstance(conversations, list) or not isinstance(missed_calls, list):
             raise ValueError("relay: sources object, conversations and missed_calls lists expected")
         return cls(
@@ -184,7 +199,7 @@ class MessagesRelay:
 
 
 def read_relay(path: Path) -> MessagesRelay | None:
-
+    """The relay at `path`, None when the Mac never sent one; a damaged file raises ValueError."""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:

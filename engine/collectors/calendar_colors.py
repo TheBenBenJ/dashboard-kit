@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Apply the Google Calendar color code (core/calendar_categories.py) on the Dashboard refresh schedule."""
+"""Apply the Google Calendar color code (core/calendar_categories.py) on the Dashboard refresh schedule.
+
+Two passes per refresh: new events get the color of their category once, and a backfill re-colors the past months and
+the coming year once per rules version. Neither pass ever overwrites a color chosen by hand: an event is re-colored only
+when it has no color or still carries the color the automation gave it.
+"""
 
 from __future__ import annotations
 
@@ -17,26 +22,28 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.calendar_workouts import Settings, classify_title, normalize_title, read_settings
-from core import google_api
-from core.calendar_categories import (
+from collectors.calendar_workouts import Settings, classify_title, normalize_title, read_settings  # noqa: E402
+from core import google_api  # noqa: E402
+from core.calendar_categories import (  # noqa: E402
     LEGACY_AUTOMATIC_COLORS,
     RULES_VERSION,
     CalendarCategory,
     categorize,
 )
-from core.clock import utc_now
-from core.json_store import write_json_atomic
-from core.paths import store_path
-from core.refresh_log import record_incident
+from core.clock import utc_now  # noqa: E402
+from core.json_store import write_json_atomic  # noqa: E402
+from core.paths import store_path  # noqa: E402
+from core.refresh_log import record_incident  # noqa: E402
 
 API = "https://www.googleapis.com/calendar/v3"
 LOOKBACK = datetime.timedelta(minutes=5)
-BACKFILL_PAST = datetime.timedelta(days=183)
-BACKFILL_AHEAD = datetime.timedelta(days=366)
+BACKFILL_PAST = datetime.timedelta(days=183)  # « les mois précédents »: about six months
+BACKFILL_AHEAD = datetime.timedelta(days=366)  # events already planned for the coming year
+# Google Calendar answers about ten writes a second; a capped pass stays well within the refresh step's 120 s budget
 MAX_BACKFILL_PATCHES = 100
 TV_WISH_MARK = "📺"
 WORKOUT_WORDS = ("tennis", "yoga", "padel", "escalade", "boxe", "squash", "training", "fitness")
+# events whose color Google refuses to change or that are not real appointments
 SKIPPED_EVENT_TYPES = frozenset({"birthday", "workingLocation", "outOfOffice", "focusTime"})
 PERMANENT_HTTP_ERRORS = frozenset({400, 404})
 PATCHED, REFUSED, FAILED = "patched", "refused", "failed"
@@ -106,7 +113,11 @@ def events_url(calendar_id: str) -> str:
 
 
 def patch_color(url: str, event_id: str, color: str) -> str:
-    """Change only the event's color, without notifying guests."""
+    """Change only the event's color, without notifying guests.
+
+    Returns `PATCHED`, `REFUSED` when Google rejects this one event for good (400 or 404: kept out of later passes so
+    one odd event cannot block the backfill or report an incident every ten minutes) or `FAILED` (retried later).
+    """
     try:
         google_api.call(
             f"{url}/{urllib.parse.quote(event_id, safe='')}", "PATCH", {"colorId": color}, sendUpdates="none"
@@ -181,7 +192,11 @@ def is_automatic(event: dict[str, Any], entry: dict[str, Any]) -> bool:
 def backfill_calendar(
     calendar: dict[str, Any], state: dict[str, Any], started: datetime.datetime, settings: Settings, budget: int
 ) -> PassResult:
-    """Apply the color code to past and upcoming events, at most `budget` patches; the rest waits for the next pass."""
+    """Apply the color code to past and upcoming events, at most `budget` patches; the rest waits for the next pass.
+
+    Recurring series are read unexpanded (`singleEvents` false) so the series itself is colored, not one exception per
+    occurrence.
+    """
     entry = calendar_state(state, calendar["id"])
     url = events_url(calendar["id"])
     window = {"timeMin": (started - BACKFILL_PAST).isoformat(), "timeMax": (started + BACKFILL_AHEAD).isoformat()}
@@ -228,7 +243,7 @@ def run_backfill(
     if calendar["id"] in done:
         return PassResult()
     if budget <= 0:
-        return PassResult(pending=1)
+        return PassResult(pending=1)  # nothing patched yet: the whole calendar waits for the next pass
     result = backfill_calendar(calendar, state, started, settings, budget)
     if not result.pending and not result.failures:
         done.append(calendar["id"])

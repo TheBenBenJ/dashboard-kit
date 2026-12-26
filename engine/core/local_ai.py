@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
+"""Calls to the local language model (mlx-serve on the Mac, llama-server on Linux, 127.0.0.1:11234).
 
+Used for the Dashboard's short writings. One task per call, its own data only, an answer forced into JSON by a schema,
+temperature 0 and no visible reasoning: the model writes, the calling script checks (length, numbers, vocabulary) and
+keeps its fallback text when the check fails. With no server or no model, `answer` gives None and nothing breaks.
+
+Server: launchd `<app prefix>.dashboard.mlx` (`mlx-serve serve`, models loaded on demand, one at a time, freed after
+15 minutes without a request). Model: routine-config.json -> redaction.modele.
+
+  python3 core/local_ai.py etat      # the server, the chosen model, the available models
+"""
 
 from __future__ import annotations
 
@@ -18,17 +28,21 @@ from core.logging_setup import cli_emit
 from core.owner import owner
 from core.paths import config_path
 
-MACHINE_MODEL_URL = "http://127.0.0.1:11234"
+MACHINE_MODEL_URL = "http://127.0.0.1:11234"  # the model this machine runs, whose work the office shows
+# Who answers the questions of the page: that model, or the AI chosen in the program around this one.
 SERVER_URL = (os.environ.get("DASHBOARD_AI_URL") or MACHINE_MODEL_URL).rstrip("/")
 DEFAULT_MODEL = "mlx-community/Qwen3.5-9B-MLX-4bit"
 LAUNCHD_LABEL = f"{owner().mac.app_prefix}.dashboard.mlx"
 HEALTH_TIMEOUT_SECONDS = 3
 MODELS_TIMEOUT_SECONDS = 5
-RESTART_WAIT_SECONDS = 15
+RESTART_WAIT_SECONDS = 15  # launchd needs about this long to bring the server back
 DEFAULT_MAX_TOKENS = 700
 DEFAULT_CALL_TIMEOUT_SECONDS = 180
+# What a call to the server can raise: the network (OSError covers timeouts and URLError), a cut HTTP exchange,
+# bad JSON.
 SERVER_ERRORS = (OSError, http.client.HTTPException, ValueError)
 
+# Calls counted since the start of the pass: the keys are written to the brief's data (French, read by the page).
 STATS: dict[str, Any] = {"appels": 0, "echecs": 0, "secondes": 0.0, "jetons": 0}
 
 
@@ -64,7 +78,7 @@ def server_ready(restart: bool = True) -> bool:
         return False
     if _is_healthy():
         return True
-    if not restart or sys.platform != "darwin":
+    if not restart or sys.platform != "darwin":  # on the server, systemd restarts the model itself
         return False
     subprocess.run(["launchctl", "kickstart", f"gui/{os.getuid()}/{LAUNCHD_LABEL}"], capture_output=True)
     for _ in range(RESTART_WAIT_SECONDS):
@@ -83,9 +97,14 @@ def list_models() -> list[dict[str, Any]]:
 
 
 def chosen_model() -> str | None:
-    """The configured model if present and able to follow a JSON schema, else the one already loaded, else the 9B."""
+    """The configured model if present and able to follow a JSON schema, else the one already loaded, else the 9B.
+
+    Around this program, the person chose it there.
+    """
     if (around := given_ai()) is not None:
         return around.writer or None
+    # llama-server (the Linux server) does not declare its capabilities but accepts a JSON schema: with no list, the
+    # model is kept.
     usable = [m for m in list_models() if "json_schema" in m.get("capabilities", ["json_schema"])]
     ids = [m["id"] for m in usable]
     wanted = read_config().get("modele") or DEFAULT_MODEL
@@ -97,7 +116,10 @@ def chosen_model() -> str | None:
 
 @dataclass(frozen=True, slots=True)
 class CallOptions:
-    """How one call to the model is made."""
+    """How one call to the model is made.
+
+    `name` labels the schema for the server; `model` forces a model instead of the chosen one.
+    """
 
     max_tokens: int = DEFAULT_MAX_TOKENS
     timeout: float = DEFAULT_CALL_TIMEOUT_SECONDS
@@ -105,8 +127,11 @@ class CallOptions:
     model: str | None = None
 
 
-def answer(system: str, data: Any, schema: dict[str, Any], options: CallOptions = CallOptions()) -> Any:
-    """Send an instruction and its data; return the JSON that follows the schema, or None."""
+def answer(system: str, data: Any, schema: dict[str, Any], options: CallOptions = CallOptions()) -> Any:  # noqa: B008
+    """Send an instruction and its data; return the JSON that follows the schema, or None.
+
+    None means: no server, a timeout, an unreadable answer or no usable model.
+    """
     model = options.model or chosen_model()
     if not model:
         return None

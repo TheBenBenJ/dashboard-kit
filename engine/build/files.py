@@ -24,6 +24,7 @@ XATTR_TIMEOUT_S = 5
 DRIVE_PAGE_SIZE = 1000
 SECONDS_PER_MINUTE = 60
 
+# Product-specific icons so Docs, Sheets, and Slides are distinguishable.
 DRIVE_LOGO = "https://www.gstatic.com/images/branding/product/2x/{}_48dp.png"
 
 DRIVE_TYPES = {

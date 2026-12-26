@@ -1,3 +1,4 @@
+/* ==== logbook: structure and surface ==== */
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -158,7 +159,7 @@ nav.themes .marque span::first-letter {
   background: var(--surface);
   border-color: var(--trait-2);
 }
-
+/* surface: borders only, single tint */
 .carte {
   background: var(--surface);
   border: 1px solid var(--trait);
@@ -323,7 +324,7 @@ table.t th {
 .afaire li {
   padding: 10px 16px;
 }
-
+/* log: day on the left, to-do and reading on the right */
 #journal {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -544,7 +545,7 @@ table.t th {
     grid-template-columns: 1fr;
   }
 }
-
+/* ---- phone: bottom tab bar ---- */
 @media (max-width: 860px) {
   .page {
     display: block;
@@ -688,7 +689,7 @@ table.t th {
     grid-template-columns: 180px minmax(0, 1fr);
   }
 }
-
+/* ---- icons (base) and fixes ---- */
 .ico {
   width: 1em;
   height: 1em;
@@ -741,4 +742,4 @@ table.t th {
 .journal-droite .afaire li:last-child {
   border-bottom: 0;
 }
-
+/* no more 220 px cap on .anneau: six-line legend of "Tes charges fixes" overflowed the tile and the last line was clipped */

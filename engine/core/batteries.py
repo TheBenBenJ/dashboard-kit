@@ -1,4 +1,9 @@
+"""Shared Mac, relayed, and stored device battery readers.
 
+Provides stdlib-only helpers so both `api/` routes and `collectors/batteries.py` can read local macOS
+(`pmset`, `ioreg`, `system_profiler`), relayed Linux, and stored `batteries.json` readings without upward
+layer imports or import-time directory creation.
+"""
 
 from __future__ import annotations
 
@@ -22,7 +27,7 @@ from core.paths import store_path
 logger = logging.getLogger(__name__)
 
 BATTERY_COMMAND_TIMEOUT_SECONDS = 8
-BATTERY_RELAY_FRESH_SECONDS = 900
+BATTERY_RELAY_FRESH_SECONDS = 900  # a relayed reading older than 15 min counts as disconnected
 BATTERY_ERRORS = (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError, ExpatError)
 
 BATTERY_TYPES: dict[str, str] = {
@@ -49,7 +54,11 @@ CommandRunner = Callable[..., bytes]
 
 @dataclass(slots=True)
 class BluetoothBattery:
+    """One paired Bluetooth device in the battery list of the Home screen (the Mac reads it, the API serves it).
 
+    `to_dict()` writes the wire keys the front reads; `case_level` is the charging case of earbuds (None otherwise)
+    and `direct` says the reading comes from the device itself rather than from the stored file.
+    """
 
     name: str
     kind: str
@@ -76,7 +85,7 @@ class BluetoothBattery:
 
 @dataclass(slots=True)
 class MacBattery:
-
+    """The internal battery of the Mac in the battery list."""
 
     name: str
     kind: str
@@ -132,7 +141,7 @@ def default_caches_dir() -> Path:
 
 
 def default_mac_relay_file() -> Path:
-
+    """Return the relayed Mac batteries JSON path lazily, honoring `DASHBOARD_MAC_RELAY`."""
     relay_dir = Path(os.environ.get("DASHBOARD_MAC_RELAY") or default_caches_dir())
     return relay_dir / "dashboard-batteries-mac.json"
 
@@ -278,7 +287,7 @@ def _read_bluetooth_batteries(
 
 
 def read_relayed_batteries(mac_file: Path | None = None, *, now_ts: float | None = None) -> list[dict[str, Any]]:
-
+    """Read Mac batteries relayed to Linux every 5 minutes, returning `[]` when missing or unreadable."""
     target = mac_file if mac_file is not None else default_mac_relay_file()
     if not target.exists():
         return []
@@ -305,7 +314,7 @@ def read_relayed_batteries(mac_file: Path | None = None, *, now_ts: float | None
 def read_local_batteries(
     *, platform: str | None = None, mac_file: Path | None = None, run_cmd: CommandRunner | None = None
 ) -> list[dict[str, Any]]:
-
+    """Read local Mac batteries (`pmset`, `ioreg`, Bluetooth), or relayed readings outside macOS."""
     active_platform = platform if platform is not None else sys.platform
     if active_platform != "darwin":
         return read_relayed_batteries(mac_file=mac_file)

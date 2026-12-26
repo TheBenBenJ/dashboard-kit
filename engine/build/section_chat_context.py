@@ -1,4 +1,9 @@
-"""What the « Discuter » panel sends to the model: the section's figures, Pacing, the memory card and the exchange."""
+"""What the « Discuter » panel sends to the model: the section's figures, Pacing, the memory card and the exchange.
+
+Pure functions: the caller reads the files. The blocks of the page are cut down to what a reader needs: drawing keys and
+anything that places the owner on a map (GPS track, place, links) are left out, and the whole is bounded because it is
+sent again with every message, on the same Claude subscription as the coding agents.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +15,7 @@ from typing import Any
 from core.owner import owner
 from core.section_chat_store import MODEL, ChatMessage, MemoryCard
 
+# Every section outside administration that has figures of its own to talk about.
 SECTIONS = {
     "a-traiter": "À traiter",
     "foot": "Sport",
@@ -24,11 +30,13 @@ SECTIONS = {
     "courses": "Courses",
     "voiture": "Voiture",
 }
+# Sections that overlap read each other's memory card; the figures stay those of the section on screen.
 CARD_GROUPS = (("sante", "pacing", "forme"), ("budget", "finances", "patrimoine", "freelance"))
 HEALTH_SECTIONS = CARD_GROUPS[0]
-PACING_SECTIONS = (*HEALTH_SECTIONS, "a-traiter")
+PACING_SECTIONS = (*HEALTH_SECTIONS, "a-traiter")  # planning a day also depends on the energy of the day
 PACING_BLOCKS = ("pacing_jour", "analyse", "pacing_palier")
 SKIPPED_BLOCKS = ("note",)
+# Drawing, links and places: useless or too private for the conversation.
 SKIPPED_KEYS = frozenset(
     {
         "ico",
@@ -59,10 +67,11 @@ SKIPPED_KEYS = frozenset(
         "immatriculation",
     }
 )
+# An IBAN, or a long run of digits (contract, account, customer): of no use to an answer.
 _REFERENCE_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b|\d{8,}")
 TEXT_MAX_CHARS = 600
-LIST_MAX_ITEMS = 60
-BLOCK_MAX_CHARS = 20_000
+LIST_MAX_ITEMS = 60  # the last ones: the recent days
+BLOCK_MAX_CHARS = 20_000  # the agenda and the month of the budget are the largest
 SECTION_MAX_CHARS = 40_000
 PACING_MAX_CHARS = 12_000
 FILE_MAX_CHARS = 8_000
@@ -78,10 +87,10 @@ class ChatContext:
     today: str
     brief: dict[str, Any]
     health_file: str
-    cards: dict[str, MemoryCard]
+    cards: dict[str, MemoryCard]  # by section, those of `card_sections`
     history: list[ChatMessage]
     message: str
-    extra: list[dict[str, Any]] = field(default_factory=list)
+    extra: list[dict[str, Any]] = field(default_factory=list)  # figures the page loads outside the day's data
 
 
 def card_sections(section: str) -> tuple[str, ...]:
@@ -95,7 +104,10 @@ def mask_references(text: str) -> str:
 
 
 def _shorten(values: list[Any]) -> list[Any]:
-    """At most `LIST_MAX_ITEMS`: a series evenly thinned out, its last value kept; the last ones of anything else."""
+    """At most `LIST_MAX_ITEMS`: a series evenly thinned out, its last value kept; the last ones of anything else.
+
+    The labels and the values of a chart have the same length, so they stay aligned.
+    """
     excess = len(values) - LIST_MAX_ITEMS
     if excess <= 0:
         return values
@@ -166,7 +178,7 @@ def history_lines(messages: list[ChatMessage]) -> list[dict[str, Any]]:
 def build_prompt(context: ChatContext) -> str:
     """The JSON text given to the model on its standard input (prompts/section-chat.md says how to read it)."""
     figures = theme_blocks(context.brief, context.section, SECTION_MAX_CHARS) + prune(context.extra)
-    if context.section == "pacing":
+    if context.section == "pacing":  # these blocks are already in the `pacing` part
         figures = [block for block in figures if block.get("type") not in PACING_BLOCKS]
     payload: dict[str, Any] = {
         "rubrique": SECTIONS[context.section],

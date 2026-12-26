@@ -25,9 +25,10 @@ from build.store_incidents import report_store_failure
 from core.pacing_plan import pacing_plan
 from core.paths import store_path
 
-GREEN_RECOVERY_SCORE = 80
-AMBER_RECOVERY_SCORE = 50
+GREEN_RECOVERY_SCORE = 80  # a recovery score at or above this is "vert"
+AMBER_RECOVERY_SCORE = 50  # a recovery score at or above this is "ambre"
 
+# Morning check markers (5 primary night markers + 2 complementary markers).
 CHECK_MARKERS = [
     ("fc_sommeil", "Cœur la nuit", "rk-coeur", "coeur"),
     ("vfc", "VFC de la nuit", "activite", "vfc"),
@@ -48,7 +49,7 @@ CHECK_SAYINGS = {
     "respiration": ("respiration rapide la nuit", ""),
 }
 
-RECOVERY_DAY: dict[str, Any] | None = None
+RECOVERY_DAY: dict[str, Any] | None = None  # populated once per build: {"check", "indice", "conclusion"}
 
 INDEX_DAYS = 14
 

@@ -1,8 +1,18 @@
+/*
+ * Grey shapes shown before the contents. Inlined at the top of the page by build/assemble.py,
+ * before the stylesheet's screens and the application: it paints the whole page at once, and
+ * core/02d-loading.js uses the same `window.rkGhost` for each card.
+ *
+ * A shape is `[isCard, left, top, width, height, radius]`: left and width in thousandths of the
+ * host, the rest in px. The shapes drawn last on this device are kept in localStorage (sizes only,
+ * never a text); without a memory, `guess` draws a plausible layout.
+ */
 (() => {
   const STORAGE_PREFIX = 'rk:forme:';
   const PHONE_MAX_PX = 520;
   const TABLET_MAX_PX = 960;
   const FULL = 1000;
+  /* beyond this change of window width, a remembered page would not fall where it stood */
   const PAGE_WIDTH_TOLERANCE = 0.08;
   const CARD_RADIUS_PX = 28;
   const CARD_HEAD_PX = 74;
@@ -11,16 +21,21 @@
   const TILE_PX = 118;
   const GAP_PX = 18;
   const LINE_RADIUS_PX = 5;
+  /* usual width of the contents, to turn a length in px into thousandths before any layout */
   const CONTENT_PX = { s: 366, m: 700, l: 1124 };
   const PICTURE_PX = 36;
   const PICTURE_GAP_PX = 12;
   const MARGIN_PX = 22;
+  /* a diagram or a map: a paler grey, or it would weigh more than all the rest */
   const LARGE_PX = 160;
+
+  /** Phone, tablet or desktop: a shape is only valid for the layout it was seen in. */
   function bucket() {
     const width = window.innerWidth || 0;
     if (width <= PHONE_MAX_PX) return 's';
     return width <= TABLET_MAX_PX ? 'm' : 'l';
   }
+
   function stored(key) {
     try {
       const value = JSON.parse(localStorage.getItem(STORAGE_PREFIX + key) || '{}');
@@ -29,20 +44,27 @@
       return {};
     }
   }
+
+  /** What `key` looked like in this layout: `{ height, view, shapes }`, or null. */
   function read(key) {
     const memory = stored(key)[bucket()];
     return memory && Array.isArray(memory.shapes) ? memory : null;
   }
+
   function write(key, memory) {
     try {
       const layouts = { ...stored(key), [bucket()]: { ...memory, view: window.innerWidth } };
       localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(layouts));
     } catch (storageError) {
+      /* a blocked or full storage only loses the memory of the shapes */
     }
   }
+
   function thousandths(px) {
     return (px * FULL) / CONTENT_PX[bucket()];
   }
+
+  /** The grey lines of `count` rows, from `top`, inside a column. */
   function rows(count, { left, width, top }) {
     const picture = left + thousandths(MARGIN_PX);
     const text = picture + thousandths(PICTURE_PX + PICTURE_GAP_PX);
@@ -55,6 +77,8 @@
       ];
     }).flat();
   }
+
+  /** One card holding `count` rows. */
   function card(count, { left, width, top }) {
     const height = CARD_HEAD_PX + count * ROW_PX + CARD_FOOT_PX;
     const shapes = [
@@ -64,6 +88,8 @@
     ];
     return { height, shapes };
   }
+
+  /** `tiles` cells of the same size, `perRow` at most on a wide screen, two on a phone. */
   function tiles({ tiles: count, perRow = 5 }, isNarrow, top) {
     const columns = isNarrow ? 2 : Math.min(count, perRow);
     const gap = isNarrow ? 40 : 14;
@@ -79,6 +105,8 @@
     }).flat();
     return { height: Math.ceil(count / columns) * (TILE_PX + GAP_PX) - GAP_PX, shapes };
   }
+
+  /** Columns of cards, given by their number of rows: `[[6, 4], [11]]`; one column on a phone. */
   function cards(columns, isNarrow, top) {
     const placed = isNarrow ? [columns.flat()] : columns;
     const gap = 16;
@@ -96,6 +124,11 @@
     });
     return { height: bottom - top, shapes };
   }
+
+  /**
+   * A plausible layout for a first visit: sections one under the other, each `{ rows }` (inside a
+   * card), `{ tiles, perRow }` or `{ cards }`.
+   */
   function guess(sections) {
     const isNarrow = bucket() !== 'l';
     const shapes = [];
@@ -115,6 +148,8 @@
     });
     return { height, shapes };
   }
+
+  /** Builds the layer that draws the shapes; numbers only, whatever the storage holds. */
   function paint(shapes) {
     const layer = document.createElement('div');
     layer.className = 'rk-ghost';
@@ -131,6 +166,8 @@
     });
     return layer;
   }
+
+  /** The screen the page is about to open, as 04k-admin-mode.js decides it (`rkInitialTabId`). */
   function openingTab() {
     const fromHash = /^#([a-z0-9-]+)/.exec(location.hash || '');
     if (fromHash) return fromHash[1];
@@ -144,6 +181,8 @@
       return 'accueil';
     }
   }
+
+  /** First visit: the side menu, the top bar, then cards. */
   function guessPage() {
     const isNarrow = bucket() !== 'l';
     const left = isNarrow ? 31 : 197;
@@ -169,12 +208,14 @@
     if (!isNarrow) shapes.push([1, 9, 14, 166, window.innerHeight - 28, CARD_RADIUS_PX]);
     return { shapes };
   }
+
   function paintPage(host) {
     const memory = read('page:' + openingTab());
     const isSameWidth =
       memory && Math.abs(memory.view / window.innerWidth - 1) <= PAGE_WIDTH_TOLERANCE;
     host.appendChild(paint((isSameWidth ? memory : guessPage()).shapes));
   }
+
   window.rkGhost = { read, write, guess, paint };
   const host = document.getElementById('rk-boot');
   if (host) paintPage(host);

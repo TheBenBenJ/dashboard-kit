@@ -1,4 +1,8 @@
-"""What the routines of the program around this one wrote last, as the readings at the top of Accueil."""
+"""What the routines of the program around this one wrote last, as the readings at the top of Accueil.
+
+Run inside dashboard-kit, the person writes their own routines there (what to read, what to ask the AI, when). Each
+answer they keep on Accueil comes here as plain text.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,7 @@ from typing import Any
 from core.given import given
 from core.models import AnalysisBlock, AnalysisPoint
 
-ROUTINES = "routines"
+ROUTINES = "routines"  # the kind of data, for `core/given.py`
 SENTENCE_END = re.compile(r"(?<=[.!?…])\s+")
 BULLETS = " -*•#\t"
 

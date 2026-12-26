@@ -1,4 +1,8 @@
-"""Outside-world seams of the lineups collector (HTTP, clock, local model, files), patched by tests."""
+"""Outside-world seams of the lineups collector (HTTP, clock, local model, files), patched by tests.
+
+The one place the tests patch: the other lineups parts call `seams.http_get`, `seams.current_time` and the rest
+through this module, so a patch here reaches them all.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,7 @@ from collectors.sports.lineups.model import HTTP_TIMEOUT_S, UA
 from core.paths import config_path, store_path
 
 OUTPUT_PATH = store_path("compos.json", ensure=True)
+# Manually entered lineups (when an upstream source is unreadable) take priority for matching `match_id`.
 MANUAL_PATH = config_path("compos-manuel.json")
 
 

@@ -89,6 +89,7 @@ def rdj_probable_lineups(m: Match, squads: dict[str, list[Player]], known: str |
     teams = _parse_rdj_teams(page)
     if not teams:
         return None
+    # Match each parsed eleven to the roster whose players match best (Rue des joueurs labels can be swapped).
     sides = {}
     for page_rank, team in enumerate(teams[:2]):
         names = [n for r in team["rangs"] for n, _ in r]
@@ -134,7 +135,11 @@ def _club_texts(page: str) -> list[str]:
 
 
 def _is_squad_of_match(title: str, published: str, texts: list[str], m: Match) -> bool:
-    """Whether a squad article is about this match."""
+    """Whether a squad article is about this match.
+
+    The club writes the match date under the list, but not always (Dinamo Zagreb): the title must then name the opponent
+    and the article must date from the match day or the day before.
+    """
     kickoff = datetime.datetime.fromisoformat(m["coup_envoi"])
 
     def french_date(day: datetime.datetime) -> re.Pattern[str]:
@@ -157,12 +162,17 @@ def _squad_names(text: str) -> list[list[str]]:
 
 
 def club_squad(m: Match, excluded: list[str]) -> dict | None:
-    """Return the club's squad article (« Le groupe … ») for this match: the called-up list, published that day."""
+    """Return the club's squad article (« Le groupe … ») for this match: the called-up list, published that day.
+
+    `ecartes` keeps the already-read squad articles about another match so they are not read again.
+    """
     if not CLUB.site:
         return None
     links: list[str] = []
+    # Nine articles a page: on a busy day the squad is already on the second one.
     index = "".join(seams.http_get(CLUB.site + path) for path in ("/actualites", "/actualites?page=1"))
     for h in re.findall(r'href="(/actualites/[^"#?]*)"', index):
+        # The squad article is usually « Le groupe pour… », but it was once « Les 23 pour défier l'Olympiacos »
         if re.search(r"groupe|convoqu|/les-\d+-", h) and h not in links and h not in excluded:
             links.append(h)
     for h in links[:SQUAD_LINKS_READ]:
@@ -298,7 +308,12 @@ def _ask_press_model(body: str, names: list[str], model: str | None) -> dict:
 
 
 def press_eleven(body: str, names: list[str], model: str | None, followed_squad: list[Player]) -> dict:
-    """Read the ten outfield players an article announces, as squad names."""
+    """Read the ten outfield players an article announces, as squad names.
+
+    Returns `{"statut": "onze", "lignes", "cite"}`; status `aucun` when the article announces no eleven,
+    `douteux` when the model sees one that fails the checks (ten distinct players, all cited in the article,
+    no goalkeeper). The goalkeeper never comes from the model.
+    """
     if len(body) < PRESS_ARTICLE_MIN_CHARS:
         return PressEleven("aucun").to_dict()
     answer = _ask_press_model(body, names, model)

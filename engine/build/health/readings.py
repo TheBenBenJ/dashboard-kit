@@ -15,6 +15,7 @@ from core.owner import owner
 
 PACING_WINDOW_DAYS = 7
 
+# KPI tile label prefix -> data-type color token for Health, Pacing, and Fitness tabs.
 STRIP_TYPES = [
     ("Aujourd'hui, en cours", "pas"),
     ("Pas", "pas"),
@@ -42,6 +43,7 @@ STRIP_TYPES = [
 
 _D = DATA_COLORS
 
+# Shared reading subject -> (icon, color token) across Health, Pacing, Fitness, and Budget.
 READING_SUBJECTS_MAP = {
     "Cœur hier.": ("rk-coeur", _D["coeur"]),
     "Cœur au repos.": ("rk-coeur", _D["coeur"]),
@@ -80,6 +82,7 @@ READING_DAY = {
     None: ("rk-pas", _D["pas"]),
 }
 
+# Section-specific reading subjects checked before the shared table.
 READING_SUBJECTS_BY_SECTION = {
     "finances": {
         "Cryptos contre ETF.": ("rk-pieces", "serie-1"),
@@ -124,6 +127,7 @@ READING_SUBJECTS_BY_SECTION = {
     "foot": {"Paris du soir.": ("rk-pieces", "cat-2")},
 }
 
+# Keyword fallback rules for routine-written reading blocks (Inbox, Sports, News, Bank alerts).
 READING_WORDS = {
     "a-traiter": [
         (r"carte|prélèvement|paiement|factur|impayé|virement|rembours", "rk-carte", "cat-2"),
@@ -215,6 +219,7 @@ def _resolve_reading_subject(
         return direct
     if is_health and title.endswith(" km."):
         return ("rk-drapeau", _D["allure"])
+    # the title first; a title too short to name its subject (« Sols secs. ») is read with its text
     for haystack in (title.lower(), (point.get("texte") or "").lower()):
         found = next(
             (

@@ -1,4 +1,8 @@
-"""Training sections of the Santé reading: running summary points, weekly distance and effort charts, workouts."""
+"""Training sections of the Santé reading: running summary points, weekly distance and effort charts, workouts.
+
+They read no store: `build/health/theme_health.py` reads the sessions (the tests patch the readers there) and passes
+them in through `_HealthWindow`.
+"""
 
 from __future__ import annotations
 
@@ -18,13 +22,13 @@ from build.health.health_window import (
 )
 from core.models import AnalysisPoint, BarsBlock, BarSeries, ChartSegment, DonutBlock, KpiItem
 
-MAX_TOP_TYPES = 4
-SHORT_WEEK_WINDOW = 8
-RECENT_WINDOW_DAYS = 28
-LONG_RUN_WINDOW_DAYS = 42
-LONG_RUN_KM = 3
+MAX_TOP_TYPES = 4  # session types listed in the theme's summary
+SHORT_WEEK_WINDOW = 8  # weeks in the short trend window
+RECENT_WINDOW_DAYS = 28  # "last 4 weeks" window of the reading points
+LONG_RUN_WINDOW_DAYS = 42  # window of the pace-progression point (6 weeks)
+LONG_RUN_KM = 3  # runs from this distance count for the pace progression
 MIN_LONG_RUNS = 3
-WEEKLY_TRAINING_TARGET_MIN = 150
+WEEKLY_TRAINING_TARGET_MIN = 150  # weekly minutes of training used as the reference mark
 
 
 def _sum_km(batch: list[dict[str, Any]]) -> float:
@@ -34,7 +38,7 @@ def _sum_km(batch: list[dict[str, Any]]) -> float:
 def _add_run_summary_points(
     window: _HealthWindow, acc: _HealthAccumulator, runs: list[dict[str, Any]], recent: list[dict[str, Any]]
 ) -> tuple[str, str]:
-    """Add the 'Course.' and 'Allure.' points."""
+    """Add the 'Course.' and 'Allure.' points. Returns `(km_recent, latest_date)` for the KPI."""
     previous = _between(runs, window.today, 2 * RECENT_WINDOW_DAYS, RECENT_WINDOW_DAYS)
     latest_run = runs[-1]
     pace = latest_run["duree_min"] / latest_run["distance_km"]

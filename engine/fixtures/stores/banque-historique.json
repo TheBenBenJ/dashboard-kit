@@ -1,0 +1,60 @@
+{
+ "mouvements": {
+  "tx1": {
+   "id": "tx1",
+   "date": "2026-11-24",
+   "libelle": "CARREFOUR DRIVE",
+   "montant": -64.5,
+   "categorie": "Alimentation"
+  },
+  "mv2": {
+   "id": "mv2",
+   "date": "2026-11-23",
+   "libelle": "CAFE DE LA GARE",
+   "montant": -4.2,
+   "categorie": "Loisirs"
+  },
+  "tx2": {
+   "id": "tx2",
+   "date": "2026-11-20",
+   "libelle": "CINEMA RENNES",
+   "montant": -24.0,
+   "categorie": "Loisirs"
+  },
+  "tx3": {
+   "id": "tx3",
+   "date": "2026-11-10",
+   "libelle": "DR DUPONT MEDECIN",
+   "montant": -30.0,
+   "categorie": "Médecin"
+  },
+  "tx4": {
+   "id": "tx4",
+   "date": "2026-11-13",
+   "libelle": "VIR CPAM ILLE ET VILAINE",
+   "montant": 21.0,
+   "categorie": "Remboursements"
+  },
+  "tx5": {
+   "id": "tx5",
+   "date": "2026-11-18",
+   "libelle": "PHARMACIE DU CENTRE",
+   "montant": -24.7,
+   "categorie": "Pharmacie"
+  },
+  "tx6": {
+   "id": "tx6",
+   "date": "2026-11-20",
+   "libelle": "VIR ALAN SA",
+   "montant": 9.0,
+   "categorie": "Remboursements"
+  },
+  "tx7": {
+   "id": "tx7",
+   "date": "2026-10-12",
+   "libelle": "CABINET DENTAIRE",
+   "montant": -46.0,
+   "categorie": "Dentiste"
+  }
+ }
+}

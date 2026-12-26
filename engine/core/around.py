@@ -1,4 +1,8 @@
-"""The program this one runs inside (dashboard-kit), asked for what must not be written on the disk."""
+"""The program this one runs inside (dashboard-kit), asked for what must not be written on the disk.
+
+What `core/given.py` hands over is a file. The terms of some services (Spotify, Deezer) forbid keeping their content,
+and a note can hold a password: these stay in the memory of the program around, which answers on this machine only.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-URL = os.environ.get("DASHBOARD_AROUND_URL", "").rstrip("/")
+URL = os.environ.get("DASHBOARD_AROUND_URL", "").rstrip("/")  # its address holds a key: never written in a journal
 TIMEOUT_SECONDS = 20
 REFRESH_PATH = "/refresh"
 
@@ -50,7 +54,10 @@ def tell_around(path: str, change: dict[str, Any]) -> Any:
 
 
 def have_services_read() -> None:
-    """Have the services chosen around read again, when there are some: what they answer comes by itself, later."""
+    """Have the services chosen around read again, when there are some: what they answer comes by itself, later.
+
+    Its silence stops nothing: this program still has its own sources to read.
+    """
     if not URL:
         return
     try:

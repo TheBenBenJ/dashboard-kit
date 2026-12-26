@@ -1,4 +1,8 @@
-"""The till receipts and the usual products of the program around this one, in the words of the groceries screen."""
+"""The till receipts and the usual products of the program around this one, in the words of the groceries screen.
+
+A receipt of Carrefour is an order of the Drive like those read in the mails; one of another shop only tells what is
+bought and when, so that it does not move the rhythm of the Drive. Pure functions.
+"""
 
 from __future__ import annotations
 

@@ -51,7 +51,7 @@ def given_balances(data: dict[str, Any], today: datetime.date) -> dict[str, list
 
 
 def given_movements(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """The operations of `bank.json`."""
+    """The operations of `bank.json`. A bank tells their day, not when it told it: the day stands for both."""
     banks = {account["name"]: account["bank"] for account in data.get("accounts", [])}
     return [
         BankTransaction(

@@ -1,3 +1,5 @@
+/* Drop-down menus: profile menu of the top bar and ⋯ menu of the blocks (src/js/core/04c-menus.js).
+   95-verre.css gives the panel its floating glass; here its shape, its rows and its groups. */
 body.rk .rk-moi-w {
   position: relative;
   display: inline-flex;
@@ -63,7 +65,7 @@ body.rk .rk-mn:disabled {
   opacity: 0.5;
   cursor: default;
 }
-
+/* a ⋯ menu lives in a card header, whose own rules for its texts and pictograms weigh less than these */
 body.rk .rk-menu .rk-mn-p {
   flex: none;
   display: grid;
@@ -91,7 +93,7 @@ body.rk .rk-menu :is(.rk-mn-t, .rk-mn-t > span) {
   letter-spacing: normal;
   color: inherit;
 }
-
+/* the second line has no height of its own: it is not there while its texts are empty */
 body.rk .rk-menu .rk-mn-s small {
   font-size: var(--fs-sm);
   font-weight: 400;
@@ -101,7 +103,7 @@ body.rk .rk-mn-s small:not(:empty) + small:not(:empty)::before {
   content: '·';
   margin: 0 5px;
 }
-
+/* switched off, the track keeps a grey that shows on the light panel */
 body.rk .rk-mn .maison-switch:not(.on) {
   background: color-mix(in srgb, var(--rk-t4) 45%, transparent);
 }

@@ -1,4 +1,10 @@
-"""IMAP connection to Gmail for the Dashboard's collectors, which only read."""
+"""IMAP connection to Gmail for the Dashboard's collectors, which only read.
+
+On the Mac: the app password of the keychain (gmail key: `adresse`, `mot_de_passe`). On the Linux server: the OAuth
+grant of the account's applications, without a password (XOAUTH2; gmail key: `adresse`, `app`, `token`), the same as the
+mail sorting's. The keys of that secret are the format stored in the keychain and in the secret files: they keep their
+French names.
+"""
 
 from __future__ import annotations
 

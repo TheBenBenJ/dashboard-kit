@@ -1,0 +1,1267 @@
+{
+  "_note": "Réglages de départ, sans personne dedans : copiés dans le dossier que DASHBOARD_CONFIG désigne.",
+  "version": 1,
+  "redaction": {
+    "actif": true,
+    "modele": "",
+    "budget_s": 240
+  },
+  "identite": {
+    "nom": "Camille Dupont",
+    "prenom": "Camille",
+    "email": "camille@example.org",
+    "ville": "Lyon",
+    "dossier_routine": "",
+    "fuseau": "Europe/Paris"
+  },
+  "themes": {
+    "ordre": [
+      "a-traiter",
+      "finances",
+      "budget",
+      "emprunt",
+      "patrimoine",
+      "freelance",
+      "sante",
+      "pacing",
+      "forme",
+      "courses",
+      "foot",
+      "maison",
+      "voiture",
+      "missions",
+      "actu",
+      "papiers",
+      "notes"
+    ],
+    "titres": {
+      "a-traiter": "À traiter",
+      "finances": "Investissement",
+      "freelance": "Freelance",
+      "foot": "Sport",
+      "missions": "Missions",
+      "actu": "Actu",
+      "sante": "Santé",
+      "courses": "Courses",
+      "budget": "Budget",
+      "forme": "Forme",
+      "emprunt": "Emprunt",
+      "patrimoine": "Patrimoine",
+      "papiers": "Fichiers",
+      "maison": "Télécommande",
+      "voiture": "Voiture",
+      "pacing": "Pacing",
+      "notes": "Notes"
+    },
+    "masques": []
+  },
+  "mails": {
+    "fenetre_jours": 7,
+    "requete": "newer_than:7d -in:sent -category:promotions -category:social",
+    "plafond": 8,
+    "exclusions": [
+      "newsletter"
+    ],
+    "traites": [],
+    "traites_jours": 21,
+    "relances_silence_jours": 2,
+    "ignores": []
+  },
+  "agenda": {
+    "source": "",
+    "horizon_jours": 7,
+    "horizon_grille_jours": 183,
+    "historique_grille_jours": 400,
+    "calendriers_grille": [
+      "Jours fériés - France"
+    ],
+    "calendriers_exclus": [
+      "Jours fériés et autres fêtes en France",
+      "Jours fériés - France",
+      "Fêtes (France)",
+      "Vacances en France",
+      "Anniversaires",
+      "Suggestions de Siri",
+      "Rappels programmés"
+    ],
+    "titres_exclus": [],
+    "mots_sport": [
+      "boxe",
+      "course à pied",
+      "entrainement",
+      "entraînement",
+      "escalade",
+      "foot",
+      "footing",
+      "fractionné",
+      "gym",
+      "match",
+      "muscu",
+      "musculation",
+      "natation",
+      "padel",
+      "running",
+      "salle de sport",
+      "seance",
+      "soccer",
+      "sortie longue",
+      "squash",
+      "séance",
+      "tennis",
+      "urbansoccer",
+      "velo",
+      "vélo",
+      "yoga"
+    ],
+    "trajets": {
+      "actif": false,
+      "mode": "driving",
+      "marge_min": 5,
+      "horizon_jours": 2,
+      "rayon_max_km": 150,
+      "distance_min_km": 0.3,
+      "domicile": {
+        "adresse": "",
+        "latitude": null,
+        "longitude": null
+      },
+      "adresses_ignorees": [
+        "tbc",
+        "à confirmer",
+        "visio",
+        "teams",
+        "zoom",
+        "google meet",
+        "lieu à déterminer"
+      ]
+    },
+    "calendrier_ecriture": ""
+  },
+  "finances": {
+    "portefeuille_date": "2026-11-23",
+    "lignes": [
+      {
+        "nom": "Amundi MSCI World",
+        "symbole": "CW8.PA",
+        "classe": "ETF",
+        "mensualite": 200,
+        "valeur": 4000.0,
+        "plus_value": 200.0,
+        "plus_value_pct": 5.26
+      },
+      {
+        "nom": "Bitcoin",
+        "symbole": "BTC-EUR",
+        "classe": "Crypto",
+        "mensualite": 50,
+        "valeur": 500.0,
+        "plus_value": -50.0,
+        "plus_value_pct": -9.09
+      }
+    ],
+    "indices": [
+      {
+        "nom": "CAC 40",
+        "symbole": "^FCHI",
+        "classe": "Indice"
+      },
+      {
+        "nom": "S&P 500",
+        "symbole": "^GSPC",
+        "classe": "Indice"
+      },
+      {
+        "nom": "Euro / Dollar",
+        "symbole": "EURUSD=X",
+        "classe": "Devise"
+      }
+    ],
+    "seuil_alerte_jour_pct": 4,
+    "budget": {
+      "postes": [
+        {
+          "groupe": "Logement",
+          "libelle": "Emprunt immobilier",
+          "montant": 900,
+          "jour": 5,
+          "organisme": "Crédit Agricole de Normandie",
+          "bankin": [
+            "Ech Pret"
+          ]
+        },
+        {
+          "groupe": "Logement",
+          "libelle": "EDF",
+          "montant": 80,
+          "jour": 8,
+          "organisme": "EDF",
+          "bankin": [
+            "Edf"
+          ]
+        },
+        {
+          "groupe": "Logement",
+          "libelle": "Taxe foncière",
+          "montant": 60,
+          "jour": 15,
+          "organisme": "DGFiP",
+          "bankin": [
+            "DGFIP"
+          ],
+          "mois": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "groupe": "Voiture",
+          "libelle": "Emprunt",
+          "montant": 340,
+          "jour": 25,
+          "organisme": "Crédit Auto Exemple",
+          "bankin": [
+            "Credit Auto"
+          ],
+          "hors_total": true
+        },
+        {
+          "groupe": "Abonnements",
+          "libelle": "Internet",
+          "montant": 30,
+          "jour": 29,
+          "organisme": "Opérateur Exemple",
+          "bankin": [
+            "Operateur"
+          ]
+        },
+        {
+          "groupe": "Santé",
+          "libelle": "Mutuelle",
+          "montant": 50,
+          "jour": 3,
+          "organisme": "Mutuelle Exemple",
+          "bankin": [
+            "Mutuelle"
+          ]
+        }
+      ],
+      "revenu": "Revenu net du mois, tiré du tableau Freelance.",
+      "box_repas": {},
+      "suivi": {
+        "depuis": "2026-10-05",
+        "exclure": [
+          {
+            "motif": "virement entre tes comptes",
+            "libelles": [
+              "Vers Compte"
+            ],
+            "categories": [
+              "Virements internes"
+            ]
+          },
+          {
+            "motif": "impôts et cotisations",
+            "libelles": [
+              "Urssaf",
+              "Tva",
+              "Sie "
+            ],
+            "categories": [
+              "Impôts",
+              "Taxes"
+            ]
+          },
+          {
+            "motif": "revenus",
+            "categories": [
+              "Salaires",
+              "Autres rentrées",
+              "Revenus",
+              "Remboursements"
+            ],
+            "credits_seulement": true
+          },
+          {
+            "motif": "épargne",
+            "categories": [
+              "Epargne",
+              "Épargne"
+            ]
+          }
+        ],
+        "enveloppes": [
+          {
+            "nom": "Alimentation",
+            "mois": 500,
+            "propose": true,
+            "libelles": [
+              "PrepMyMeal",
+              "Prep My Meal",
+              "HelloFresh",
+              "Hello Fresh",
+              "Uber",
+              "Deliveroo",
+              "Carrefour",
+              "Leclerc",
+              "Lidl",
+              "Intermarche",
+              "Super U",
+              "Auchan",
+              "Biocoop"
+            ],
+            "categories": [
+              "Supermarché",
+              "Epicerie",
+              "Alimentation",
+              "Restaurant",
+              "Fast food",
+              "Café"
+            ]
+          },
+          {
+            "nom": "Sorties et loisirs",
+            "mois": 100,
+            "propose": true,
+            "categories": [
+              "Sorties",
+              "Loisirs",
+              "Hobbies",
+              "Bars",
+              "Divertissement",
+              "Musique"
+            ]
+          },
+          {
+            "nom": "Shopping",
+            "mois": 100,
+            "propose": true,
+            "categories": [
+              "Achats & Shopping",
+              "Shopping",
+              "Vêtements",
+              "Articles de sport",
+              "Décoration",
+              "High-Tech",
+              "Electronique",
+              "Cadeaux",
+              "Livres"
+            ]
+          },
+          {
+            "nom": "Abonnements et services",
+            "mois": 40,
+            "propose": true,
+            "libelles": [
+              "Anthropic",
+              "Claude",
+              "OpenAI",
+              "Netflix",
+              "Spotify",
+              "Apple",
+              "Google",
+              "Amazon Prime",
+              "Disney",
+              "Canal"
+            ],
+            "categories": [
+              "Abonnements",
+              "Services",
+              "Dépenses pro",
+              "Internet",
+              "Téléphon"
+            ]
+          },
+          {
+            "nom": "Transports et voyages",
+            "mois": 80,
+            "propose": true,
+            "categories": [
+              "Auto & Transports",
+              "Transports",
+              "Péage",
+              "Parking",
+              "Train",
+              "Taxi",
+              "VTC",
+              "Location de véhicule",
+              "Voyages",
+              "Hôtels",
+              "Billets"
+            ]
+          },
+          {
+            "nom": "Santé",
+            "categories": [
+              "Santé",
+              "Pharmacie",
+              "Médecin",
+              "Dentiste",
+              "Opticien"
+            ],
+            "sans_limite": true
+          }
+        ]
+      }
+    }
+  },
+  "freelance": {
+    "spreadsheet_id": "",
+    "titre": "",
+    "onglet": "",
+    "plage": "A1:N60",
+    "lien": ""
+  },
+  "foot": {
+    "equipes": [
+      "Stade Rennais"
+    ],
+    "competitions": [
+      "Ligue 1",
+      "Ligue des champions",
+      "Formule 1"
+    ],
+    "agenda_sportif": {
+      "equipe_de_france": true,
+      "f1": true,
+      "horizon_jours": 60
+    },
+    "paris": {
+      "actif": false,
+      "coup_envoi_min": "17:00",
+      "competitions": [
+        "Ligue 1",
+        "Ligue des champions",
+        "Ligue Europa",
+        "Ligue Conférence",
+        "Sélections (Ligue des nations, qualifications, tournois)",
+        "Premier League",
+        "Liga",
+        "Serie A",
+        "Bundesliga"
+      ],
+      "competitions_repli": [
+        "Ligue 2",
+        "Coupe de France",
+        "FA Cup",
+        "Coupe de la Ligue anglaise",
+        "Championship",
+        "Coupe du Roi",
+        "Coupe d'Italie",
+        "Coupe d'Allemagne",
+        "Eredivisie",
+        "Liga Portugal",
+        "Belgique",
+        "Turquie",
+        "Écosse",
+        "MLS"
+      ],
+      "bookmaker_principal": "Betclic",
+      "autres_bookmakers": [
+        "Winamax"
+      ],
+      "reference": [
+        "Pinnacle"
+      ],
+      "matchs_max": 4,
+      "propositions_max": 6,
+      "seuil_value_pct": 3,
+      "tolerance_pct": -5,
+      "chers_max": 2,
+      "cote_min": 1.3,
+      "cote_max": 5,
+      "frequence_min": 30
+    },
+    "stades": {
+      "Roazhon Park": {
+        "club": "Rennes",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Le_Roazhon_Park_de_jour_en_2021.jpg/1280px-Le_Roazhon_Park_de_jour_en_2021.jpg",
+        "credit": "Photo Wikimedia Commons, Le Roazhon Park de jour en 2021"
+      },
+      "Parc des Princes": {
+        "club": "Paris-SG",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Paris_Parc_des_Princes_1.jpg/1280px-Paris_Parc_des_Princes_1.jpg",
+        "credit": "Photo Wikimedia Commons, Paris Parc des Princes 1"
+      },
+      "Stade Pierre-Mauroy": {
+        "club": "Lille",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Lille_vs_PSG_2019_-_Stade_Pierre_Mauroy.jpg/1280px-Lille_vs_PSG_2019_-_Stade_Pierre_Mauroy.jpg",
+        "credit": "Photo Wikimedia Commons, Lille vs PSG 2019 - Stade Pierre Mauroy"
+      },
+      "Stade Charléty": {
+        "club": "Paris FC",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Paris_Stade_S%C3%A9bastien_Charl%C3%A9ty.jpg/1280px-Paris_Stade_S%C3%A9bastien_Charl%C3%A9ty.jpg",
+        "credit": "Photo Wikimedia Commons, Paris Stade Sébastien Charléty"
+      },
+      "Stade Vélodrome": {
+        "club": "Marseille",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Marseille_Basilique_Notre-Dame-de-la-Garde_Vue_sur_le_V%C3%A9lodrome_2.jpg/1280px-Marseille_Basilique_Notre-Dame-de-la-Garde_Vue_sur_le_V%C3%A9lodrome_2.jpg",
+        "credit": "Photo Wikimedia Commons, Marseille Basilique Notre-Dame-de-la-Garde Vue sur le Vélodrome 2"
+      },
+      "Groupama Stadium": {
+        "club": "Lyon",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Int%C3%A9rieur_POL.JPG/1280px-Int%C3%A9rieur_POL.JPG",
+        "credit": "Photo Wikimedia Commons, Intérieur POL"
+      },
+      "Allianz Riviera": {
+        "club": "Nice",
+        "image": "https://thumb.wikimedia.org/wikipedia/fr/thumb/8/8c/Allianzrivierainauguration.jpg/1280px-Allianzrivierainauguration.jpg",
+        "credit": "Photo Wikimedia Commons, Allianzrivierainauguration"
+      },
+      "Stade Louis-II": {
+        "club": "Monaco",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/7/78/Panoramio_-_V%26A_Dudush_-_stade_Louis_II.jpg",
+        "credit": "Photo Wikimedia Commons, Panoramio - V&A Dudush - stade Louis II"
+      },
+      "Stade Francis-Le Blé": {
+        "club": "Brest",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Vue_panoramique_du_stade_depuis_tribune_Eurodif.jpg/1280px-Vue_panoramique_du_stade_depuis_tribune_Eurodif.jpg",
+        "credit": "Photo Wikimedia Commons, Vue panoramique du stade depuis tribune Eurodif"
+      },
+      "Stade du Moustoir": {
+        "club": "Lorient",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Stade_du_Moustoir.jpg/1280px-Stade_du_Moustoir.jpg",
+        "credit": "Photo Wikimedia Commons, Stade du Moustoir"
+      },
+      "Stade Bollaert-Delelis": {
+        "club": "Lens",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Stade_Bollaert_Delelis.JPG/1280px-Stade_Bollaert_Delelis.JPG",
+        "credit": "Photo Wikimedia Commons, Stade Bollaert Delelis"
+      },
+      "Stadium de Toulouse": {
+        "club": "Toulouse",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Stadium-Lory.jpg/1280px-Stadium-Lory.jpg",
+        "credit": "Photo Wikimedia Commons, Stadium-Lory"
+      },
+      "Stade de l'Aube": {
+        "club": "Troyes",
+        "image": "https://thumb.wikimedia.org/wikipedia/fr/thumb/a/a2/Fa%C3%A7ade_du_stade_de_l%27Aube.jpeg/1280px-Fa%C3%A7ade_du_stade_de_l%27Aube.jpeg",
+        "credit": "Photo Wikimedia Commons, Façade du stade de l'Aube"
+      },
+      "Stade de la Meinau": {
+        "club": "Strasbourg",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Stade_de_la_Meinau_-_Vue_depuis_les_gradins_-_pelouse_%281%29.jpg/1280px-Stade_de_la_Meinau_-_Vue_depuis_les_gradins_-_pelouse_%281%29.jpg",
+        "credit": "Photo Wikimedia Commons, Stade de la Meinau - Vue depuis les gradins - pelouse (1)"
+      },
+      "Stade de l'Abbé-Deschamps": {
+        "club": "Auxerre",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/9/91/Stade_de_l%27Abb%C3%A9_Deschamps.png",
+        "credit": "Photo Wikimedia Commons, Stade de l'Abbé Deschamps"
+      },
+      "MMArena": {
+        "club": "Le Mans",
+        "image": "https://thumb.wikimedia.org/wikipedia/en/thumb/e/e2/20110514163046089_ULM.jpg/1280px-20110514163046089_ULM.jpg",
+        "credit": "Photo Wikimedia Commons, 20110514163046089 ULM"
+      },
+      "Stade Raymond-Kopa": {
+        "club": "Angers",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Stade_Jean_Bouin_Angers_2.JPG/1280px-Stade_Jean_Bouin_Angers_2.JPG",
+        "credit": "Photo Wikimedia Commons, Stade Jean Bouin Angers 2"
+      },
+      "Stade Océane": {
+        "club": "Le Havre",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Int%C3%A9rieur_stade_Oc%C3%A9ane.jpg",
+        "credit": "Photo Wikimedia Commons, Intérieur stade Océane"
+      }
+    }
+  },
+  "missions": {
+    "profil": "Graphiste freelance (identité, web, édition)",
+    "criteres": [
+      "identité visuelle",
+      "à distance",
+      "Lyon",
+      "freelance"
+    ],
+    "tjm_actuel": 320,
+    "plafond": 8,
+    "sources": [],
+    "mots_cles": [
+      "graphiste",
+      "webdesign",
+      "illustration"
+    ]
+  },
+  "flux": {
+    "actu_une": {
+      "url": "https://www.lemonde.fr/rss/une.xml",
+      "max": 14
+    },
+    "actu_monde": {
+      "url": "https://www.lemonde.fr/international/rss_full.xml",
+      "max": 10
+    },
+    "foot": {
+      "urls": [
+        "https://dwh.lequipe.fr/api/edito/rss?path=/Football/",
+        "https://rmcsport.bfmtv.com/rss/football/ligue-1/",
+        "https://rmcsport.bfmtv.com/rss/football/equipe-de-france/",
+        "https://www.lemonde.fr/football/rss_full.xml"
+      ],
+      "max": 40,
+      "images_uniquement": true
+    },
+    "f1": {
+      "url": "https://fr.motorsport.com/rss/f1/news/",
+      "max": 8
+    },
+    "foot_monde": {
+      "urls": [
+        "https://rmcsport.bfmtv.com/rss/football/ligue-des-champions/",
+        "https://rmcsport.bfmtv.com/rss/football/premier-league/"
+      ],
+      "max": 24
+    },
+    "sport": {
+      "urls": [
+        "https://www.lemonde.fr/sport/rss_full.xml",
+        "https://rmcsport.bfmtv.com/rss/rugby/",
+        "https://rmcsport.bfmtv.com/rss/basket/",
+        "https://rmcsport.bfmtv.com/rss/tennis/"
+      ],
+      "max": 24
+    }
+  },
+  "actu": {
+    "plafond_france": 5,
+    "plafond_monde": 5
+  },
+  "page": {
+    "jours_archives": 5,
+    "artefact_url": ""
+  },
+  "sante": {
+    "fichiers": [
+      "~/Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents/brief-sante.txt",
+      "~/Library/Mobile Documents/com~apple~CloudDocs/Shortcuts/brief-sante.txt",
+      "~/Library/Mobile Documents/com~apple~CloudDocs/brief-sante.txt"
+    ],
+    "jours_gardes": 400,
+    "jours_affiches": 14,
+    "dossier_raccourci": "~/Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents",
+    "mesures": {
+      "brief-pas.txt": "pas",
+      "brief-distance.txt": "distance_km",
+      "brief-energie.txt": "energie_kcal",
+      "brief-poids.txt": "poids_kg",
+      "brief-energie-repos.txt": "energie_repos_kcal",
+      "brief-fc-repos.txt": "fc_repos"
+    },
+    "taille_cm": 170,
+    "saisies": [
+      {
+        "date": "2026-10-13",
+        "poids_kg": 70.0
+      },
+      {
+        "date": "2026-10-14",
+        "pas": 6000,
+        "distance_km": 4.5
+      },
+      {
+        "date": "2026-10-15",
+        "pas": 5000,
+        "distance_km": 3.8
+      },
+      {
+        "date": "2026-10-16",
+        "pas": 7000,
+        "distance_km": 5.2
+      }
+    ],
+    "strava": {
+      "depuis": "",
+      "types": {
+        "Run": "Course",
+        "WeightTraining": "Musculation",
+        "Workout": "Musculation",
+        "Soccer": "Foot",
+        "Ride": "Vélo",
+        "Walk": "Marche",
+        "Hike": "Randonnée",
+        "Swim": "Natation"
+      }
+    },
+    "fichier_fc_detail": "brief-fc.txt",
+    "mesures_veille": {
+      "brief-pas-hier.txt": "pas",
+      "brief-distance-hier.txt": "distance_km",
+      "brief-energie-hier.txt": "energie_kcal",
+      "brief-fc-repos-hier.txt": "fc_repos"
+    },
+    "fichiers_dates": {
+      "brief-pas-jours.txt": "pas",
+      "brief-distance-jours.txt": "distance_km",
+      "brief-energie-jours.txt": "energie_kcal",
+      "brief-fc-repos-jours.txt": "fc_repos"
+    },
+    "raccourci_decalage_jours": 1,
+    "raccourci_decalage_depuis": "",
+    "montre": {
+      "marque": "Garmin",
+      "source_sante": "Garmin Connect"
+    },
+    "objectif_pas": 8000,
+    "course_objectif": {
+      "distance_km": 10,
+      "allure": "6:30"
+    },
+    "fusion": {
+      "fichiers": {
+        "brief-step.txt": "pas",
+        "brief-walk-run.txt": "distance_km",
+        "brief-active-calories.txt": "energie_kcal",
+        "brief-resting-calories.txt": "energie_repos_kcal",
+        "brief-pas-detail.txt": "pas",
+        "brief-distance-detail.txt": "distance_km",
+        "brief-energie-detail.txt": "energie_kcal"
+      },
+      "priorite": [
+        "Connect",
+        "Garmin Connect",
+        "Garmin",
+        "Apple Watch",
+        "iPhone"
+      ]
+    },
+    "fichier_sommeil": "brief-sleep.txt",
+    "source": "garmin"
+  },
+  "planification": {
+    "cron": "",
+    "fuseau": "heure locale du poste",
+    "declencheur": ""
+  },
+  "courses": {
+    "hellofresh": {
+      "repas": [],
+      "fruits": false,
+      "lien": "https://www.hellofresh.fr/my-account/deliveries/menu",
+      "livraison_jour": 5,
+      "relance_silence_jours": 5
+    },
+    "prepmymeal": {
+      "repas": [],
+      "lien": "https://www.prepmymeal.fr/account"
+    },
+    "uber_eats": {
+      "lien": "https://www.ubereats.com/fr/orders"
+    },
+    "carrefour": {
+      "magasin": "Carrefour Lyon",
+      "retrait_jour": 0,
+      "creneau": "18h00-18h30",
+      "commander_avant": "15:00",
+      "lien": "https://www.carrefour.fr/mes-commandes",
+      "exclus": [
+        "intime",
+        "préservatif",
+        "preservatif",
+        "test de grossesse",
+        "ovulation",
+        "médicament",
+        "medicament",
+        "doliprane",
+        "ibuprofène"
+      ],
+      "cadence_jours": 7
+    }
+  },
+  "meteo": {
+    "ville": "Lyon",
+    "latitude": 45.764,
+    "longitude": 4.8357
+  },
+  "emprunt": {
+    "debut": "2020-01",
+    "jour_echeance": 5,
+    "operation": {
+      "total": 200000,
+      "bien": 180000,
+      "annexes": 17000,
+      "garantie": 2500,
+      "dossier": 500
+    },
+    "prets": [
+      {
+        "nom": "Prêt principal",
+        "court": "Principal",
+        "capital": 170000,
+        "duree": 240,
+        "taux": 1.3,
+        "couleur": "serie-1"
+      },
+      {
+        "nom": "Prêt à taux zéro",
+        "court": "Taux zéro",
+        "capital": 30000,
+        "duree": 240,
+        "taux": 0,
+        "couleur": "serie-3"
+      }
+    ],
+    "fiche": [
+      [
+        "Banque",
+        "Crédit Agricole de Normandie"
+      ],
+      [
+        "Opération",
+        "200 000 € : bien 180 000 €, frais annexes 17 000 €, garantie 2 500 €, dossier 500 €"
+      ]
+    ]
+  },
+  "patrimoine": {
+    "profil": {
+      "age": 35,
+      "statut": "freelance"
+    },
+    "immobilier": {
+      "libelle": "Appartement, 1 rue des Tilleuls, Lyon",
+      "valeur": 210000,
+      "fourchette": [
+        195000,
+        225000
+      ],
+      "prix_m2": 4200,
+      "surface_m2": 50,
+      "pieces": 3,
+      "source": "Estimation inventée",
+      "date": "2026-08-31",
+      "fiabilite": "3/5"
+    },
+    "epargne": {
+      "valeur": 15000,
+      "libelle": "Matelas de sécurité"
+    },
+    "placements": {
+      "valeur": 4500,
+      "libelle": "Bourse (ETF, crypto)"
+    },
+    "biens_usage": [
+      {
+        "nom": "Peugeot 208 hybride",
+        "valeur": 18000
+      }
+    ],
+    "benchmark": {
+      "tranche": "40 à 49 ans",
+      "patrimoine_median": 52000,
+      "patrimoine_moyen": [
+        118000,
+        171000
+      ],
+      "epargne_mediane": 8500,
+      "source": "Ordres de grandeur INSEE et Banque de France"
+    }
+  },
+  "tv": {
+    "url": "https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz",
+    "jours": 3,
+    "max_par_jour": 30,
+    "chaines": [
+      "TF1",
+      "France 2",
+      "France 3",
+      "France 4",
+      "M6",
+      "W9",
+      "TMC",
+      "La chaine l’Équipe",
+      "Canal+",
+      "Canal+ Foot",
+      "Canal+ Sport",
+      "Canal+ Sport 360",
+      "CANAL+ Ligue 1 Uber Eats",
+      "Ligue 1+",
+      "beIN SPORTS 1",
+      "beIN SPORTS 2",
+      "beIN SPORTS 3",
+      "beIN SPORTS MAX 4",
+      "beIN SPORTS MAX 5",
+      "beIN SPORTS MAX 6",
+      "beIN SPORTS MAX 7",
+      "beIN SPORTS MAX 8",
+      "beIN SPORTS MAX 9",
+      "beIN SPORTS MAX 10",
+      "DAZN 1",
+      "Eurosport 1",
+      "Eurosport 2",
+      "RMC Sport 1",
+      "RMC Sport 2",
+      "RMC Sport Live 3",
+      "Sport en France",
+      "Canal+ Live 1",
+      "Canal+ Live 2",
+      "Canal+ Live 3",
+      "Canal+ Live 4",
+      "Canal+ Live 5",
+      "Canal+ Live 6",
+      "Canal+ Live 7",
+      "Canal+ Live 8",
+      "Canal+ Live 9",
+      "Canal+ Live 10",
+      "Canal+ Live 11",
+      "Canal+ Live 12",
+      "Canal+ Live 13",
+      "Canal+ Live 14",
+      "Canal+ Live 15",
+      "Canal+ Live 16",
+      "Canal+ Live 17",
+      "Canal+ Live 18",
+      "Ligue 1+ 2",
+      "Ligue 1+ 3",
+      "Ligue 1+ 4",
+      "Ligue 1+ 5",
+      "Ligue 1+ 6",
+      "Ligue 1+ 7",
+      "Ligue 1+ 8",
+      "Ligue 1+ 9",
+      "Ligue 1+ 10"
+    ],
+    "sports": [
+      "Football",
+      "Formule 1",
+      "Rugby",
+      "Tennis",
+      "Basket-ball",
+      "Basket",
+      "Moto GP",
+      "Cyclisme",
+      "Athlétisme",
+      "Handball",
+      "Boxe",
+      "MMA",
+      "Natation",
+      "Judo",
+      "Volley-ball",
+      "Multisports",
+      "Ski alpin",
+      "Biathlon"
+    ],
+    "exclure_categories": [
+      "Mag",
+      "Doc"
+    ],
+    "vedettes": [
+      "Ligue 1",
+      "équipe de France",
+      "Bleus",
+      "Grand Prix",
+      "Formule 1",
+      "Paris-SG",
+      "PSG",
+      "Real Madrid",
+      "Barcelone",
+      "Clásico",
+      "Clasico",
+      "Liverpool",
+      "Manchester City",
+      "Arsenal",
+      "Chelsea",
+      "Bayern",
+      "Juventus",
+      "Inter",
+      "Milan",
+      "Atlético",
+      "Dortmund",
+      "Ligue des champions",
+      "finale",
+      "derby"
+    ],
+    "fenetre": [
+      "11:00",
+      "23:30"
+    ],
+    "fenetres_sport": {
+      "Formule 1": [
+        "05:00",
+        "23:30"
+      ],
+      "Moto GP": [
+        "05:00",
+        "23:30"
+      ],
+      "Tennis": [
+        "11:00",
+        "03:00"
+      ],
+      "Basket-ball": [
+        "11:00",
+        "03:30"
+      ],
+      "Basket": [
+        "11:00",
+        "03:30"
+      ],
+      "MMA": [
+        "00:00",
+        "23:59"
+      ],
+      "Volley-ball": [
+        "11:00",
+        "21:30"
+      ],
+      "Handball": [
+        "11:00",
+        "21:30"
+      ]
+    },
+    "heure_min_semaine": {
+      "Football": "17:00",
+      "Rugby": "17:00",
+      "Handball": "17:00",
+      "Basket-ball": "17:00",
+      "Basket": "17:00"
+    },
+    "jours_ok": {
+      "Formule 1": [
+        4,
+        5,
+        6
+      ],
+      "Moto GP": [
+        4,
+        5,
+        6
+      ]
+    },
+    "mma_francais": [
+      "Ciryl Gane",
+      "Gane",
+      "Benoît Saint-Denis",
+      "Saint-Denis",
+      "Saint Denis",
+      "Manon Fiorot",
+      "Fiorot",
+      "Nassourdine Imavov",
+      "Imavov",
+      "Morgan Charrière",
+      "Charrière",
+      "Fares Ziam",
+      "William Gomis",
+      "Taylor Lapilus",
+      "Lapilus",
+      "Cédric Doumbé",
+      "Doumbé",
+      "Salahdine Parnasse",
+      "Parnasse",
+      "Oumar Sy",
+      "Abdoul Abdouraguimov",
+      "Baysangur Chamsoudinov"
+    ]
+  },
+  "taches_semaine": {
+    "items": [
+      {
+        "cle": "courses",
+        "libelle": "Faire les courses",
+        "auto": "carrefour",
+        "note": "cochée toute seule dès qu'une commande de la semaine est vue"
+      },
+      {
+        "cle": "poubelles",
+        "libelle": "Vider les poubelles"
+      },
+      {
+        "cle": "lessive",
+        "libelle": "Lessive"
+      },
+      {
+        "cle": "factures-mois",
+        "libelle": "Factures du mois",
+        "mensuelle": true,
+        "a_partir_du": "2026-11-01"
+      }
+    ]
+  },
+  "banque": {
+    "expediteurs": [
+      "bankin"
+    ],
+    "banques_bankin": [
+      "Crédit Agricole de Normandie",
+      "BoursoBank",
+      "Revolut"
+    ]
+  },
+  "papiers": {
+    "racine": "",
+    "dossiers_exclus": [],
+    "extensions": [
+      "pdf",
+      "jpg",
+      "jpeg",
+      "png",
+      "heic",
+      "webp"
+    ],
+    "epingles": [],
+    "drive": {
+      "racine": "",
+      "dossiers_exclus": [],
+      "epingles": []
+    }
+  },
+  "gmail": {
+    "jours": 3,
+    "maximum": 150,
+    "regles": [
+      {
+        "contient": [
+          "carrefour"
+        ],
+        "categorie": "courses",
+        "action": "commande Carrefour"
+      },
+      {
+        "contient": [
+          "hellofresh"
+        ],
+        "categorie": "courses",
+        "action": "HelloFresh"
+      },
+      {
+        "contient": [
+          "prepmymeal",
+          "prep my meal"
+        ],
+        "categorie": "courses",
+        "action": "PrepMyMeal"
+      },
+      {
+        "contient": [
+          "uber eats",
+          "ubereats"
+        ],
+        "categorie": "courses",
+        "action": "Uber Eats"
+      },
+      {
+        "contient": [
+          "chronopost",
+          "chronofresh",
+          "colissimo"
+        ],
+        "categorie": "colis",
+        "action": "livraison"
+      },
+      {
+        "contient": [
+          "bankin"
+        ],
+        "categorie": "banque",
+        "action": "Bankin'"
+      },
+      {
+        "contient": [
+          "urssaf",
+          "impots.gouv",
+          "dgfip",
+          "finances publiques"
+        ],
+        "categorie": "admin",
+        "action": "administration"
+      },
+      {
+        "contient": [
+          "paiement refusé",
+          "paiement refuse",
+          "échec du paiement",
+          "probleme de facturation",
+          "problème de facturation"
+        ],
+        "categorie": "relance",
+        "action": "paiement"
+      }
+    ]
+  },
+  "voiture": {
+    "documents": {
+      "dossier": "Véhicule",
+      "motifs": [
+        "Peugeot 208",
+        "AA-000-AA"
+      ]
+    }
+  },
+  "batteries": {
+    "seuil": 20,
+    "critique": 10,
+    "fraicheur_h": 168,
+    "sans_alerte": [],
+    "ble": []
+  },
+  "maison": {
+    "dossier": "Maison",
+    "exclus": [
+      "Résumé du matin"
+    ],
+    "sans_lecture_etat": [
+      "Séjour"
+    ],
+    "sondes_reseau": {
+      "TV Séjour": {
+        "airplay": "TV Séjour",
+        "port": 7000
+      }
+    },
+    "ordre": {
+      "scenes": [
+        "Feu de cheminée",
+        "Relaxation",
+        "Cinéma séjour",
+        "Sortie de la maison",
+        "Bonjour",
+        "Couché",
+        "Journée",
+        "Bonne nuit"
+      ],
+      "pieces": {
+        "Séjour": [
+          "TV",
+          "Apple TV",
+          "Barre de son",
+          "Lampe Bureau",
+          "Lampe TV",
+          "Séjour"
+        ],
+        "Chambre": [
+          "TV",
+          "Chromecast"
+        ],
+        "Garage": [
+          "Serrure",
+          "Charge de la 208",
+          "Clim de la 208"
+        ]
+      }
+    }
+  },
+  "sport": {
+    "plan": {
+      "lun": "Séance Tempo",
+      "mar": "",
+      "mer": "Full body",
+      "jeu": "",
+      "ven": "",
+      "sam": "Séance EF",
+      "dim": ""
+    }
+  },
+  "pacing": {
+    "plafond_fc": 140,
+    "palier": "1",
+    "palier_depuis": "2026-10-12",
+    "seuil_charge_min": 30,
+    "seuil_ecran_h": 7
+  },
+  "_lisezmoi": "The settings of an invented person: the tests and the captures run with them. Nobody's real Dashboard is described here."
+}

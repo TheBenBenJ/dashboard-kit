@@ -1,4 +1,7 @@
-"""The tracking state shared by the Budget sections, with its date, amount and deferral helpers."""
+"""The tracking state shared by the Budget sections, with its date, amount and deferral helpers.
+
+`build.budget.tracking` re-exports `is_debited_in`, which `build.budget.finances` reads there.
+"""
 
 from __future__ import annotations
 

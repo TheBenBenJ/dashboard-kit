@@ -136,6 +136,9 @@ declaring it.
 `engine/` is a whole dashboard, exported by the same tool as `web/page/` and **never edited here**. When it is there, it
 shows the day at `/`, and the screens of the kit are its settings, at `/reglages/`. Without it, the kit shows its own page.
 
+Its tests, tools and documentation come with it: `engine/docs/architecture.md` is its map, `engine/tools/verify.sh` runs
+its checks (ruff, mypy, Biome, Node and TypeScript), on the settings of an invented person (`engine/fixtures/`).
+
 - `Engine.run` starts its server, builds a first page, then makes a pass every ten minutes (`refresh.py`). The processes
   stop with the kit.
 - The program is told its folders by its environment (`Engine.environment`): data, settings and home folder are in

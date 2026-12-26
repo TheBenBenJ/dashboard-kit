@@ -1,4 +1,9 @@
-"""The page side of the « Rappels » ↔ Google Tasks sync: where each kind of line keeps its tick."""
+"""The page side of the « Rappels » ↔ Google Tasks sync: where each kind of line keeps its tick.
+
+`core/google_reminders.py` compares and talks to Google; the stores it reads and writes here belong to the server:
+the shared ticks (standalone lines), `mails.traites` of routine-config.json (mail lines) and traitements.json
+(treatment reminders). Run by `api/background.py` after each Google Tasks pass.
+"""
 
 from __future__ import annotations
 
@@ -48,7 +53,7 @@ class _StorePage:
             return self.ticks.get(line.target) == "1"
         if line.kind == KIND_MAIL:
             return line.target in self.handled
-        return line.done
+        return line.done  # a treatment reminder: as the last build read traitements.json
 
     def tick(self, line: ReminderLine, done: bool) -> None:
         """Tick or untick the line where the page keeps it."""

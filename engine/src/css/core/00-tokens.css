@@ -3,7 +3,7 @@
   --rk-bleu: #2f55d4;
   --rk-bleu-f: #2546b8;
   --rk-bleu-t: #eef2fd;
-
+  /* cardio and strength: the calendar legend and the sport pictograms, same in both themes */
   --rk-sport-cardio: #ea580c;
   --rk-sport-muscu: #7c3aed;
   --rk-fond: #ffffff;
@@ -68,7 +68,7 @@
   --teinte: #eef2fd;
   --ombre: none;
   --grain-carte: none;
-
+  /* corners: a bar, a chip, a field, a tile, a panel, a card */
   --r-2xs: 3px;
   --r-xs: 7px;
   --r-sm: 10px;
@@ -76,7 +76,7 @@
   --r-lg: 20px;
   --r-xl: 28px;
   --r-pill: 999px;
-
+  /* the only text sizes (design-system/DESIGN_SYSTEM.md, « Typographie ») */
   --fs-2xs: 0.62rem;
   --fs-xs: 0.7rem;
   --fs-sm: 0.76rem;
@@ -88,9 +88,9 @@
   --fs-3xl: 1.75rem;
   --fs-4xl: 2.1rem;
   --fs-5xl: 2.5rem;
-
+  /* the clock of the stand, read across a room: it follows the screen */
   --fs-clock: min(34vh, 17vw);
-
+  /* the only drawn shadows: a knob, a picture laid on a card, what floats over the page */
   --rk-ombre-s: 0 1px 3px rgba(15, 23, 42, 0.2);
   --rk-ombre-m: 0 4px 14px rgba(15, 23, 42, 0.2);
   --rk-ombre-l: 0 24px 64px rgba(0, 0, 0, 0.28);
@@ -171,7 +171,7 @@
   --teinte: rgba(59, 99, 230, 0.16);
   --ombre: none;
 }
-
+/* ======== Ranketta surface and typography ======== */
 body.rk {
   background: var(--rk-fond) !important;
   color: var(--rk-texte);
@@ -187,7 +187,11 @@ body.rk nav.themes::after,
 body.rk nav.themes::before {
   display: none;
 }
-
+/* ---- data colors: one data type = one color, the same across Health, Pacing, Fitness and their Home tiles (traces,
+   sparklines, reading icons). Light and dark values here only; table in DESIGN_SYSTEM.md ("Couleurs des données"), read
+   by construire.py (COULEURS_DONNEES) and rkCouleurGraphe. Green, amber and red remain for states, orange and purple
+   for session categories (orange also indicates effort above threshold). Two types sharing a color never appear
+   together in the same block (distance and steps, calories and symptoms, heart rate and VO2max) ---- */
 body.rk {
   --d-coeur: #ec4899;
   --d-vfc: #0891b2;
@@ -226,7 +230,8 @@ body.rk {
   --d-charge: #fb923c;
   --rk-sc-cardio-doux: color-mix(in srgb, var(--rk-sc-cardio) 60%, var(--rk-texte));
 }
-
+/* in dark mode, light cardio (walking, cycling…) lightens toward text color: mixed with background, orange turns brown */
+/* ---- cardio in orange, strength training in purple, everywhere; legacy data names map to the table above ---- */
 body.rk {
   --rk-cardio: #5b8def;
   --rk-muscu: #2f55d4;
@@ -244,7 +249,7 @@ body.rk {
   --marche: #0d9488;
   --muscu-g: #7c3aed;
 }
-
+/* two blues: strength in solid blue, cardio in light blue (blue + grey palette); --stress stays Budget's "Paris sportifs" color (COULEURS_BUDGET), Health's stress is --d-stress */
 :root[data-theme='dark'] body.rk {
   --rk-cardio: #7db0ff;
   --rk-muscu: #5b7ff0;
@@ -271,7 +276,7 @@ body.rk .rk-sem i.fait {
 body.rk .rk-sem i.prevu {
   box-shadow: inset 0 0 0 2px var(--c, var(--t));
 }
-
+/* softened colors: page red, green and blue mixed with their grey --rk-t3, same anchors in light and dark; amounts at least 3:1 on card (brick #BF3C3C 4.9:1, green #2D9754 3.4:1 in light; #E07F7F, #60CF89 in dark) */
 body.rk {
   --bk-trop: color-mix(in srgb, var(--rk-rouge) 72%, var(--rk-t3));
   --bk-ok: color-mix(in srgb, var(--rk-vert) 75%, var(--rk-t3));

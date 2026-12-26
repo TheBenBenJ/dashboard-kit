@@ -1,8 +1,21 @@
-const POLYLINE_PRECISION = 1e5;
+/*
+ * Analysis charts of the Dashboard: route traces, reading cards with their mini-drawings, the donut
+ * and breakdown rings, the multi-series line chart, the day timeline and the calendar of sessions.
+ * Each render* function turns one block of build/ into a card; the helpers come from core/.
+ */
+
+const POLYLINE_PRECISION = 1e5; // Google encoded polylines store coordinates times 10^5
 const POLYLINE_CHAR_OFFSET = 63;
 const POLYLINE_CHUNK_MASK = 0x1f;
 const POLYLINE_CONTINUE_BIT = 0x20;
 const POLYLINE_CHUNK_BITS = 5;
+
+/**
+ * Reads one signed value of an encoded polyline, moving the cursor past it.
+ * @param {string} encoded the encoded polyline
+ * @param {{ index: number }} cursor the read position, advanced in place
+ * @returns {number} the coordinate delta, times 10^5
+ */
 function polylineReadDelta(encoded, cursor) {
   let chunk;
   let shift = 0;
@@ -14,6 +27,12 @@ function polylineReadDelta(encoded, cursor) {
   } while (chunk >= POLYLINE_CONTINUE_BIT);
   return result & 1 ? ~(result >> 1) : result >> 1;
 }
+
+/**
+ * Decodes an encoded polyline (Google algorithm) into [lat, lng] pairs.
+ * @param {string} encoded the encoded polyline of a route, as sent by build/
+ * @returns {Array<[number, number]>} the decoded points, in route order
+ */
 function decodePolyline(encoded) {
   const points = [];
   const cursor = { index: 0 };
@@ -26,12 +45,22 @@ function decodePolyline(encoded) {
   }
   return points;
 }
+
 const ROUTE_DEFAULT_WIDTH_PX = 200;
 const ROUTE_DEFAULT_HEIGHT_PX = 90;
 const ROUTE_PADDING_PX = 8;
 const ROUTE_MIN_SPAN = 1e-5;
 const ROUTE_START_RADIUS_PX = 3;
 const DEGREES_PER_HALF_TURN = 180;
+
+/**
+ * Draws a route as a thin line, its start marked by a dot, fitted in the frame with the true
+ * longitude/latitude ratio.
+ * @param {string} encoded the encoded polyline of the route
+ * @param {number} [width] the frame width in px
+ * @param {number} [height] the frame height in px
+ * @returns {SVGElement|null} the drawing, or null when the route has fewer than two points
+ */
 function renderRouteSvg(encoded, width, height) {
   const points = decodePolyline(encoded);
   if (points.length < 2) return null;
@@ -77,6 +106,12 @@ function renderRouteSvg(encoded, width, height) {
   );
   return root;
 }
+
+/**
+ * Builds the favicon of an item, from its own icon or its domain.
+ * @param {object} item the item (wire keys `icone`, `domaine`)
+ * @returns {HTMLImageElement|null} the image (removed on load error), or null without a source
+ */
 function favicon(item) {
   const isAsked = item.domaine && !RK_OWNER.sans_logos;
   if (!item.icone && !isAsked) return null;
@@ -91,14 +126,30 @@ function favicon(item) {
   };
   return image;
 }
+
+/*
+ * a block's summary line, modelled on the direct-debits table: the headline figure in large type,
+ * then one row per point: brand logo or status dot, label, one line of text, right-aligned figure;
+ * the full sentence opens in a sheet when it says more (p.detail)
+ */
+/* the headline figure: sign, digits, decimals and an optional unit */
 const SUMMARY_FIGURE_SOURCE =
   '[+\\-−]?\\d[\\d \\u00a0\\u202f]*(?:[,.]\\d+)?(?:\\s?(?:k€|€|%|km|kcal)(?![\\wé]))?';
+/* what follows the figure must not make it a date (« 12 nov ») or a time (« 7 h ») */
 const SUMMARY_NOT_DATE_SOURCE =
   '(?!(?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc|h\\b))';
 const SUMMARY_LINE_PATTERN = new RegExp(
   '^(' + SUMMARY_FIGURE_SOURCE + ')\\s+' + SUMMARY_NOT_DATE_SOURCE + '(\\S.*)$',
   'i'
 );
+
+/**
+ * Finds the brand domain whose logo illustrates a reading point.
+ * @param {object} point the point (wire keys `marque`, `texte`)
+ * @param {string} itemName the point's title, searched for a brand
+ * @param {boolean} clubs true when sports clubs count as brands
+ * @returns {string|null} the domain, or null
+ */
 function rkReadingDomain(point, itemName, clubs) {
   if (point.marque) return rkResolveBrand(point.marque) || rkResolveMerchant(point.marque);
   return (
@@ -107,7 +158,14 @@ function rkReadingDomain(point, itemName, clubs) {
     (clubs ? rkResolveClub(itemName + ' ' + (point.texte || '')) : null)
   );
 }
+
 const RK_LIGHT_LEVEL_COUNT = { rouge: 1, orange: 2, vert: 3 };
+
+/**
+ * The daily traffic light at the top of its reading, matching the three-step energy gauge.
+ * @param {string} value the light's state (wire key `feu`)
+ * @returns {HTMLElement} the three-segment gauge
+ */
 function rkReadingStatusLight(value) {
   const lowered = String(value || '').toLowerCase();
   const color = ['rouge', 'orange', 'vert'].filter((name) => lowered.indexOf(name) >= 0)[0] || '';
@@ -118,12 +176,25 @@ function rkReadingStatusLight(value) {
   for (let i = 0; i < 3; i += 1) gauge.appendChild(el('i', i < filled ? 'seg on' : 'seg'));
   return gauge;
 }
+
+/**
+ * Tags every block of a theme (and the blocks nested in a « deux » row) with the theme's id.
+ * @param {object[]} blocks the blocks of the theme
+ * @param {string} themeId the theme's id
+ */
 function readingTagSections(blocks, themeId) {
   (blocks || []).forEach((block) => {
     if (block.type === 'deux') readingTagSections(block.blocs, themeId);
     else if (block._section === undefined) block._section = themeId;
   });
 }
+
+/**
+ * A reading's section (its tab), read once and for all in the briefs: its picto is that of a row
+ * with no subject or logo.
+ * @param {object} block the reading block
+ * @returns {string|null} the theme id, or null when the block is in no theme
+ */
 function rkReadingSection(block) {
   if (block._section === undefined) {
     briefs.forEach((brief) => {
@@ -135,20 +206,45 @@ function rkReadingSection(block) {
   }
   return block._section;
 }
+
+/*
+ * Health, Pacing, Fitness, and Budget: the subject's picto takes precedence over the brand logo («
+ * Hors budget » is a category, not the insurer mentioned in its sentence); elsewhere, logo
+ * first
+ */
 const PICTO_FIRST_SECTIONS = {
   sante: 1,
   pacing: 1,
   forme: 1,
   budget: 1,
 };
+
 const READING_ACTION_SCROLL_DELAY_MS = 350;
+
+/** Units whose readings are a filled curve: bars from zero would show no variation. */
 const READING_CURVE_UNITS = /^(ms|bpm)$/;
+
+/**
+ * Tooltip of one day of a reading's bars.
+ * @param {object} viz the drawing spec (wire keys `libelles`, `unite`)
+ * @param {number|null} value the day's value
+ * @param {number} i the day's index
+ * @returns {string} the hint
+ */
 function readingBarHint(viz, value, i) {
   const label = (viz.libelles || [])[i];
   const text =
     value == null ? 'pas de relevé' : formatNumber(value) + (viz.unite ? ' ' + viz.unite : '');
   return (label ? label + ' : ' : '') + text;
 }
+
+/**
+ * Bars of the recent days, on the shared mini chart of the banners; some days solid (`forts`:
+ * the heavy days) when they are not all so, else the last one only. No threshold line: never a
+ * target in Santé, Pacing and Forme.
+ * @param {object} viz the drawing spec (wire keys `valeurs`, `forts`, `libelles`, `unite`)
+ * @returns {HTMLElement|null} the chart, or null under three values
+ */
 function readingBars(viz) {
   const values = viz.valeurs || [];
   const strong = viz.forts || [];
@@ -162,6 +258,12 @@ function readingBars(viz) {
     });
   return chart;
 }
+
+/**
+ * The journal days as the shared mini week: filled when logged, outlined for today.
+ * @param {Array<object>} days the days (wire keys `fait`, `auj`, `libelle`, `court`)
+ * @returns {HTMLElement|null} null when there is no day
+ */
 function readingDays(days) {
   if (!days.length) return null;
   const week = el('div', 'rk-viz rk-sem');
@@ -176,6 +278,13 @@ function readingDays(days) {
   });
   return week;
 }
+
+/**
+ * The mini chart of a reading's point (p.viz), always one of the banners' shared mini charts (the
+ * readings have no drawing of their own); nothing fabricated, no data no drawing.
+ * @param {object} viz the drawing spec (wire key `type`: `anneau`, `barres`, `jours`, `points`)
+ * @returns {HTMLElement|null} the drawing, or null when there is nothing to draw
+ */
 function rkReadingVisual(viz) {
   if (viz.type === 'anneau')
     return viz.total > 0
@@ -188,6 +297,13 @@ function rkReadingVisual(viz) {
     ? rkMiniSparkline(viz.valeurs || [])
     : readingBars(viz);
 }
+
+/**
+ * A point's action (p.action): a neutral button leading to the block where it's done
+ * (« Remplir »: Pacing journal).
+ * @param {object} action the action (wire keys `libelle`, `cible`, `rubrique`)
+ * @returns {HTMLElement} the button
+ */
 function rkReadingAction(action) {
   return rkButton(action.libelle, {
     onClick: (button, event) => {
@@ -212,10 +328,19 @@ function rkReadingAction(action) {
     },
   });
 }
+
 const ANALYSIS_MAX_COLUMNS = 5;
 const ANALYSIS_FIVE_COLUMNS = 5;
 const ANALYSIS_FEW_POINTS = 3;
 const ANALYSIS_TRUNCATED_SUBTITLE_LENGTH = 110;
+
+/**
+ * Fills the header of a reading: a traffic light and its name, the headline figure and its text, or
+ * the plain title. One equal column per point on a wide card, five at most (the Pacing summary), 3
+ * + 2 below 1,040 px.
+ * @param {HTMLElement} header the `h4`
+ * @param {object} block the reading block (wire keys `titre`, `feu`)
+ */
 function analysisFillHeader(header, block) {
   const match = SUMMARY_LINE_PATTERN.exec(block.titre || '');
   const lightMatch = block.feu && /^(Feu \S+)\s*:\s*(.+)$/.exec(block.titre || '');
@@ -229,10 +354,22 @@ function analysisFillHeader(header, block) {
     header.appendChild(textBox);
     header.appendChild(rkReadingStatusLight(block.feu));
   } else if (match) {
+    /* daily traffic light like a real one, next to its name */
     header.appendChild(el('b', null, match[1]));
     header.appendChild(el('span', null, match[2]));
   } else header.textContent = block.titre || '';
 }
+
+/**
+ * Splits the points of a reading in those that carry a mini-graph (cells of a banner) and the
+ * others (rows). One data type = one colour, from the same table as the charts (VFC cyan, heart
+ * rate pink, sleep indigo); VFC and resting heart rate get a filled curve cropped to the data (bars
+ * from zero show no variation).
+ * @param {object[]} points the points of the block
+ * @param {string} fallbackIcon the picto of a point that has none
+ * @returns {{ cells: object[], visuals: Array<{ drawing: *, point: object }>, rest:
+ *   object[] }} the banner cells, their drawings and the points left for the rows
+ */
 function analysisSplitVisuals(points, fallbackIcon) {
   const cells = [];
   const visuals = [];
@@ -253,6 +390,16 @@ function analysisSplitVisuals(points, fallbackIcon) {
   });
   return { cells, visuals, rest };
 }
+
+/**
+ * Builds the banner of the points that carry a mini-graph: picto, label, big figure, note, the
+ * `rkBarresMini` / `rkSparkMini` graph at the bottom over the cell's full width, no « graph on the
+ * left, text on the right » row. Flat strip: the reading already sits in a card, no second frame
+ * inside it.
+ * @param {object[]} cells the banner cells
+ * @param {Array<{ drawing: *, point: object }>} visuals the drawing of each cell
+ * @returns {HTMLElement} the banner
+ */
 function analysisBuildBanner(cells, visuals) {
   const banner = rkKpiBanner(cells, 'lecture');
   banner.classList.add('plat');
@@ -261,13 +408,20 @@ function analysisBuildBanner(cells, visuals) {
   });
   return banner;
 }
+
+/**
+ * Gives one banner cell its subject's colour and its mini-graph at the bottom, so every cell
+ * reads like the others.
+ * @param {HTMLElement} kpi the banner cell
+ * @param {{ drawing: *, point: object }} visual the cell's drawing and point
+ */
 function analysisDecorateKpi(kpi, visual) {
   const { drawing, point } = visual;
   const icon = kpi.querySelector('.rk-kpi-ic');
   if (icon && point.teinte) {
     icon.classList.add('rk-lc-ic');
     icon.style.setProperty('--ic', 'var(--' + point.teinte + ')');
-  }
+  } /* the picto in its subject's colour on the neutral square (charter rule 1) */
   kpi.style.setProperty('--t', 'var(--' + (point.teinte || 'rk-bleu') + ')');
   kpi.appendChild(drawing);
   if (point.detail && point.texte)
@@ -280,6 +434,12 @@ function analysisDecorateKpi(kpi, visual) {
       });
     });
 }
+
+/**
+ * Appends the chips of a point's items (logo, name, figure) under its text.
+ * @param {HTMLElement} row the point's row
+ * @param {object[]} items the items (wire keys `nom`, `marque`, `valeur`)
+ */
 function analysisAppendItems(row, items) {
   row.classList.add('a-items');
   const itemsBox = el('div', 'rk-lc-items');
@@ -293,6 +453,15 @@ function analysisAppendItems(row, items) {
   });
   row.querySelector('.rk-li-tx').appendChild(itemsBox);
 }
+
+/**
+ * Builds the row of a point: logo or picto, label, text, value or action, mini-drawing and items.
+ * @param {object} point the point (wire keys `nom`, `titre`, `sous`, `texte`, `valeur`, `viz`...)
+ * @param {{ block: object, section: string|null, fallbackIcon: string, seen: object, list:
+ *   HTMLElement }} context the block, its section, the default picto, the logos already used and
+ *   the list being built
+ * @returns {HTMLElement} the row
+ */
 function analysisBuildPointRow(point, context) {
   const { block, section, fallbackIcon, seen, list } = context;
   const itemName = String(point.nom || point.titre || '').replace(/[.:]\s*$/, '');
@@ -304,9 +473,10 @@ function analysisBuildPointRow(point, context) {
       : rkReadingDomain(point, String(point.titre || '').replace(/[.:]\s*$/, ''), block.clubs);
   const isNewLogo = domain && !seen[domain];
   const iconKey = point.ico || fallbackIcon;
-  if (domain) seen[domain] = 1;
+  if (domain) seen[domain] = 1; /* never the same logo twice in one block */
   const trailing = [];
   if (point.valeur) trailing.push(el('span', 'rk-lc-v', point.valeur));
+  /* on the right of the row: the value, or the action when that is what matters (« Remplir ») */
   if (point.action) trailing.push(rkReadingAction(point.action));
   const row = rkListRow({
     picture: isNewLogo ? rkLogo(domain, itemName) : createIcon(iconKey),
@@ -327,24 +497,44 @@ function analysisBuildPointRow(point, context) {
             });
           }
         : null,
-  });
+  }); /* full sentence in the sheet when it says more, or when the row truncates it */
   if (point.action) row.querySelector('.rk-li-dr .rk-btn').classList.add('rk-lc-act');
   row.dataset.ton = point.ton || 'info';
   if (isNewLogo) row.classList.add('rk-lc-logo');
   else {
     row.dataset.sujet = iconKey;
     row.style.setProperty('--rk-sujet', 'var(--' + (point.teinte || 'rk-bleu') + ')');
+    /*
+     * a subject: its pictogram in its colour on a neutral square; with no subject or logo, the
+     * tab's pictogram in blue, never a solid square
+     */
   }
   if (point.ton && point.ton !== 'info')
-    rkStatusDot(row);
+    rkStatusDot(row); /* state: a dot before the title, never on the picto */
   if (point.items) analysisAppendItems(row, point.items);
   return row;
 }
+
+/** Eyebrow of the Traitement reading, drawn like « Lecture de l'entraînement ». */
 const PACING_READING_EYEBROW = 'Lecture du pacing';
+
+/**
+ * The pacing reading in the training reading's format: its sentence as the title, every point a row
+ * with its figure on the right, no traffic-light headline and no mini-graphs.
+ * @param {object} block the reading block
+ * @returns {object} a copy without `feu` and without the points' `viz`
+ */
 function analysisPacingAsTraining(block) {
   const points = (block.points || []).map((point) => Object.assign({}, point, { viz: null }));
   return Object.assign({}, block, { feu: null, points });
 }
+
+/**
+ * Renders a reading (« lecture » / « analyse »): its summary header, a banner for the points that
+ * carry a mini-graph and one row per other point.
+ * @param {object} block the reading block (wire keys `titre`, `points`, `feu`, `clubs`...)
+ * @returns {HTMLElement} the card
+ */
 function renderAnalysisBlock(block) {
   if (block.sur_titre === PACING_READING_EYEBROW && block.feu)
     return renderAnalysisBlock(analysisPacingAsTraining(block));
@@ -369,8 +559,17 @@ function renderAnalysisBlock(block) {
   if (rest.length || !cells.length) card.appendChild(list);
   return card;
 }
+
+/**
+ * The same reading as text only, for the reader of the « Lecture » view: whole sentences instead of
+ * rows to open (`isFull`), without its title nor its actions, the reader has both; every point
+ * becomes a row and no mini-graph is drawn, the graphs stay in the section itself. The points are
+ * copied, the section's block keeps its `viz`.
+ * @param {object} block the reading block (wire keys `titre`, `points`, `feu`, `clubs`...)
+ * @returns {HTMLElement} the card
+ */
 function renderAnalysisText(block) {
-  rkReadingSection(block);
+  rkReadingSection(block); // tags the block itself: its copy is in no section
   const points = (block.points || []).map((point) =>
     Object.assign({}, point, { viz: null, action: null })
   );
@@ -378,13 +577,16 @@ function renderAnalysisText(block) {
   card.querySelector('.rk-lc-tete').remove();
   return card;
 }
+
 const DONUT_VIEWBOX_PX = 120;
 const DONUT_CENTER_PX = 60;
 const DONUT_RADIUS_PX = 46;
 const DONUT_STROKE_PX = 20;
 const DONUT_PART_GAP = 0.004;
 const DONUT_CLOSE_EPSILON = 0.001;
+/* the angle a round end adds past the end of its arc */
 const DONUT_CAP_ANGLE = DONUT_STROKE_PX / 2 / DONUT_RADIUS_PX;
+/* the colour of « what is left » in the wire data: shown by the track itself */
 const DONUT_TRACK_COLOR = 'surface-2';
 const DONUT_PERCENT = 100;
 const DONUT_TITLE_Y_PX = 66;
@@ -398,6 +600,17 @@ const DONUT_FONT_SIZES = [
   { maxLength: 8, px: 14 },
 ];
 const DONUT_FONT_SMALLEST_PX = 12;
+
+/**
+ * The SVG path of a ring arc (named `arc`: 01c-budget.js draws its own rings with it), from one
+ * angle to another (radians, clockwise from the top).
+ * @param {number} cx the ring's centre x
+ * @param {number} cy the ring's centre y
+ * @param {number} radius the ring's radius
+ * @param {number} from the start angle
+ * @param {number} to the end angle
+ * @returns {string} the path data
+ */
 function arc(cx, cy, radius, from, to) {
   const x0 = cx + radius * Math.sin(from);
   const y0 = cy - radius * Math.cos(from);
@@ -420,16 +633,34 @@ function arc(cx, cy, radius, from, to) {
     y1.toFixed(2)
   );
 }
+
+/**
+ * Renders a `blocAnneau` block: a card around the shared ring.
+ * @param {object} block the ring block of build/
+ * @returns {HTMLElement} the card
+ */
 function renderDonutBlock(block) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, block.titre));
   card.appendChild(rkRenderDonut(block, card));
   return card;
 }
+
+/**
+ * The font size of the ring's centre text, smaller as the text gets longer.
+ * @param {number} length the number of characters
+ * @returns {number} the size, in viewBox pixels
+ */
 function donutCenterFontSize(length) {
   const size = DONUT_FONT_SIZES.find((entry) => length <= entry.maxLength);
   return size ? size.px : DONUT_FONT_SMALLEST_PX;
 }
+
+/**
+ * Draws the track and the arcs of the ring, with a tooltip on each arc. Thick ring, parts joined
+ * without a dark separator and cut square; a lone part (progress on its track) has round ends.
+ * @param {{ root: SVGElement, block: object, tooltip: ChartTooltip, total: number }} options
+ */
 function donutAppendArcs({ root, block, tooltip, total }) {
   const gap = block.segments.length > 1 ? DONUT_PART_GAP : 0;
   const drawn = block.segments.filter(
@@ -460,6 +691,14 @@ function donutAppendArcs({ root, block, tooltip, total }) {
     });
   });
 }
+
+/**
+ * Where an arc starts and ends. Round ends go past the arc: it is shortened by as much, so the
+ * drawn length stays the exact share; a part too short for its two ends, or a full turn, is square.
+ * @param {{ angle: number, part: number, gap: number, rounded: boolean }} place the start, the
+ *   angle of the part, the gap between parts and whether round ends are wanted
+ * @returns {{ from: number, to: number, rounded: boolean }} the angles of the path
+ */
 function donutArcSpan({ angle, part, gap, rounded }) {
   const isFull = part >= Math.PI * 2 - DONUT_CLOSE_EPSILON;
   if (rounded && !isFull && part > DONUT_CAP_ANGLE * 2)
@@ -470,6 +709,17 @@ function donutArcSpan({ angle, part, gap, rounded }) {
     rounded: false,
   };
 }
+
+/**
+ * Draws the arc of one segment after the previous ones, with its tooltip; a segment with no
+ * value or listed in the legend only draws nothing and leaves the angle where it was.
+ * @param {{ layer: SVGElement, paint: function(string): string }} glass from `ringGlassLayer`
+ * @param {object} segment the segment (wire keys `valeur`, `couleur`, `nom`, `legende_seule`)
+ * @param {{ block: object, tooltip: object, total: number, gap: number, angle: number,
+ *   alone: boolean }} ring the ring block, its tooltip, the sum, the gap between parts, the angle
+ *   reached so far and whether this is the only coloured part
+ * @returns {number} the angle where the next segment starts
+ */
 function donutAppendArc(glass, segment, ring) {
   const { block, tooltip, total, gap, angle, alone } = ring;
   const part = (segment.valeur / total) * Math.PI * 2;
@@ -500,6 +750,16 @@ function donutAppendArc(glass, segment, ring) {
   arcShape.addEventListener('mouseleave', tooltip.hide);
   return angle + part;
 }
+
+/**
+ * Ring and its legend, shared by every block that shows parts of a whole (fixed charges,
+ * envelopes...): one place for the ring look, so the budget and grocery rings stay identical.
+ * A segment with `legende_seule` (wire key) is listed in the legend without an arc.
+ * @param {object} block the ring block: `titre`, `total`, `centre`, `centre_sous`, `unite`,
+ *   `segments`
+ * @param {HTMLElement} card the card the ring is drawn in, used for its tooltip
+ * @returns {HTMLElement} the ring and its legend
+ */
 function rkRenderDonut(block, card) {
   const wrap = el('div', 'anneau');
   const root = svg('svg', {
@@ -558,6 +818,13 @@ function rkRenderDonut(block, card) {
   wrap.appendChild(keyList);
   return wrap;
 }
+
+/**
+ * Renders a `blocRepartition` block: the ring of the Budget and its list of parts, no stacked bar
+ * any more.
+ * @param {object} block the breakdown block (wire keys `segments`, `unite`, `decimales`)
+ * @returns {HTMLElement} the card
+ */
 function renderBreakdownBlock(block) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, block.titre));
@@ -585,6 +852,7 @@ function renderBreakdownBlock(block) {
   );
   return card;
 }
+
 const MULTILINE_MARGIN_LEFT_PX = 40;
 const MULTILINE_MARGIN_BOTTOM_PX = 24;
 const MULTILINE_MARGIN_TOP_PX = 24;
@@ -611,6 +879,16 @@ const MULTILINE_END_LABEL_GAP_PX = 13;
 const MULTILINE_END_LABEL_X_PX = 13;
 const ANALYSIS_MS_PER_DAY = 864e5;
 const NOON_SUFFIX = 'T12:00:00';
+
+/**
+ * Prepares the data of a multi-series line chart. `axe_jours` (HRV, resting HR): one slot per day
+ * between the first and last reading; a day with no reading stays on the axis as a grey dot at the
+ * series mean, with the curve breaking there instead of crossing it; a constant series (range)
+ * spans the entire axis.
+ * @param {object} block the lines block (wire keys `series`, `axe_jours`)
+ * @returns {{ days: string[], valuesBySeries: Array<Array<number|null>>, mean: number[],
+ *   constant: boolean[], count: number, floor: number, ceiling: number }} the model
+ */
 function linesBuildModel(block) {
   const all = [];
   block.series.forEach((dataSeries) => {
@@ -656,13 +934,34 @@ function linesBuildModel(block) {
   }
   return { days, valuesBySeries, mean, constant, count, floor, ceiling };
 }
+
+/**
+ * The x of a day of the multi-series line chart.
+ * @param {object} layout the lines layout
+ * @param {number} index the day's position
+ * @returns {number} x in px
+ */
 function linesX(layout, index) {
   return MULTILINE_MARGIN_LEFT_PX + (index / (layout.count - 1)) * layout.plotWidth;
 }
+
+/**
+ * The y of a value of the multi-series line chart.
+ * @param {object} layout the lines layout
+ * @param {number} value the value
+ * @returns {number} y in px
+ */
 function linesY(layout, value) {
   const { marginTop, plotHeight, floor, ceiling } = layout;
   return marginTop + plotHeight - ((value - floor) / (ceiling - floor)) * plotHeight;
 }
+
+/**
+ * Draws the five horizontal grid lines with their value labels, shared by the line charts that
+ * crop the axis to the data.
+ * @param {object} layout a layout with `root`, `width`, `marginRight`, `floor`, `ceiling`,
+ *   `marginLeft` and a `valueY(value)` function
+ */
 function chartAppendQuarterGrid(layout) {
   const { root, width, marginRight, marginLeft, floor, ceiling } = layout;
   for (let k = 0; k <= MULTILINE_GRID_LINES; k++) {
@@ -687,6 +986,13 @@ function chartAppendQuarterGrid(layout) {
     root.appendChild(label);
   }
 }
+
+/**
+ * The smooth path through a run of `x,y` points (monotone curve: it passes through every value
+ * and never overshoots it), the shape of the weather card's curve.
+ * @param {string[]} run the `x,y` points of the run
+ * @returns {string} the path, starting with its `M`
+ */
 function chartRunPath(run) {
   return rkSmoothPath(
     run.map((point) => {
@@ -695,6 +1001,13 @@ function chartRunPath(run) {
     })
   );
 }
+
+/**
+ * Draws the filled area under a run of points, down to the baseline.
+ * @param {SVGElement} root the chart
+ * @param {string[]} run the `x,y` points of the run
+ * @param {{ baseY: number, fill: string }} style the baseline y and the fill colour
+ */
 function chartAppendRunArea(root, run, style) {
   const xFirst = run[0].split(',')[0];
   const xLast = run[run.length - 1].split(',')[0];
@@ -720,6 +1033,14 @@ function chartAppendRunArea(root, run, style) {
     })
   );
 }
+
+/**
+ * Splits the values of a series into runs of `x,y` points: a gap splits the curve into segments,
+ * never a line across a day with no reading.
+ * @param {object} layout the lines layout
+ * @param {Array<number|null>} values the series values
+ * @returns {string[][]} the runs
+ */
 function linesSplitRuns(layout, values) {
   const runs = [];
   let current = null;
@@ -736,6 +1057,16 @@ function linesSplitRuns(layout, values) {
   });
   return runs;
 }
+
+/**
+ * Draws one run of a series: a line (filled down to the baseline for the main series), or a
+ * lone dot when a gap leaves a single reading, so an isolated day still shows. A measured curve
+ * glows; a constant series is a reference line and stays plain.
+ * @param {object} layout the lines layout
+ * @param {string[]} run the `x,y` points of the run
+ * @param {{ dataSeries: object, k: number }} line the series (wire key `couleur`) and its
+ *   position
+ */
 function linesAppendRun(layout, run, line) {
   const { root, marginTop, plotHeight, zoneBand, mainAreaFill, backLayer, glowLayer } = layout;
   const { dataSeries, k } = line;
@@ -769,6 +1100,11 @@ function linesAppendRun(layout, run, line) {
     );
   }
 }
+
+/**
+ * Draws the tinted normal-zone band (« ta zone ») replacing separate `haut` / `bas` grey lines.
+ * @param {object} layout the lines layout with `zoneBand`
+ */
 function linesAppendZoneBand(layout) {
   const { root, zoneBand, width, marginRight, marginLeft } = layout;
   if (!zoneBand) return;
@@ -796,6 +1132,15 @@ function linesAppendZoneBand(layout) {
   label.textContent = 'ta zone';
   root.appendChild(label);
 }
+
+/**
+ * Draws one series: its smooth runs (a gap breaks the curve without grey dots), optional
+ * in/out-of-zone markers when a normal band is shown, and the circled last dot.
+ * @param {object} layout the lines layout
+ * @param {object} dataSeries the series (wire keys `couleur`, `nom`)
+ * @param {number} k the series' position
+ * @returns {{ name: string, y: number }|null} end-label position, or null for hidden band series
+ */
 function linesAppendSeries(layout, dataSeries, k) {
   const { root, valuesBySeries, zoneBand } = layout;
   if (zoneBand && zoneBand.bandIndices.has(k)) return null;
@@ -837,6 +1182,12 @@ function linesAppendSeries(layout, dataSeries, k) {
     lastValue: last,
   };
 }
+
+/**
+ * Writes the series names at the end of their lines, never on top of each other.
+ * @param {object} layout the lines layout
+ * @param {Array<{ name: string, y: number }>} ends the names and where they want to sit
+ */
 function linesAppendEndNames(layout, ends) {
   const { root, width, marginRight, height, marginBottom } = layout;
   ends.sort((first, second) => first.y - second.y);
@@ -861,6 +1212,12 @@ function linesAppendEndNames(layout, ends) {
     root.appendChild(label);
   });
 }
+
+/**
+ * Adds the hover guide and zone of the line chart: a vertical guide and a tooltip with the day's
+ * values (or its mean when there is no reading).
+ * @param {object} layout the lines layout
+ */
 function linesAppendHover(layout) {
   const { root, tooltip, marginTop, plotHeight, plotWidth, realSeries, valuesBySeries } = layout;
   const guide = svg('line', {
@@ -914,6 +1271,13 @@ function linesAppendHover(layout) {
     tooltip.hide();
   });
 }
+
+/**
+ * The day under the pointer, clamped to the chart, so the guide snaps to a real day.
+ * @param {object} layout the lines layout
+ * @param {MouseEvent} event the pointer move
+ * @returns {number} the day index
+ */
 function linesHoverIndex(layout, event) {
   const { root, count, width, plotWidth } = layout;
   const box = root.getBoundingClientRect();
@@ -929,6 +1293,13 @@ function linesHoverIndex(layout, event) {
     )
   );
 }
+
+/**
+ * Builds the structured two-line glass tooltip payload for one day of a multi-series line chart.
+ * @param {object} layout the lines layout
+ * @param {number} i the day index
+ * @returns {{ label: string, value?: string, color?: string, rows?: Array<object> }}
+ */
 function linesTooltipPayload(layout, i) {
   const { block, days, valuesBySeries, zoneBand, realSeries } = layout;
   const dateLabel = rkShortDate(days[i]);
@@ -964,6 +1335,11 @@ function linesTooltipPayload(layout, i) {
   });
   return { label: dateLabel, rows };
 }
+
+/**
+ * The dashed line of the block's reference value, when it falls inside the scale.
+ * @param {object} layout the chart's layout (block, scale, margins, root)
+ */
 function linesAppendMarker(layout) {
   const { block, floor, ceiling, root, width, marginRight } = layout;
   if (block.repere == null || block.repere < floor || block.repere > ceiling) return;
@@ -978,6 +1354,11 @@ function linesAppendMarker(layout) {
     })
   );
 }
+
+/**
+ * The first, middle and last dates under the chart: more would touch on a phone.
+ * @param {object} layout the chart's layout (block, days, count, height, root)
+ */
 function linesAppendDateAxis(layout) {
   const { block, count, days, height, root } = layout;
   [0, Math.floor((count - 1) / 2), count - 1].forEach((i) => {
@@ -995,6 +1376,12 @@ function linesAppendDateAxis(layout) {
     root.appendChild(label);
   });
 }
+
+/**
+ * The last value of a single series, written in a pill beside its point.
+ * @param {object} layout the chart's layout
+ * @param {{ lastIndex: number, lastValue: number|null }} end the end of the series
+ */
 function linesAppendLastValue(layout, end) {
   if (end.lastValue == null) return;
   const { block, realSeries, root, width, marginRight } = layout;
@@ -1009,6 +1396,13 @@ function linesAppendLastValue(layout, end) {
     marginTop: MULTILINE_MARGIN_TOP_PX,
   });
 }
+
+/**
+ * Draws the multi-series line chart at the given size; used for the first drawing and by
+ * rkFitWidth to redraw at the card's width, and at a vignette's height: the text keeps 11.5 px.
+ * @param {{ block: object, data: { model: object, tooltip: object }, width: number, heightOverride: number|null }} options
+ * @returns {SVGElement} the chart
+ */
 function linesDraw({ block, data, width, heightOverride }) {
   const height =
     heightOverride ||
@@ -1066,6 +1460,13 @@ function linesDraw({ block, data, width, heightOverride }) {
   linesAppendHover(layout);
   return root;
 }
+
+/**
+ * Renders a multi-series line chart block with its legend (omitted when only one real series is
+ * shown after turning `haut`/`bas` into a normal-zone band).
+ * @param {object} block the lines block (wire keys `series`, `axe_jours`, `repere`)
+ * @returns {HTMLElement} the card
+ */
 function renderLinesBlock(block) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, block.titre));
@@ -1104,6 +1505,7 @@ function renderLinesBlock(block) {
   }
   return card;
 }
+
 const DAYLINE_MARGIN_LEFT_PX = 40;
 const DAYLINE_MARGIN_BOTTOM_PX = 24;
 const DAYLINE_MARGIN_TOP_PX = 14;
@@ -1134,16 +1536,31 @@ const DAYLINE_STROKE_PX = 1.6;
 const DAYLINE_MAX_RADIUS_PX = 4;
 const DAYLINE_MAX_LABEL_GAP_PX = 9;
 const DAYLINE_HOUR_STEPS = [1, 2, 3, 6, 12];
+/* character positions of the hours and minutes in a wire time `HH:MM`, read in base 10 */
 const DAYLINE_HOURS_END = 2;
 const DAYLINE_MINUTES_START = 3;
 const DAYLINE_MINUTES_END = 5;
 const DAYLINE_RADIX = 10;
+
+/**
+ * Converts a wire time (`HH:MM`) to minutes since midnight.
+ * @param {string} time the time
+ * @returns {number} the minutes
+ */
 function timelineToMinutes(time) {
   return (
     parseInt(time.slice(0, DAYLINE_HOURS_END), DAYLINE_RADIX) * DAYLINE_MINUTES_PER_HOUR +
     parseInt(time.slice(DAYLINE_MINUTES_START, DAYLINE_MINUTES_END), DAYLINE_RADIX)
   );
 }
+
+/**
+ * Prepares the data of the day timeline. The axis covers only the measured range, from first to
+ * last reading, a small margin; a touching workout band widens it just enough to fit whole.
+ * @param {object} block the timeline block (wire keys `points`, `reperes`)
+ * @returns {object} the model: `points` as `{ minutes, value, time }`, `values`, `floor`,
+ *   `ceiling`, `bands`, `start` and `span` in minutes
+ */
 function timelineBuildModel(block) {
   const points = block.points.map(([time, value]) => ({
     minutes: timelineToMinutes(time),
@@ -1175,16 +1592,42 @@ function timelineBuildModel(block) {
   const span = Math.max(end - start, DAYLINE_MIN_SPAN_MINUTES);
   return { points, values, floor, ceiling, bands, start, span };
 }
+
+/**
+ * The x of a time (minutes since midnight) on the day timeline.
+ * @param {object} layout the timeline layout
+ * @param {number} minutes the time
+ * @returns {number} x in px
+ */
 function timelineX(layout, minutes) {
   return DAYLINE_MARGIN_LEFT_PX + ((minutes - layout.start) / layout.span) * layout.plotWidth;
 }
+
+/**
+ * The y of a value on the day timeline.
+ * @param {object} layout the timeline layout
+ * @param {number} value the value
+ * @returns {number} y in px
+ */
 function timelineY(layout, value) {
   const { marginTop, plotHeight, floor, ceiling } = layout;
   return marginTop + plotHeight - ((value - floor) / (ceiling - floor)) * plotHeight;
 }
+
+/**
+ * Draws the workout bands behind the curve, each named at its side.
+ * @param {object} layout the timeline layout
+ */
 function timelineAppendBands(layout) {
   layout.bands.forEach((band) => timelineAppendBand(layout, band));
 }
+
+/**
+ * Draws one workout band behind the curve and writes its name at its side, on the left when the
+ * band is too close to the right edge for the name to fit.
+ * @param {object} layout the timeline layout
+ * @param {{ debut: string, fin: string, libelle: string }} band the band (wire shape)
+ */
 function timelineAppendBand(layout, band) {
   const { root, start, span, width, marginTop, plotHeight } = layout;
   const left = timelineX(layout, Math.max(start, timelineToMinutes(band.debut)));
@@ -1210,6 +1653,11 @@ function timelineAppendBand(layout, band) {
   label.textContent = band.libelle;
   root.appendChild(label);
 }
+
+/**
+ * Writes the whole-hour labels of the axis, within the range only, never two touching labels.
+ * @param {object} layout the timeline layout
+ */
 function timelineAppendHours(layout) {
   const { root, start, span, width, height, plotWidth } = layout;
   const firstHour = Math.ceil(start / DAYLINE_MINUTES_PER_HOUR);
@@ -1239,6 +1687,12 @@ function timelineAppendHours(layout) {
     root.appendChild(label);
   }
 }
+
+/**
+ * Draws one run of the curve: its filled area, then its line.
+ * @param {object} layout the timeline layout
+ * @param {string[]} run the `x,y` points
+ */
 function timelineAppendRun(layout, run) {
   chartAppendRunArea(layout.root, run, {
     baseY: layout.marginTop + layout.plotHeight,
@@ -1255,6 +1709,12 @@ function timelineAppendRun(layout, run) {
     })
   );
 }
+
+/**
+ * Draws the full curve in runs (a gap longer than `trou_min` breaks it), with a dot per reading
+ * when there are few.
+ * @param {object} layout the timeline layout
+ */
 function timelineAppendCurve(layout) {
   const { points, block } = layout;
   let run = [];
@@ -1275,6 +1735,12 @@ function timelineAppendCurve(layout) {
   });
   if (run.length > 1) timelineAppendRun(layout, run);
 }
+
+/**
+ * Draws the dot of one reading, so a day with few readings shows each of them.
+ * @param {object} layout the timeline layout
+ * @param {{ minutes: number, value: number }} point the reading
+ */
 function timelineAppendDot(layout, point) {
   layout.root.appendChild(
     svg('circle', {
@@ -1285,6 +1751,11 @@ function timelineAppendDot(layout, point) {
     })
   );
 }
+
+/**
+ * Marks the highest reading of the day with a dot and its label.
+ * @param {object} layout the timeline layout
+ */
 function timelineAppendMax(layout) {
   const { root, points, values, block, width } = layout;
   const peak = points[values.indexOf(Math.max.apply(null, values))];
@@ -1312,6 +1783,11 @@ function timelineAppendMax(layout) {
   label.textContent = text;
   root.appendChild(label);
 }
+
+/**
+ * Adds the hover guide and zone of the day timeline: the guide snaps to the nearest reading.
+ * @param {object} layout the timeline layout
+ */
 function timelineAppendHover(layout) {
   const { root, points, block, tooltip, width, start, span } = layout;
   const { marginTop, plotHeight, plotWidth } = layout;
@@ -1353,6 +1829,14 @@ function timelineAppendHover(layout) {
     tooltip.hide();
   });
 }
+
+/**
+ * Draws the day timeline at the given size; used for the first drawing and by rkFitWidth to
+ * redraw at the card's width, and at a vignette's height: the text keeps 11.5 px (it fell to
+ * 4.9 px on a phone).
+ * @param {{ block: object, data: { model: object, tooltip: object }, width: number, heightOverride: number|null }} options
+ * @returns {SVGElement} the chart
+ */
 function timelineDraw({ block, data, width, heightOverride }) {
   const height =
     heightOverride ||
@@ -1383,6 +1867,12 @@ function timelineDraw({ block, data, width, heightOverride }) {
   timelineAppendHover(layout);
   return layout.root;
 }
+
+/**
+ * Renders a `blocJournee` block: the day's readings on a time axis, with the workout bands.
+ * @param {object} block the timeline block (wire keys `points`, `reperes`, `unite`, `trou_min`)
+ * @returns {HTMLElement} the card
+ */
 function renderTimelineDayBlock(block) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, block.titre));
@@ -1399,13 +1889,26 @@ function renderTimelineDayBlock(block) {
   }
   return card;
 }
+
 const CALENDAR_RECENT_OUTINGS = 5;
 const CALENDAR_OPEN_MAX_DAYS = 31;
 const CALENDAR_BULLETS_MAX = 3;
 const CALENDAR_ROUTE_PX = 64;
 const CALENDAR_DAY_KEY_LENGTH = 10;
 const CALENDAR_MONTH_KEY_LENGTH = 7;
+
+/*
+ * sessions: the Agenda calendar, a session filled in its subject's colour, neutral badge if only
+ * noted in the agenda; beside it, the selected day then recent runs, their route instead of the
+ * pictogram
+ */
 const CALENDAR_SECTION_STATE = {};
+
+/**
+ * Converts a session of the wire days into an agenda event.
+ * @param {object} session the session (wire keys `cat`, `libelle`, `src`)
+ * @returns {object} the agenda event (keys read by renderAgendaBlock)
+ */
 function calendarSessionEvent(session) {
   const category = session.cat === 'muscu' ? 'muscu' : 'cardio';
   const label = String(session.libelle || '');
@@ -1427,10 +1930,24 @@ function calendarSessionEvent(session) {
         : label.split(' · ')[1] || (session.src === 'garmin' ? 'D’après ta montre' : ''),
   };
 }
+
+/**
+ * The picture of an outing row: its route, or the pictogram of its category.
+ * @param {object} outing the outing (wire keys `trace`, `cat`)
+ * @returns {SVGElement|string} the route drawing or the pictogram name
+ */
 function calendarPicture(outing) {
   const route = outing.trace && renderRouteSvg(outing.trace, CALENDAR_ROUTE_PX, CALENDAR_ROUTE_PX);
   return route || rkSportIcon(outing.cat, outing.titre);
 }
+
+/**
+ * Builds the row of an outing.
+ * @param {object} outing the outing (wire keys `titre`, `puces`, `trace`)
+ * @param {HTMLElement|null} trailing the right side of the row
+ * @param {Function} [onOpen] called when the row is pressed
+ * @returns {HTMLElement} the row
+ */
 function calendarOutingRow(outing, trailing, onOpen) {
   const row = rkListRow({
     picture: calendarPicture(outing),
@@ -1442,6 +1959,14 @@ function calendarOutingRow(outing, trailing, onOpen) {
   if (outing.trace) row.querySelector('.rk-li-pic').classList.add('sc-trace');
   return row;
 }
+
+/**
+ * Builds the rows of a day panel: the day's outings, then the agenda sessions they do not cover.
+ * @param {{ activities: object }} data the outings by day
+ * @param {object[]} events the agenda events of the day
+ * @param {string} key the day key
+ * @returns {HTMLElement[]} the rows
+ */
 function calendarDayRows(data, events, key) {
   const dayOutings = data.activities[key] || [];
   const categories = {};
@@ -1466,6 +1991,13 @@ function calendarDayRows(data, events, key) {
         .map((event) => rkListRow({ picture: event.ico, title: event.titre, subtitle: event.sous }))
     );
 }
+
+/**
+ * Adds the « Dernières sorties » list under the day panel.
+ * @param {{ outings: object[] }} data the outings, most recent first
+ * @param {HTMLElement} panel the day panel
+ * @param {(key: string) => void} goTo opens a day of the calendar
+ */
 function calendarAddRecentOutings(data, panel, goTo) {
   const latest = data.outings.slice(0, CALENDAR_RECENT_OUTINGS);
   if (!latest.length) return;
@@ -1486,12 +2018,25 @@ function calendarAddRecentOutings(data, panel, goTo) {
   });
   panel.appendChild(list);
 }
+
+/**
+ * Builds one swatch of the calendar's legend.
+ * @param {string} className the swatch's CSS class
+ * @param {string} text the legend text
+ * @returns {HTMLElement} the item
+ */
 function calendarLegendItem(className, text) {
   const item = el('span');
   item.appendChild(el('i', className));
   item.appendChild(document.createTextNode(text));
   return item;
 }
+
+/**
+ * Builds the sessions calendar: the Agenda calendar fed with the sessions.
+ * @param {object} block the calendar block (wire keys `activites`, `jours`, `aujourdhui`)
+ * @returns {HTMLElement} the calendar
+ */
 function renderCalendarBlock(block) {
   const activities = {};
   const outings = block.activites || [];
@@ -1511,6 +2056,7 @@ function renderCalendarBlock(block) {
     .filter((key) => key <= block.aujourdhui)
     .sort()
     .pop();
+  /* opens on the last session of the last month: the 1st of the month, not an empty grid */
   const openDay =
     lastDay &&
     (Date.parse(block.aujourdhui) - Date.parse(lastDay)) / ANALYSIS_MS_PER_DAY <=

@@ -28,12 +28,12 @@ TV_WISH_DEFAULT_HOURS = 2
 CALENDAR_OPEN_TIMEOUT_SECONDS = 30
 CALENDAR_SCRIPT_TIMEOUT_SECONDS = 60
 CALENDAR_QUIT_TIMEOUT_SECONDS = 15
-CALENDAR_STARTUP_RETRIES = 6
+CALENDAR_STARTUP_RETRIES = 6  # osascript answers (-600) while Calendar is still launching
 CALENDAR_RETRY_DELAY_SECONDS = 3
-CALENDAR_ERROR_TAIL_CHARS = 200
-ISO_DATE_CHARS = 10
-CLOCK_TIME_CHARS = 5
-REMINDER_MINUTES_BEFORE = 15
+CALENDAR_ERROR_TAIL_CHARS = 200  # the end of osascript's stderr holds the actual error
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+CLOCK_TIME_CHARS = 5  # HH:MM
+REMINDER_MINUTES_BEFORE = 15  # popup reminder of a TV wish in Google Calendar
 DEFAULT_CALENDAR = owner().calendar
 
 
@@ -89,7 +89,7 @@ def run_calendar_applescript(script: str) -> str:
             capture_output=True,
             timeout=CALENDAR_QUIT_TIMEOUT_SECONDS,
         )
-    if res is None:
+    if res is None:  # no retry configured: nothing ran
         raise RuntimeError("Calendrier injoignable")
     if res.returncode:
         raise RuntimeError(res.stderr.strip()[-CALENDAR_ERROR_TAIL_CHARS:] or "Calendrier injoignable")
@@ -135,7 +135,7 @@ def _build_tv_calendar_script(
 
 
 def add_tv_wish(body: dict[str, Any]) -> dict[str, Any]:
-
+    """Add a TV programme to the calendar (Calendar app on the Mac, Google API on the server) and remember it."""
     title = str(body.get("titre", "")).strip()[:TV_WISH_TITLE_MAX_CHARS]
     date = str(body.get("date", ""))[:ISO_DATE_CHARS]
     start_time = str(body.get("heure", ""))[:CLOCK_TIME_CHARS]

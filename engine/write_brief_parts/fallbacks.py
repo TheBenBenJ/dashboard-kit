@@ -12,7 +12,7 @@ from .text import split_words
 
 MAX_ACTION_POINTS = 3
 MAX_READING_POINTS = 4
-MAX_READING_SECTIONS = 2
+MAX_READING_SECTIONS = 2  # the news reading names the first headline of this many sections
 POINT_TITLE_MAX_CHARS = 30
 POINT_TEXT_MAX_WORDS = 20
 MIN_FORM_RESULTS = 3
@@ -51,7 +51,7 @@ def fallback_action_summary(items: list[JsonDict]) -> JsonDict:
     """Reading of the 'À traiter' tab computed from the kept mails."""
     actionable_count = sum(item["priorite"] != "basse" for item in items)
     urgent_count = sum(item["priorite"] == "haute" for item in items)
-    unread_count = sum(not item["action"] for item in items)
+    unread_count = sum(not item["action"] for item in items)  # `mail_rules.unread_triage`
     title = (
         (
             f"{actionable_count} mail{plural_suffix(actionable_count)} demande{'nt' * (actionable_count > 1)} un geste"

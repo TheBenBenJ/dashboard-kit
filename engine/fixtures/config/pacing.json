@@ -1,0 +1,179 @@
+{
+  "_note": "The symptoms, the signs to watch and the stages of an invented person.",
+  "symptomes": [
+    {
+      "cle": "fatigue",
+      "nom": "Fatigue",
+      "icone": "rk-batterie"
+    },
+    {
+      "cle": "brouillard",
+      "nom": "Brouillard mental",
+      "court": "brouillard",
+      "signe": "Brouillard qui monte",
+      "icone": "fog"
+    },
+    {
+      "cle": "tete",
+      "nom": "Maux de tête",
+      "court": "maux de tête",
+      "signe": "Tête qui tire",
+      "icone": "rk-oeil"
+    },
+    {
+      "cle": "dos",
+      "nom": "Dos raide",
+      "court": "dos raide",
+      "signe": "Dos raide",
+      "icone": "rk-nuque"
+    },
+    {
+      "cle": "digestion",
+      "nom": "Digestion",
+      "signe": "Digestion",
+      "icone": "rk-assiette"
+    },
+    {
+      "cle": "sommeil",
+      "nom": "Sommeil léger",
+      "signe": "Sommeil qui ne repose pas",
+      "icone": "rk-lit"
+    }
+  ],
+  "surveiller": [
+    "tete",
+    "dos",
+    "brouillard",
+    "digestion",
+    "sommeil"
+  ],
+  "matin": [
+    "brouillard",
+    "dos",
+    "tete"
+  ],
+  "arret": "tête qui tire, dos raide ou brouillard qui monte",
+  "vfc_plancher_ms": 60,
+  "paliers": {
+    "1": {
+      "nom": "Palier 1 · Stabiliser",
+      "chargees_max": 0,
+      "semaine": [
+        {
+          "cat": "course",
+          "quoi": "Course facile",
+          "combien": "2 fois, 20 min",
+          "comment": "Sous le seuil, à l'allure où tu peux parler : marche dès que le cœur monte.",
+          "court": "À l'allure où tu peux parler."
+        },
+        {
+          "cat": "renfo",
+          "quoi": "Renfo",
+          "combien": "1 fois, 3 exercices, 2 séries",
+          "grille": [
+            3,
+            3,
+            2,
+            2
+          ],
+          "comment": "De la réserve, jamais d'échec.",
+          "court": "De la réserve, jamais d'échec."
+        },
+        {
+          "cat": "marche",
+          "quoi": "Marche",
+          "combien": "les autres jours, 20 min",
+          "comment": "Au calme, sans dépasser le seuil."
+        },
+        {
+          "cat": "souffle",
+          "quoi": "Respiration lente et pause au calme",
+          "titre": "Respiration lente",
+          "combien": "2 fois par jour, 10 min",
+          "court": "Une pause au calme après le déjeuner.",
+          "comment": "Une pause allongée, sans écran ni bruit : après le déjeuner, et dès que la tête tire."
+        }
+      ],
+      "a_eviter": "Aucune journée chargée."
+    },
+    "2": {
+      "nom": "Palier 2 · Élargir",
+      "chargees_max": 1,
+      "semaine": [
+        {
+          "cat": "course",
+          "quoi": "Course facile",
+          "combien": "2 fois, 30 min",
+          "comment": "Sous le seuil."
+        },
+        {
+          "cat": "soutenu",
+          "quoi": "Séance soutenue",
+          "combien": "1 fois",
+          "court": "Une seule fois dans la semaine.",
+          "comment": "Une sortie un peu plus longue, jamais pendant une fenêtre post-effort."
+        },
+        {
+          "cat": "renfo",
+          "quoi": "Renfo",
+          "combien": "2 fois, 4 exercices, 2 séries",
+          "grille": [
+            4,
+            4,
+            2,
+            2
+          ],
+          "comment": "De la réserve, jamais d'échec."
+        },
+        {
+          "cat": "souffle",
+          "quoi": "Respiration lente et pause au calme",
+          "titre": "Respiration lente",
+          "combien": "comme au palier 1",
+          "court": "Une pause au calme après le déjeuner.",
+          "comment": ""
+        }
+      ],
+      "a_eviter": "Une deuxième journée chargée dans la semaine."
+    },
+    "3": {
+      "nom": "Palier 3 · Consolider",
+      "chargees_max": 2,
+      "semaine": [
+        {
+          "cat": "course",
+          "quoi": "Course facile",
+          "combien": "1 à 2 fois, 30 min",
+          "comment": "Sous le seuil."
+        },
+        {
+          "cat": "soutenu",
+          "quoi": "Séances soutenues",
+          "combien": "2 fois",
+          "comment": "À trois jours d'écart au moins."
+        },
+        {
+          "cat": "renfo",
+          "quoi": "Renfo",
+          "combien": "2 fois, 5 exercices, 2 séries",
+          "grille": [
+            5,
+            5,
+            2,
+            2
+          ],
+          "comment": "De la réserve, jamais d'échec."
+        },
+        {
+          "cat": "souffle",
+          "quoi": "Respiration lente et pause au calme",
+          "titre": "Respiration lente",
+          "combien": "comme avant",
+          "court": "Une pause au calme après le déjeuner.",
+          "comment": ""
+        }
+      ],
+      "a_eviter": "Deux journées chargées à moins de trois jours d'écart."
+    }
+  }
+}

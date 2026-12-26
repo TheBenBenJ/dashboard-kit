@@ -1,4 +1,10 @@
-"""Budget settings a new installation has not chosen yet, worked out from what its bank gave."""
+"""Budget settings a new installation has not chosen yet, worked out from what its bank gave.
+
+Nobody types their rent and seven monthly amounts before seeing a first page. What carries `propose` in the settings
+is therefore worked out again at every build: the monthly amount of an envelope from the usual spending, the fixed
+charges from the debits that come back every month. A value the person sets loses the mark and is never touched again;
+settings without any mark (the owner's) are left alone.
+"""
 
 from __future__ import annotations
 
@@ -16,9 +22,9 @@ from build.budget.bank import (
     monthly_recurrence_since,
 )
 
-SUGGESTED = "propose"
+SUGGESTED = "propose"  # the mark, in the settings, of a value nobody chose
 DAYS_PER_MONTH = 365.25 / 12
-AMOUNT_STEP_EUR = 10
+AMOUNT_STEP_EUR = 10  # a suggested envelope is a round amount
 HOUSING_GROUP = "Logement"
 HOUSING_WORDS = re.compile(r"logement|loyer|immobilier|[ée]lectricit|[ée]nergie|\bgaz\b|\beau\b|habitation", re.I)
 SERVICES_GROUP = "Abonnements et services"
@@ -28,9 +34,9 @@ SERVICES_GROUP = "Abonnements et services"
 class BudgetSuggestion:
     """What the history of the bank says of someone's budget."""
 
-    since: str
-    amounts: dict[str, int] = field(default_factory=dict)
-    charges: list[dict[str, Any]] | None = None
+    since: str  # first day of the spending followed
+    amounts: dict[str, int] = field(default_factory=dict)  # envelope -> euros a month
+    charges: list[dict[str, Any]] | None = None  # None: the person has their own
 
     def apply(self, budget: dict[str, Any]) -> bool:
         """Write the suggestion in budget settings (`finances.budget`); whether they changed."""
@@ -60,7 +66,11 @@ def _charge_group(kind: str, target: Any, category: str, label: str) -> str:
 def _monthly_charge(
     debits: list[dict[str, Any]], tracking: dict[str, Any], today: datetime.date
 ) -> dict[str, Any] | None:
-    """The fixed charge behind the debits of one merchant (oldest first), None when they are ordinary spending."""
+    """The fixed charge behind the debits of one merchant (oldest first), None when they are ordinary spending.
+
+    Every debit must belong to the monthly series: a bakery visited each week may charge the same amount twice a
+    month apart, a landlord only comes once.
+    """
     last = debits[-1]
     last_day = datetime.date.fromisoformat(last["date"])
     recurrence = monthly_recurrence_since(last, debits, datetime.date.fromisoformat(debits[0]["date"]))
@@ -105,6 +115,7 @@ def suggest(movements: list[dict[str, Any]], budget: dict[str, Any], today: date
     first_day = datetime.date.fromisoformat(min(movement["date"] for movement in movements))
     charges = _suggested_charges(movements, budget, today)
     fixed_items = budget.get("postes") or [] if charges is None else charges
+    # under a month of history, what was spent so far is the best guess of a month
     months = max(1.0, ((today - first_day).days + 1) / DAYS_PER_MONTH)
     spent: dict[str, float] = {}
     for movement in movements:

@@ -1,0 +1,117 @@
+{
+ "releve_a": "2026-11-24T08:00",
+ "matchs": [],
+ "mma": {
+  "releve_a": "2026-11-24T08:00",
+  "source": "ESPN (UFC, PFL)",
+  "suivis": [],
+  "evenements": [
+   {
+    "org": "PFL",
+    "nom": "PFL Lyon: Morel vs. Carter",
+    "debut": "2026-11-25T20:00Z",
+    "lieu": "Grande Arena",
+    "ville": "Lyon",
+    "pays": "France",
+    "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/fra.png",
+    "combats": [
+     {
+      "debut": "2026-11-25T20:00Z",
+      "categorie": "Bantamweight",
+      "numero": 1,
+      "carte": "main",
+      "titre": false,
+      "principal": true,
+      "raisons": [
+       "francais"
+      ],
+      "combattants": [
+       {
+        "nom": "Thibault Morel",
+        "court": "Morel",
+        "pays": "France",
+        "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/fra.png",
+        "francais": true,
+        "bilan": "10-2-0",
+        "vainqueur": false
+       },
+       {
+        "nom": "Jay Carter",
+        "court": "Carter",
+        "pays": "USA",
+        "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/usa.png",
+        "francais": false,
+        "bilan": "10-2-0",
+        "vainqueur": false
+       }
+      ]
+     },
+     {
+      "debut": "2026-11-25T20:00Z",
+      "categorie": "Welterweight",
+      "numero": 2,
+      "carte": "main",
+      "titre": false,
+      "principal": false,
+      "raisons": [
+       "francais"
+      ],
+      "combattants": [
+       {
+        "nom": "Karim Delorme",
+        "court": "Delorme",
+        "pays": "France",
+        "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/fra.png",
+        "francais": true,
+        "bilan": "10-2-0",
+        "vainqueur": false
+       },
+       {
+        "nom": "Andrei Balan",
+        "court": "Balan",
+        "pays": "Romania",
+        "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/rou.png",
+        "francais": false,
+        "bilan": "10-2-0",
+        "vainqueur": false
+       }
+      ]
+     },
+     {
+      "debut": "2026-11-25T20:00Z",
+      "categorie": "Middleweight",
+      "numero": 3,
+      "carte": "main",
+      "titre": false,
+      "principal": false,
+      "raisons": [
+       "francais"
+      ],
+      "combattants": [
+       {
+        "nom": "Hugo Vasseur",
+        "court": "Vasseur",
+        "pays": "France",
+        "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/fra.png",
+        "francais": true,
+        "bilan": "10-2-0",
+        "vainqueur": false
+       },
+       {
+        "nom": "Peter Ashdown",
+        "court": "Ashdown",
+        "pays": "England",
+        "drapeau": "https://a.espncdn.com/i/teamlogos/countries/500/eng.png",
+        "francais": false,
+        "bilan": "10-2-0",
+        "vainqueur": false
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "resultats": [],
+  "erreurs": []
+ }
+}

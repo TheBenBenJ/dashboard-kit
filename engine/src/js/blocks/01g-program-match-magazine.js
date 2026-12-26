@@ -1,29 +1,39 @@
-const PROGRAM_RING_SIZE_PX = 56;
-const PROGRAM_RING_CENTER_PX = 28;
+/*
+ * Training programme, range chart, match, lineups, deadlines and magazine blocks of the Dashboard.
+ * Each renderer turns one block from build/ (French wire keys, read into English locals) into a
+ * card element. Shared helpers come from core/ (el, svg, rkStatusBadge, rkListRow...).
+ * Sizes ending in _PX are in the SVG units of each chart's view box.
+ */
+
+const PROGRAM_RING_SIZE_PX = 56; // SVG viewBox side of the week ring
+const PROGRAM_RING_CENTER_PX = 28; // half of PROGRAM_RING_SIZE_PX
 const PROGRAM_RING_RIM_RADIUS_PX = 18;
 const PROGRAM_RING_RADIUS_PX = 23.5;
-const PROGRAM_RING_STROKE_PX = 4.8;
+const PROGRAM_RING_STROKE_PX = 4.8; // stroke width of the progress arc, SVG units
 const PROGRAM_RING_RIM_STROKE_PX = 1;
 const PROGRAM_HERO_EXERCISES = 6;
 const PROGRAM_CARDIO_STATS = 3;
-const PROGRAM_MUSCLE_GROUPS = 3;
+const PROGRAM_MUSCLE_GROUPS = 3; // muscle groups named in the hero meta line
+
 const RANGE_DEFAULT_WIDTH_PX = 560;
 const RANGE_ROW_HEIGHT_PX = 30;
 const RANGE_HEADER_HEIGHT_PX = 26;
-const RANGE_LABEL_WIDTH_PX = 210;
+const RANGE_LABEL_WIDTH_PX = 210; // left column with the item names
 const RANGE_RIGHT_MARGIN_PX = 60;
-const RANGE_MAX_HEADROOM = 1.05;
-const RANGE_MIN_FLOOR = 0.9;
-const RANGE_NAME_MAX_CHARS = 34;
-const RANGE_NO_REFERENCE_MIN = 1e9;
-const RANGE_BAR_HEIGHT_PX = 12;
-const RANGE_BAR_MIN_WIDTH_PX = 4;
-const RANGE_BELOW_REF_OPACITY = 0.45;
+const RANGE_MAX_HEADROOM = 1.05; // the axis ends 5 % above the highest value
+const RANGE_MIN_FLOOR = 0.9; // and 10 % below the lowest one
+const RANGE_NAME_MAX_CHARS = 34; // longer names are cut to RANGE_NAME_MAX_CHARS - 1 characters
+const RANGE_NO_REFERENCE_MIN = 1e9; // lower bound used when there is no reference line
+const RANGE_BAR_HEIGHT_PX = 12; // SVG units; rx is half of it so both ends are fully round
+const RANGE_BAR_MIN_WIDTH_PX = 4; // a point range stays visible
+const RANGE_BELOW_REF_OPACITY = 0.45; // ranges that do not reach the reference line are faded
+
 const LINEUP_WIDTH_PX = 300;
 const LINEUP_HEIGHT_PX = 440;
 const LINEUP_BANDS = 8;
 const LINEUP_CENTER_RADIUS_PX = 34;
 const LINEUP_PLAYER_RADIUS_PX = 11;
+
 const PROGRAM_DAY_LABELS = [
   'lundi',
   'mardi',
@@ -33,8 +43,8 @@ const PROGRAM_DAY_LABELS = [
   'samedi',
   'dimanche',
 ];
-const PROGRAM_ORDER_DONE = 100;
-const PROGRAM_ORDER_MISSED = -1;
+const PROGRAM_ORDER_DONE = 100; // done sessions go last in the scrolling rail
+const PROGRAM_ORDER_MISSED = -1; // missed sessions go first
 const PROGRAM_ORDER_UNPLANNED = 50;
 const PROGRAM_RAIL_MIN_SCROLL_PX = 280;
 const PROGRAM_RAIL_SCROLL_RATIO = 0.8;
@@ -42,6 +52,12 @@ const PROGRAM_LEGEND = [
   { cat: 'muscu', label: 'Musculation' },
   { cat: 'cardio', label: 'Course' },
 ];
+/**
+ * Draws the ring of sessions done over sessions planned this week.
+ * @param {number} done Sessions done.
+ * @param {number} planned Sessions planned.
+ * @returns {HTMLElement}
+ */
 function programWeekRing(done, planned) {
   const ring = el('div', 'pv-anneau');
   const chart = svg('svg', { viewBox: `0 0 ${PROGRAM_RING_SIZE_PX} ${PROGRAM_RING_SIZE_PX}` });
@@ -86,6 +102,13 @@ function programWeekRing(done, planned) {
   ring.appendChild(el('small', null, 'séances'));
   return ring;
 }
+
+/**
+ * Builds the week header: title, subtitle and the done/planned ring.
+ * @param {string} subtitle Block subtitle.
+ * @param {object[]} week Days of the week (wire shape).
+ * @returns {HTMLElement}
+ */
 function programWeekHeader(subtitle, week) {
   const planned = week.filter((day) => day.seance).length;
   const done = week.filter((day) => day.fait).length;
@@ -97,6 +120,12 @@ function programWeekHeader(subtitle, week) {
   header.appendChild(programWeekRing(done, planned));
   return header;
 }
+
+/**
+ * Finds the first session still ahead this week.
+ * @param {object[]} week Days of the week (wire shape).
+ * @returns {{day: object, weekday: number}|null} The day and its index in the week.
+ */
 function programNextDay(week) {
   let next = null;
   week.forEach((day, weekday) => {
@@ -104,6 +133,13 @@ function programNextDay(week) {
   });
   return next;
 }
+
+/**
+ * Names the state of the day shown in the hero chip.
+ * @param {object} today Today's entry (wire shape: etat).
+ * @param {{day: object, weekday: number}|null} next Next session ahead, if any.
+ * @returns {string}
+ */
 function programHeroState(today, next) {
   if (today.etat === 'fait') return 'Faite ✓';
   if (today.etat === 'rattrapage') return 'À rattraper';
@@ -112,6 +148,12 @@ function programHeroState(today, next) {
     ? 'Repos · prochaine séance ' + PROGRAM_DAY_LABELS[next.weekday] + ' ' + next.day.num
     : 'Repos';
 }
+
+/**
+ * Builds the right side of the hero: run figures for a cardio session, exercise list otherwise.
+ * @param {object} session Session (wire shape: cat, exercices).
+ * @returns {HTMLElement}
+ */
 function programHeroBody(session) {
   if (session.cat === 'cardio') {
     const stats = el('div', 'pv-stats');
@@ -132,6 +174,14 @@ function programHeroBody(session) {
   });
   return list;
 }
+
+/**
+ * Builds the hero of the day: state chip, session name, detail, muscle groups, exercises.
+ * On a rest day it shows the next session of the week.
+ * @param {object} programBlock The programme block (wire shape).
+ * @param {Object<string, object>} byName Sessions by name.
+ * @returns {{hero: HTMLElement, name: string}} The hero and the session name it shows.
+ */
 function programHero(programBlock, byName) {
   const today = programBlock.aujourdhui || {};
   const week = programBlock.semaine || [];
@@ -174,6 +224,12 @@ function programHero(programBlock, byName) {
   }
   return { hero, name };
 }
+
+/**
+ * Builds one day tile of the week strip.
+ * @param {object} day Day (wire shape: jour, num, seance, cat, fait, passe, auj, faits).
+ * @returns {HTMLElement}
+ */
 function programDayTile(day) {
   const missing = day.seance && day.passe && !day.fait;
   const tile = el(
@@ -205,6 +261,13 @@ function programDayTile(day) {
     (day.faits && day.faits.length ? ' · Strava : ' + day.faits.join(', ') : '');
   return tile;
 }
+
+/**
+ * Builds one scrolling session card: header with its day, then its exercises or run figures.
+ * @param {object} session Session (wire shape: nom, cat, detail, exercices).
+ * @param {object|undefined} entry Day it is planned on (text, missed, done).
+ * @returns {HTMLElement}
+ */
 function programSessionCard(session, entry) {
   const card = el('div', 'pv-carte ' + session.cat);
   const head = el('div', 'pv-carte-tete');
@@ -243,6 +306,12 @@ function programSessionCard(session, entry) {
   }
   return card;
 }
+
+/**
+ * Builds the previous/next arrows that scroll the session rail.
+ * @param {HTMLElement} rail The scrolling rail.
+ * @returns {HTMLElement}
+ */
 function programRailArrows(rail) {
   const arrows = el('span', 'pv-fleches');
   arrows.append(
@@ -259,6 +328,14 @@ function programRailArrows(rail) {
   );
   return arrows;
 }
+
+/**
+ * Appends « Tes séances »: the title with its legend and arrows, then the scrolling cards.
+ * @param {HTMLElement} card Programme card to fill.
+ * @param {object} programBlock The programme block (wire shape).
+ * @param {string} heroName Name of the session shown in the hero (highlighted in the rail).
+ * @returns {void}
+ */
 function programAppendSessions(card, programBlock, heroName) {
   const week = programBlock.semaine || [];
   const today = programBlock.aujourdhui || {};
@@ -313,6 +390,15 @@ function programAppendSessions(card, programBlock, heroName) {
   sectionHead.appendChild(programRailArrows(rail));
   card.appendChild(rail);
 }
+
+/**
+ * Renders the training week of the programme block: ring, hero of the day, week tiles and the
+ * scrolling session cards.
+ * @param {object} programBlock the programme block (`aujourdhui`, `semaine`, `seances`,
+ *   `sous_titre`)
+ * @param {object} brief the whole brief, unused by the card itself
+ * @returns {HTMLElement} the card
+ */
 function renderProgramBlock(programBlock, brief) {
   const card = el('div', 'carte programme v2');
   const week = programBlock.semaine || [];
@@ -331,7 +417,7 @@ function renderProgramBlock(programBlock, brief) {
   programAppendSessions(card, programBlock, name);
   return card;
 }
-const RANGE_TOP_PADDING_PX = 14;
+const RANGE_TOP_PADDING_PX = 14; // top of the reference line
 const RANGE_BOTTOM_PADDING_PX = 2;
 const RANGE_REF_LABEL_Y_PX = 10;
 const RANGE_REF_DASH = '3 3';
@@ -341,6 +427,14 @@ const RANGE_NAME_BASELINE_PX = 11;
 const RANGE_BAR_OFFSET_Y_PX = 2;
 const RANGE_VALUE_GAP_PX = 7;
 const RANGE_VALUE_BASELINE_PX = 12;
+
+/**
+ * Draws the dashed reference line of a range chart and its label.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {object} rangesBlock Ranges block (wire shape: repere, repere_libelle, unite).
+ * @param {{scaleX: Function, height: number}} scale Value to x mapping, and the chart height.
+ * @returns {void}
+ */
 function rangesAppendReference(chart, rangesBlock, { scaleX, height }) {
   chart.appendChild(
     svg('line', {
@@ -366,6 +460,14 @@ function rangesAppendReference(chart, rangesBlock, { scaleX, height }) {
     (rangesBlock.unite || '');
   chart.appendChild(label);
 }
+
+/**
+ * Draws one row of a range chart: name, bar from min to max, value label, hover tooltip.
+ * @param {SVGElement} chart Chart SVG.
+ * @param {object} rangesBlock Ranges block (wire shape: repere, unite).
+ * @param {{item: object, index: number, scaleX: Function, bubble: object}} row Row to draw.
+ * @returns {void}
+ */
 function rangesAppendRow(chart, rangesBlock, row) {
   const { item, index, scaleX, bubble } = row;
   const y = index * RANGE_ROW_HEIGHT_PX + RANGE_FIRST_ROW_Y_PX;
@@ -413,6 +515,12 @@ function rangesAppendRow(chart, rangesBlock, row) {
   });
   bar.addEventListener('mouseleave', bubble.hide);
 }
+
+/**
+ * Renders a range chart: one min-to-max bar per item against an optional reference line.
+ * @param {object} rangesBlock Ranges block (wire shape: titre, sous_titre, items, repere, unite).
+ * @returns {HTMLElement}
+ */
 function renderRangesBlock(rangesBlock) {
   const card = el('div', 'carte graphe');
   card.appendChild(el('h4', null, rangesBlock.titre));
@@ -446,8 +554,17 @@ function renderRangesBlock(rangesBlock) {
   card.appendChild(chart);
   return card;
 }
+
+/** Crest initials keep at most this many letters. */
 const MATCH_INITIALS_MAX_LETTERS = 3;
+/** Words this short (« de », « la ») give no initial, unless they are in capitals (« OM »). */
 const MATCH_INITIALS_SHORT_WORD_CHARS = 2;
+
+/**
+ * Builds the initials of a club or country name (up to three letters), for a crest placeholder.
+ * @param {string} name
+ * @returns {string}
+ */
 function getInitials(name) {
   return name
     .split(/[\s-]+/)
@@ -457,6 +574,13 @@ function getInitials(name) {
     .slice(0, MATCH_INITIALS_MAX_LETTERS)
     .toUpperCase();
 }
+
+/**
+ * Picks the blurred backdrop of a match card: its stadium photo when known, else the followed
+ * club's own stadium for its matches, else the competition logo.
+ * @param {object} matchBlock Match block (wire shape).
+ * @returns {{ url: string, logo: boolean }|null}
+ */
 function matchBackdrop(matchBlock) {
   if (safeUrl(matchBlock.image)) return { url: matchBlock.image, logo: false };
   const teams = [matchBlock.domicile, matchBlock.exterieur, matchBlock.suivie].join(' ');
@@ -467,6 +591,14 @@ function matchBackdrop(matchBlock) {
       : null;
   return domain ? { url: rkRenderBrandIcon(domain), logo: true } : null;
 }
+
+/**
+ * Renders the next-match poster: the two crests, date, venue, channel, countdown and form.
+ * With lineups available the lineups card follows.
+ * @param {object} matchBlock Match block (wire shape: domicile, exterieur, logos, quand,
+ *   compos...).
+ * @returns {HTMLElement}
+ */
 function renderMatchBlock(matchBlock) {
   const hasRealPhoto = safeUrl(matchBlock.image) && !matchBlock.stade_repli;
   const card = el('div', 'carte affiche' + (hasRealPhoto ? ' photo' : ''));
@@ -517,17 +649,28 @@ function renderMatchBlock(matchBlock) {
   wrap.appendChild(lineupsCard);
   return wrap;
 }
+
 const LINEUP_MARGIN_PX = 10;
 const LINEUP_CORNER_RADIUS_PX = 14;
 const LINEUP_BIG_BOX = { halfWidth: 70, width: 140, height: 64 };
 const LINEUP_SMALL_BOX = { halfWidth: 30, width: 60, height: 24 };
-const LINEUP_KEEPER_OFFSET_PX = 34;
-const LINEUP_ROWS_RESERVED_PX = 70;
+const LINEUP_KEEPER_OFFSET_PX = 34; // distance from the goal line to the goalkeeper's row
+const LINEUP_ROWS_RESERVED_PX = 70; // pitch height kept free around the rows of one half
 const LINEUP_NUMBER_BASELINE_PX = 4;
 const LINEUP_NAME_BASELINE_PX = 24;
 const LINEUP_DEFAULT_SYSTEM = '4-3-3';
+/** The numbers of a system (« 4-3-3 ») are read in base ten. */
 const LINEUP_SYSTEM_RADIX = 10;
+/** A player listed without a number shows at most this many initials on his disc. */
 const LINEUP_PLAYER_INITIALS_MAX_LETTERS = 2;
+
+/**
+ * Draws the penalty box and the goal area in front of one goal.
+ * @param {SVGElement} pitch Pitch SVG.
+ * @param {number} goalY Y of the goal line.
+ * @param {number} direction 1 when the pitch extends downwards from the goal line, -1 upwards.
+ * @returns {void}
+ */
 function lineupAppendGoalBoxes(pitch, goalY, direction) {
   const centerX = LINEUP_WIDTH_PX / 2;
   [LINEUP_BIG_BOX, LINEUP_SMALL_BOX].forEach((box) => {
@@ -542,6 +685,12 @@ function lineupAppendGoalBoxes(pitch, goalY, direction) {
     );
   });
 }
+
+/**
+ * Draws the pitch: grass, stripes, outline, halfway line, centre circle and both boxes.
+ * @param {SVGElement} pitch Pitch SVG.
+ * @returns {void}
+ */
 function lineupAppendPitch(pitch) {
   const pitchWidth = LINEUP_WIDTH_PX;
   const pitchHeight = LINEUP_HEIGHT_PX;
@@ -596,6 +745,13 @@ function lineupAppendPitch(pitch) {
   lineupAppendGoalBoxes(pitch, edge, 1);
   lineupAppendGoalBoxes(pitch, pitchHeight - edge, -1);
 }
+
+/**
+ * Draws one player: a disc with his number (or initials) and his surname under it.
+ * @param {SVGElement} pitch Pitch SVG.
+ * @param {{name: string, x: number, y: number, isHome: boolean, isKeeper: boolean}} player
+ * @returns {void}
+ */
 function lineupAppendPlayer(pitch, player) {
   const { name, x, y, isHome, isKeeper } = player;
   const group = svg('g', {
@@ -626,6 +782,14 @@ function lineupAppendPlayer(pitch, player) {
   group.appendChild(surname);
   pitch.appendChild(group);
 }
+
+/**
+ * Places a team on its half of the pitch following its system (4-3-3...), goalkeeper first.
+ * @param {SVGElement} pitch Pitch SVG.
+ * @param {object|undefined} team Team lineup (wire shape: joueurs, systeme).
+ * @param {boolean} isHome True for the home team (top half).
+ * @returns {void}
+ */
 function lineupPlaceTeam(pitch, team, isHome) {
   if (!team || !team.joueurs || !team.joueurs.length) return;
   const pitchWidth = LINEUP_WIDTH_PX;
@@ -652,12 +816,30 @@ function lineupPlaceTeam(pitch, team, isHome) {
     });
   });
 }
+
+/**
+ * Tells whether a team has players to draw on the pitch.
+ * @param {object|undefined} team Team lineup (wire shape: joueurs).
+ * @returns {boolean}
+ */
 function lineupHasPlayers(team) {
   return Boolean(team && team.joueurs && team.joueurs.length);
 }
+
+/**
+ * Tells whether a team has a called-up squad to list.
+ * @param {object|undefined} team Team lineup (wire shape: groupe).
+ * @returns {boolean}
+ */
 function lineupHasSquad(team) {
   return Boolean(team && team.groupe && team.groupe.length);
 }
+
+/**
+ * The default title of the card: the elevens, else the club squad.
+ * @param {object} lineups Lineups (wire shape: domicile, exterieur, fiabilite).
+ * @returns {string}
+ */
 function lineupDefaultTitle(lineups) {
   const teams = [lineups.domicile, lineups.exterieur];
   if (teams.some(lineupHasPlayers))
@@ -666,6 +848,12 @@ function lineupDefaultTitle(lineups) {
       : 'Compositions probables';
   return 'Groupe de ' + RK_OWNER.club.ville;
 }
+
+/**
+ * Builds the card header: title (official or probable lineups) and the source, linked if safe.
+ * @param {object} lineups Lineups (wire shape: titre, fiabilite, source, lien).
+ * @returns {HTMLElement}
+ */
 function lineupHeader(lineups) {
   const head = el('div', 'compos-tete');
   const box = el('div');
@@ -685,6 +873,14 @@ function lineupHeader(lineups) {
   head.appendChild(box);
   return head;
 }
+
+/**
+ * Builds a line of chips under a label (absentees, substitutes).
+ * @param {string} classes Box classes.
+ * @param {string} label Box label.
+ * @param {string[]} names Chip texts.
+ * @returns {HTMLElement}
+ */
 function lineupChipBox(classes, label, names) {
   const box = el('div', classes);
   box.appendChild(el('span', 'lib', label));
@@ -693,6 +889,14 @@ function lineupChipBox(classes, label, names) {
   });
   return box;
 }
+
+/**
+ * Builds the text block of one team: name and system, squad, absentees, substitutes, note.
+ * @param {object} team Team lineup (wire shape: systeme, groupe, absents, remplacants, note).
+ * @param {string} name Team name.
+ * @param {string} side `dom` or `ext`.
+ * @returns {HTMLElement}
+ */
 function lineupTeamText(team, name, side) {
   const block = el('div', 'compos-eq ' + side);
   const title = el('b');
@@ -713,6 +917,12 @@ function lineupTeamText(team, name, side) {
   if (team.note) block.appendChild(el('span', 'note-eq', team.note));
   return block;
 }
+
+/**
+ * Builds the link to one article, or null when its URL is not safe.
+ * @param {object} article Article (wire shape: titre, source, date, lien).
+ * @returns {HTMLElement|null}
+ */
 function lineupArticleLink(article) {
   const href = safeUrl(article.lien);
   if (!href) return null;
@@ -722,6 +932,12 @@ function lineupArticleLink(article) {
     subtitle: [article.source, article.date].filter(Boolean).join(' · '),
   });
 }
+
+/**
+ * The « À lire avant le match » line, which opens its links in a sheet; null when no link is safe.
+ * @param {object[]} links Articles (wire shape: titre, source, date, lien).
+ * @returns {HTMLElement|null}
+ */
 function lineupLinks(links) {
   const rows = links.map(lineupArticleLink).filter(Boolean);
   if (!rows.length) return null;
@@ -734,11 +950,23 @@ function lineupLinks(links) {
     content: list,
   });
 }
+
+/**
+ * Tells whether a team has anything to say beside its name.
+ * @param {object|undefined} team Team lineup (wire shape).
+ * @returns {boolean}
+ */
 function lineupHasText(team) {
   if (!team) return false;
   const lists = [team.joueurs, team.groupe, team.absents, team.remplacants];
   return Boolean(team.note) || lists.some((list) => list && list.length);
 }
+
+/**
+ * Builds the right column: team texts, reading of the match, key points, links.
+ * @param {object} matchBlock Match block (wire shape: compos, domicile, exterieur).
+ * @returns {HTMLElement}
+ */
 function lineupTextColumn(matchBlock) {
   const lineups = matchBlock.compos;
   const right = el('div', 'compos-texte');
@@ -771,6 +999,12 @@ function lineupTextColumn(matchBlock) {
   }
   return right;
 }
+
+/**
+ * Draws the pitch with the known elevens; with a single one, only its half of the pitch.
+ * @param {object} lineups Lineups (wire shape: domicile, exterieur).
+ * @returns {SVGElement}
+ */
 function lineupPitch(lineups) {
   const homeKnown = lineupHasPlayers(lineups.domicile);
   const bothKnown = homeKnown && lineupHasPlayers(lineups.exterieur);
@@ -787,6 +1021,13 @@ function lineupPitch(lineups) {
   lineupPlaceTeam(pitch, lineups.exterieur, false);
   return pitch;
 }
+
+/**
+ * Renders the lineups card: the pitch when an eleven is known, texts (or the club squad) beside it.
+ * Without an eleven or a squad there is no card: the match poster alone fills its frame.
+ * @param {object} matchBlock Match block (wire shape: compos, domicile, exterieur).
+ * @returns {HTMLElement|null} null without an eleven or a squad
+ */
 function renderLineupsBlock(matchBlock) {
   const lineups = matchBlock.compos;
   const teams = [lineups.domicile, lineups.exterieur];
@@ -804,6 +1045,12 @@ function renderLineupsBlock(matchBlock) {
   card.appendChild(body);
   return card;
 }
+
+/**
+ * Renders the list of deadlines: brand badge, text date with relative time, amount.
+ * @param {object} deadlinesBlock Deadlines block (wire shape: items with libelle, date, montant).
+ * @returns {HTMLElement}
+ */
 function renderDeadlinesBlock(deadlinesBlock) {
   const card = el('div', 'carte rk-ech');
   const list = el('ul', 'rk-liste rk-jl');
@@ -822,6 +1069,14 @@ function renderDeadlinesBlock(deadlinesBlock) {
   card.appendChild(list);
   return card;
 }
+
+/**
+ * Lays the cards of a grid out in the fewest whole rows: columns split as evenly as possible
+ * (5 cards: 3 + 2, not 4 + 1), then the last cards widen across whole columns to fill their row.
+ * Cards already full-width (grid-column 1/-1) are left out.
+ * @param {HTMLElement} grid The card grid.
+ * @returns {void}
+ */
 function packLayoutRows(grid) {
   const cards = Array.prototype.filter.call(
     grid.children,
@@ -856,6 +1111,13 @@ function packLayoutRows(grid) {
     }
   }
 }
+
+/**
+ * Keeps a card grid without an orphan row, re-laid out whenever its width changes. The number
+ * of available columns comes from the grid's CSS rule.
+ * @param {HTMLElement} grid The card grid.
+ * @returns {HTMLElement} The same grid.
+ */
 function packFullRows(grid) {
   let lastWidth = 0;
   const align = () => {
@@ -864,6 +1126,7 @@ function packFullRows(grid) {
     lastWidth = width;
     packLayoutRows(grid);
   };
+  /* outside the reminder: offsetting changes the grid height */
   if (window.ResizeObserver) {
     new ResizeObserver(() => {
       requestAnimationFrame(align);
@@ -874,6 +1137,13 @@ function packFullRows(grid) {
   }
   return grid;
 }
+
+/**
+ * Builds one magazine card: photo, title, summary, source and date.
+ * @param {object} article Article (wire shape: titre, resume, image, lien, source, date).
+ * @param {boolean} isFront True for the front page card.
+ * @returns {HTMLElement}
+ */
 function magazineCard(article, isFront) {
   const card = el('a', 'carte' + (isFront ? ' une' : '') + (safeUrl(article.image) ? '' : ' sans'));
   if (safeUrl(article.lien)) {
@@ -902,6 +1172,12 @@ function magazineCard(article, isFront) {
   card.appendChild(textBox);
   return card;
 }
+
+/**
+ * Creates a decorative photo container with graceful fallback if the image fails to load.
+ * @param {string|undefined} url Safe image URL candidate.
+ * @returns {HTMLElement}
+ */
 function magazineHeroPhoto(url) {
   const frame = el('div', 'ph');
   if (safeUrl(url)) {
@@ -916,12 +1192,24 @@ function magazineHeroPhoto(url) {
   }
   return frame;
 }
+
+/**
+ * Links an anchor to an external article when its URL is safe.
+ * @param {HTMLAnchorElement} card
+ * @param {string|undefined} url
+ */
 function magazineApplyLink(card, url) {
   if (!safeUrl(url)) return;
   card.href = url;
   card.target = '_blank';
   card.rel = 'noopener';
 }
+
+/**
+ * Builds the featured lead card of the editorial hero block.
+ * @param {object} article Article (wire shape: titre, resume, image, lien, source, date).
+ * @returns {HTMLElement}
+ */
 function magazineHeroLead(article) {
   const card = el('a', 'hero-une' + (safeUrl(article.image) ? '' : ' sans'));
   magazineApplyLink(card, article.lien);
@@ -938,6 +1226,12 @@ function magazineHeroLead(article) {
   card.appendChild(textBox);
   return card;
 }
+
+/**
+ * Builds one compact side row for the editorial hero block.
+ * @param {object} article Article (wire shape: titre, image, lien, source, date).
+ * @returns {HTMLElement}
+ */
 function magazineHeroSideItem(article) {
   const { image, titre, source, date } = article;
   return rkListRow({
@@ -947,6 +1241,12 @@ function magazineHeroSideItem(article) {
     subtitle: [source, rkFormatNbsp(date)].filter(Boolean).join(' · '),
   });
 }
+
+/**
+ * Renders the editorial hero layout: one large lead story beside stacked compact stories.
+ * @param {object} magazineBlock Magazine block (wire shape: items).
+ * @returns {HTMLElement}
+ */
 function renderMagazineHeroBlock(magazineBlock) {
   const items = magazineBlock.items || [];
   const grid = el('div', 'magazine hero' + (items.length <= 1 ? ' solo' : ''));
@@ -961,6 +1261,13 @@ function renderMagazineHeroBlock(magazineBlock) {
   }
   return grid;
 }
+
+/**
+ * Renders the magazine grid: hero split for `format: "hero"`, or cards with the first one as
+ * the front page when it has an image.
+ * @param {object} magazineBlock Magazine block (wire shape: items, format).
+ * @returns {HTMLElement}
+ */
 function renderMagazineBlock(magazineBlock) {
   if (magazineBlock.format === 'hero') return renderMagazineHeroBlock(magazineBlock);
   const grid = el('div', 'magazine' + (magazineBlock.format === 'ligne' ? ' ligne' : ''));

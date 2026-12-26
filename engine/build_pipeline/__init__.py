@@ -1,3 +1,4 @@
-"""Dashboard build pipeline: the stages `build_site.py` runs to write `brief-data.json` and `brief.html`."""
+"""Dashboard build pipeline: the stages `build_site.py` runs to write `brief-data.json` and `brief.html`.
 
-from __future__ import annotations
+`build_site.py` stays the command-line entry point and re-exports `DashboardBuilder` and `main`.
+"""

@@ -197,7 +197,11 @@ def fetch_bleus_upcoming() -> list[JsonDict]:
 
 
 def fetch_bleus_results() -> list[JsonDict]:
-    """Last finished matches of the Bleus, newest first, one per kick-off."""
+    """Last finished matches of the Bleus, newest first, one per kick-off.
+
+    A competition that has no schedule for the team answers with an error: it is skipped without a trace (most of
+    them do at any time), only the competitions that answer count.
+    """
     matches: list[EspnMatch] = []
     for league in BLEUS_RESULT_LEAGUES:
         try:

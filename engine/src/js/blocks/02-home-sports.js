@@ -1,4 +1,17 @@
+/*
+ * Sport blocks and the Agenda panel of the Home screen: Bleus, Formula 1, MMA and Ligue 1. Exports
+ * renderAgendaPanel, sportRenderRing, tileMarketLogo (01k-investments) and the sport renderers
+ * (registered in BLOCK_RENDERERS); depends on core/ and the other block files.
+ */
+/** A ratio times this is a percentage (basket change, standings bar, rain). */
 const HOME_PERCENT_SCALE = 100;
+
+/**
+ * Builds the logo cell of a price row: the asset logo, or the picto of its kind when it has none
+ * or the image fails (an index or a currency has no logo, never a letter in a square).
+ * @param {object} market Price item (wire shape).
+ * @returns {HTMLElement}
+ */
 function tileMarketLogo(market) {
   const logo = el('span', 'vgc-logo');
   const appendKindIcon = () => {
@@ -21,13 +34,32 @@ function tileMarketLogo(market) {
   logo.appendChild(image);
   return logo;
 }
+
+/*
+ * Sport blocks (Bleus, MMA, Ligue 1): one row per event; ESPN flags, text dates (« Dates » charter), no
+ * calendar sheet. Data: bloc_bleus, bloc_f1, bloc_mma, bloc_ligue1 from build/
+ * (sport-agenda.json: ESPN and Jolpica).
+ */
 const SPORT_FLAG_FALLBACK_LETTERS = 3;
+/* the Budget ring's proportions (rkRenderDonut: a 20-unit band on a 46 radius), at 84 px */
 const SPORT_RING = { size: 84, centre: 42, radius: 34, stroke: 13, labelY: 43, noSubY: 42 };
 const SPORT_RING_SUBLABEL_Y = 56;
+/* under this gap the arc is drawn as a full turn, its round ends would overlap */
 const SPORT_RING_CLOSE_GAP = 12;
+/* A dedicated variable avoids inheriting the neutral outline colour used elsewhere. */
 const SPORT_RING_DEFAULT_COLOR = 'var(--sport-ring-color, var(--rk-bleu))';
-const SPORT_ISO_DATE_LENGTH = 10;
+const SPORT_ISO_DATE_LENGTH = 10; /* characters of `YYYY-MM-DD` at the start of a date-time */
+
+/**
+ * Builds a flag or shield badge; without an image, the first letters of the name, never an empty
+ * square.
+ * @param {string|undefined} url Image URL.
+ * @param {string} name Country or club name (tooltip and fallback letters).
+ * @param {string} [cls] Extra class.
+ * @returns {HTMLElement}
+ */
 function sportFlag(url, name, cls) {
+  /* a club's crest has no outline, only a country's flag keeps its frame */
   const isCrest = url && !/\/countries\//.test(url);
   const badge = el('span', 'sp-drap' + (isCrest ? ' ecu' : '') + (cls ? ' ' + cls : ''));
   const showLetters = () => {
@@ -58,6 +90,14 @@ function sportFlag(url, name, cls) {
   badge.appendChild(image);
   return badge;
 }
+
+/**
+ * Draws the app's progress ring in the look of the Budget ring (`rkRenderDonut`): a thick band, the
+ * arc lit and glowing in its colour (`ringGlassLayer`), the figure large, no grey disc inside. Used
+ * by the cardio, pacing and treatment headers.
+ * @param {SportRingOptions} options The progress, the texts and the look of the ring.
+ * @returns {SVGElement}
+ */
 function sportRenderRing(options) {
   const { label, sublabel, ariaLabel } = options;
   const { size, centre, labelY, noSubY } = SPORT_RING;
@@ -91,6 +131,12 @@ function sportRenderRing(options) {
   }
   return ring;
 }
+
+/**
+ * A circle on the ring's band: the track, or the arc before its dashes.
+ * @param {string} className `fond` (track) or `arc`.
+ * @returns {SVGElement}
+ */
 function sportRingCircle(className) {
   const { centre, radius, stroke } = SPORT_RING;
   return svg('circle', {
@@ -102,6 +148,13 @@ function sportRingCircle(className) {
     'stroke-width': stroke,
   });
 }
+
+/**
+ * Draws the lit arc of the progress in the glass layer of the ring; nothing when there is none.
+ * A share close to a full turn closes the ring, square, rather than letting two round ends meet.
+ * @param {SVGElement} ring The ring's svg.
+ * @param {SportRingOptions} options The progress and the colour.
+ */
 function sportRingAppendArc(ring, options) {
   const { done, total } = options;
   const share = total ? Math.max(options.minShare || 0, Math.min(1, done / total)) : 0;
@@ -121,9 +174,21 @@ function sportRingAppendArc(ring, options) {
   arcShape.setAttribute('transform', 'rotate(-90 ' + centre + ' ' + centre + ')');
   glass.layer.appendChild(arcShape);
 }
+
+/**
+ * Names the two sides of a match.
+ * @param {object} match Match (wire shape).
+ * @returns {string}
+ */
 function sportMatchNames(match) {
   return match.domicile + ' – ' + match.exterieur;
 }
+
+/**
+ * Summarises the last matches as « 2 victoires, 1 nul ».
+ * @param {object[]} last Last matches (wire shape).
+ * @returns {string}
+ */
 function sportBleusRecord(last) {
   const wins = last.filter((match) => match.issue === 'Victoire').length;
   const draws = last.filter((match) => match.issue === 'Nul').length;
@@ -136,6 +201,13 @@ function sportBleusRecord(last) {
     .filter(Boolean)
     .join(', ');
 }
+
+/**
+ * Builds one finished-match row in the layout of the sport events: both flags, « A vs B », the
+ * outcome, date, competition and venue under it, the score alone at the right edge.
+ * @param {object} match Finished match (wire shape).
+ * @returns {HTMLElement}
+ */
 function sportBleusResultRow(match) {
   const subtitleText = rkFormatNbsp(
     [match.competition, match.issue, rkShortDate(match.quand.slice(0, SPORT_ISO_DATE_LENGTH))]
@@ -153,6 +225,13 @@ function sportBleusResultRow(match) {
     right: match.score ? match.score[0] + ' – ' + match.score[1] : '',
   });
 }
+
+/**
+ * Builds the « Derniers matchs » heading and its rows.
+ * @param {HTMLElement} card Card to fill.
+ * @param {object[]} last Last matches (wire shape).
+ * @returns {void}
+ */
 function sportBleusAppendResults(card, last) {
   const heading = el('div', 'rk-col-t sp-col-t');
   heading.appendChild(el('b', null, 'Derniers matchs'));
@@ -164,10 +243,19 @@ function sportBleusAppendResults(card, last) {
   });
   card.appendChild(list);
 }
+
+/**
+ * Whether two matches oppose the same two teams (the two legs of a tie).
+ * @param {object} first Match (wire shape).
+ * @param {object} second Match (wire shape).
+ * @returns {boolean}
+ */
 function sportSameTeams(first, second) {
   const teams = (match) => [...sportMatchNames(match).split(' – ')].sort().join('|');
   return teams(first) === teams(second);
 }
+
+/** Removes repeated fixtures while keeping the return leg on a different date. */
 function sportUniqueFixtures(matches) {
   const seen = new Set();
   return matches.filter((match) => {
@@ -177,6 +265,13 @@ function sportUniqueFixtures(matches) {
     return true;
   });
 }
+
+/**
+ * One match to come of the Bleus: both flags, the competition and the date, the channel.
+ * @param {object} match Match to come (wire shape).
+ * @param {object} next The next match, to name its return leg.
+ * @returns {HTMLElement}
+ */
 function sportBleusUpcomingRow(match, next) {
   const isReturn = match !== next && sportSameTeams(match, next);
   return sportEventRow({
@@ -199,6 +294,12 @@ function sportBleusUpcomingRow(match, next) {
     right: rkShortDate(match.quand, 'heure'),
   });
 }
+
+/**
+ * Renders « Les Bleus »: the matches to come, then the last results, one row each.
+ * @param {object} bleusBlock Bleus block (wire shape: prochains, derniers, titre, note).
+ * @returns {HTMLElement}
+ */
 function renderBleusBlock(bleusBlock) {
   const card = el('div', 'carte sp sp-bleus');
   const upcoming = sportUniqueFixtures(bleusBlock.prochains || []);
@@ -211,9 +312,24 @@ function renderBleusBlock(bleusBlock) {
   if (last.length) sportBleusAppendResults(card, last);
   return card;
 }
+/**
+ * Formats championship points, with a decimal only when the figure has one.
+ * @param {number|undefined} value
+ * @returns {string}
+ */
 function sportFormatPoints(value) {
   return formatNumber(value || 0, (value || 0) % 1 ? 1 : 0);
 }
+
+/*
+ * MMA: the rows of the bouts and of the results; the cards are in 02b2-sport-cards.js. Data:
+ * bloc_mma from build/ (sport-agenda.json: ESPN).
+ */
+/**
+ * Describes a bout: weight class, title on the line, main event.
+ * @param {object} fight Bout (wire shape).
+ * @returns {string}
+ */
 function sportFightSubtitle(fight) {
   const weightClass = fight.categorie
     ? fight.categorie.charAt(0).toUpperCase() + fight.categorie.slice(1)
@@ -225,6 +341,12 @@ function sportFightSubtitle(fight) {
     .filter(Boolean)
     .join(' · ');
 }
+/**
+ * Renders a bout row in the layout of the TV programme: the two fighters' flags as the picture,
+ * « A vs B », Paris time alone at the right edge; a bout with a French fighter carries the dot.
+ * @param {object} fight Bout (wire shape: combattants, quand).
+ * @returns {HTMLElement}
+ */
 function sportRenderFight(fight) {
   const [first, second] = fight.combattants;
   return sportEventRow({
@@ -236,6 +358,12 @@ function sportRenderFight(fight) {
     className: first.francais || second.francais ? 'vedette' : '',
   });
 }
+/* the two fighters with their flag, no pictogram square: one fight, two countries */
+/**
+ * Renders the selected bouts of an event night, with a count of the others.
+ * @param {object} fightNight Night (wire shape: combats, autres).
+ * @returns {HTMLElement}
+ */
 function sportRenderFightsList(fightNight) {
   const listEl = el('ul', 'rk-liste sp-duels');
   fightNight.combats.forEach((fight) => {
@@ -247,6 +375,11 @@ function sportRenderFightsList(fightNight) {
   }
   return listEl;
 }
+/**
+ * Opens a night's fights in a sheet.
+ * @param {object} fightNight Night (wire shape: nom, org, quand, lieu, chaine, combats).
+ * @returns {void}
+ */
 function openFightNightModal(fightNight) {
   rkOpenSheetModal({
     title: fightNight.nom,
@@ -264,6 +397,11 @@ function openFightNightModal(fightNight) {
     },
   });
 }
+/**
+ * Shortens how a bout ended to fit between the two flags (« Déc. », « Soum. », « KO »).
+ * @param {string} method How the bout ended (wire value, French).
+ * @returns {string} The short form, empty when the method is not a known one.
+ */
 function sportShortMethod(method) {
   return /^d[ée]cision/i.test(method)
     ? 'Déc.'
@@ -275,6 +413,12 @@ function sportShortMethod(method) {
           ? 'Nul'
           : '';
 }
+
+/**
+ * Writes how a bout ended, with its round and time unless it went to a decision.
+ * @param {object} fightResult Result (wire shape: methode, reprise, temps).
+ * @returns {string} Empty when the method is unknown.
+ */
 function sportFightMethodText(fightResult) {
   let methodText = fightResult.methode
     ? fightResult.methode.charAt(0).toUpperCase() + fightResult.methode.slice(1)
@@ -287,6 +431,17 @@ function sportFightMethodText(fightResult) {
       (fightResult.temps && fightResult.temps !== '-' ? ', ' + fightResult.temps : '');
   return methodText;
 }
+
+/**
+ * Renders a result row in the layout of the sport events: both flags, the winner first and the
+ * loser's flag faded, « A vs B », the outcome, method, night, weight class and date under it, the
+ * short method (« KO », « Déc. ») alone at the right edge where an upcoming bout has its time.
+ * tests/test_wire_keys.py checks that the wire key `soiree` is read through this parameter name:
+ * rename both together.
+ * @param {object} fightResult Result (wire shape: combattants, gagnant, methode, reprise, temps,
+ *   soiree, quand).
+ * @returns {HTMLElement}
+ */
 function sportFightResult(fightResult) {
   const [firstFighter, secondFighter] = fightResult.combattants;
   const firstName = firstFighter.court || firstFighter.nom;
@@ -317,6 +472,19 @@ function sportFightResult(fightResult) {
     (sportFightMethodText(fightResult) ? ' : ' + sportFightMethodText(fightResult) : '');
   return row;
 }
+/*
+ * Ligue 1: the matchday, its matches day by day (score or live minute, upcoming kickoff time and TV
+ * channel, followed club in bold with a dot), then the standings: top five, followed club, playoff
+ * and relegation, a points bar and five-dot form. Data: bloc_ligue1 from build/.
+ */
+/**
+ * Renders one Ligue 1 match row in the layout of the TV programme: the two crests as the picture,
+ * « A vs B », the channel and the live minute as chips, the kickoff time or the score alone at the
+ * right edge; the followed club's match carries the dot.
+ * @param {object} match Match (wire shape).
+ * @param {string} league - « Ligue 1 », or the league of the followed club
+ * @returns {HTMLElement}
+ */
 function sportRenderLigue1Match(match, league) {
   const upcomingOrLive = match.etat === 'a_venir' || match.etat === 'direct';
   const item = sportEventRow({
@@ -342,6 +510,7 @@ function sportRenderLigue1Match(match, league) {
     match.exterieur;
   return item;
 }
+
 const SPORT_L1_LAST_CHAMPIONS_RANK = 3;
 const SPORT_L1_CHAMPIONS_PLAYOFF_RANK = 4;
 const SPORT_L1_RELEGATION_PLAYOFF_RANK = 16;
@@ -351,6 +520,12 @@ const SPORT_L1_LEGEND = [
   { zone: 'bar', label: 'Barrage' },
   { zone: 'rel', label: 'Relégation' },
 ];
+
+/**
+ * Names the qualification or relegation zone of a rank, for the row tooltip.
+ * @param {number} rank League rank.
+ * @returns {string} Empty outside the zones.
+ */
 function sportL1ZoneLabel(rank) {
   if (rank <= SPORT_L1_LAST_CHAMPIONS_RANK) return 'Ligue des champions';
   if (rank === SPORT_L1_CHAMPIONS_PLAYOFF_RANK) return 'Barrage de la Ligue des champions';
@@ -358,15 +533,33 @@ function sportL1ZoneLabel(rank) {
   if (rank >= SPORT_L1_RELEGATION_RANK) return 'Relégation';
   return '';
 }
+
+/**
+ * Gives the legend key (dataset value) of a rank's zone.
+ * @param {number} rank League rank.
+ * @returns {string} Empty outside the zones.
+ */
 function sportL1ZoneKey(rank) {
   if (rank <= SPORT_L1_LAST_CHAMPIONS_RANK) return 'ldc';
   if (rank === SPORT_L1_CHAMPIONS_PLAYOFF_RANK) return 'bar';
   if (rank >= SPORT_L1_RELEGATION_PLAYOFF_RANK) return 'rel';
   return '';
 }
+
+/**
+ * Formats a goal difference with an explicit plus sign.
+ * @param {number} value
+ * @returns {string}
+ */
 function sportL1Signed(value) {
   return (value > 0 ? '+' : '') + value;
 }
+
+/**
+ * Builds the hidden header row of the standings table.
+ * @param {boolean} filled True when the W/D/L columns are filled.
+ * @returns {HTMLElement}
+ */
 function sportL1HeaderRow(filled) {
   const row = el('li', 'entete');
   [
@@ -387,6 +580,13 @@ function sportL1HeaderRow(filled) {
   row.setAttribute('aria-hidden', 'true');
   return row;
 }
+
+/**
+ * Writes the tooltip of a standings row: record, goals, goal difference, form and zone.
+ * @param {object} standingLine Standings line (wire shape).
+ * @param {string} goals Goals as « for:against », empty when unknown.
+ * @returns {string}
+ */
 function sportL1RowTitle(standingLine, goals) {
   return (
     standingLine.rang +
@@ -409,6 +609,13 @@ function sportL1RowTitle(standingLine, goals) {
     (sportL1ZoneLabel(standingLine.rang) ? ' · ' + sportL1ZoneLabel(standingLine.rang) : '')
   );
 }
+
+/**
+ * Builds one standings row: rank (zone-coloured), shield, club, record, goals, form dots, points.
+ * @param {object} standingLine Standings line (wire shape).
+ * @param {object|undefined} previous Line above, to mark a rank jump.
+ * @returns {HTMLElement}
+ */
 function sportL1Row(standingLine, previous) {
   const row = el(
     'li',
@@ -445,6 +652,12 @@ function sportL1Row(standingLine, previous) {
   row.title = sportL1RowTitle(standingLine, goals);
   return row;
 }
+
+/**
+ * Renders the full standings: points, W/D/L, goals, goal difference, form and rank zones.
+ * @param {object} standings Standings (wire shape: lignes).
+ * @returns {HTMLElement}
+ */
 function sportRenderLigue1Table(standings) {
   const table = el('ol', 'sp-cl sp-cl-l1');
   const lines = standings.lignes || [];
@@ -466,6 +679,12 @@ function sportRenderLigue1Table(standings) {
   wrap.appendChild(legend);
   return wrap;
 }
+
+/**
+ * Renders the standings view of the Ligue 1 block.
+ * @param {object} ligue1Block Ligue 1 block (wire shape).
+ * @returns {HTMLElement}
+ */
 function sportRenderLigue1Standings(ligue1Block) {
   const card = el('div', 'carte sp sp-l1');
   const standings = ligue1Block.classement || { lignes: [] };
@@ -487,6 +706,12 @@ function sportRenderLigue1Standings(ligue1Block) {
   card.appendChild(sportRenderLigue1Table(standings));
   return card;
 }
+
+/**
+ * Builds the line above the matches: the matchday, then how many are played and live.
+ * @param {object} ligue1Block Ligue 1 block (wire shape).
+ * @returns {HTMLElement}
+ */
 function sportL1MatchdayHeader(ligue1Block) {
   const { journee: matchday, journees: total, joues: played } = ligue1Block;
   const matches = ligue1Block.matchs || [];
@@ -506,6 +731,12 @@ function sportL1MatchdayHeader(ligue1Block) {
   );
   return heading;
 }
+
+/**
+ * Renders Ligue 1: the matchday (header and matches day by day) or the standings view.
+ * @param {object} ligue1Block Ligue 1 block (wire shape).
+ * @returns {HTMLElement}
+ */
 function renderLigue1Block(ligue1Block) {
   if (ligue1Block.vue === 'classement') return sportRenderLigue1Standings(ligue1Block);
   const card = el('div', 'carte sp sp-l1');
@@ -555,6 +786,12 @@ const AGENDA_RAIN_CHART = {
   heavyRainPercent: 50,
   lightRainPercent: 25,
 };
+
+/**
+ * Picks the Agenda block of the brief, the last one when several themes carry one.
+ * @param {object} brief Current day brief.
+ * @returns {object|null}
+ */
 function agendaFindBlock(brief) {
   let block = null;
   brief.themes.forEach((theme) => {
@@ -564,6 +801,13 @@ function agendaFindBlock(brief) {
   });
   return block;
 }
+
+/**
+ * Draws one hour of the rain chart: a bar tinted by the chance of rain, with its tooltip.
+ * @param {{h: number, t: number, p: number}} hour Hour (wire shape).
+ * @param {number} x Left edge of the hour's slot.
+ * @returns {SVGElement}
+ */
 function agendaRainBar(hour, x) {
   const cfg = AGENDA_RAIN_CHART;
   const barHeight = Math.max(cfg.minBarHeight, (hour.p / HOME_PERCENT_SCALE) * cfg.maxBarHeight);
@@ -586,6 +830,12 @@ function agendaRainBar(hour, x) {
   bar.appendChild(tooltip);
   return bar;
 }
+
+/**
+ * Draws the hour-by-hour chance of rain of the day as small bars with a label every third hour.
+ * @param {object[]} hours Hours (wire shape: h, t, p).
+ * @returns {SVGElement}
+ */
 function agendaRainChart(hours) {
   const cfg = AGENDA_RAIN_CHART;
   const chart = svg('svg', {
@@ -610,6 +860,12 @@ function agendaRainChart(hours) {
   });
   return chart;
 }
+
+/**
+ * Builds the weather strip: today's highs and lows, rain and sun, tomorrow, rain bars.
+ * @param {object} weather Weather (wire shape: ville, aujourdhui, demain).
+ * @returns {HTMLElement}
+ */
 function agendaWeatherBand(weather) {
   const { aujourdhui: today, demain: tomorrow } = weather;
   const band = el('div', 'meteo-bande');
@@ -636,6 +892,13 @@ function agendaWeatherBand(weather) {
   band.appendChild(agendaRainChart(today.heures || []));
   return band;
 }
+
+/**
+ * Builds the 7-day strip (dots for appointments and sport) and lists the events it holds.
+ * @param {object} brief Current day brief.
+ * @param {object|null} block Agenda block (wire shape: jours).
+ * @returns {{week: HTMLElement, following: {when: string, event: object}[]}}
+ */
 function agendaWeekStrip(brief, block) {
   const byDate = {};
   ((block && block.jours) || []).forEach((agendaDay) => {
@@ -670,6 +933,13 @@ function agendaWeekStrip(brief, block) {
   }
   return { week, following };
 }
+
+/**
+ * Builds the list of the next events, or the reason there are none.
+ * @param {object|null} block Agenda block (wire shape: jours, vide).
+ * @param {{when: string, event: object}[]} following Events of the week.
+ * @returns {HTMLElement}
+ */
 function agendaUpcomingList(block, following) {
   const list = el('div', 'prochains');
   if (!block || !block.jours || !block.jours.length) {
@@ -688,6 +958,12 @@ function agendaUpcomingList(block, following) {
   });
   return list;
 }
+
+/**
+ * Renders the Home Agenda panel: weather strip, 7-day dots, next events.
+ * @param {object} brief Current day brief.
+ * @returns {HTMLElement}
+ */
 function renderAgendaPanel(brief) {
   const block = agendaFindBlock(brief);
   const panel = el('section', 'carte panneau');

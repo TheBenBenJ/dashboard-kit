@@ -1,3 +1,7 @@
+/* Music: the Spotify remote. Two layouts, chosen by the width of the card and never by the width of the page:
+   - narrow: cover and title, then the bar, the buttons and the device, centred on the card;
+   - from 620 px: a large cover, and beside it the title, the bar, then the buttons and the device on one line; from
+     820 px that line has room to centre the buttons under the bar. */
 body.rk .mq-lecteur {
   --mq-marge: 18px;
   container: mq / inline-size;
@@ -30,7 +34,7 @@ body.rk .mq-titre small {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-
+/* a long title takes a second line before it is cut; the artists stay on one */
 body.rk .mq-titre b {
   -webkit-line-clamp: 2;
   font-size: var(--fs-xl);
@@ -43,7 +47,7 @@ body.rk .mq-titre small {
   font-size: var(--fs-md);
   color: var(--rk-t2);
 }
-
+/* the bar, its two times under its ends */
 body.rk .mq-prog {
   grid-area: bar;
   display: grid;
@@ -54,7 +58,7 @@ body.rk .mq-prog > .mq-barre {
   grid-area: 1 / 1 / 2 / -1;
   overflow: visible;
 }
-
+/* the line is thin, the finger is not */
 body.rk .mq-barre.actif::after {
   content: '';
   position: absolute;
@@ -117,7 +121,7 @@ body.rk .mq-cmd .mq-key.grand svg {
   width: 22px;
   height: 22px;
 }
-
+/* where it plays: one pill, its sheet lists the devices */
 body.rk .mq-appareil {
   max-width: 100%;
   min-width: 0;
@@ -149,7 +153,7 @@ body.rk .mq-rang > .mq-etat {
     align-items: center;
     gap: 4px 14px;
   }
-
+  /* the drawing of the first button, not its transparent edge, lines up with the bar */
   body.rk .mq-cmd {
     margin-left: -14px;
   }
@@ -177,7 +181,7 @@ body.rk .mq-rang > .mq-etat {
     grid-area: 1 / 1;
   }
 }
-
+/* the Apple TV wakes up: the button breathes until the music starts */
 body.rk .mq-attente .mq-cmd .mq-key.grand {
   animation: mq-souffle 1.4s ease-in-out infinite alternate;
 }

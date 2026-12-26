@@ -1,3 +1,7 @@
+/* The controls every screen shares (02d-controls.js, rkButton, rkRowAction, rkSearchField): the only place that draws a
+   round button, the two arrows, the cross, the search field and the empty line. A screen places them, it never redraws
+   them. */
+/* a round button: a pictogram, its name in the accessible label */
 body.rk .rk-btn.rond {
   flex: none;
   justify-content: center;
@@ -10,7 +14,7 @@ body.rk .rk-btn.rond {
 body.rk .rk-btn.rond .ico {
   margin: 0;
 }
-
+/* the action of a list row (`rkRowAction`): it fits in the height of the pictogram, so it never makes the row taller */
 :root body.rk .rk-li-dr > .rk-btn.rk-li-act {
   flex: none;
   justify-content: center;
@@ -27,11 +31,11 @@ body.rk .rk-btn.rond .ico {
   height: 15px;
   margin: 0;
 }
-
+/* an action already done, that a second press takes back: the pictogram turns blue */
 :root body.rk .rk-li-act[aria-pressed='true'] {
   color: var(--rk-bleu);
 }
-
+/* the two arrows of a period, a carousel or a reader: the shared chevron points down, turned left, then right */
 body.rk .rk-step .ico {
   width: 18px;
   height: 18px;
@@ -43,7 +47,7 @@ body.rk .rk-step.next .ico {
 body.rk .rk-step:disabled {
   opacity: 0.35;
 }
-
+/* the cross that closes or removes, and the way back to the sheet before */
 body.rk :is(.rk-f-x, .rk-f-back) {
   flex: none;
   width: 30px;
@@ -72,7 +76,7 @@ body.rk :is(.rk-f-x, .rk-f-back) svg {
   stroke-width: 1.9;
   stroke-linecap: round;
 }
-
+/* laid on a picture, the cross needs its own dark disc */
 :root body.rk .rk-fiche-art .rk-lect-pan:not(.lr-plain, .lr-bar) .rk-f-x {
   background: rgba(8, 9, 18, 0.5);
   color: #fff;
@@ -85,7 +89,7 @@ body.rk .rk-f-back svg {
   height: 18px;
   transform: rotate(90deg);
 }
-
+/* the search field of a screen or a sheet (rkSearchField) */
 :root body.rk .rk-search {
   box-sizing: border-box;
   width: 100%;
@@ -121,13 +125,13 @@ body.rk .rk-f-back svg {
 :root body.rk .rk-fiche-corps .rk-search {
   margin: 0 0 14px;
 }
-
+/* 16 px: below, the iPhone zooms on the field */
 @media (max-width: 860px) {
   :root body.rk .rk-search {
     font-size: var(--fs-lg);
   }
 }
-
+/* empty state: one plain line, discreet picto and grey text, no box inside the card */
 body.rk .vide {
   display: flex;
   align-items: center;
@@ -155,7 +159,8 @@ body.rk .vide::before {
 :root body.rk .vide[hidden] {
   display: none !important;
 }
-
+/* choice list inside a sheet (`rkChoiceList`): no inner box, no chevron; flush rows separated by hairlines, blue
+   checked disc on the active one */
 :root body.rk ul.rk-choices {
   display: block;
   list-style: none;
@@ -250,7 +255,7 @@ body.rk .rk-choice:focus-visible {
   outline: 2px solid var(--rk-t3);
   outline-offset: -2px;
 }
-
+/* same rounded hover highlight as footer actions; adjacent hairlines step aside */
 body.rk .rk-choice:is(:hover, :focus-visible) {
   isolation: isolate;
   z-index: 1;

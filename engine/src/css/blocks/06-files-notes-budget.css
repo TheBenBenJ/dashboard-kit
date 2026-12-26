@@ -1,3 +1,4 @@
+/* Your envelopes: ring and legend are from .anneau (rkAnneau), here only the period, status and Adjust above, plus legend details */
 body.rk {
   --rk-rose: #ec4899;
 }
@@ -41,7 +42,7 @@ body.rk .rk-ecart {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
+/* budget variance: red dot, neutral text, no fill or border */
 body.rk .env .anneau {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -214,14 +215,16 @@ body.rk .rk-fiche-corps ul.rk-liste {
   display: block;
   padding: 0;
 }
-
+/* "Hors budget" across all Budget charts (COULEURS_BUDGET: ring, stacks, overspends, reading, strip, Home tile): a
+   category, not a state, strongest neutral grey, charcoal in light, pearl grey in dark: 18 apart (OKLab) from Divers
+   grey (--texte-3), far from "within envelopes" grey and pale stack margin; red stays for "de trop" state */
 body.rk {
   --rk-hors-budget: #404040;
 }
 :root[data-theme='dark'] body.rk {
   --rk-hors-budget: #dcdcdc;
 }
-
+/* Your weeks against budget: Pacing program grid (.rk-pc-palier ul.sem), one column per week; stack grows from bottom, grey within envelopes, envelope color beyond (COULEURS_BUDGET), pale margin like an inactive Pacing track; budget as grey dashed line like running threshold. .bs-tx instead of .sem-tx: ".sem-tx span" would override rkEtat's red */
 body.rk .legende.bs-leg i.bs-trait {
   width: 12px !important;
   height: 0 !important;
@@ -231,7 +234,8 @@ body.rk .legende.bs-leg i.bs-trait {
   background: none;
   box-shadow: none !important;
 }
-
+/* 250 px tile (two cards per row around 900 px wide): 44 px columns, no dot before overspend, which stays red */
+/* Transactions flagged by Bankin': verbal header (large total, what and when, each account once with its bank logo and amount, the reading-view brand layout: .rk-lc-items; status on the right if action is needed), a hairline, then one rkLigne per transaction: name and its "En attente" badge, account logo below if multiple accounts; multiple days: text day header, never a calendar sheet (charter "Dates") */
 body.rk .mvb {
   container-type: inline-size;
 }
@@ -348,7 +352,7 @@ body.rk .mvb-fcpt {
 body.rk .mvb-fcpt .rk-marque.mini {
   margin: 0;
 }
-
+/* narrow: stay single-line with ellipsis so every movement row keeps the same height */
 body.rk .env-champ {
   width: 110px;
   height: 34px;
@@ -362,11 +366,13 @@ body.rk .env-champ {
   font-size: var(--fs-md);
   text-align: right;
 }
-
+/* Music: Spotify remote, playlists by level, suggestions */
+/* the cover of the track, blurred, over the whole frame of the remote: drawn larger than the frame so that the blur has
+   no faded edge, then cut to the frame's corners */
 body.rk .rk-cadre.mq-fond {
   position: relative;
   isolation: isolate;
-  overflow: clip; 
+  overflow: clip; /* the larger cover would let the whole page slide sideways */
 }
 body.rk .rk-cadre.mq-fond::before {
   content: '';
@@ -547,7 +553,7 @@ body.rk .mq-playlists,
 body.rk .mq-sugg {
   container: mq-liste / inline-size;
 }
-
+/* Budget, strip cells: single anatomy, icon and label, big figure, one line, then an 84 px visual pinned to the bottom of the cell */
 body.rk .rk-kpi > .rk-viz:is(.rk-vb, .rk-cl) {
   height: 84px;
   margin-top: 18px;
@@ -711,7 +717,7 @@ body.rk .rk-cl-b s {
   background: var(--t);
   text-decoration: none;
 }
-
+/* Your weeks against budget: grouped bar chart, one column per week, scale in margin, week legend below */
 body.rk .bsg {
   display: flex;
   align-items: flex-start;
@@ -822,7 +828,7 @@ body.rk .bs-leg .bs-rep {
 body.rk .rk-vb.jours .rk-vb-p .avant i {
   background: var(--t);
 }
-
+/* Your envelopes: full ring inside its card, 156 px, readable center; row height matching other lists, variance only when an envelope is over budget */
 body.rk .env .anneau {
   gap: 8px 32px;
   padding: 4px 0;
@@ -905,7 +911,7 @@ body.rk .bsg-r.g.d {
 body.rk .env-tete > .rk-btn {
   margin-left: auto;
 }
-
+/* Bankin'-style budget (blocBudgetMois): charter exception for this section, see DESIGN_SYSTEM.md */
 body.rk .bk {
   container: bk / inline-size;
   display: flex;
@@ -939,7 +945,7 @@ body.rk .bk-ana-in {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-
+/* one row of equal cards, whatever their number */
 body.rk .bk-acc > .bloc {
   margin: 0;
 }
@@ -964,7 +970,7 @@ body.rk .bk-remb-m {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
+/* small figures at the foot of a card: label, amount, what it means */
 body.rk .bk-chiffres {
   display: flex;
   flex-wrap: wrap;
@@ -1035,7 +1041,7 @@ body.rk .bk-pt-etat {
   flex: none;
   background: var(--bk-ok);
 }
-
+/* A muted neutral keeps the over-budget amounts discreet, in both themes. */
 body.rk .bk {
   --bk-trop: var(--rk-t2);
 }
@@ -1286,7 +1292,7 @@ body.rk .bk-chev {
   color: var(--rk-t4);
   transform: rotate(-90deg);
 }
-
+/* a catalogue button at its own width, never stretched across the card (charter, « Boutons » ; 658 px wide before) */
 body.rk .bk-op-m {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1294,7 +1300,7 @@ body.rk .bk-op-m {
 body.rk .bk-op-m.plus {
   color: var(--bk-ok);
 }
-
+/* the expense's logo in the category list (it filled the sheet at 256 px) */
 body.rk .bk-ops .rk-li-pic img {
   width: 24px;
   height: 24px;
@@ -1310,7 +1316,7 @@ body.rk .bk-op-cache .rk-li-tx,
 body.rk .bk-op-cache .bk-op-m {
   opacity: 0.55;
 }
-
+/* phone: the period is the title, on one line with the switch */
 @container bk (max-width: 479px) {
   body.rk .bk-tete {
     flex: 1;
@@ -1358,7 +1364,7 @@ body.rk .bk-op-cache .bk-op-m {
   }
 }
 @media (max-width: 480px) {
-
+  /* the « Dans le total » switches stay whole */
   body.rk .bk-fiche table.t :is(td, th) {
     padding-inline: 4px !important;
   }
@@ -1371,6 +1377,7 @@ body.rk .bk-op-cache .bk-op-m {
   }
 }
 
+/* Music, "To review" */
 body.rk .mq-verif {
   container: mq-liste / inline-size;
 }

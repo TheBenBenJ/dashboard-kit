@@ -65,34 +65,34 @@ from core.json_store import write_text_atomic
 from core.paths import config_path, store_path
 
 IMPORT_MAX_BYTES = 200 * 2**20
-IMPORT_TIMEOUT_SECONDS = 240
+IMPORT_TIMEOUT_SECONDS = 240  # the trips collector on a Timeline export
 IMPORT_READ_CHUNK_BYTES = 1 << 20
 SMALL_BODY_MAX_BYTES = 1024
-NOTE_BODY_MAX_BYTES = 131_072
+NOTE_BODY_MAX_BYTES = 131_072  # a note of 20 000 characters, accents and quotes escaped
 FORM_BODY_MAX_BYTES = 2048
 LIST_FIELD_MAX_ITEMS = 40
 LIST_ITEM_MAX_CHARS = 80
-TASK_LIST_MAX_ITEMS = 80
+TASK_LIST_MAX_ITEMS = 80  # products of one shopping reminder
 LABEL_MAX_CHARS = 80
 SHORT_TEXT_MAX_CHARS = 200
 LONG_TEXT_MAX_CHARS = 1000
-ISO_DATE_CHARS = 10
-NUMBER_FIELD_LIMIT = 1e12
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+NUMBER_FIELD_LIMIT = 1e12  # default bound of a numeric field: far above any amount the page edits
 MONTHS_PER_YEAR = 12
 ISO_YEAR_CHARS = 4
-ISO_MONTH_START = 5
+ISO_MONTH_START = 5  # YYYY-MM: the month digits start here
 ISO_MONTH_END = 7
 HOME_SHORTCUT_DEFAULT_DELAY_SECONDS = 10
 HOME_SHORTCUT_MIN_DELAY_SECONDS = 1.0
 HOME_SHORTCUT_MAX_DELAY_SECONDS = 60.0
-REFUSED_VALUE_ECHO_CHARS = 60
+REFUSED_VALUE_ECHO_CHARS = 60  # how much of a refused key or label the error message repeats
 IMPORT_FILENAME_MAX_CHARS = 80
 IMPORT_SUMMARY_MAX_CHARS = 300
 GAME_MODE_MESSAGE_MAX_CHARS = 400
 EXPENSE_DEFER_MAX_MONTHS = 6
 ENVELOPE_MONTHLY_MAX_EUR = 100000
 GAME_MODE_START_TIMEOUT_SECONDS = 60
-GAME_MODE_CLOCK_SKEW_SECONDS = 2
+GAME_MODE_CLOCK_SKEW_SECONDS = 2  # the answer may be stamped just before our own start time
 
 __all__ = ["handle_post", "read_context", "read_shared_ticks", "write_shared_ticks"]
 
@@ -115,6 +115,9 @@ def _read_json_body(handler: HttpHandler, max_bytes: int | None = None) -> Any:
     if max_bytes is not None:
         length = min(length, max_bytes)
     return json.loads(handler.rfile.read(length) or b"{}")
+
+
+# ---- Weekly Tasks ----
 
 
 def clean_task_list(raw: Any) -> list[str]:
@@ -146,6 +149,7 @@ def modify_tasks(body: dict[str, Any]) -> dict[str, Any]:
                 new_item["jusqua_fait"] = True
                 taches_google.set_due_date(new_item, body.get("echeance"))
             elif not body.get("chaque_semaine"):
+                # Manual one-off tasks stay across weeks until checked off (or explicitly deleted).
                 new_item["jusqua_fait"] = True
             items.append(new_item)
             response = {
@@ -177,6 +181,9 @@ def modify_tasks(body: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("action inconnue")
         write_text_atomic(path, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
         return {"taches": len(section["items"]), **response}
+
+
+# ---- Editable Section Context ----
 
 
 def _read_config_path(cfg: Any, dotted_key: str) -> Any:
@@ -262,7 +269,7 @@ def _validate_choice_value(field: dict[str, Any], value: Any) -> str:
 
 
 def _validate_text_value(field: dict[str, Any], value: Any) -> str:
-    """Whitespace-normalised text, multi-line for "long" fields, truncated."""
+    """Whitespace-normalised text, multi-line for \"long\" fields, truncated."""
     if isinstance(value, (list, dict)):
         raise ValueError("texte attendu pour " + field["libelle"])
     kind = field["type"]
@@ -334,6 +341,9 @@ def write_context(section_id: str, values: Any) -> dict[str, Any]:
             node[parts[-1]] = merge_rows(fields[key], val, node.get(parts[-1])) if is_list else val
         write_text_atomic(path, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
     return schema
+
+
+# ---- Budget Mutators ----
 
 
 def toggle_budget_item(body: dict[str, Any]) -> bool:
@@ -453,7 +463,7 @@ def hide_expense(body: dict[str, Any]) -> None:
 
 
 def mark_care_refund(body: dict[str, Any]) -> None:
-
+    """Tick the refund of a care by hand; « auto » drops the mark and lets the matching decide."""
     uid, mark = body.get("id"), body.get("pointage")
     if not isinstance(uid, str) or mark not in REFUND_MARKS:
         raise ValueError("id et pointage attendus")
@@ -502,8 +512,11 @@ def set_budget_envelope(body: dict[str, Any]) -> None:
         else:
             envelopes[0].pop("sans_limite", None)
             envelopes[0]["mois"] = round(monthly, 2)
-        envelopes[0].pop("propose", None)
+        envelopes[0].pop("propose", None)  # chosen now: build/budget/suggestions.py leaves it alone
         write_text_atomic(path, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+
+
+# ---- Trips Import & Game Mode ----
 
 
 def import_trips(handler: HttpHandler) -> None:
@@ -514,7 +527,7 @@ def import_trips(handler: HttpHandler) -> None:
             handler.rfile.read(min(size, IMPORT_MAX_BYTES))
         return send_json(
             handler,
-            HTTPStatus.CONTENT_TOO_LARGE if size else HTTPStatus.BAD_REQUEST,
+            HTTPStatus.REQUEST_ENTITY_TOO_LARGE if size else HTTPStatus.BAD_REQUEST,
             {"ok": False, "erreur": "Fichier vide ou trop gros (200 Mo au plus)"},
         )
     filename = urllib.parse.unquote(handler.headers.get("X-Nom") or "export.json")
@@ -548,7 +561,7 @@ def import_trips(handler: HttpHandler) -> None:
             if "aucun historique" in summary
             else summary[:SHORT_TEXT_MAX_CHARS]
         )
-        return send_json(handler, HTTPStatus.UNPROCESSABLE_CONTENT, {"ok": False, "erreur": err})
+        return send_json(handler, HTTPStatus.UNPROCESSABLE_ENTITY, {"ok": False, "erreur": err})
     schedule_rebuild("Import des déplacements")
     try:
         resume = json.loads(deplacements.SUMMARY_FILE.read_text(encoding="utf-8"))
@@ -560,7 +573,7 @@ def import_trips(handler: HttpHandler) -> None:
         first_day, last_day = fmt_date(resume["premier"]), fmt_date(resume["dernier"])
         summary = f"{resume['n_jours']:,} jours d'historique, du {first_day} au {last_day}".replace(",", "\u202f")
     except (FileNotFoundError, KeyError):
-        pass
+        pass  # no summary or no history span in it: the collector's own line is the answer
     except (OSError, ValueError) as error:
         cause = f"{type(error).__name__} {str(error)[:ERROR_DETAIL_MAX_CHARS]}"
         journal.record_incident("deplacements", f"trips summary (deplacements.json) : {cause}")
@@ -598,6 +611,9 @@ def trigger_game_mode(handler: HttpHandler) -> None:
         HTTPStatus.OK,
         {"ok": bool(reply.get("ok")), "message": str(reply.get("message") or "")[:GAME_MODE_MESSAGE_MAX_CHARS]},
     )
+
+
+# ---- POST Route Handlers ----
 
 
 def _post_music(handler: HttpHandler, path: str) -> None:
@@ -652,7 +668,7 @@ def _post_mutator(
     max_bytes: int = SMALL_BODY_MAX_BYTES,
     result_key: str | None = None,
 ) -> None:
-
+    """Run a JSON mutator, answer 400/500 on failure, otherwise schedule a rebuild (none without an origin)."""
     try:
         result = mutator(_read_json_body(handler, max_bytes))
     except ValueError as exc:
@@ -785,7 +801,7 @@ def _post_shared_ticks(handler: HttpHandler) -> None:
 
 @dataclass(slots=True)
 class IgnoredSender:
-
+    """A sender the owner asked to ignore, as routine-config.json keeps it."""
 
     sender: str
     reason: str
@@ -909,6 +925,9 @@ _POST_ROUTES = {
     "/refresh": _post_refresh,
     "/screens": lambda h: _post_mutator(h, show_screen, "Écrans du menu"),
 }
+
+
+# ---- POST Dispatcher ----
 
 
 def handle_post(handler: HttpHandler) -> None:

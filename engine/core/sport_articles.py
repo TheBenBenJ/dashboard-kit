@@ -1,4 +1,8 @@
-"""Which sport articles are worth a photo tile, and under which name (pure rules, no network, no clock)."""
+"""Which sport articles are worth a photo tile, and under which name (pure rules, no network, no clock).
+
+The page of Sport opens on a wall of photos : what the owner follows comes first, what is recent next, and two tiles
+never tell the same story.
+"""
 
 from __future__ import annotations
 
@@ -11,24 +15,28 @@ from dataclasses import dataclass
 from core.models import LinkItem
 from core.owner import owner
 
-FeedEntry = tuple[float, LinkItem]
+FeedEntry = tuple[float, LinkItem]  # UNIX timestamp of publication, article
 
 SECONDS_PER_HOUR = 3600
 HEADLINE_MAX_AGE_HOURS = 72
 HEADLINES_MAX = 14
-LEAD_MAX_AGE_HOURS = 36
+LEAD_MAX_AGE_HOURS = 36  # the large photo at the top is of today or yesterday
+# What a tile costs to the next ones of the same tab, so that football does not cover the wall on its own.
 SAME_TAB_COST_HOURS = 6
 
+# Hours of freshness an article gains or loses: a story on the club stands above a brief of this morning.
 FOLLOWED_CREDIT_HOURS = 48
 STAR_CREDIT_HOURS = 12
-OWN_TAB_CREDIT_HOURS = 6
+OWN_TAB_CREDIT_HOURS = 6  # football, Formula 1 and MMA have a tab because the owner follows them
 CRIME_CREDIT_HOURS = -36
 VIDEO_CREDIT_HOURS = -12
 LONG_TITLE_CREDIT_HOURS = -8
-LONG_TITLE_CHARS = 90
-SHORT_TITLE_MIN_CHARS = 35
+LONG_TITLE_CHARS = 90  # beyond, a tile cuts the title: it is shortened when it holds two sentences
+SHORT_TITLE_MIN_CHARS = 35  # half a title shorter than this no longer says what happened
 
+# RMC Sport's feeds mix in the standing page of a club or a player, whose title is only its name (« Liverpool »).
 _TOPIC_PAGE = re.compile(r"_DN-\d+\.html")
+# « à quelle heure et sur quelle chaîne regarder… »: a page written for search engines, stale after the match.
 _LISTING_TITLE = re.compile(r"à quelle heure|sur quelle chaîne|diffusion TV|suivez en live", re.I)
 _VIDEO_PAGE = re.compile(r"_VN-\d+\.html")
 _CRIME_TITLE = re.compile(
@@ -38,10 +46,12 @@ _CRIME_TITLE = re.compile(
 )
 _QUOTE_FIRST = re.compile(r"^[\"«“][^\"»”]+[\"»”]\s*[,:]?\s*(?=\S)")
 _PROPER_NOUN = re.compile(r"\b[A-Z][a-z]{3,}")
+# Capitalised words that many unrelated titles share: competitions, clubs named by a city, first words, one's club.
 _COMMON_WORDS = owner().club.single_words | frozenset(
     "ligue coupe france premier league monde grand prix formule equipe champions euroligue mercato transferts stade"
     " paris saint club manchester united city video avec dans pour face apres selon deja cette".split()
 )
+# Sport names of the tiles, by the first folders of an address (RMC Sport, L'Équipe, Motorsport).
 _SPORT_BY_FOLDER = {
     "football/ligue-1": "Ligue 1",
     "football/premier-league": "Premier League",
@@ -67,6 +77,7 @@ class FeedSection:
     source: str
 
 
+# MMA keeps the id `omnisports` of its tab, see assign_sport_parts
 FEED_SECTIONS = {
     "foot": FeedSection(part="foot", sport="Football", source="L'Équipe"),
     "foot_monde": FeedSection(part="foot", sport="Football", source="RMC Sport"),
@@ -78,7 +89,7 @@ FEED_SECTIONS = {
 
 @dataclass(slots=True, frozen=True)
 class Interests:
-
+    """What the owner follows: the club, then the clubs and competitions marked in the TV guide."""
 
     followed: tuple[str, ...] = ()
     stars: tuple[str, ...] = ()
@@ -112,7 +123,11 @@ def _clean_typography(title: str) -> str:
 
 
 def short_title(title: str) -> str:
-    """The title for a tile: a long one keeps its sentence and drops the quotation or the label beside it."""
+    """The title for a tile: a long one keeps its sentence and drops the quotation or the label beside it.
+
+    « Luis Enrique ne se voit pas entraîner un autre club : « Le PSG est… » » keeps its first half,
+    « Transferts : Le Havre cible… » its second one. The whole title stays on the article itself.
+    """
     if len(title) <= LONG_TITLE_CHARS:
         return _clean_typography(title)
     halves = [_QUOTE_FIRST.sub("", half) for half in re.split(r"\s*:\s+", title)]

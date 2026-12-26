@@ -1,4 +1,8 @@
-"""Outside-world seams of the football collector: settings, clock, HTTP, output line and data files."""
+"""Outside-world seams of the football collector: settings, clock, HTTP, output line and data files.
+
+The one place the tests patch (`CONFIG`, `datetime`, `time`): the other football parts reach the outside world
+through this module only.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""What just happened, for the banner of the stand (« Socle »): one short list out of three sources."""
+"""What just happened, for the banner of the stand (« Socle »): one short list out of three sources. Pure."""
 
 from __future__ import annotations
 
@@ -9,14 +9,14 @@ from typing import Any
 from core.live_markets import LiveEvent
 from core.live_news import LiveStory
 
-ALERT_WINDOW_SECONDS = 900
+ALERT_WINDOW_SECONDS = 900  # older than that, it is no longer something that just happened
 MAX_ALERTS = 6
-SENT = "sent"
+SENT = "sent"  # the state of a notification that did reach the phone
 
 
 @dataclass(slots=True)
 class LiveAlert:
-    """One line of the banner."""
+    """One line of the banner. A market event keeps its figures: the page words them as in « En direct »."""
 
     key: str
     kind: str
@@ -38,7 +38,7 @@ class LiveAlert:
 
 
 def _from_notification(notification: Mapping[str, Any]) -> LiveAlert:
-
+    """A notification sent to the phone: a mail that matters, a finished ticket, a delivery…"""
     moment, title = int(notification["time"]), str(notification["title"])
     return LiveAlert(f"n:{moment}:{title}", "notification", title, str(notification["message"]), moment)
 

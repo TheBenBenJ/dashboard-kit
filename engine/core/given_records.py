@@ -1,4 +1,9 @@
-"""The records (« fiches ») of the program around this one: a loan, a due date of the car, a result, a till receipt."""
+"""The records (« fiches ») of the program around this one: a loan, a due date of the car, a result, a till receipt.
+
+Run inside dashboard-kit, a document the person imports, or a few words they write, become records: `records.json`, one
+list per part. Each domain adds them to what the settings and the stores already say, so that a paper corrects a screen
+without anything typed twice. Without that file every list is empty and nothing changes.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +13,7 @@ from typing import Any
 
 from core.given import given
 
-RECORDS, SETTINGS = "records", "settings"
+RECORDS, SETTINGS = "records", "settings"  # the kind of data, for `core/given.py`, and what goes with a part
 WEALTH, MEDICAL, CAR, GROCERIES = "wealth", "medical", "car", "groceries"
 
 logger = logging.getLogger(__name__)

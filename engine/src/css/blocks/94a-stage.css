@@ -1,15 +1,18 @@
+/* The stage: a phone lying on its stand. The first card of each section fills the screen; the rest of the section
+   follows below. 04g-stage.js lands on it. Layout only: the look is in 95-verre.css. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root body.rk {
-
+    /* iOS reports the camera's width on both sides: the menu starts right after it, and the cards may run under it by
+       their inner margin, where they write nothing */
     --stage-left: max(14px, calc(env(safe-area-inset-left, 0px) - 6px));
     --stage-right: max(14px, calc(env(safe-area-inset-right, 0px) - var(--rk-card-in)));
     --stage-h: calc(100dvh - 28px);
   }
-
+  /* always long enough to bring the first card to the top */
   :root body.rk .diapo.active {
     min-height: calc(100dvh + 80px);
   }
-
+  /* the first card of every section */
   :root
     body.rk
     :is(
@@ -25,12 +28,14 @@
     min-height: var(--stage-h);
   }
 
+  /* Sport: the large photo of the wall takes two rows, the others keep their two columns */
   :root body.rk .so-wall {
     --so-row: calc((var(--stage-h) - 8px) / 2);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
+  /* Accueil: the sky, the curve of the day and the week */
   :root body.rk #journal .journee.hero {
     display: grid;
     align-content: space-between;
@@ -50,6 +55,7 @@
     height: 28px;
   }
 
+  /* the readings: their lines share the height of the screen */
   :root body.rk :is(.pc-overview > .pc-row:first-child, .bloc:first-child) > .rk-cadre > .lecture {
     display: flex;
     flex: 1;
@@ -76,6 +82,7 @@
     padding-block: 4px;
   }
 
+  /* Argent: the ring and the figures side by side; the curve of the month waits for the upright phone */
   :root body.rk .bk-ana > .bk-ana-in {
     flex: 1;
     align-content: center;
@@ -102,12 +109,14 @@
     height: 132px;
   }
 
+  /* Voiture: the figures beside the map, spread over the height */
   :root body.rk .vt-heros .vt-infos {
     min-height: var(--stage-h);
     gap: 12px;
     padding-block: 12px;
   }
 
+  /* Musique: the player and the likes share the height; its title line waits upright (94-card.css) */
   :root body.rk .mq-lecteur {
     align-content: space-between;
     flex: 1;
@@ -115,6 +124,7 @@
     padding-top: 18px;
   }
 
+  /* Fichiers: three rows of papers, the drawing beside the name */
   :root body.rk .fi-grille > .rk-cadre:first-child .fi-page {
     flex-direction: row;
     align-items: center;
@@ -133,6 +143,7 @@
     overflow: hidden;
   }
 
+  /* « En direct »: the latest dispatch or the worth on the left, the list on the right, which scrolls in its card */
   :root body.rk .lv > .pc-row.pair.nw-first {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -167,6 +178,7 @@
     padding-block: 5px;
   }
 
+  /* Notes: the hour of the reading stays on the line of the search */
   :root body.rk .nt-barre {
     flex-wrap: nowrap;
   }
@@ -183,7 +195,7 @@
     padding-right: var(--stage-right);
   }
 }
-
+/* narrower phones keep their tab bar: the card ends above it */
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 860px) {
   :root body.rk {
     --stage-h: calc(100dvh - 24px - var(--tb-h) - var(--tb-bottom));

@@ -1,4 +1,8 @@
-"""The clock times a French text really states, so that a model's hour is kept only when somebody wrote it."""
+"""The clock times a French text really states, so that a model's hour is kept only when somebody wrote it.
+
+The local model once gave a dinner the hour its message was sent: an hour read by a model is checked here against the
+words of the conversation, never trusted.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,7 @@ HALF_DAY_HOURS = 12
 NOON = (12, 0)
 MIDNIGHT = (0, 0)
 
-ClockTime = tuple[int, int]
+ClockTime = tuple[int, int]  # hour, minute
 
 _CLOCK = (
     r"(?<!\d)(?P<hour>\d{1,2})\s*"
@@ -33,7 +37,7 @@ def _fraction_minutes(words: str | None) -> int:
 
 
 def stated_times(text: str) -> set[ClockTime]:
-
+    """Every clock time written in `text`: « 13h », « 13 h 30 », « 13:30 », « 12h45/13h », « 19-20h », « à midi »."""
     times: set[ClockTime] = set()
     for match in _CLOCK_PATTERN.finditer(text):
         hour, minute = _clock_of(match)

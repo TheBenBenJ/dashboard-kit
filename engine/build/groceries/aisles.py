@@ -1,4 +1,7 @@
-"""Supermarket aisles of the shopping list: their order and the keywords that place a product in one."""
+"""Supermarket aisles of the shopping list: their order and the keywords that place a product in one.
+
+`build.groceries` re-exports `aisle_of`.
+"""
 
 from __future__ import annotations
 

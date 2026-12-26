@@ -35,6 +35,50 @@ jobs:
           npm install --global --silent @biomejs/biome@2
       - run: tools/verify.sh
 
+  # The program in `engine/` has its own checks: lint, types, layers, tests, build, page.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # engine/tools/check_silent_revert.py reads the recent commits
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Tools
+        run: |
+          pip install --quiet ruff mypy
+          npm install --global --silent @biomejs/biome@2.6.8 typescript@5
+          echo "TS_PATH=$(npm root --global)/typescript" >> "$GITHUB_ENV"
+      - run: engine/tools/verify.sh
+      - name: The checks leave the program as it was
+        run: test -z "$(git status --porcelain)" || { git status --short; exit 1; }
+
+  # The oldest Python the kit accepts runs the program too.
+  engine-oldest-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Tests of the program
+        working-directory: engine
+        run: |
+          failed=0
+          for test in $(find tests -name 'test_*.py' | sort); do
+            python -I "$test" > "$RUNNER_TEMP/said" 2>&1 || { echo "::group::$test"; tail -n 30 "$RUNNER_TEMP/said"; echo "::endgroup::"; failed=1; }
+          done
+          exit $failed
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -80,7 +124,7 @@ jobs:
   # `production` is the last commit of `main` that passed everything: what an installation that updates itself follows.
   promote:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [checks, browser, docker]
+    needs: [checks, engine, engine-oldest-python, browser, docker]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:

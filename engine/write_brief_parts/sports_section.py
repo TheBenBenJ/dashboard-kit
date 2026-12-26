@@ -79,7 +79,10 @@ def _match_block(match: JsonDict) -> JsonDict:
 
 
 def match_blocks(club_data: JsonDict, analysis: JsonDict | None, today: datetime.date) -> list[JsonDict]:
-    """Match blocks for the cup and league fixtures within a week, carrying the lineup analysis once."""
+    """Match blocks for the cup and league fixtures within a week, carrying the lineup analysis once.
+
+    `analysis` is the match analysis; its `_match` entry is consumed (popped) here.
+    """
     match_info = analysis.pop("_match") if analysis else None
     blocks: list[JsonDict] = []
     analysis_placed = False

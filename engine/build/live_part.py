@@ -1,4 +1,8 @@
-"""The « En direct » part of a tab: today's contents on one side, what the server reads live on the other."""
+"""The « En direct » part of a tab: today's contents on one side, what the server reads live on the other.
+
+The live block is empty on purpose: the page fills it from GET /live/… while it is on screen. It never leaves for the
+published pages, which have no server behind them.
+"""
 
 from __future__ import annotations
 

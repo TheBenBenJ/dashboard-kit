@@ -182,10 +182,10 @@ def write_reading(
             )
             + ". Corrige ces points."
         )
-    return best
+    return best  # second attempt still imperfect: keep its correct points when two remain
 
 
-def daily_text(
+def daily_text(  # noqa: PLR0913  the context plus the six parameters the callers already passed
     ctx: RunContext,
     name: str,
     data: Any,

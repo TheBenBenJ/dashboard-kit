@@ -1,4 +1,10 @@
-"""ME/CFS pacing engine, morning markers, post-effort windows, and pacing theme."""
+"""Pacing engine, morning markers, post-effort windows, and pacing theme.
+
+This module keeps what reads stores and the clock, the day's state holder and the orchestrators: the tests patch
+`store_path`, `paris_now`, `pacing_cfg`, `cached_pacing_state`, `read_pacing_journal`, the Garmin readers and the
+treatment readers here. The pure parts live in `build/pacing/rules.py`, `labels.py`, `night.py`,
+`trends.py` and `view.py`; the names other modules read are re-exported.
+"""
 
 from __future__ import annotations
 
@@ -117,13 +123,15 @@ __all__ = [
     "window_cause_label",
 ]
 
-MIN_HEART_CURVE_POINTS = 30
+MIN_HEART_CURVE_POINTS = 30  # two-minute points: below this, today's heart curve is too sparse and yesterday's is shown
 
-LIGHT_HISTORY_DAYS = 14
+LIGHT_HISTORY_DAYS = 14  # days of the "Feu du jour" cell, today included
 
+# After 11:00 Paris time, night traces without calculated sleep mean the watch was removed mid-night.
 INCOMPLETE_NIGHT_FROM_HOUR = 11
 
 
+# « verdict : instructions »: the card shows the verdict alone, two words at most; its sheet has the whole text.
 _LIGHT_ADVICE: dict[str, str] = {
     "vert": (
         "Séance possible : celle du programme, pas plus, sous ton plafond de cœur. Arrête-toi avant d'en avoir envie."
@@ -132,7 +140,7 @@ _LIGHT_ADVICE: dict[str, str] = {
         "Allège : activité douce seulement, la moitié du palier au plus, "
         "une relaxation dans le noir de plus, l'écran au minimum."
     ),
-    "rouge": ("Repos : pas d'activité physique, l'écran au minimum, relaxation dans le noir dès que les yeux sèchent."),
+    "rouge": ("Repos : pas d'activité physique, l'écran au minimum, relaxation dans le noir au premier signe."),
 }
 
 _ACTIVITY_LABELS: dict[Any, str] = {
@@ -149,7 +157,7 @@ def read_pacing_journal() -> dict[str, Any]:
     try:
         return json.loads(store_path("pacing-journal.json", root=ROOT).read_text(encoding="utf-8")).get("jours") or {}
     except FileNotFoundError:
-        return {}
+        return {}  # nothing logged yet
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "pacing", "pacing-journal.json", "Pacing", error)
         return {}
@@ -227,7 +235,7 @@ def _read_garmin_days() -> dict[str, Any]:
     try:
         return json.loads(store_path("garmin.json", root=ROOT).read_text(encoding="utf-8")).get("jours", {})
     except FileNotFoundError:
-        return {}
+        return {}  # no Garmin pass yet: the pacing state is computed without watch data
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "pacing", "garmin.json", "Pacing", error)
         return {}

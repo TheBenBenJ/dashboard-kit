@@ -1,3 +1,6 @@
+/* « Se reconnecter » sheet (10c-reconnect.js): numbered steps on one column, the number in a
+   neutral round, each command in a neutral field with its copy button on the right; no tinted
+   box nor coloured outline (rule 2) */
 body.rk .rk-reco {
   display: flex;
   flex-direction: column;

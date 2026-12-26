@@ -1,11 +1,20 @@
+/*
+ * The desk face of the stand: one card at a time (Journée, Bourse, Actu, Musique, Maison), the
+ * chosen ones taking turns; what just happened passes over the bar for a few seconds.
+ *
+ * Declares: buildStandDesk. Depends on 14-stand.js, 14c-stand-rules.js and the cards it borrows.
+ */
 const STAND_ROUND_MS = 30000;
+/** A card touched stays that long before the round goes on. */
 const STAND_ROUND_REST_MS = 120000;
 const STAND_ALERTS_POLL_MS = 60000;
 const STAND_ALERT_SHOWN_MS = 9000;
 const STAND_BREAK_AFTER_MS = 50 * 60000;
 const STAND_BREAK_SHOWN_MS = 5 * 60000;
+/** Away from the desk that long: the count of the break starts again. */
 const STAND_AWAY_MS = 5 * 60000;
 const STAND_ALERT_LABELS = { notification: 'Notification', bourse: 'Bourse', depeche: 'Dépêche' };
+/** What each card is made of. */
 const STAND_DESK_PAGES = {
   jour: (page, desk) => standBuildDay(page, desk),
   bourse: (page) => buildLiveMarkets(page),
@@ -13,6 +22,13 @@ const STAND_DESK_PAGES = {
   musique: (page, desk) => standBuildMusic(page, desk),
   maison: (page) => standBuildHome(page),
 };
+
+/**
+ * What the day card says beside the clock.
+ * @param {Brief} brief
+ * @param {Date} now
+ * @returns {Array<{ label: string, text: string, note?: string }>}
+ */
 function standDayPoints(brief, now) {
   const points = [];
   const next = standNextAppointment(standAgenda(brief), now);
@@ -30,10 +46,18 @@ function standDayPoints(brief, now) {
   if (energy) points.push({ label: energy.libelle, text: energy.valeur, note: energy.note });
   return points;
 }
+
+/** @returns {Array<{ date: string, evenements: Array<CalendarEvent> }>} the days of the agenda */
 function standAgenda(brief) {
   const blocks = brief.themes.flatMap((theme) => theme.blocs || []);
   return blocks.find((block) => block.type === 'agenda')?.calendrier || [];
 }
+
+/**
+ * The day at a glance: a clock for the whole room, and what comes next.
+ * @param {HTMLElement} page
+ * @param {StandDesk} desk
+ */
 function standBuildDay(page, desk) {
   const clock = el('time', 'sk-clock');
   const date = el('p', 'sk-date');
@@ -55,6 +79,8 @@ function standBuildDay(page, desk) {
     if (!points.length) side.appendChild(rkEmptyState('Rien d’autre aujourd’hui'));
   };
 }
+
+/** @returns {Array<Node>} the sky in words, with its small drawing */
 function standDescribeSky(sky) {
   if (!sky) return [];
   return [
@@ -63,22 +89,31 @@ function standDescribeSky(sky) {
     el('span', null, sky.label),
   ];
 }
+
+/** The sky is behind the day card only: the figures of the others need a quiet background. */
 function standShowSky({ view, card, sky }) {
   if (card === 'jour' && sky) standPaintSky(view, sky);
   else standHideSky(view);
 }
+
+/** The remote, on the whole card. */
 function standBuildMusic(page, desk) {
   const card = el('div', 'carte mq-lecteur');
   page.appendChild(rkCard({ className: 'sk-music', noMenu: true, content: card }));
   desk.player = musicStartPlayer(card);
 }
+
+/**
+ * The room: the lamps of the configuration, the computer and the music, in four large buttons.
+ * @param {HTMLElement} page
+ */
 function standBuildHome(page) {
   const grid = el('div', 'maison-accs sk-home');
   const game = renderGameModeBlock({});
   page.appendChild(grid);
   const settle = rkHoldLoading(grid, { key: 'socle:maison', guess: [{ rows: 2 }] });
   standLoadHome()
-    .catch(() => null)
+    .catch(() => null) // the Mac does not answer: the computer and the music remain
     .then((house) => {
       settle(!!house);
       const lamps = house ? standFindAccessories(house, 'bureau') : [];
@@ -91,6 +126,8 @@ function standBuildHome(page) {
       if (house) homeReadStates(house.home);
     });
 }
+
+/** @returns {HTMLElement} play or pause, without leaving the room's card */
 function standBuildMusicTile() {
   const { card, line } = homeBuildTile({
     picto: 'musique',
@@ -121,6 +158,11 @@ function standBuildMusicTile() {
   read();
   return card;
 }
+
+/**
+ * The accessories of the house, by the shortcuts that drive them.
+ * @returns {Promise<StandHouse>}
+ */
 function standLoadHome() {
   return rkFetchJson('/home')
     .then((response) => response.json())
@@ -135,6 +177,13 @@ function standLoadHome() {
       };
     });
 }
+
+/**
+ * The accessories of a list of the configuration, in its order; the unknown ones are left out.
+ * @param {StandHouse} house
+ * @param {'bureau'|'retour'} list
+ * @returns {Array<object>}
+ */
 function standFindAccessories({ accessories, chosen }, list) {
   return (chosen[list] || [])
     .map((name) => {
@@ -145,6 +194,12 @@ function standFindAccessories({ accessories, chosen }, list) {
     })
     .filter(Boolean);
 }
+
+/**
+ * Shows a card, built the first time; the hidden ones stop reading by themselves.
+ * @param {StandDesk} desk
+ * @param {string} key
+ */
 function standShowCard(desk, key) {
   if (!desk.pages.has(key)) {
     const page = el('div');
@@ -162,6 +217,8 @@ function standShowCard(desk, key) {
   desk.view.clock.hidden = key === 'jour';
   standShowSky(desk);
 }
+
+/** The round of the chosen cards; music only takes its turn while it plays. */
 function standTurnRound(desk) {
   const rested = Date.now() - STAND.lastInput > STAND_ROUND_REST_MS;
   const isTouched = STAND.lastInput > desk.view.openedAt && !rested;
@@ -173,12 +230,20 @@ function standTurnRound(desk) {
   const next = standNextCard(cards, desk.card);
   if (next !== desk.card) standShowCard(desk, next);
 }
+
+/**
+ * How an alert is worded.
+ * @param {LiveAlert} alert
+ * @returns {{ label: string, text: string, note: string }}
+ */
 function standAlertWords({ genre: kind, titre: title, detail, evenement: event }) {
   const label = STAND_ALERT_LABELS[kind];
   if (!event) return { label, text: title, note: detail };
   const price = event.prix ? formatPrice(event.prix, event.devise) : '';
   return { label, text: liveEventTitle(event), note: price };
 }
+
+/** Reads what just happened, once a minute, and queues what is new. */
 function standReadAlerts(desk) {
   if (!standSettings().hasAlerts || Date.now() - desk.alertsReadAt < STAND_ALERTS_POLL_MS) return;
   desk.alertsReadAt = Date.now();
@@ -190,8 +255,10 @@ function standReadAlerts(desk) {
       alerts.forEach((alert) => desk.seen.add(alert.id));
       desk.queue.push(...fresh.map(standAlertWords));
     })
-    .catch(() => {});
+    .catch(() => {}); // no network: the next minute tries again
 }
+
+/** Passes the queue, one alert at a time. */
 function standPassAlerts(desk) {
   if (Date.now() < desk.alertUntil) return;
   const words = desk.queue.shift();
@@ -200,6 +267,8 @@ function standPassAlerts(desk) {
   desk.banner.replaceChildren(standCreatePoint(words));
   desk.alertUntil = Date.now() + STAND_ALERT_SHOWN_MS;
 }
+
+/** After fifty minutes at the desk, suggests a break: one alert, then a line on the day card. */
 function standWatchBreak(desk) {
   const now = Date.now();
   if (now - desk.tickedAt > STAND_AWAY_MS) desk.breakFrom = now;
@@ -213,8 +282,13 @@ function standWatchBreak(desk) {
   desk.queue.push(desk.breakPoint);
   desk.breakUntil = now + STAND_BREAK_SHOWN_MS;
   desk.breakFrom = desk.breakUntil;
-  desk.minute = null;
+  desk.minute = null; // the day card says it too
 }
+
+/**
+ * @param {StandView} view
+ * @returns {StandFace}
+ */
 function buildStandDesk(view) {
   const desk = {
     view,
@@ -245,7 +319,7 @@ function buildStandDesk(view) {
   view.choice.appendChild(desk.choice);
   view.bar.appendChild(desk.banner);
   const { cards } = standSettings();
-  if (cards.includes('musique')) standShowCard(desk, 'musique');
+  if (cards.includes('musique')) standShowCard(desk, 'musique'); // it says when it plays
   standShowCard(desk, cards[0]);
   return {
     tick: (now) => {

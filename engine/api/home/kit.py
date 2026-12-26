@@ -1,4 +1,4 @@
-
+"""HomeKit shortcuts (macOS Shortcuts) and the Linux-to-Mac relay mailbox."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 HOME_STATE: dict[str, Any] = {"list": None, "t_list": 0, "all": [], "state": None, "t_state": 0}
 LOCK_HOME_STATE = threading.Lock()
-UNEXPECTED_OUTPUT_ECHO_CHARS = 60
+UNEXPECTED_OUTPUT_ECHO_CHARS = 60  # how much of an unreadable relay answer the error repeats
 HOME_RELAY_DIR = MAC_RELAY_DIR / "home"
 HOME_LIST_FILE = store_path("maison-raccourcis.json", ensure=True)
 HOME_READ_FILE = store_path("maison-lus.json", ensure=True)
@@ -35,8 +35,8 @@ HOME_LIST_CACHE_SECONDS = 60
 HOME_STATE_CACHE_SECONDS = 30
 RELAY_LIST_TIMEOUT_SECONDS = 25
 RELAY_STATE_TIMEOUT_SECONDS = 45
-RELAY_RUN_BASE_TIMEOUT_SECONDS = 75
-RELAY_ALIVE_MAX_AGE_SECONDS = 180
+RELAY_RUN_BASE_TIMEOUT_SECONDS = 75  # plus the delay between the two shortcuts
+RELAY_ALIVE_MAX_AGE_SECONDS = 180  # the Mac touches "seen" regularly; older means it is asleep
 RELAY_REPLY_MAX_AGE_SECONDS = 600
 RELAY_POLL_SECONDS = 0.2
 SHORTCUTS_LIST_TIMEOUT_SECONDS = 20
@@ -45,6 +45,7 @@ SHORTCUT_RUN_TIMEOUT_SECONDS = 60
 BONJOUR_PROBE_TIMEOUT_SECONDS = 1.5
 TCP_PROBE_TIMEOUT_SECONDS = 0.5
 STDERR_TAIL_CHARS = 160
+# What a state-reader shortcut writes for « on » and « off »; a lock reads « on » when locked.
 ON_WORDS = frozenset({"1", "true", "vrai", "oui", "yes", "on", "verrouillé", "verrouillée", "secured", "locked"})
 OFF_WORDS = frozenset(
     {"0", "false", "faux", "non", "no", "off", "déverrouillé", "déverrouillée", "unsecured", "unlocked"}
@@ -52,7 +53,7 @@ OFF_WORDS = frozenset(
 
 
 def home_relay_call(request: dict[str, Any], timeout: float) -> dict[str, Any] | None:
-
+    """Forward a Home request from the Linux server to the Mac relay mailbox."""
     try:
         if time.time() - (HOME_RELAY_DIR / "seen").stat().st_mtime > RELAY_ALIVE_MAX_AGE_SECONDS:
             return None
@@ -92,7 +93,7 @@ def home_index() -> dict[str, Any]:
 
 
 def _kept_read_accessories() -> list[str]:
-
+    """The accessories of the last reading the Mac answered, none before the first one."""
     try:
         names = json.loads(HOME_READ_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -101,7 +102,7 @@ def _kept_read_accessories() -> list[str]:
 
 
 def _keep_read_accessories(state: dict[str, Any] | None) -> None:
-
+    """Remember which accessories the Mac just read, for the day it does not answer."""
     names = list((state or {}).get("accessoires") or {})
     if not names or names == _kept_read_accessories():
         return
@@ -112,7 +113,11 @@ def _keep_read_accessories(state: dict[str, Any] | None) -> None:
 
 
 def home_read_accessories() -> list[str]:
-    """The accessories whose state the house gives: only their silence means something."""
+    """The accessories whose state the house gives: only their silence means something.
+
+    The last reading says it: the Mac reads from its own index, which can be older than this one. Before any reading,
+    those that have a state reader here.
+    """
     if kept := _kept_read_accessories():
         return kept
     skipped = home_config().get("sans_lecture_etat") or []
@@ -199,7 +204,7 @@ def is_accessory_online(probe: dict[str, Any]) -> bool:
         return False
     for ip in addresses:
         try:
-            socket.create_connection((ip, probe["port"]), timeout=TCP_PROBE_TIMEOUT_SECONDS).close()
+            socket.create_connection((ip, probe["port"]), timeout=TCP_PROBE_TIMEOUT_SECONDS).close()  # type: ignore[arg-type]  # port from the config file
             return True
         except OSError:
             continue
@@ -347,3 +352,4 @@ def run_home_shortcut(name: str, follow_up: str, delay: float) -> dict[str, Any]
     }
 
 
+# ---- TV calendar wishes ----

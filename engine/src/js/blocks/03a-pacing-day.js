@@ -1,3 +1,9 @@
+/* ---- Pacing: daily traffic light, symptom log, heart rate and ceiling, 4-week load and symptoms,
+ tiered program. Data computed without AI by build/pacing/__init__.py (garmin.json,
+ pacing-journal.json). Exports the render* blocks registered in 00-registry.js, pacingUpdate and
+ scrollToPacingJournal. Depends on core/ components (el, svg, rkKpiBanner, rkListRow) and
+ rkOpenSheetModal. ---- */
+
 const PACING_MINI_WIDTH_PX = 140;
 const PACING_MINI_HEIGHT_PX = 44;
 const PACING_MINI_BASELINE_Y = 43.5;
@@ -18,6 +24,7 @@ const PACING_TREND_EMPTY_BAR_HEIGHT_PX = 3;
 const PACING_TREND_BAR_PITCH_PX = 21;
 const PACING_TREND_BAR_WIDTH_PX = 14;
 const PACING_TREND_BAR_RADIUS_PX = 4;
+/* Minute bars are never shorter than this; a shorter one is an empty day, with small corners. */
 const PACING_TREND_MINUTES_BAR_MIN_HEIGHT_PX = 6;
 const PACING_TREND_SHORT_BAR_RADIUS_PX = 1.5;
 const PACING_TREND_ZONE_BAR_PITCH_PX = 29;
@@ -30,6 +37,7 @@ const PACING_TREND_LINE_AREA_PX = 38;
 const PACING_TREND_MISSING_DOT_RADIUS_PX = 2.4;
 const PACING_TREND_DOT_RADIUS_PX = 2.6;
 const PACING_TREND_LAST_DOT_RADIUS_PX = 4;
+/* Rounded bar corners: a third of the bar width, at most 4 px. */
 const PACING_BAR_MAX_RADIUS_PX = 4;
 const PACING_BAR_RADIUS_DIVISOR = 3;
 const PACING_BATTERY_WIDTH_PX = 700;
@@ -42,23 +50,53 @@ const PACING_BATTERY_BOTTOM_PAD_PX = 2;
 const PACING_BATTERY_VERTICAL_PAD_PX = 6;
 const PACING_BATTERY_MIN_GAP_PX = 2;
 const PACING_BATTERY_GAP_RATIO = 0.01;
+/* A day label under 5 % or over 95 % of the plot is aligned on that end of the axis. */
 const PACING_BATTERY_LABEL_EDGES = { start: 5, end: 95 };
 const PACING_PERCENT = 100;
 const PACING_MINUTES_PER_DAY = 1440;
 const PACING_MINUTES_PER_HOUR = 60;
+
+/**
+ * Title and optional subtitle of a pacing card, shared by every block of the screen (and the
+ * cardio and recovery blocks) so that all of them open the same way.
+ * @param {HTMLElement} container Card to write into.
+ * @param {{titre: string, sous_titre?: string}} block Wire block.
+ */
 function pacingHeader(container, block) {
   container.appendChild(el('h4', null, block.titre));
 }
+
+/**
+ * Class of a label placed along an axis: near an end it is aligned on that end ('deb' or 'fin')
+ * instead of spilling out of the plot.
+ * @param {number} percent Position of the label, in percent of the axis.
+ * @param {{start: number, end: number}} edges Percents under and over which it sticks to an end.
+ * @returns {string|null} 'deb', 'fin' or null.
+ */
 function pacingEdgeClass(percent, edges) {
   if (percent < edges.start) return 'deb';
   if (percent > edges.end) return 'fin';
   return null;
 }
+
+/**
+ * Left position, in percent, of a label aligned on an end by pacingEdgeClass: the end itself.
+ * @param {number} percent Position of the label, in percent of the axis.
+ * @param {{start: number, end: number}} edges Percents under and over which it sticks to an end.
+ * @returns {number} The left position in percent.
+ */
 function pacingEdgeLeft(percent, edges) {
   if (percent < edges.start) return 0;
   if (percent > edges.end) return PACING_PERCENT;
   return percent;
 }
+
+/**
+ * Closes each run of an SVG polyline path down to the bottom edge, so that the area under the curve
+ * has no empty space under the points and a data gap stays a gap.
+ * @param {string} pathData Polyline path made of "M x y L x y ..." runs.
+ * @returns {string} One closed "M ... L x 44 L x 44 Z" run per input run.
+ */
 function pacingAreaPath(pathData) {
   return pathData
     .split(' M')
@@ -70,6 +108,22 @@ function pacingAreaPath(pathData) {
     })
     .join(' ');
 }
+
+/**
+ * Draws the heart-rate mini chart of the "Ton cœur aujourd'hui" strip: a dashed reference, the
+ * filled curve and one dot per reading.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<number|null>} values One reading per day, null when missing.
+ * @param {Array<number>} dataValues The same readings without the gaps.
+ * @param {object} trends The `tendances` wire block (reads fc_ref).
+ * @param {function(number): number} xOf Horizontal position of a day index.
+ */
+/**
+ * Heart-rate mini chart of the pacing strip, the same frame as pacingMiniBars but with curves and
+ * dots, a hairline reference, and the same stroke.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {object} spec key, values, dataValues, trends, and xOf of the layout.
+ */
 function pacingMiniHeartRate(chart, { values, dataValues, trends, xOf }) {
   const referenceHr = trends.fc_ref;
   const scaleValues = dataValues.concat(referenceHr ? [referenceHr] : []);
@@ -112,6 +166,12 @@ function pacingMiniHeartRate(chart, { values, dataValues, trends, xOf }) {
       );
   });
 }
+
+/**
+ * Draws the bar mini chart (load above threshold, minutes per zone) of the same strip.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {object} spec key (charge|zones), values, dataValues, trends, step and xOf of the layout.
+ */
 function pacingMiniBars(chart, { key, values, dataValues, trends, step, xOf }) {
   const barWidth = Math.min(PACING_MINI_BAR_MAX_WIDTH_PX, step * PACING_MINI_BAR_FILL_RATIO);
   const scaleMax = Math.max.apply(
@@ -163,6 +223,15 @@ function pacingMiniBars(chart, { key, values, dataValues, trends, step, xOf }) {
     chart.appendChild(bar);
   });
 }
+
+/**
+ * The small side charts of "Ton cœur aujourd'hui": the same 140 x 44 frame, a hairline baseline, a
+ * single dashed reference without label, the same stroke and dot; a day with no reading or zero has
+ * no stroke at all.
+ * @param {string} key Series of the `tendances` block: fc, charge or zones.
+ * @param {object} trends The `tendances` wire block.
+ * @returns {SVGElement|null} The chart, or null when the series has no reading.
+ */
 function pacingMiniStat(key, trends) {
   const values = trends[key] || [];
   const chart = svg('svg', {
@@ -179,14 +248,34 @@ function pacingMiniStat(key, trends) {
   else pacingMiniBars(chart, { key, values, dataValues, trends, step, xOf });
   return chart;
 }
+
+/**
+ * Upper-cases the first letter of a sentence coming from the wire.
+ * @param {string} text Any text, possibly empty.
+ * @returns {string} The text with its first letter capitalised.
+ */
 function pacingUpdate(text) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
 }
+
+/**
+ * Converts "HH:MM" and a day index into a horizontal position of the Body Battery chart.
+ * @param {number} dayIndex Day index in the plotted range.
+ * @param {string} time Reading time as "HH:MM".
+ * @param {number} dayCount Number of days on the axis.
+ * @returns {number} x in the 700 px wide frame.
+ */
 function pacingBatteryX(dayIndex, time, dayCount) {
   const [hours, minutes] = time.split(':');
   const dayFraction = (+hours * PACING_MINUTES_PER_HOUR + +minutes) / PACING_MINUTES_PER_DAY;
   return ((dayIndex + dayFraction) / dayCount) * PACING_BATTERY_WIDTH_PX;
 }
+
+/**
+ * Converts a Body Battery level (0-100) into a vertical position.
+ * @param {number} level Battery level.
+ * @returns {number} y in the 100 px high frame.
+ */
 function pacingBatteryY(level) {
   return (
     PACING_BATTERY_HEIGHT_PX -
@@ -194,6 +283,13 @@ function pacingBatteryY(level) {
     (level / PACING_BATTERY_MAX_LEVEL) * (PACING_BATTERY_HEIGHT_PX - PACING_BATTERY_VERTICAL_PAD_PX)
   );
 }
+
+/**
+ * Cuts the Body Battery readings into continuous segments (a long gap starts a new one).
+ * @param {Array} days Wire days as [date, [[time, level], ...]].
+ * @param {number} dayCount Number of days on the axis.
+ * @returns {{segments: Array<Array<{x: number, y: number}>>, last: {x: number, y: number}|null}}
+ */
 function pacingBatterySegments(days, dayCount) {
   const segments = [];
   let current = null;
@@ -216,6 +312,12 @@ function pacingBatterySegments(days, dayCount) {
   if (current) segments.push(current);
   return { segments, last };
 }
+
+/**
+ * Builds the title row of a Body Battery cell.
+ * @param {{valeur: number, quand: string}|null} latest The `bb_dernier` wire value, or null.
+ * @returns {HTMLElement} The title row.
+ */
 function pacingBatteryTitle(latest) {
   const titleEl = el('div', 't');
   const nameEl = el('span', 'nom');
@@ -229,6 +331,12 @@ function pacingBatteryTitle(latest) {
   }
   return titleEl;
 }
+
+/**
+ * Closed SVG area path under a Body Battery segment.
+ * @param {Array<{x: number, y: number}>} segment Points of one segment.
+ * @returns {{curve: string, area: string}} The smoothed curve and the same one closed to the floor.
+ */
 function pacingBatteryPaths(segment) {
   const first = segment[0];
   const end = segment[segment.length - 1];
@@ -259,6 +367,25 @@ function pacingBatteryPaths(segment) {
     ' Z';
   return { curve, area };
 }
+
+/**
+ * The Body Battery plot: day separators and one filled curve per segment. The axis covers only the
+ * plotted range.
+ * @param {Array} segments Segments from pacingBatterySegments.
+ * @param {{x: number, y: number}} last Last reading.
+ * @param {number} dayCount Number of days on the axis.
+ * @param {{start: number, end: number}} range Visible horizontal range.
+ * @returns {HTMLElement} The `.zone` element holding the SVG and the last-reading dot.
+ */
+/**
+ * Body Battery plot with area, curve, day lines, and last-reading dot, clipped to the visible
+ * horizontal range.
+ * @param {Array} segments Series of {x, y} readings per day.
+ * @param {{x: number, y: number}} last Latest reading.
+ * @param {number} dayCount Number of days on the axis.
+ * @param {{start: number, end: number}} range Visible horizontal range.
+ * @returns {HTMLElement} The chart cell.
+ */
 function pacingBatteryZone({ segments, last, dayCount, range }) {
   const chart = svg('svg', {
     viewBox: '0 0 ' + PACING_BATTERY_WIDTH_PX + ' ' + PACING_BATTERY_HEIGHT_PX,
@@ -300,6 +427,14 @@ function pacingBatteryZone({ segments, last, dayCount, range }) {
   zoneEl.appendChild(dot);
   return zoneEl;
 }
+
+/**
+ * Weekday labels under the Body Battery plot, each in the middle of its plotted share.
+ * @param {Array} days Wire days as [date, readings].
+ * @param {number} dayCount Number of days on the axis.
+ * @param {{start: number, end: number}} range Visible horizontal range.
+ * @returns {HTMLElement} The `.jrs` row.
+ */
 function pacingBatteryDayLabels(days, dayCount, range) {
   const daysEl = el('div', 'jrs');
   const dayWidth = PACING_BATTERY_WIDTH_PX / dayCount;
@@ -318,6 +453,12 @@ function pacingBatteryDayLabels(days, dayCount, range) {
   });
   return daysEl;
 }
+
+/**
+ * "Ton énergie": the actual Body Battery week, no goal. The axis covers only days with readings.
+ * @param {object} trends The `tendances` wire block (bb, bb_dernier).
+ * @returns {HTMLElement|null} The cell, a placeholder when under two readings, null without any.
+ */
 function pacingEnergyBadge(trends) {
   let days = trends.bb || [];
   const filledIndexes = days
@@ -348,6 +489,13 @@ function pacingEnergyBadge(trends) {
   cell.appendChild(pacingBatteryDayLabels(days, dayCount, range));
   return cell;
 }
+
+/**
+ * Bars of the stretched sleep trend: only measured days count, a missing night shows the average.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<number|null>} values Hours of sleep, trimmed to the measured range.
+ * @returns {SVGElement} The chart.
+ */
 function pacingTrendSleepStretched(chart, values) {
   const count = values.length;
   const barWidth = Math.min(
@@ -375,6 +523,13 @@ function pacingTrendSleepStretched(chart, values) {
   });
   return chart;
 }
+
+/**
+ * One bar per night.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<number|null>} values Hours of sleep of the week.
+ * @returns {SVGElement} The chart.
+ */
 function pacingTrendSleepBars(chart, values) {
   values.forEach((hours, i) => {
     const height =
@@ -397,6 +552,15 @@ function pacingTrendSleepBars(chart, values) {
   });
   return chart;
 }
+
+/**
+ * Height and corner radius of a bar of minutes (load per day, time per zone): a day without
+ * minutes keeps a short stub with small corners, so that the axis of days stays readable.
+ * @param {number|null} minutes Minutes of the bar.
+ * @param {number} maxValue Minutes at the top of the frame.
+ * @param {number} radius Corner radius of a full bar.
+ * @returns {{height: number, radius: number}} Height and corner radius in px.
+ */
 function pacingTrendMinutesBar(minutes, maxValue, radius) {
   const height = minutes
     ? Math.max(
@@ -410,6 +574,21 @@ function pacingTrendMinutesBar(minutes, maxValue, radius) {
       height < PACING_TREND_MINUTES_BAR_MIN_HEIGHT_PX ? PACING_TREND_SHORT_BAR_RADIUS_PX : radius,
   };
 }
+
+/**
+ * One bar per day, coloured when the day is above the load threshold.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<number|null>} values Minutes above the threshold per day.
+ * @param {Array<number>} dataValues The same values without gaps.
+ * @param {object} trends The `tendances` wire block (reads seuil).
+ * @returns {SVGElement} The chart.
+ */
+/**
+ * Stretched sleep trend: bars for minutes above threshold, only measured days count.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {object} spec values, dataValues and trends of the layout.
+ * @returns {SVGElement} The chart.
+ */
 function pacingTrendLoadBars(chart, { values, dataValues, trends }) {
   const maxChart = Math.max.apply(null, dataValues.concat([trends.seuil * 2]));
   values.forEach((minutes, i) => {
@@ -427,6 +606,14 @@ function pacingTrendLoadBars(chart, { values, dataValues, trends }) {
   });
   return chart;
 }
+
+/**
+ * The watch's five zones, below the threshold then above.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<number>} values Minutes per zone.
+ * @param {object} trends The `tendances` wire block (reads sous).
+ * @returns {SVGElement} The chart.
+ */
 function pacingTrendZoneBars(chart, values, trends) {
   const maxValue = Math.max.apply(null, values.concat([1]));
   values.forEach((minutes, i) => {
@@ -450,6 +637,13 @@ function pacingTrendZoneBars(chart, values, trends) {
   });
   return chart;
 }
+
+/**
+ * Grey dots at the average height for the days without a reading of a stretched trend, so that a
+ * missing night reads as missing rather than as a dip of the curve.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {object} layout values, dataValues, xOf and yOf of the curve.
+ */
 function pacingTrendMissingDots(chart, { values, dataValues, xOf, yOf }) {
   const average = dataValues.reduce((sum, value) => sum + value, 0) / dataValues.length;
   values.forEach((value, i) => {
@@ -464,6 +658,14 @@ function pacingTrendMissingDots(chart, { values, dataValues, xOf, yOf }) {
       );
   });
 }
+
+/**
+ * Line trend (HRV, resting heart rate): typical value, filled area, grey dots for missing days.
+ * HRV uses the watch's range as the bottom and top of the frame.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {object} spec key, values, dataValues, trends, stretch and xOf of the layout.
+ * @returns {SVGElement} The chart.
+ */
 function pacingTrendCurve(chart, { key, values, dataValues, trends, stretch, xOf }) {
   const hrvRange = key === 'vfc' ? trends.vfc_plage : null;
   const referenceHr = key === 'fc' ? trends.fc_ref : null;
@@ -517,6 +719,14 @@ function pacingTrendCurve(chart, { key, values, dataValues, trends, stretch, xOf
   );
   return chart;
 }
+
+/**
+ * Small trend chart of one series of the day block.
+ * @param {string} key Series of the `tendances` block: sommeil, charge, zones, vfc or fc.
+ * @param {object} trends The `tendances` wire block.
+ * @param {boolean} stretch True to stretch the measured days across the full width.
+ * @returns {SVGElement|null} The chart, or null when there is nothing to draw.
+ */
 function pacingTrend(key, trends, stretch) {
   let values = trends[key] || [];
   const chart = svg('svg', {
@@ -543,6 +753,7 @@ function pacingTrend(key, trends, stretch) {
   if (key === 'zones') return pacingTrendZoneBars(chart, values, trends);
   return pacingTrendCurve(chart, { key, values, dataValues, trends, stretch, xOf });
 }
+
 const PACING_HEART_PLOT_HEIGHT_PX = 100;
 const PACING_HEART_Y_MIN_BPM = 40;
 const PACING_HEART_Y_FLOOR_MAX_BPM = 100;
@@ -556,13 +767,16 @@ const PACING_HEART_AXIS_MARGIN_RATIO = 0.03;
 const PACING_HEART_AXIS_MARGIN_MIN = 10;
 const PACING_HEART_BAND_RIGHT_PERCENT = 70;
 const PACING_HEART_ZONE_COUNT = 5;
+/* Tick spacing of the hour axis by the span of the plot; wider than 18 h, every 6 h. */
 const PACING_HEART_HOUR_STEPS = [
   { maxSpanMinutes: 360, stepHours: 1 },
   { maxSpanMinutes: 720, stepHours: 2 },
   { maxSpanMinutes: 1080, stepHours: 3 },
 ];
 const PACING_HEART_WIDE_STEP_HOURS = 6;
+/* An hour label under 4 % or over 96 % of the plot is aligned on that end of the axis. */
 const PACING_HEART_HOUR_LABEL_EDGES = { start: 4, end: 96 };
+/* Random base-36 suffix of the clip path ids, unique per chart on the page. */
 const PACING_CLIP_ID_RADIX = 36;
 const PACING_CLIP_ID_END_INDEX = 8;
 const PACING_WEEKDAYS_FULL = [
@@ -574,20 +788,49 @@ const PACING_WEEKDAYS_FULL = [
   'vendredi',
   'samedi',
 ];
+
+/**
+ * Converts an "HH:MM" clock time into minutes from midnight.
+ * @param {string} time Clock time.
+ * @returns {number} Minutes from midnight.
+ */
 function pacingClockMinutes(time) {
   const [hours, minutes] = String(time).split(':');
   return +hours * PACING_MINUTES_PER_HOUR + +minutes;
 }
+
+/**
+ * Last non-null item of a series.
+ * @param {Array|undefined} values Series with gaps.
+ * @returns {*} The item, or null when the series has none.
+ */
 function pacingLastValue(values) {
   for (let i = (values || []).length - 1; i >= 0; i--) if (values[i] != null) return values[i];
   return null;
 }
+
+/**
+ * Index of the last non-null item of a series.
+ * @param {Array|undefined} values Series with gaps.
+ * @returns {number} The index, or -1 when the series has none.
+ */
 function pacingLastIndex(values) {
   for (let i = (values || []).length - 1; i >= 0; i--) if (values[i] != null) return i;
   return -1;
 }
+
+/**
+ * Wraps a list of KPI cells in the shared banner and adds each mini chart under its cell, over the
+ * full width of the cell.
+ * @param {Array<object>} cells Cells for rkKpiBanner.
+ * @param {Array<{chart: Element, tone: string, isBars: boolean, mini: Element|null}>} visuals One
+ *   entry per cell: the detailed chart, its colour token, the bars layout flag and the design
+ *   system mini graph (rkMiniBars, rkMiniSparkline) that replaces the chart when present.
+ * @returns {HTMLElement} The banner.
+ */
 function pacingKpiBanner(cells, visuals) {
   const banner = rkKpiBanner(cells, 'pacing', cells.length === 3 ? 3 : undefined);
+  /* inside its card: flat, hairlines only, never a framed tile (rule 5, charter « Chiffres ») */
   banner.classList.add('plat');
   banner.querySelectorAll('.rk-kpi').forEach((kpi, i) => {
     const { chart, tone, isBars, mini } = visuals[i];
@@ -609,7 +852,16 @@ function pacingKpiBanner(cells, visuals) {
   });
   return banner;
 }
+
+/** Number of lit segments in the compact three-step energy level indicator. */
 const PACING_LIGHT_LEVELS = { rouge: 1, orange: 2, vert: 3 };
+
+/**
+ * The traffic-light row of the day block: recommended rest level and three-segment gauge.
+ * Full advice and reason stay available in a sheet on click (Body Battery stays right below).
+ * @param {object} block The day block (feu, conseil, pourquoi).
+ * @returns {HTMLElement} The row.
+ */
 function pacingLightRow(block) {
   const lightEl = el('div', 'rk-pc-feu ' + block.feu);
   const adviceParts = /^(.*?)(\. | : )(.*)$/.exec(String(block.conseil || ''));
@@ -641,6 +893,13 @@ function pacingLightRow(block) {
   }
   return lightEl;
 }
+
+/**
+ * The three energy series of the day block, as cells of the shared banner (VFC, resting heart
+ * rate, sleep): picto, label, figure, note, the mini graph at the bottom.
+ * @param {object} trends The `tendances` wire block.
+ * @returns {Array<{key: string, label: string, format: function, note: string, tone: string}>}
+ */
 function pacingEnergyMetrics(trends) {
   return [
     {
@@ -666,6 +925,14 @@ function pacingEnergyMetrics(trends) {
     },
   ];
 }
+
+/**
+ * Builds the banner cell and the chart of one energy series.
+ * @param {object} metric One entry of pacingEnergyMetrics.
+ * @param {object} trends The `tendances` wire block.
+ * @param {object} marks The `marqueurs` wire entries by `cle`.
+ * @returns {{cell: object, visual: object}|null} Null when the series has no reading.
+ */
 function pacingEnergyCell(metric, trends, marks) {
   const { key, label, format, note, tone } = metric;
   const value = pacingLastValue(trends[key]);
@@ -695,6 +962,13 @@ function pacingEnergyCell(metric, trends, marks) {
     },
   };
 }
+
+/**
+ * "Ton énergie" day block: traffic light, Body Battery and the three energy cells (the
+ * post-effort window has its own cell at the top of the screen).
+ * @param {object} block The wire block of the day.
+ * @returns {HTMLElement} The card.
+ */
 function renderPacingDayBlock(block) {
   const card = el('div', 'carte rk-pc rk-pc-jour');
   const trends = block.tendances || {};
@@ -718,6 +992,7 @@ function renderPacingDayBlock(block) {
     );
   return card;
 }
+
 const PACING_JOURNAL_LEVEL_LABELS = ['Aucun', 'Léger', 'Marqué', 'Fort'];
 const PACING_SYMPTOM_ICONS = {
   fatigue: 'rk-batterie',
@@ -730,13 +1005,33 @@ const PACING_SYMPTOM_ICONS = {
 const PACING_NOTE_MAX_LENGTH = 280;
 const PACING_SCREEN_HOURS_MAX = 18;
 const PACING_SCREEN_HOURS_STEP = 0.5;
+
+/**
+ * Whether the journal has an entry saved for a day.
+ * @param {object} journal The journal wire block (valeurs).
+ * @param {string} date Day as YYYY-MM-DD.
+ * @returns {boolean} True when a save timestamp exists.
+ */
 function pacingJournalIsFilled(journal, date) {
   const entry = (journal.valeurs || {})[date];
   return !!(entry && entry.maj);
 }
+
+/**
+ * Copies the saved entry of the selected day into the editable values.
+ * @param {object} form State of the journal form.
+ */
 function pacingJournalLoad(form) {
   form.values = JSON.parse(JSON.stringify((form.block.valeurs || {})[form.selected] || {}));
 }
+
+/**
+ * One day of the journal week on a calendar cell (weekday, date, dot slot); a click loads that
+ * day into the form, so that any day of the week can be filled in afterwards.
+ * @param {object} form State of the journal form (reads block).
+ * @param {string} day Day as YYYY-MM-DD.
+ * @returns {HTMLElement} The day button.
+ */
 function pacingJournalDayButton(form, day) {
   const { block } = form;
   const dateObj = new Date(day + 'T12:00:00');
@@ -762,6 +1057,12 @@ function pacingJournalDayButton(form, day) {
   };
   return button;
 }
+
+/**
+ * The week of the journal, one button per day on the calendar cells.
+ * @param {object} form State of the journal form (reads block, fills cells).
+ * @returns {HTMLElement} The week row.
+ */
 function pacingJournalWeek(form) {
   const week = el('div', 'ag-sent rk-pc-sem');
   (form.block.jours || []).forEach((day) => {
@@ -771,6 +1072,14 @@ function pacingJournalWeek(form) {
   });
   return week;
 }
+
+/**
+ * One symptom row: four drawn levels in a segmented control.
+ * @param {object} form State of the journal form (fills segments).
+ * @param {string} field Wire key of the symptom.
+ * @param {string} label Displayed name.
+ * @returns {HTMLElement} The list row.
+ */
 function pacingJournalLevelRow(form, field, label) {
   const choices = PACING_JOURNAL_LEVEL_LABELS.map((levelLabel, level) => {
     const content = el('span', 'rk-pc-niv');
@@ -778,6 +1087,7 @@ function pacingJournalLevelRow(form, field, label) {
     return { value: level, content, label: label + ' : ' + levelLabel.toLowerCase() };
   });
   const segmentEl = rkMiniSegments(choices, null, (level) => {
+    // a second tap on the level takes it back
     form.values[field] = form.values[field] === level ? null : level;
     pacingJournalPaint(form);
   });
@@ -788,6 +1098,12 @@ function pacingJournalLevelRow(form, field, label) {
     trailing: segmentEl,
   });
 }
+
+/**
+ * The ruled rows of the journal: symptom levels, post-exertion malaise switch, screen hours.
+ * @param {object} form State of the journal form.
+ * @returns {HTMLElement} The list.
+ */
 function pacingJournalRows(form) {
   const rows = el('ul', 'rk-liste rk-pc-lignes');
   (form.block.champs || []).forEach(([field, label]) => {
@@ -821,6 +1137,12 @@ function pacingJournalRows(form) {
   rows.appendChild(rkListRow({ picture: 'mac', title: 'Heures d’écran', trailing: screen }));
   return rows;
 }
+
+/**
+ * The note field and the save button.
+ * @param {object} form State of the journal form (sets saveButton).
+ * @returns {HTMLElement} The actions row.
+ */
 function pacingJournalActions(form) {
   const actionsEl = el('div', 'rk-pc-act');
   const note = form.noteInput;
@@ -838,6 +1160,11 @@ function pacingJournalActions(form) {
   actionsEl.appendChild(note);
   return actionsEl;
 }
+
+/**
+ * Refreshes every control of the journal from the editable values.
+ * @param {object} form State of the journal form.
+ */
 function pacingJournalPaint(form) {
   const { block, values } = form;
   form.saveButton.textContent = 'Enregistrer';
@@ -864,6 +1191,11 @@ function pacingJournalPaint(form) {
       ? ''
       : 'Enregistrement depuis le Dashboard servi par le serveur.';
 }
+
+/**
+ * Posts the selected day to the server and reports the outcome on the button and the note.
+ * @param {object} form State of the journal form.
+ */
 function pacingJournalSave(form) {
   const { block, values, saveButton } = form;
   if (!form.onServer) return;
@@ -901,6 +1233,15 @@ function pacingJournalSave(form) {
       form.statusNote.textContent = 'Serveur injoignable, réessaie';
     });
 }
+
+/**
+ * Journal: the week on the calendar cells, a dot under filled days; one ruled row per symptom, four
+ * drawn levels, their
+/**
+ * Builds the symptom journal form body and its footer save button.
+ * @param {object} block The journal wire block (date, jours, champs, valeurs, note).
+ * @returns {{ body: HTMLElement, saveButton: HTMLElement }} The form body and footer button.
+ */
 function pacingJournalBody(block) {
   const container = el('div', 'rk-pc rk-pc-journal');
   const form = {
@@ -930,9 +1271,23 @@ function pacingJournalBody(block) {
   pacingJournalPaint(form);
   return { body: container, saveButton: form.saveButton };
 }
+
+/**
+ * Heart readings of the day as minutes from midnight and beats per minute.
+ * @param {object} block The heart block (points as [HH:MM, bpm]).
+ * @returns {Array<{minutes: number, bpm: number}>} Readings in order.
+ */
 function pacingHeartPoints(block) {
   return (block.points || []).map(([time, bpm]) => ({ minutes: pacingClockMinutes(time), bpm }));
 }
+
+/**
+ * Scale of the heart chart. The axis covers only the measured range: from first to last reading
+ * with a small margin.
+ * @param {object} block The heart block (plafond).
+ * @param {Array<{minutes: number, bpm: number}>} points Readings, at least two.
+ * @returns {object} peak, last, near (peak close to the ceiling), yMin, yMax, startMin, endMin.
+ */
 function pacingHeartPlot(block, points) {
   const peak = points.reduce((highest, point) => (point.bpm > highest.bpm ? point : highest));
   const last = points[points.length - 1];
@@ -957,13 +1312,34 @@ function pacingHeartPlot(block, points) {
     endMin: Math.min(PACING_MINUTES_PER_DAY, last.minutes + gap),
   };
 }
+
+/**
+ * Horizontal position, in percent of the plot, of a time of day.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {number} minutes Minutes from midnight.
+ * @returns {number} Percent, 0 to 100 inside the range.
+ */
 function pacingHeartX(plot, minutes) {
   return ((minutes - plot.startMin) / (plot.endMin - plot.startMin)) * PACING_PERCENT;
 }
+
+/**
+ * Vertical position of a heart rate, clamped to the scale.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {number} bpm Heart rate.
+ * @returns {number} y in the 100 px high plot (also read as percent).
+ */
 function pacingHeartY(plot, bpm) {
   const clamped = Math.min(Math.max(bpm, plot.yMin), plot.yMax);
   return ((plot.yMax - clamped) / (plot.yMax - plot.yMin)) * PACING_HEART_PLOT_HEIGHT_PX;
 }
+
+/**
+ * Title row of the heart cell: legend (below the threshold, above) and the last reading.
+ * @param {object} block The heart block (plafond).
+ * @param {{minutes: number, bpm: number}} last Last reading.
+ * @returns {HTMLElement} The row.
+ */
 function pacingHeartTitle(block, last) {
   const titleEl = el('div', 't');
   const legend = el('div', 'rk-pc-leg');
@@ -983,6 +1359,12 @@ function pacingHeartTitle(block, last) {
   titleEl.appendChild(lastEl);
   return titleEl;
 }
+
+/**
+ * Whole hours drawn as ticks, spaced so that the axis stays readable.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @returns {Array<number>} Hours of day.
+ */
 function pacingHeartHours(plot) {
   const span = plot.endMin - plot.startMin;
   const tier = PACING_HEART_HOUR_STEPS.find(({ maxSpanMinutes }) => span <= maxSpanMinutes);
@@ -996,6 +1378,14 @@ function pacingHeartHours(plot) {
     hours.push(hour);
   return hours;
 }
+
+/**
+ * One continuous run of the heart curve: its area and its stroke, each drawn twice (clipped below
+ * and above the threshold) so that the colour changes exactly where the threshold is crossed.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<{minutes: number, bpm: number}>} segment Readings of the run, at least two.
+ * @param {{plot: object, id: string}} layout Scale from pacingHeartPlot and clip path prefix.
+ */
 function pacingHeartSegment(chart, segment, { plot, id }) {
   const floor = PACING_HEART_PLOT_HEIGHT_PX;
   const start = segment[0];
@@ -1028,6 +1418,21 @@ function pacingHeartSegment(chart, segment, { plot, id }) {
     })
   );
 }
+
+/**
+ * Curve of the heart chart: pink below the threshold, orange above, drawn twice with clip paths.
+ * A pause of more than ten minutes between readings starts a new run, so a gap stays a gap.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array<{minutes: number, bpm: number}>} points Readings.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {string} id Unique prefix of the two clip paths.
+ */
+/**
+ * Splits points into segments (breaks > 2 min) and draws each as a colored curve.
+ * @param {SVGElement} chart Frame to draw into.
+ * @param {Array} points Readings as {minutes, bpm}.
+ * @param {object} spec plot scale and clip path id.
+ */
 function pacingHeartCurves(chart, points, { plot, id }) {
   const segments = [[]];
   points.forEach((point, i) => {
@@ -1040,6 +1445,16 @@ function pacingHeartCurves(chart, points, { plot, id }) {
     pacingHeartSegment(chart, segment, { plot, id });
   });
 }
+
+/**
+ * The SVG of the heart chart: clip paths, hour separators, curves and, near the ceiling, the dashed
+ * threshold line.
+ * @param {object} block The heart block (plafond, titre).
+ * @param {Array<{minutes: number, bpm: number}>} points Readings.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {{id: string, hours: Array<number>}} layout Clip path prefix and tick hours.
+ * @returns {SVGElement} The chart.
+ */
 function pacingHeartSvg(block, points, { plot, id, hours }) {
   const ceilingY = pacingHeartY(plot, block.plafond);
   const width = PACING_MINUTES_PER_DAY;
@@ -1077,6 +1492,8 @@ function pacingHeartSvg(block, points, { plot, id, hours }) {
       );
   });
   pacingHeartCurves(chart, points, { plot, id });
+  /* Only across the plotted hours: the svg lets shapes overflow, so a line from midnight to
+     midnight ran over the neighbouring cards. */
   if (plot.near)
     rkDrawBehind(
       chart,
@@ -1091,6 +1508,16 @@ function pacingHeartSvg(block, points, { plot, id, hours }) {
     );
   return chart;
 }
+
+/**
+ * The plot zone: the chart, the peak label, the last-reading dot and the hover tooltip. A single
+ * dashed reference without label: the legend gives the threshold.
+ * @param {object} block The heart block.
+ * @param {Array<{minutes: number, bpm: number}>} points Readings.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {{id: string, hours: Array<number>, tooltip: object}} layout Chart layout and tooltip.
+ * @returns {HTMLElement} The `.zone` element.
+ */
 function pacingHeartZone(block, points, { plot, id, hours, tooltip }) {
   const zoneEl = el('div', 'zone');
   const { peak, last } = plot;
@@ -1117,6 +1544,13 @@ function pacingHeartZone(block, points, { plot, id, hours, tooltip }) {
   zoneEl.addEventListener('mouseleave', tooltip.hide);
   return zoneEl;
 }
+
+/**
+ * Adds a sleep or activity band under the plot, clipped to the visible range.
+ * @param {HTMLElement} bandsEl Container of the bands.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {{from: number, to: number, cls: string, text: string}} band Minutes, class and label.
+ */
 function pacingHeartAddBand(bandsEl, plot, { from, to, cls, text }) {
   const start = Math.max(from, plot.startMin);
   const end = Math.min(to, plot.endMin);
@@ -1132,6 +1566,13 @@ function pacingHeartAddBand(bandsEl, plot, { from, to, cls, text }) {
   bandEl.title = text + ', de ' + rkClock(start) + ' à ' + rkClock(end);
   bandsEl.appendChild(bandEl);
 }
+
+/**
+ * Sleep and activity bands under the plot, at their times.
+ * @param {object} block The heart block (sommeil, activites).
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @returns {HTMLElement} The bands container, possibly empty.
+ */
 function pacingHeartBands(block, plot) {
   const bandsEl = el('div', 'rk-pc-bandes');
   if (block.sommeil && block.sommeil.lever && block.sommeil.coucher) {
@@ -1157,6 +1598,13 @@ function pacingHeartBands(block, plot) {
   });
   return bandsEl;
 }
+
+/**
+ * Hour labels under the plot.
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {Array<number>} hours Tick hours.
+ * @returns {HTMLElement} The labels row.
+ */
 function pacingHeartHourLabels(plot, hours) {
   const hoursEl = el('div', 'rk-pc-heures');
   hours.forEach((hour) => {
@@ -1171,6 +1619,13 @@ function pacingHeartHourLabels(plot, hours) {
   });
   return hoursEl;
 }
+
+/**
+ * Minutes spent in each heart-rate zone, from the readings (one reading per two minutes).
+ * @param {Array<{minutes: number, bpm: number}>} points Readings.
+ * @param {Array<number>} zones Lower bound of each zone in bpm.
+ * @returns {{minutes: Array<number>, total: number}} Minutes per zone and their sum.
+ */
 function pacingHeartZoneMinutes(points, zones) {
   const minutes = new Array(PACING_HEART_ZONE_COUNT).fill(0);
   let total = 0;
@@ -1184,6 +1639,12 @@ function pacingHeartZoneMinutes(points, zones) {
   });
   return { minutes, total };
 }
+
+/**
+ * One cell and its chart for the heart strip; null when there is no chart to show.
+ * @param {object} spec chart, name, value, subLabel, mini, and kind (charge|fc|zones).
+ * @returns {{cell: object, visual: object}|null} Banner cell and visual.
+ */
 function pacingHeartKpi({ kind, chart, name, value, subLabel, mini }) {
   if (!chart) return null;
   const isLoad = kind === 'charge';
@@ -1200,6 +1661,14 @@ function pacingHeartKpi({ kind, chart, name, value, subLabel, mini }) {
     visual: { chart, tone, isBars: isLoad || name === 'Temps par zone', mini },
   };
 }
+
+/**
+ * The three figures under the plot: time above threshold, highest rate, time per zone.
+ * @param {object} block The heart block (sept, seuil, minutes, hier, plafond, zones).
+ * @param {object} plot Scale from pacingHeartPlot.
+ * @param {Array<{minutes: number, bpm: number}>} points Readings.
+ * @returns {HTMLElement|null} The banner, null when no chart exists.
+ */
 function pacingHeartBanner(block, plot, points) {
   const week = block.sept || {};
   const zones = block.zones || [];
@@ -1248,6 +1717,14 @@ function pacingHeartBanner(block, plot, points) {
     shown.map((entry) => entry.visual)
   );
 }
+
+/**
+ * "Ton cœur", in the style of "Ton énergie": the day's curve, pink below the threshold, orange
+ * above; sleep and activities under the plot, at their times; figures beside it, each with its mini
+ * chart.
+ * @param {object} block The heart wire block (points, plafond, sommeil, activites, sept, zones).
+ * @returns {HTMLElement} The card.
+ */
 function renderPacingJournalBlock(block) {
   const card = el('div', 'carte rk-pc rk-pc-courbe');
   pacingHeader(card, block);
@@ -1275,7 +1752,15 @@ function renderPacingJournalBlock(block) {
   if (banner) card.appendChild(banner);
   return card;
 }
+
+/* Journal and load are no longer inline in the page: a two-row card (renderPacingAccessBlock)
+ opens them in a sheet; all « Remplir le journal » buttons go through here. */
 let pacingJournalData = null;
+
+/**
+ * Opens the symptom journal form in a sheet.
+ * @param {object} block The journal wire block.
+ */
 function openPacingJournalModal(block) {
   const journal = pacingJournalBody(block);
   rkOpenSheetModal({
@@ -1287,18 +1772,35 @@ function openPacingJournalModal(block) {
     },
   });
 }
+
+/**
+ * Brings the Pacing screen forward and opens the journal, from any "Remplir le journal" button.
+ */
 function scrollToPacingJournal() {
   const pacingIndex = briefs[dayIndex].themes.findIndex((theme) => theme.id === 'pacing');
   if (pacingIndex < 0) return;
   if (pacingIndex !== themeIndex || !pacingJournalData) goToTheme(pacingIndex);
   if (pacingJournalData) openPacingJournalModal(pacingJournalData);
 }
+
+/**
+ * One focusable row of the access card, in the colour of its subject.
+ * @param {object} spec icon, tint (colour token), title, subLabel and onOpen.
+ * @returns {HTMLElement} The row.
+ */
 function pacingAccessRow({ icon, tint, title, subLabel, onOpen }) {
   const item = rkListRow({ picture: icon, title, subtitle: subLabel });
   item.dataset.sujet = icon;
   item.style.setProperty('--rk-sujet', 'var(--' + tint + ')');
   return rkMakeFocusableAction(item, onOpen);
 }
+
+/**
+ * Access card: two rows opening in a sheet, like « Malaise et symptômes »: the journal (form and
+ * week), the 4-week load.
+ * @param {object} block The access wire block (journal, titre_charge and the load block fields).
+ * @returns {HTMLElement} The card.
+ */
 function renderPacingAccessBlock(block) {
   const card = el('div', 'carte rk-pc rk-pc-acces');
   const journal = block.journal;
@@ -1341,12 +1843,20 @@ function renderPacingAccessBlock(block) {
   card.appendChild(list);
   return card;
 }
+
 const PACING_TIMELINE_LEVEL_LABELS = ['aucun', 'léger', 'marqué', 'fort'];
 const PACING_WEEKDAY_INITIALS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const PACING_DEFAULT_SCREEN_THRESHOLD_HOURS = 7;
 const PACING_DEFAULT_WINDOW_DAYS = 2;
 const PACING_TIMELINE_HEAVY_MIN_BAR_PERCENT = 6;
 const PACING_TIMELINE_LIGHT_MIN_BAR_PERCENT = 2;
+
+/**
+ * Strongest symptom level logged for a day.
+ * @param {object} ctx Timeline context.
+ * @param {object} day Wire day (journal).
+ * @returns {number|null} The level, null when no symptom was logged.
+ */
 function pacingTimelineMaxSymptom(ctx, day) {
   let strongest = null;
   ctx.symptoms.forEach(([key]) => {
@@ -1355,6 +1865,13 @@ function pacingTimelineMaxSymptom(ctx, day) {
   });
   return strongest;
 }
+
+/**
+ * Symptoms above "none" logged for a day, as "name : level" texts.
+ * @param {object} ctx Timeline context.
+ * @param {object} day Wire day (journal).
+ * @returns {Array<string>} The texts.
+ */
 function pacingTimelineSymptomList(ctx, day) {
   const list = [];
   ctx.symptoms.forEach(([key, label]) => {
@@ -1363,6 +1880,13 @@ function pacingTimelineSymptomList(ctx, day) {
   });
   return list;
 }
+
+/**
+ * Accessible one-line summary of a day (also its tooltip).
+ * @param {object} ctx Timeline context.
+ * @param {object} day Wire day.
+ * @returns {string} The summary.
+ */
 function pacingTimelineSummary(ctx, day) {
   const entry = day.journal || {};
   return [
@@ -1384,6 +1908,12 @@ function pacingTimelineSummary(ctx, day) {
     .filter(Boolean)
     .join(' · ');
 }
+
+/**
+ * Drawn journal level: three bars, fuchsia up to the level.
+ * @param {number} level Symptom level, 0 to 3.
+ * @returns {HTMLElement} The glyph.
+ */
 function pacingLevelBars(level) {
   const bars = el('span', 'rk-pc-niv');
   bars.dataset.n = level;
@@ -1392,6 +1922,13 @@ function pacingLevelBars(level) {
   bars.appendChild(el('i'));
   return bars;
 }
+
+/**
+ * The post-exertion window as a sentence (48 h and one night; a malaise logged in the journal opens
+ * its own window, just like a heavy day).
+ * @param {number} windowDays Length of the window in days.
+ * @returns {string} The sentence.
+ */
 function pacingWindowText(windowDays) {
   return (
     'les ' +
@@ -1399,11 +1936,31 @@ function pacingWindowText(windowDays) {
     ' jours qui suivent une journée chargée ou un malaise, jusqu’au réveil du suivant'
   );
 }
+
+/**
+ * Adds a row label to the left column of a timeline grid.
+ * @param {HTMLElement} labelsEl The labels column.
+ * @param {string} cls Row classes.
+ * @param {string} text Label.
+ * @param {string} [help] Tooltip.
+ */
+/**
+ * Label row of the timeline strip: one span per column, an optional tooltip for help.
+ * @param {HTMLElement} labelsEl Container of the labels.
+ * @param {object} spec cls, text, and optional help (title).
+ */
 function pacingStripAddLabel(labelsEl, { cls, text, help }) {
   const label = el('span', 'pf-r ' + cls, text);
   if (help) label.title = help;
   labelsEl.appendChild(label);
 }
+
+/**
+ * Cells of a symptom column: malaise dot, strongest level, one level per symptom.
+ * @param {object} ctx Timeline context.
+ * @param {HTMLElement} button The day column.
+ * @param {object} day Wire day.
+ */
 function pacingStripSymptomCells(ctx, button, day) {
   const entry = day.journal || {};
   const malaiseEl = el('span', 'pf-r pf-mpe');
@@ -1420,6 +1977,13 @@ function pacingStripSymptomCells(ctx, button, day) {
     button.appendChild(cell);
   });
 }
+
+/**
+ * Cells of a load column: the minutes bar and the post-effort window dot.
+ * @param {object} ctx Timeline context.
+ * @param {HTMLElement} button The day column.
+ * @param {object} spec day and k (index).
+ */
 function pacingStripLoadCells(ctx, button, { day, k }) {
   const entry = day.journal || {};
   const minutes = day.min_plafond;
@@ -1453,6 +2017,13 @@ function pacingStripLoadCells(ctx, button, { day, k }) {
   }
   button.appendChild(windowEl);
 }
+
+/**
+ * One day column of a timeline grid.
+ * @param {object} ctx Timeline context.
+ * @param {object} spec day, k (index), symptomMode and onClick(k).
+ * @returns {HTMLElement} The column button.
+ */
 function pacingStripDay(ctx, { day, k, symptomMode, onClick }) {
   const dateObj = new Date(day.date + 'T12:00:00');
   const isMonday = dateObj.getDay() === 1;
@@ -1477,6 +2048,15 @@ function pacingStripDay(ctx, { day, k, symptomMode, onClick }) {
   button.appendChild(dateEl);
   return button;
 }
+
+/**
+ * Timeline grid: load and post-exertion window in the block; malaise and symptoms in their sheet,
+ * since the journal isn't filled every day. A hairline separates each Monday.
+ * @param {object} ctx Timeline context.
+ * @param {boolean} symptomMode True for the symptoms sheet, false for the load block.
+ * @param {function(number): void} onClick Called with the index of the clicked day.
+ * @returns {HTMLElement} The grid.
+ */
 function pacingTimelineStrip(ctx, symptomMode, onClick) {
   const grid = el('div', 'pf-grille' + (symptomMode ? ' pf-sy-grille ouvert' : ''));
   const labelsEl = el('div', 'pf-libs');
@@ -1523,6 +2103,14 @@ function pacingTimelineStrip(ctx, symptomMode, onClick) {
   grid.appendChild(cols);
   return grid;
 }
+
+/**
+ * Marks the selected column. `pf-pres` hides the neighbours on phone, stuck next to today's or the
+ * selected day's.
+ * @param {object} ctx Timeline context.
+ * @param {HTMLElement} grid A timeline grid.
+ * @param {number} selected Index of the selected day.
+ */
 function pacingTimelineMarkCell(ctx, grid, selected) {
   const today = ctx.count - 1;
   grid.querySelectorAll('.pf-j').forEach((button) => {
@@ -1536,12 +2124,25 @@ function pacingTimelineMarkCell(ctx, grid, selected) {
     );
   });
 }
+
+/**
+ * Right-aligned value of a day row: bold figure and optional small unit.
+ * @param {string} value Figure.
+ * @param {string} [unit] Small text after it.
+ * @returns {HTMLElement} The value.
+ */
 function pacingTimelineValue(value, unit) {
   const valueEl = el('span', 'ag-lh');
   valueEl.appendChild(el('b', null, value));
   if (unit) valueEl.appendChild(el('small', null, unit));
   return valueEl;
 }
+
+/**
+ * A row of the selected-day lists.
+ * @param {object} spec icon, tint (colour token), title, subLabel, value and tone.
+ * @returns {HTMLElement} The row.
+ */
 function pacingTimelineRow({ icon, tint, title, subLabel, value, tone }) {
   return rkListRow({
     picture: icon,
@@ -1553,6 +2154,12 @@ function pacingTimelineRow({ icon, tint, title, subLabel, value, tone }) {
     tone,
   });
 }
+
+/**
+ * Date title of a selected day, with its relative part.
+ * @param {object} day Wire day.
+ * @returns {HTMLElement} The title.
+ */
 function pacingDayTitle(day) {
   const [datePart, relativePart] = rkShortDate(day.date, 'date+rel').split(' · ');
   const titleEl = el('div', 'pf-jt');
@@ -1560,6 +2167,13 @@ function pacingDayTitle(day) {
   if (relativePart) titleEl.appendChild(el('span', null, ' · ' + relativePart));
   return titleEl;
 }
+
+/**
+ * Charge row of the selected day.
+ * @param {object} ctx Timeline context.
+ * @param {object} day Wire day.
+ * @returns {HTMLElement} The row.
+ */
 function pacingTimelineChargeRow(ctx, day) {
   const minutes = day.min_plafond;
   const today = ctx.selected === ctx.count - 1;
@@ -1578,6 +2192,14 @@ function pacingTimelineChargeRow(ctx, day) {
     tone: minutes == null || (day.lourd && !isHeavy) ? null : isHeavy ? 'alerte' : 'bon',
   });
 }
+
+/**
+ * Post-effort window row of the selected day: what opened it, chosen by build/pacing/__init__.py
+ * (the heavy day or the most recent malaise).
+ * @param {object} ctx Timeline context.
+ * @param {object} day Wire day with risque set.
+ * @returns {HTMLElement} The row.
+ */
 function pacingTimelineWindowRow(ctx, day) {
   let sourceIndex = -1;
   for (let i = ctx.selected - 1; i >= Math.max(0, ctx.selected - ctx.windowDays); i--)
@@ -1609,6 +2231,14 @@ function pacingTimelineWindowRow(ctx, day) {
     tone: 'alerte',
   });
 }
+
+/**
+ * Screen, steps and resting-heart rows of the selected day. Malaise, symptoms, note and « Remplir
+ * le journal » live in the « Malaise et symptômes » sheet.
+ * @param {object} ctx Timeline context.
+ * @param {object} day Wire day.
+ * @param {HTMLElement} list The list to append to.
+ */
 function pacingTimelineVitalRows(ctx, day, list) {
   const entry = day.journal || {};
   if (entry.ecran_h != null)
@@ -1655,6 +2285,11 @@ function pacingTimelineVitalRows(ctx, day, list) {
       })
     );
 }
+
+/**
+ * Fills the selected-day panel of the load block.
+ * @param {object} ctx Timeline context (reads selected, fills dayEl).
+ */
 function pacingTimelineRenderDay(ctx) {
   const day = ctx.days[ctx.selected];
   const list = el('ul', 'rk-liste');
@@ -1665,6 +2300,13 @@ function pacingTimelineRenderDay(ctx) {
   pacingTimelineVitalRows(ctx, day, list);
   ctx.dayEl.appendChild(list);
 }
+
+/**
+ * Rows of one day of the symptoms sheet: malaise, each symptom, or an empty journal row.
+ * @param {object} ctx Timeline context.
+ * @param {object} spec day, k (index) and dismiss (closes the sheet).
+ * @returns {HTMLElement} The list.
+ */
 function pacingSymptomRows(ctx, { day, k, dismiss }) {
   const entry = day.journal || {};
   const list = el('ul', 'rk-liste');
@@ -1714,6 +2356,13 @@ function pacingSymptomRows(ctx, { day, k, dismiss }) {
     );
   return list;
 }
+
+/**
+ * Shows one day in the symptoms sheet.
+ * @param {object} ctx Timeline context.
+ * @param {object} sheet focusDay (panel) and strip (grid) of the open sheet.
+ * @param {object} spec k (index) and dismiss (closes the sheet).
+ */
 function pacingSymptomShowDay(ctx, sheet, { k, dismiss }) {
   const day = ctx.days[k];
   const entry = day.journal || {};
@@ -1723,6 +2372,11 @@ function pacingSymptomShowDay(ctx, sheet, { k, dismiss }) {
   if (entry.note) sheet.focusDay.appendChild(el('p', 'pf-note', '« ' + entry.note + ' »'));
   sheet.focusDay.appendChild(pacingSymptomRows(ctx, { day, k, dismiss }));
 }
+
+/**
+ * Opens the « Malaise et symptômes » sheet.
+ * @param {object} ctx Timeline context.
+ */
 function pacingTimelineOpenSymptomSheet(ctx) {
   rkOpenSheetModal({
     title: 'Malaise et symptômes',
@@ -1739,6 +2393,12 @@ function pacingTimelineOpenSymptomSheet(ctx) {
     },
   });
 }
+
+/**
+ * Footer of the load block: its legend (the info link ends the whole block).
+ * @param {object} ctx Timeline context.
+ * @returns {HTMLElement} The footer.
+ */
 function pacingTimelineFooter(ctx) {
   const footer = el('div', 'rk-pf-pied');
   const legend = el('div', 'rk-pc-leg');
@@ -1749,6 +2409,12 @@ function pacingTimelineFooter(ctx) {
   footer.appendChild(legend);
   return footer;
 }
+
+/**
+ * Entry row to the symptoms sheet: how many days the journal was filled and the last malaise.
+ * @param {object} ctx Timeline context.
+ * @returns {HTMLElement} The list holding the row.
+ */
 function pacingTimelineSymptomEntry(ctx) {
   const daysWithJournal = ctx.days.filter(
     (day) => day.journal && Object.keys(day.journal).length
@@ -1777,6 +2443,26 @@ function pacingTimelineSymptomEntry(ctx) {
   );
   return entriesEl;
 }
+
+/* Load and symptoms, 4 weeks.
+Patterns shared with the other blocks: one column per day on the day-track cells (.ag-j from journal
+and recovery: one click for the whole day, today as a blue circle); one drawing per row, in the
+colour of its data type (Pacing program, « Couleurs des données »): minutes above threshold as
+bars, orange for a heavy day with its minutes written on it, threshold in dashed grey
+(« Ton cœur »); post-exertion window as a band under its days, in the pale orange of the load
+that opens it; malaise as a state dot (red dot, grey ticked dot when malaise-free: recovery);
+symptoms as three fuchsia bars (the journal's drawn level). A rule before each Monday, each day
+identifiable below the axis (initial and number; on phone, Monday numbers); selected day: column
+in neutral grey, number highlighted, never an outline. Alongside, the selected day as a list row:
+subject picto in its colour, state as a dot placed on it (.rk-lc-etat from readings), value
+right-aligned; text date (rkShortDate, « Dates »); today's journal to fill in as a button.
+Nothing in a cell without a reading. */
+/**
+ * The 4-week load sheet: a grid of days with the selected day beside it.
+ * @param {object} block The load wire block (jours, symptomes, seuil, plafond, seuil_ecran,
+ *   fenetre_jours, titre, note).
+ * @returns {HTMLElement} The sheet body.
+ */
 function pacingTimelineBody(block) {
   const container = el('div', 'rk-pc rk-pc-frise');
   const days = block.jours || [];

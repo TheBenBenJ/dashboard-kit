@@ -1,5 +1,17 @@
+/*
+ * Layout of Télécommande > Maison: the scenes as large coloured tiles, every room in one card with
+ * the PC under it, the batteries beside. The long list of batteries faces both cards, so that
+ * neither column ends on a void. The blocks keep reading their data by themselves
+ * (05-home-control.js); only their frames move.
+ */
 const REMOTE_HOME_PART = 'maison';
 const REMOTE_ROOMS_TITLE = 'Tes pièces';
+
+/**
+ * Lays out the cards of the home; the page stays as it was when its block is missing.
+ * @param {HTMLElement} section - the `.diapo` of Télécommande, its blocks already framed
+ * @returns {void}
+ */
 function remoteOverview(section) {
   const wrapper = (type) => section.querySelector(':scope > .bloc[data-type="' + type + '"]');
   const frame = (type) => section.querySelector(':scope > .bloc[data-type="' + type + '"] > *');

@@ -1,4 +1,7 @@
-"""What was answered to the problems and to the dated follow-ups: `problems-seen.json`, beside the problems' list."""
+"""What was answered to the problems and to the dated follow-ups: `problems-seen.json`, beside the problems' list.
+
+The home page ticks a follow-up, the module that lists the problems marks one as seen: one file, one lock.
+"""
 
 from __future__ import annotations
 
@@ -38,7 +41,7 @@ def read_object(path: Path, default: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_acks() -> Acks:
-
+    """The owner's answers, keyed by problem id; entries of another shape are ignored."""
     acks = read_object(seen_file(), {}).get("acks")
     if not isinstance(acks, dict):
         return {}

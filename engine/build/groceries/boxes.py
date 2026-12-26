@@ -1,4 +1,9 @@
-"""Meal boxes of the groceries tab: the HelloFresh pause, unpaid invoices and schedule, PrepMyMeal deliveries."""
+"""Meal boxes of the groceries tab: the HelloFresh pause, unpaid invoices and schedule, PrepMyMeal deliveries.
+
+Pure: the tracking store is read by `build/groceries/__init__.py` (the tests patch its `store_path`) and passed in; the
+configuration is the shared `CONFIG` dict. `build.groceries` re-exports `hellofresh_pause`, which the tests and the
+finances builders read.
+"""
 
 from __future__ import annotations
 
@@ -10,14 +15,20 @@ from build.formatters import DAYS_PER_WEEK, ISO_DATE_LENGTH, plural
 from core.models import AnalysisPoint, KpiItem, MilestoneItem
 from core.owner import owner
 
-SATURDAY = 5
-HELLOFRESH_UNPAID_WINDOW_DAYS = 21
-NEVER_HAD = datetime.date.min
-HELLOFRESH_REMINDER_SILENCE_DAYS = 5
+# Rules of the groceries theme, coded with it: no instruction from the owner is recorded for them (CLAUDE.md,
+# decisions.md, changelog), so change one only after asking them. Config keys (`courses.*`) override the defaults.
+SATURDAY = 5  # `date.weekday()` of Saturday: the HelloFresh recipe-picking milestone falls on the next one
+HELLOFRESH_UNPAID_WINDOW_DAYS = 21  # an unpaid invoice older than this is considered settled or forgotten
+NEVER_HAD = datetime.date.min  # the « pause » of a box nobody ordered: the Drive covers its meals all the same
+HELLOFRESH_REMINDER_SILENCE_DAYS = 5  # default of `hellofresh.relance_silence_jours`
 
 
 def hellofresh_pause() -> datetime.date | None:
-    """Return the date HelloFresh stopped (`datetime.date`), or None while it is active."""
+    """Return the date HelloFresh stopped (`datetime.date`), or None while it is active.
+
+    `courses.hellofresh.actif` and `.depuis` say it; the owner's history does for settings older than these keys. A
+    pause whose date cannot be read counts from today.
+    """
     hf = (CONFIG.get("courses") or {}).get("hellofresh") or {}
     stopped_on = owner().history.meal_box_stopped_on
     active = hf.get("actif", not stopped_on)

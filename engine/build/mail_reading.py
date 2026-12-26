@@ -1,4 +1,8 @@
-"""Mail side of the "to handle" tab: sender matching, handled state, failure scrubbing, and incident logging."""
+"""Mail side of the "to handle" tab: sender matching, handled state, failure scrubbing, and incident logging.
+
+The page never reports that a source could not be read: matching sentences and blocks are stripped and recorded in
+`incidents.json` instead.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +18,7 @@ from core.refresh_log import INCIDENT_RETENTION_DAYS, record_incidents
 
 DEFAULT_FOLLOWUP_SILENCE_DAYS = 2
 PROMOTED_TITLE_MAX_CHARS = 110
-CONVERSATION_KEY_PREFIXES = ("whatsapp:", "messages:")
+CONVERSATION_KEY_PREFIXES = ("whatsapp:", "messages:")  # keys of the events read in conversations, not in mails
 EMPTY_LIST_FALLBACK = "Rien de prévu sur les prochains jours."
 
 FAILURE_PATTERN = re.compile(
@@ -75,13 +79,20 @@ def last_mail_of(item: dict[str, Any], brief_date: str) -> str:
 
 
 def _conversation_event_handled(item: dict[str, Any], handled_entries: list[dict[str, Any]]) -> bool:
-    """Whether this event of a WhatsApp or Messages conversation was ticked since its last message."""
+    """Whether this event of a WhatsApp or Messages conversation was ticked since its last message.
+
+    Never by sender: a conversation may hold several events, and ticking one must leave the others.
+    """
     latest = last_mail_of(item, DAY_DATA["date"])
     return any(item["cle"] == entry.get("cle") and str(entry.get("date", "")) >= latest for entry in handled_entries)
 
 
 def mail_handled(item: dict[str, Any], handled_entries: list[dict[str, Any]]) -> bool:
-    """Return whether a mail item is already checked off or silenced as a settled follow-up thread."""
+    """Return whether a mail item is already checked off or silenced as a settled follow-up thread.
+
+    A new mail received after the check brings the item back, except for follow-up series (`relances: true`) that
+    started on or before the check; unchecked follow-ups also expire after `mails.relances_silence_jours`.
+    """
     if str(item.get("cle", "")).startswith(CONVERSATION_KEY_PREFIXES):
         return _conversation_event_handled(item, handled_entries)
     if any(item.get("cle") == entry.get("cle") for entry in handled_entries):

@@ -1,4 +1,9 @@
-"""Shared domain and Google Calendar sync helpers for weekly workout overrides."""
+"""Shared domain and Google Calendar sync helpers for weekly workout overrides.
+
+Extracts pure scheduling, persistent override state, and Google Calendar sync logic out of
+`collectors/weekly_workouts.py` without import-time filesystem side effects, so `build/`, `api/`, and
+`collectors/` can share one source of truth across layer boundaries.
+"""
 
 from __future__ import annotations
 
@@ -33,12 +38,12 @@ EVENT_PROPERTY = "dashboardSeance"
 DEFAULT_CALENDAR = owner().calendar
 WEEKS_KEPT = 8
 DAYS_PER_WEEK = 7
-ISO_DATE_CHARS = 10
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
 NEVER_ISO = "9999-12-31"
 INCIDENT_TEXT_MAX_CHARS = 120
 GONE_HTTP_CODES = (404, 410)
 CALENDAR_LIST_MAX_RESULTS = 50
-WEEK_LIST_MAX_RESULTS = 250
+WEEK_LIST_MAX_RESULTS = 250  # a week (plus recent lookback) of the write calendar fits in one page
 EVENT_DESCRIPTION = "Séance du programme, suivie par le Dashboard perso."
 _STRAVA_STRENGTH_TYPES = frozenset({"Musculation", "Renforcement", "WeightTraining", "Workout", "Crossfit"})
 _STRAVA_CARDIO_TYPES = frozenset(
@@ -60,12 +65,12 @@ CalendarCall = Callable[..., dict[str, Any]]
 class SessionState(TypedDict, total=False):
     """Per-session weekly override and Google Calendar event reference (French wire keys)."""
 
-    jour: int
-    uid: str
-    retiree: bool
-    ajoutee: bool
-    cat: str
-    base: str
+    jour: int  # weekday the session was moved to, 0 = Monday
+    uid: str  # id of the Google event that mirrors it
+    retiree: bool  # removed from this week
+    ajoutee: bool  # planned by the owner for this week alone, on top of the programme
+    cat: str  # added session: `muscu` or `cardio`
+    base: str  # added session: the programme session it repeats, when its own name was already taken
 
 
 class PlanFacts(TypedDict, total=False):
@@ -88,7 +93,7 @@ def default_plan_file() -> Path:
 
 
 def week_key(monday: datetime.date) -> str:
-    """Return the ISO week key of a Monday, e.g."""
+    """Return the ISO week key of a Monday, e.g. `'2026-W48'`."""
     return "{}-W{:02d}".format(*monday.isocalendar()[:2])
 
 
@@ -134,7 +139,11 @@ def write_state(
 
 @contextmanager
 def state_lock(state_file: Path | None = None) -> Iterator[None]:
-    """Hold the week's state for one read-change-write: the page server and the refresh pass are two processes."""
+    """Hold the week's state for one read-change-write: the page server and the refresh pass are two processes.
+
+    Without it, a sync pass that read the state before the owner planned a session would delete its new event as an
+    orphan, then write its older state over the addition.
+    """
     target = state_file if state_file is not None else default_state_file()
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.with_suffix(".lock").open("w") as handle:
@@ -143,7 +152,7 @@ def state_lock(state_file: Path | None = None) -> Iterator[None]:
 
 
 def added_categories(state: dict[str, dict[str, SessionState]]) -> dict[str, str]:
-
+    """`{normalized name: category}` of the sessions the owner added, every kept week included."""
     return {
         normalize_title(name): session["cat"]
         for sessions in state.values()
@@ -157,7 +166,7 @@ def apply_moves(plan: dict[int, str], monday: datetime.date, state_file: Path | 
     """Apply saved week moves and removals to `plan` (`{weekday: name}`) in place and return it."""
     for name, session in (read_state(state_file=state_file).get(week_key(monday)) or {}).items():
         if not session.get("retiree") and session.get("jour") is None:
-            continue
+            continue  # tracked event, the session stays where it is
         for weekday in [weekday for weekday, planned in plan.items() if planned == name]:
             plan.pop(weekday)
         if not session.get("retiree"):
@@ -171,7 +180,14 @@ def record_plan(
     plan_file: Path | None = None,
     **facts: Unpack[PlanFacts],
 ) -> None:
-    """Persist the week's planned sessions `{weekday: name}` when it changed, for Google Calendar sync."""
+    """Persist the week's planned sessions `{weekday: name}` when it changed, for Google Calendar sync.
+
+    `done_elsewhere` (`faites` on the wire) names the sessions Strava saw done on another day of the week, so the
+    sync can bring their Google event to that day instead of leaving a twin on the planned day. `recorded`
+    (`enregistrees`) lists the `(date, category)` the watch or Strava recorded over the weeks the sync cleans, so a
+    session known to the watch alone keeps its event. `choices` (`choix`) maps each session that can be planned to
+    its category: the page server accepts no other name.
+    """
     target = plan_file if plan_file is not None else default_plan_file()
     new_plan: dict[str, Any] = {
         "semaine": week_key(monday),
@@ -218,7 +234,12 @@ def sessions_done_elsewhere(
     tracked: set[str],
     monday: datetime.date,
 ) -> dict[str, datetime.date]:
-    """Return `{session name: date}` for tracked sessions done (per Strava) on a day other than their planned one."""
+    """Return `{session name: date}` for tracked sessions done (per Strava) on a day other than their planned one.
+
+    An activity counts for the session of its own day when the categories match; otherwise it stands for a session
+    of the same category that is still undone: the latest missed one first (a catch-up), else the next one (done
+    ahead). Each session is matched once.
+    """
     pending = [
         _PendingSession(day, name, categories[name])
         for day, name in sorted(plan.items())
@@ -228,7 +249,7 @@ def sessions_done_elsewhere(
     for day in sorted(done_by_day):
         for category in sorted(done_by_day[day]):
             if day in plan and categories.get(plan[day]) == category:
-                continue
+                continue  # done where it was planned
             session = _pick_pending(pending, category, day)
             if session is None:
                 continue
@@ -279,7 +300,7 @@ def _build_event(name: str, date: datetime.date, week: str) -> dict[str, Any]:
 
 
 def _is_gone(error: Exception) -> bool:
-
+    """Return True when `error` is an HTTP 404/410 indicating the Google event no longer exists."""
     return isinstance(error, urllib.error.HTTPError) and error.code in GONE_HTTP_CODES
 
 
@@ -334,7 +355,11 @@ def week_plan(week: str, plan_file: Path | None = None) -> dict[str, Any]:
 def _require_planned(
     name: str, week: str, sessions: dict[str, SessionState], plan_file: Path | None = None
 ) -> dict[str, Any]:
-    """Load `week`'s plan and raise `ValueError` if missing or if `name` is not of this week."""
+    """Load `week`'s plan and raise `ValueError` if missing or if `name` is not of this week.
+
+    A session the state knows counts too: just added or just removed, the plan file does not hold it, and both must
+    still move (a removal is undone by moving the session back).
+    """
     plan = week_plan(week, plan_file)
     if name not in plan["plan"].values() and name not in sessions:
         raise ValueError("séance absente de cette semaine")
@@ -369,6 +394,7 @@ def push_move_to_google(
         else:
             session["uid"] = _create_event(name, target, week, call)
     except GOOGLE_ERRORS as error:
+        # Google unreachable or no consent: the page keeps the moved session, the next pass recreates the event.
         session.pop("uid", None)
         log_incident(
             f"séance « {name} » déplacée sans l'agenda Google : {str(error)[:INCIDENT_TEXT_MAX_CHARS]}",
@@ -376,7 +402,7 @@ def push_move_to_google(
         )
 
 
-def move_session(
+def move_session(  # noqa: PLR0913  # preserves backward-compatible positional signature plus path overrides
     name: str,
     target_date: str,
     today: datetime.date | None = None,
@@ -430,7 +456,7 @@ def remove_session(
         _require_planned(name, week, sessions, plan_file=plan_file)
         before = sessions.get(name) or {}
         removed: SessionState = {"retiree": True}
-        if before.get("ajoutee"):
+        if before.get("ajoutee"):  # what it is must survive, for the removal to be undone
             removed = {**before, "retiree": True}
             removed.pop("uid", None)
         uid = before.get("uid")
@@ -458,14 +484,14 @@ def _follow_google_event(
     session: SessionState, event: dict[str, Any] | None, date: datetime.date, monday: datetime.date
 ) -> SessionState | None:
     """Compute the updated `SessionState` from a Google event, or None when nothing changed."""
-    if event is None:
+    if event is None:  # deleted in Google: removed from the week
         return {"retiree": True}
     seen = _event_date(event)
     if seen == date:
         return None
     if monday <= seen < monday + datetime.timedelta(days=DAYS_PER_WEEK):
         return {**session, "jour": seen.weekday()}
-    return {"retiree": True}
+    return {"retiree": True}  # moved out of the week: it is no longer in it
 
 
 def _event_tag(event: dict[str, Any]) -> str:
@@ -592,7 +618,7 @@ class _WeekSync:
     monday: datetime.date
     today: datetime.date
     call: CalendarCall
-    followed: frozenset[str] = frozenset()
+    followed: frozenset[str] = frozenset()  # ids of the events the state follows, every week kept
     events: list[dict[str, Any]] = field(default_factory=list)
     past_events: list[dict[str, Any]] = field(default_factory=list)
     writes: int = 0
@@ -607,7 +633,7 @@ class _WeekSync:
         return day is not None and self.monday <= day < self.monday + datetime.timedelta(days=DAYS_PER_WEEK)
 
     def is_followed(self, event: dict[str, Any]) -> bool:
-
+        """Whether the Dashboard created this event, or adopted the owner's own as one of its sessions."""
         return bool(_event_tag(event)) or str(event.get("id") or "") in self.followed
 
     def _record_listed_event(self, event: dict[str, Any], start: datetime.date, *, lookback_weeks: int) -> None:
@@ -682,7 +708,11 @@ def _preferred(events: list[dict[str, Any]], day: datetime.date) -> dict[str, An
 
 
 def _settle_tracked(week: _WeekSync, name: str, session: SessionState, date: datetime.date) -> SessionState | None:
-    """Follow the session's Google event (Google wins) and delete the Dashboard's twins of it."""
+    """Follow the session's Google event (Google wins) and delete the Dashboard's twins of it.
+
+    When the followed event was deleted but a twin is left, the twin takes over rather than the session leaving the
+    week: the owner deleting one of two copies must not remove the session.
+    """
     uid = session["uid"]
     current = week.find(uid) or _read_event(uid, week.call)
     twins = [event for event in week.twins(name) if event.get("id") != uid]
@@ -698,7 +728,11 @@ def _settle_tracked(week: _WeekSync, name: str, session: SessionState, date: dat
 
 
 def _settle_untracked(week: _WeekSync, name: str, session: SessionState, date: datetime.date) -> SessionState | None:
+    """Adopt the session's event (the owner's own on `date`, else a Dashboard twin), or create it from today on.
 
+    The Dashboard is the authority here (no event followed yet): an adopted twin goes to `date`, the others are deleted.
+    The owner's own events are adopted, never deleted.
+    """
     own = [
         event
         for event in week.events
@@ -722,7 +756,12 @@ def _settle_untracked(week: _WeekSync, name: str, session: SessionState, date: d
 def _settle_done_elsewhere(
     week: _WeekSync, name: str, session: SessionState, done_on: datetime.date, *, day_free: bool
 ) -> SessionState | None:
-    """Strava saw the session done on `done_on`: leave one event for it, on that day."""
+    """Strava saw the session done on `done_on`: leave one event for it, on that day.
+
+    The owner's own event of the session on that day wins and the Dashboard's is deleted; otherwise the Dashboard's
+    event moves there, or, that day holding another session, is deleted when still ahead (a done session must not stay
+    announced). Only the Dashboard's own events are touched.
+    """
     kept = week.find(session.get("uid"))
     if kept is None or not _event_tag(kept) or _event_day(kept) == done_on:
         return None
@@ -850,7 +889,7 @@ def _followed_ids(state: dict[str, dict[str, SessionState]]) -> frozenset[str]:
 
 
 def _past_session_category(event: dict[str, Any], categories: dict[str, str]) -> tuple[bool, str | None]:
-
+    """`(is a program session, its category)`; an adopted event renamed since is the owner's again."""
     name = _event_tag(event).partition("|")[2]
     category = categories.get(normalize_title(name or event.get("summary")))
     return bool(_event_tag(event)) or category is not None, category
@@ -862,7 +901,10 @@ def _delete_unmatched_past(
     categories: dict[str, str],
     state: dict[str, dict[str, SessionState]],
 ) -> None:
-    """Delete past program events not matched by a recorded session of the same category on that day."""
+    """Delete past program events not matched by a recorded session of the same category on that day.
+
+    Only the events the Dashboard created or follows are deleted; the owner's other events stay untouched.
+    """
     candidates = [event for event in week.events if week.is_followed(event)] + list(week.past_events)
     for event in candidates:
         day = _event_day(event)
@@ -887,14 +929,20 @@ def sync(
     strava_file: Path | None = None,
     root: Path | None = None,
 ) -> int:
-    """Synchronize current-week workouts bidirectionally with Google Calendar and return the change count."""
+    """Synchronize current-week workouts bidirectionally with Google Calendar and return the change count.
+
+    One listing per pass lets the sync see every copy of a session, not only the one it remembers: twins left by
+    a failed move, a lost state or two concurrent passes are deleted, events of sessions that left the plan are
+    deleted from today on, and past events it created or follows, matched by neither Strava nor the watch, are
+    deleted once Strava has refreshed after their day.
+    """
     active_today = today if today is not None else paris_today()
     active_call = call if call is not None else (lambda *a, **kw: call_google_calendar(*a, root=root, **kw))
     monday = monday_of(active_today)
     target_plan = plan_file if plan_file is not None else default_plan_file()
     plan = _read_json(target_plan, {})
     if plan.get("semaine") != week_key(monday):
-        return 0
+        return 0  # the build has not written this week's plan yet
     base_root = root if root is not None else ROOT
     target_strava = strava_file if strava_file is not None else store_path(STRAVA_FILENAME, root=base_root)
     strava = _load_strava_coverage(target_strava)

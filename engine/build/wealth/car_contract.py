@@ -1,4 +1,8 @@
-"""What the car's papers say: the texts of `config/car-contract.json`, typed."""
+"""What the car's papers say: the texts of `config/car-contract.json`, typed.
+
+A contract is one person's: its clauses, phone numbers and documents are settings, never code. The amounts and the
+schedule stay in the store `emprunt-voiture.json`. Whatever the file leaves out is simply not shown.
+"""
 
 from __future__ import annotations
 
@@ -6,9 +10,11 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypeVar
 
 from core.paths import config_path
+
+Line = TypeVar("Line")
 
 CONTRACT_FILENAME = "car-contract.json"
 
@@ -27,19 +33,19 @@ class ContractNotice:
 
 @dataclass(frozen=True, slots=True)
 class ContractLine:
-    """A named line of a sheet: a cover, a case, a contact."""
+    """A named line of a sheet: a cover, a case, a contact. Its cost is a text, or an amount charged each month."""
 
     name: str
     detail: str = ""
     cost: str = ""
-    monthly: str | None = None
+    monthly: str | None = None  # key of the store's contract that holds the monthly amount
 
 
 @dataclass(frozen=True, slots=True)
 class ContractOption:
     """An option charged with the loan: insurance, warranty extension."""
 
-    monthly: str
+    monthly: str  # key of the store's contract that holds the monthly amount
     label: str
     in_a_sentence: str
     color: str = "serie-3"

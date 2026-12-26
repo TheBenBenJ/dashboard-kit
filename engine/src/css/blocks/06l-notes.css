@@ -1,3 +1,4 @@
+/* Notes (06-notes.js): the Google Keep wall, light yellow tiles on the page, the pinned ones in a card above */
 body.rk .nt-barre {
   display: flex;
   flex-wrap: wrap;
@@ -23,7 +24,7 @@ body.rk [data-part='epingles'] > .rk-contenu {
   gap: 14px;
   padding: 14px 22px 22px !important;
 }
-
+/* the paper keeps its own ink: these tokens reach everything written on it */
 body.rk .nt-carte {
   --rk-texte: #1d1a10;
   --rk-t2: #4f4932;

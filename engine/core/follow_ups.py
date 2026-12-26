@@ -1,4 +1,9 @@
+"""The owner's dated follow-ups (`follow-ups.json`), shown in the home « Rappels » card from their date on.
 
+They are personal reminders, not server problems: the admin « Problèmes » list never carries them. The file is
+written by hand and by the bookings routine of mail-sorter; a tick is remembered beside it (`problems-seen.json`),
+so the file itself is never rewritten here.
+"""
 
 from __future__ import annotations
 

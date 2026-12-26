@@ -1,0 +1,13 @@
+{
+ "follow_ups": [
+  {
+   "date": "2026-11-24",
+   "text": "Relancer le client exemple pour la facture de novembre",
+   "todo": "Envoyer la relance depuis la messagerie pro."
+  },
+  {
+   "date": "2026-12-15",
+   "text": "Déclarer la CFE (exemple)"
+  }
+ ]
+}

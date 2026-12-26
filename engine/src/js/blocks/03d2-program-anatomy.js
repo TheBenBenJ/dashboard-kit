@@ -1,3 +1,4 @@
+/* Weekly programme in three tiers: the days of the week, the selected session, its body map. */
 function rkProgramStartingKey(ctx, planned) {
   const { week, stateOf, byName } = ctx;
   const today = week.find((day) => day.auj);
@@ -8,17 +9,29 @@ function rkProgramStartingKey(ctx, planned) {
   }
   return rkProgramLatestDayKey(week) || (byName[planned] ? planned : null);
 }
+
 const RK_PROGRAM_REST_LABEL = 'Repos';
 const RK_PROGRAM_REST_KEY_PREFIX = 'repos:';
+
+/** Whether a day opens something: a lived day, or its own programme session (never agenda-only). */
 function rkProgramDaySelectable(ctx, day) {
   if (rkProgramDayHasRecap(day)) return true;
   if (day.agenda || !ctx.byName[day.seance]) return false;
   return ctx.stateOf[day.seance]?.date === day.date;
 }
+
+/**
+ * First tier: every day of the week, so the card keeps one shape whatever the plan holds. Rest and
+ * agenda-only days stay visible but inert.
+ */
 function rkProgramDayItems(ctx) {
   return ctx.week.map((day) => {
     const dayLabel = day.jour.charAt(0).toUpperCase() + day.jour.slice(1) + '.';
+    // A pictogram per day gives each row a shape on desktop, where the tall list looked empty
+    // (it fills the room left): rest or walk, run, strength.
+    // A rest day wears the footsteps: a walk is what fits it.
     const icon = rkProgramDayIcon(day);
+    // football is cardio too, but its ball keeps the club colours on the football screens
     const iconClass = icon === 'ballon' ? 'ico-cardio' : '';
     const base = { day: dayLabel, num: String(day.num), icon, iconClass, today: Boolean(day.auj) };
     if (!rkProgramDaySelectable(ctx, day)) {
@@ -32,6 +45,7 @@ function rkProgramDayItems(ctx) {
     return { ...base, value: recap ? rkProgramDayKey(day) : day.seance, label };
   });
 }
+
 function rkProgramDays(ctx, selected, show) {
   const items = rkProgramDayItems(ctx);
   if (!items.length) return null;
@@ -41,6 +55,8 @@ function rkProgramDays(ctx, selected, show) {
   });
   return rkFillWeekDays(days, items);
 }
+
+/** Sheet of the sessions out of the week; the live nodes keep the latest selection. */
 function rkProgramPicker(title, content) {
   rkOpenSheetModal({
     title,
@@ -55,6 +71,8 @@ function rkProgramPicker(title, content) {
     },
   });
 }
+
+/** Keep the original plan accessible without presenting its targets as today's activity. */
 function rkProgramHeading(session, category, state, status) {
   const adjusted = state?.adapte;
   const walking = adjusted?.forme === 'marche';
@@ -71,6 +89,7 @@ function rkProgramHeading(session, category, state, status) {
   }
   return header;
 }
+
 function rkProgramRenderSession(ctx, name) {
   const session = ctx.byName[name];
   if (!session) return;
@@ -92,6 +111,8 @@ function rkProgramRenderSession(ctx, name) {
   ctx.groupEl.appendChild(layout);
   rkProgramActionBar(ctx, actions);
 }
+
+/** Measure every selectable day and session at the current card width so switching never jumps. */
 function rkProgramSyncHeight(ctx, card) {
   const width = Math.round(ctx.groupEl.getBoundingClientRect().width);
   if (!width) return;
@@ -125,6 +146,7 @@ function rkProgramSyncHeight(ctx, card) {
   }
   ctx.groupEl.style.minHeight = maxHeight > 0 ? Math.ceil(maxHeight) + 'px' : '';
 }
+
 function rkProgramObserveHeight(ctx, card) {
   if (typeof ResizeObserver === 'undefined') return;
   let lastWidth = 0;
@@ -136,6 +158,7 @@ function rkProgramObserveHeight(ctx, card) {
   });
   observer.observe(card);
 }
+
 function rkProgramActionBar(ctx, actions) {
   if (ctx.outsideSegment) {
     actions.appendChild(
@@ -150,15 +173,19 @@ function rkProgramActionBar(ctx, actions) {
   programAppendActions(ctx, actions);
   if (actions.children.length) ctx.groupEl.appendChild(actions);
 }
+
+/** Use exercise keys from the catalogue, never translated labels or inferred muscle groups. */
 function rkProgramExerciseMap(exercise) {
   const primary = exercise.cles || [];
   const secondary = exercise.cles_secondaires || [];
   if (![...primary, ...secondary].some((key) => RK_BODY_MUSCLE_MAP[key])) return null;
   return { principaux: primary, secondaires: secondary };
 }
+
 function rkProgramBodyView(view) {
   const { session, category, mapHost, actions } = view;
   const visual = el('div', 'rk-program-map');
+  /* a phone shows one view behind the session: the back when only back muscles work */
   const setBack = (back) => visual.classList.toggle('back', back);
   const update = (muscles, name) => {
     const primary = muscles?.principaux || [];
@@ -183,6 +210,8 @@ function rkProgramBodyView(view) {
   update(muscles, session.nom);
   return update;
 }
+
+/** Toggle one exercise in place to preserve keyboard focus and the equipment display. */
 function rkProgramStrengthContent(view) {
   const { session, actions, list } = view;
   const exercises = session.exercices || [];
@@ -224,6 +253,7 @@ function rkProgramStrengthContent(view) {
   gear.setAttribute('aria-pressed', 'false');
   actions.prepend(gear);
 }
+
 function rkProgramRunSheet(session, adjusted) {
   rkOpenSheetModal({
     title: session.nom,
@@ -239,6 +269,7 @@ function rkProgramRunSheet(session, adjusted) {
     },
   });
 }
+
 function rkProgramCardioContent(view, state) {
   const { session, actions, list } = view;
   const adjusted = state?.adapte;

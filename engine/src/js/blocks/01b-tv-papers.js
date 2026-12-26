@@ -1,6 +1,15 @@
+// TV schedule and betting links: match TV programmes with the bets, draw the channel badges.
+// Exports renderTvBlock, renderKpisBlock, navigateToItem, indexBets, indexTvMatches, tvExtractTeams.
+// Depends on el, createIcon, rkListRow, rkShortDate, rkRenderCrest (04-ranketta.js) and on
+// window.BRIEF_COURANT set by 03-nav.js.
+
+/** Length of the team-name prefix kept to compare two teams (e.g. "Paris SG" -> "par"). */
 const NAME_KEY_LENGTH = 3;
+/** Highlight time of a jumped-to item, in ms (matches the CSS transition of the target). */
 const HIGHLIGHT_MS = 1800;
+/** Start of the evening, as an "HH:MM" string: a programme from then on is "tonight". */
 const EVENING_START = '18:00';
+/** Order of the sports in the TV guide; a sport left out comes after them, by name. */
 const TV_SPORT_ORDER = [
   'Football',
   'Formule 1',
@@ -14,15 +23,30 @@ const TV_SPORT_ORDER = [
   'Hockey sur glace',
   'Baseball',
 ];
+/** Where this device keeps the sports folded or unfolded by hand in the TV guide, as JSON. */
 const TV_FOLD_KEY = 'rk:tv-sports';
+/** The only sport of the TV guide that is open until the reader chooses. */
 const TV_OPEN_SPORT = 'Football';
+/** Hash multiplier of the channel tint (a small polynomial hash of the name). */
 const TINT_HASH_MULTIPLIER = 31;
+/** Hue circle, in degrees. */
 const HUE_DEGREES = 360;
+/** Saturation and lightness of a channel tint, as an hsl() tail. */
 const TINT_SATURATION_LIGHTNESS = ' 55% 46%';
+/** Number of words of a channel name kept in its badge. */
 const BADGE_MAX_WORDS = 3;
+/** Club and articles dropped from a team name before it is matched (no case rule). */
 const MATCH_STOP_WORD =
   /^(fc|as|sc|cf|ac|sv|rc|us|ca|club|stade|olympique|athletic|de|du|des|la|le|les|et|the|of)$/;
+/** Club and articles dropped from a channel name, case-insensitive. */
 const BADGE_STOP_WORD = /^(fc|as|sc|cf|ac|sv|rc|us|club|de|du|des|la|le|les|et)$/i;
+
+/**
+ * Comparable key of a team name: accents, case and the usual club words removed, each word cut to
+ * NAME_KEY_LENGTH letters, so that "Paris SG" and "PSG" can be matched across sources.
+ * @param {string} [name]
+ * @returns {string}
+ */
 function tvMatchKey(name) {
   const normalizedName = (name || '')
     .toLowerCase()
@@ -33,6 +57,13 @@ function tvMatchKey(name) {
   const words = normalizedName.split(/\s+/).filter((word) => word && !MATCH_STOP_WORD.test(word));
   return words.map((word) => word.slice(0, NAME_KEY_LENGTH)).join(' ');
 }
+/**
+ * True when two matches (each the home and away team names) are the same game, whatever the
+ * order of the teams: the first word of each team key must match.
+ * @param {MatchTeams} teamsA
+ * @param {MatchTeams} teamsB
+ * @returns {boolean}
+ */
 function tvIsSameMatch(teamsA, teamsB) {
   if (!teamsA || !teamsB) return false;
   const keysA = { home: tvMatchKey(teamsA.home), away: tvMatchKey(teamsA.away) };
@@ -47,9 +78,20 @@ function tvIsSameMatch(teamsA, teamsB) {
     (sameWord(keysA.home, keysB.away) && sameWord(keysA.away, keysB.home))
   );
 }
+/**
+ * True for the block of the evening bets.
+ * @param {object} block a wire block
+ * @returns {boolean}
+ */
 function isBetsBlock(block) {
   return block.type === 'liens' && block.titre === 'Paris du soir';
 }
+/**
+ * Lists the evening bets of the brief as `{ teamPair, item, id }` (teams, the link, its anchor
+ * id), ids assigned on the links so a TV row can jump to its bet; memoised on the brief.
+ * @param {object} brief the whole brief
+ * @returns {Array<{ teamPair: MatchTeams, item: object, id: string }>} the bets with teams
+ */
 function indexBets(brief) {
   if (brief._betIndex) return brief._betIndex;
   const out = [];
@@ -67,9 +109,24 @@ function indexBets(brief) {
   brief._betIndex = out;
   return out;
 }
+
+/**
+ * Whether a block is the TV guide of every sport: the football one repeats its rows, which must
+ * not take the same ids.
+ * @param {object} block the block (wire keys `type`, `sport`)
+ * @returns {boolean} true for the whole guide
+ */
 function isFullTvGuide(block) {
   return block.type === 'tv' && !block.sport;
 }
+
+/**
+ * Lists the TV programmes that are matches as `{ teamPair, item, programmeDay, id }`, ids
+ * assigned on the rows so a bet can jump to its programme; memoised on the brief.
+ * @param {object} brief the whole brief
+ * @returns {Array<{ teamPair: MatchTeams, item: object, programmeDay: object, id: string }>}
+ *   the programmes with teams
+ */
 function indexTvMatches(brief) {
   if (brief._tvMatchIndex) return brief._tvMatchIndex;
   const out = [];
@@ -88,6 +145,13 @@ function indexTvMatches(brief) {
   brief._tvMatchIndex = out;
   return out;
 }
+
+/**
+ * Opens the section of a bet or a programme (both are in Sport, in two parts),
+ * scrolls to its row and highlights it for a moment, so that they point at each other.
+ * @param {string} id the row's id, given by indexBets or indexTvMatches
+ * @param {(block: object) => boolean} isSource recognises the block that holds the row
+ */
 function navigateToItem(id, isSource) {
   const { themes } = window.BRIEF_COURANT;
   const position = themes.findIndex((theme) => (theme.blocs || []).some(isSource));
@@ -105,11 +169,23 @@ function navigateToItem(id, isSource) {
     target.classList.remove('cible');
   }, HIGHLIGHT_MS);
 }
+
+/**
+ * Reads the two teams out of a match title (« Lens - PSG »).
+ * @param {string} matchTitle the programme or bet title (wire key)
+ * @returns {MatchTeams|null} the teams, or null when it is not a two-team match
+ */
 function tvExtractTeams(matchTitle) {
   const parts = matchTitle.match(/^(.{2,40}?)\s+[\/\-–]\s+(.{2,40})$/);
   if (!parts || /multiplex/i.test(matchTitle)) return null;
   return { home: parts[1].trim(), away: parts[2].trim() };
 }
+
+/**
+ * The short badge text of a team or channel: initials of its first words.
+ * @param {string} name the team or channel name
+ * @returns {string} e.g. "PSG", "OM"
+ */
 function tvChannelBadge(name) {
   if (/paris-?sg|psg/i.test(name)) return 'PSG';
   let words = name
@@ -125,18 +201,36 @@ function tvChannelBadge(name) {
       .toUpperCase();
   return words[0].slice(0, BADGE_MAX_WORDS).toUpperCase();
 }
+
+/**
+ * A stable colour for a name, from a small hash, so each team keeps its badge colour.
+ * @param {string} name the team or channel name
+ * @returns {string} an hsl() colour
+ */
 function tvChannelTint(name) {
   let hash = 0;
   for (let k = 0; k < name.length; k++)
     hash = (hash * TINT_HASH_MULTIPLIER + name.charCodeAt(k)) >>> 0;
   return 'hsl(' + (hash % HUE_DEGREES) + TINT_SATURATION_LIGHTNESS + ')';
 }
+
+/**
+ * Builds the channel label of a programme, with the long Canal+ name shortened.
+ * @param {string} name the channel name
+ * @returns {HTMLElement} the label
+ */
 function tvRenderChannel(name) {
   const label = name.replace('CANAL+ Ligue 1 Uber Eats', 'Canal+ Ligue 1');
   const badge = el('em', 'chaine', label);
   badge.title = label;
   return badge;
 }
+
+/**
+ * The pictogram of a sport, a football by default.
+ * @param {string} sport the sport name (wire value)
+ * @returns {SVGElement} the icon
+ */
 function tvSportIcon(sport) {
   const iconName =
     {
@@ -157,6 +251,11 @@ function tvSportIcon(sport) {
     }[sport] || 'foot';
   return createIcon(iconName);
 }
+
+/**
+ * The local date and time as the TV days are keyed: `YYYY-MM-DD` and `HH:MM`.
+ * @returns {{ today: string, nowHm: string }} the day key and the time
+ */
 function tvNow() {
   const now = new Date();
   return {
@@ -168,9 +267,24 @@ function tvNow() {
     ].join('-'),
   };
 }
+
+/**
+ * The calendar date of a programme: its own after midnight, else the day it is listed under.
+ * @param {object} day the evening (wire key `date`)
+ * @param {object} item the programme (wire key `date` only after midnight)
+ * @returns {string} YYYY-MM-DD
+ */
 function tvItemDate(day, item) {
   return item.date || day.date;
 }
+
+/**
+ * Where a programme stands at the current time; one that ends after midnight ends the next day.
+ * @param {object} day the evening
+ * @param {object} item the programme (wire keys `heure`, `fin`)
+ * @param {{ today: string, nowHm: string }} clock the current time
+ * @returns {{ live: boolean, past: boolean, coming: boolean }} past needs a known end
+ */
 function tvAiring(day, item, clock) {
   const date = tvItemDate(day, item);
   const now = clock.today + 'T' + clock.nowHm;
@@ -187,6 +301,12 @@ function tvAiring(day, item, clock) {
     coming: start > now,
   };
 }
+
+/**
+ * Groups the programmes of an evening by sport, the most followed first, the others by name.
+ * @param {object[]} items the programmes, in time order
+ * @returns {Array<{ sport: string, items: object[] }>} the groups, each in time order
+ */
 function tvSportGroups(items) {
   const groups = new Map();
   items.forEach((item) => {
@@ -202,10 +322,22 @@ function tvSportGroups(items) {
     .map(([sport, programmes]) => ({ sport, items: programmes }))
     .sort((a, b) => rank(a.sport) - rank(b.sport) || a.sport.localeCompare(b.sport, 'fr'));
 }
+
+/**
+ * Folds or unfolds a box of the guide (an evening or a sport), whose first child is its header.
+ * @param {HTMLElement} box the evening or the sport
+ * @param {boolean} folded whether only its header stays
+ */
 function tvSetFolded(box, folded) {
   box.classList.toggle('replie', folded);
   box.firstElementChild.setAttribute('aria-expanded', String(!folded));
 }
+
+/**
+ * Makes a header act as the button that folds its box, by touch, mouse or keyboard.
+ * @param {HTMLElement} header the header
+ * @param {() => void} onToggle what a press does
+ */
 function tvMakeFoldHeader(header, onToggle) {
   header.classList.add('bascule');
   header.setAttribute('role', 'button');
@@ -218,16 +350,36 @@ function tvMakeFoldHeader(header, onToggle) {
     }
   };
 }
+
+/**
+ * The sports folded or unfolded by hand on this device.
+ * @returns {Object<string, boolean>} whether each is folded, by name
+ */
 function tvFoldChoices() {
   try {
     return JSON.parse(readStorage(TV_FOLD_KEY)) || {};
   } catch (parseError) {
-    return {};
+    return {}; // an unreadable memory: the default state
   }
 }
+
+/**
+ * Whether a sport shows only its header: the choice made on this device, else every sport but
+ * football.
+ * @param {string} sport the sport name
+ * @returns {boolean} true when folded
+ */
 function tvIsSportFolded(sport) {
   return tvFoldChoices()[sport] ?? sport !== TV_OPEN_SPORT;
 }
+
+/**
+ * Folds or unfolds a sport in every evening of the guide, and remembers it on this device: a sport
+ * that is of no interest tonight is of none tomorrow.
+ * @param {HTMLElement} card the guide
+ * @param {string} sport the sport name
+ * @param {boolean} folded whether its programmes are hidden
+ */
 function tvFoldSport(card, sport, folded) {
   writeLocalStorage(TV_FOLD_KEY, JSON.stringify({ ...tvFoldChoices(), [sport]: folded }));
   [...card.querySelectorAll('.tv-bloc')]
@@ -236,6 +388,13 @@ function tvFoldSport(card, sport, folded) {
       tvSetFolded(box, folded);
     });
 }
+
+/**
+ * Builds the rows of some programmes of an evening.
+ * @param {object[]} items the programmes
+ * @param {{ day: object, clock: object }} context the evening and the current time
+ * @returns {HTMLElement} the list
+ */
 function tvBuildList(items, { day, clock }) {
   const list = el('ul');
   items.forEach((item) => {
@@ -243,6 +402,14 @@ function tvBuildList(items, { day, clock }) {
   });
   return list;
 }
+
+/**
+ * Builds a sport of an evening: its header, which folds it, and its programmes.
+ * @param {{ sport: string, items: object[] }} group the group
+ * @param {{ card: HTMLElement, day: object, clock: object }} context the guide, the evening and
+ *   the current time
+ * @returns {HTMLElement} the sport
+ */
 function tvBuildSport(group, { card, day, clock }) {
   const box = el('div', 'tv-bloc');
   box.dataset.sport = group.sport;
@@ -255,6 +422,12 @@ function tvBuildSport(group, { card, day, clock }) {
   tvSetFolded(box, tvIsSportFolded(group.sport));
   return box;
 }
+
+/**
+ * Builds the header of a sport: its pictogram, its name and its number of programmes.
+ * @param {{ sport: string, items: object[] }} group the group
+ * @returns {HTMLElement} the header
+ */
 function tvBuildSportHeader(group) {
   const header = el('h6', 'tv-groupe');
   header.appendChild(tvSportIcon(group.sport));
@@ -262,6 +435,14 @@ function tvBuildSportHeader(group) {
   header.appendChild(el('em', null, String(group.items.length)));
   return header;
 }
+
+/**
+ * Builds the header of a TV day: its label (folds the other days when tapped), and a summary
+ * (live now, next programme or count).
+ * @param {{ day: object, dayPos: number, section: HTMLElement, clock: object }} context the day,
+ *   its position, its section and the current time
+ * @returns {HTMLElement} the header
+ */
 function tvBuildDayHeader(context) {
   const { day, dayPos, section, clock } = context;
   const { today } = clock;
@@ -293,6 +474,13 @@ function tvBuildDayHeader(context) {
   );
   return header;
 }
+
+/**
+ * Builds the picto of a TV row: the two team badges (with crests when known), or the sport icon.
+ * @param {object} item the programme
+ * @param {MatchTeams|null} teams the teams of the match
+ * @returns {HTMLElement} the visual
+ */
 function tvBuildVisual(item, teams) {
   const visual = el('div', 'tv-vis');
   if (teams) {
@@ -317,10 +505,26 @@ function tvBuildVisual(item, teams) {
   }
   return visual;
 }
+
+/**
+ * Sets the tooltip and the accessible name of the agenda star together, so both always say what
+ * the next tap does.
+ * @param {HTMLButtonElement} button the star button
+ * @param {string} text the label
+ */
 function tvSetWishLabel(button, text) {
   button.title = text;
   button.setAttribute('aria-label', text);
 }
+
+/**
+ * The body of a `/tv-wish` request: the key alone to remove a wish, the whole programme to
+ * add one, since the server writes the agenda event from it.
+ * @param {boolean} already true when the programme is already in the agenda
+ * @param {{ day: object, item: object, key: string }} programme the day, the programme and its
+ *   wish key
+ * @returns {object} the request body (wire keys)
+ */
 function tvWishRequestBody(already, programme) {
   const { day, item, key } = programme;
   return already
@@ -337,6 +541,15 @@ function tvWishRequestBody(already, programme) {
         fin: item.fin,
       };
 }
+
+/**
+ * Adds the programme to the agenda or removes it, then marks the row once the server agrees:
+ * the button stays disabled meanwhile so a double tap cannot send two requests.
+ * @param {HTMLButtonElement} button the star button
+ * @param {HTMLElement} row the TV row, which gets the `souhait` class
+ * @param {{ day: object, item: object, key: string }} programme the day, the programme and its
+ *   wish key
+ */
 function tvToggleWish(button, row, programme) {
   const already = row.classList.contains('souhait');
   button.disabled = true;
@@ -357,6 +570,13 @@ function tvToggleWish(button, row, programme) {
       tvSetWishLabel(button, 'Hors ligne');
     });
 }
+
+/**
+ * Shows on every row of a programme whether it is in the agenda: a football match is in the guide
+ * and in the Football part.
+ * @param {string} key the wish key of the programme
+ * @param {boolean} wished whether it is in the agenda
+ */
 function tvMarkWish(key, wished) {
   document.querySelectorAll('.tv-li[data-cle]').forEach((row) => {
     if (row.dataset.cle !== key) return;
@@ -367,6 +587,15 @@ function tvMarkWish(key, wished) {
     tvSetWishLabel(button, wished ? 'Retirer de mon agenda' : 'Ajouter à mon agenda');
   });
 }
+
+/**
+ * Builds the star button that adds a programme to the agenda (or removes it) through the server, on
+ * the right of the row, after time and channel.
+ * @param {HTMLElement} row the TV row, which gets the `souhait` class
+ * @param {{ day: object, item: object, key: string }} programme the day, the programme and its
+ *   wish key
+ * @returns {HTMLButtonElement} the button
+ */
 function tvBuildAgendaButton(row, programme) {
   const button = rkRowAction('Ajouter à mon agenda', {
     icon: 'rk-etoile',
@@ -379,10 +608,21 @@ function tvBuildAgendaButton(row, programme) {
   button.classList.add('tv-souhait');
   return button;
 }
+
+/**
+ * Builds the row of one programme: a rkListRow whose badges are the picto, the match the title, the
+ * sport and channel the subtitle, the time and the agenda star on the right; the « pari » link goes
+ * under the row.
+ * @param {{ day: object, item: object, clock: object }} programme the day, the programme and the
+ *   current time
+ * @returns {HTMLElement} the row
+ */
 function tvBuildRow(programme) {
   const { day, item, clock } = programme;
   const { live, past } = tvAiring(day, item, clock);
   const teams = tvExtractTeams(item.titre);
+  /* the time is out of the trailing chips: on its own on the right, on the line of the teams */
+  /* on air: a green dot before the time, the second line keeps only the channel and the star */
   const timeEl = el('time', 'tv-h' + (live ? ' direct' : ''));
   timeEl.appendChild(el('b', null, rkShortDate(item.heure, 'heure')));
   const row = rkListRow({
@@ -417,6 +657,11 @@ function tvBuildRow(programme) {
   }
   return row;
 }
+
+/**
+ * Marks the rows the user already starred, once the server has answered.
+ * @param {HTMLElement} card the TV card
+ */
 function tvLoadWishes(card) {
   fetch('/tv-wishes', { cache: 'no-store' })
     .then((response) => response.json())
@@ -431,6 +676,15 @@ function tvLoadWishes(card) {
     })
     .catch(() => {});
 }
+
+/**
+ * Renders the TV schedule: one section per evening (today open, the next ones folded), its
+ * programmes grouped by sport, one row per programme, with its bet link and agenda star. Every
+ * programme is shown, the list never scrolls on its own; a wide screen sets it in columns. The
+ * guide of one sport (`sport`) has no sport headers.
+ * @param {object} block the TV block (wire keys `jours`, `titre`, `sous_titre`, `sport`)
+ * @returns {HTMLElement} the card
+ */
 function renderTvBlock(block) {
   const card = el('div', 'carte tv');
   const head = el('div', 'tv-tete');
@@ -439,6 +693,7 @@ function renderTvBlock(block) {
   head.appendChild(titleBox);
   card.appendChild(head);
   const clock = tvNow();
+  /* gives the rows their ids before any bet is drawn */
   if (window.BRIEF_COURANT) indexTvMatches(window.BRIEF_COURANT);
   (block.jours || []).forEach((originalDay, dayPos) => {
     const day = {
@@ -448,6 +703,7 @@ function renderTvBlock(block) {
     if (!day.items.length) return;
     const section = el('div', 'tv-jour' + (dayPos > 0 && day.date > clock.today ? ' replie' : ''));
     section.appendChild(tvBuildDayHeader({ day, dayPos, section, clock }));
+    // Today never collapses: only the days to come and the sports fold.
     if (block.sport) section.appendChild(tvBuildList(day.items, { day, clock }));
     else
       tvSportGroups(day.items).forEach((group) => {
@@ -458,6 +714,12 @@ function renderTvBlock(block) {
   if (SYNC_ENABLED) tvLoadWishes(card);
   return card;
 }
+
+/**
+ * Renders a grid of figures (label, value, note), packed into full rows.
+ * @param {object} block the KPI block (wire keys `items`, `libelle`, `valeur`, `note`)
+ * @returns {HTMLElement} the grid
+ */
 function renderKpisBlock(block) {
   const kpiGrid = el('div', 'kpis');
   block.items.forEach((kpi) => {

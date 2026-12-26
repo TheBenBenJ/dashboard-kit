@@ -1,3 +1,11 @@
+/*
+ * Layout of Sport: every tab opens on a wall of photos (`02b3-sport-wall.js`), Général with the
+ * articles of every sport, the next match and television, the others with their own articles and
+ * their own event; then the cards of the sport. Football gathers what is read before the match in
+ * one card, and the matchday and the standings in another. Each sport keeps one halo.
+ */
+
+/** Halo of each card, a key of `RK_HALOS`, by block type. */
 const SPORT_HALOS = {
   analyse: 'match',
   match: 'match',
@@ -5,22 +13,41 @@ const SPORT_HALOS = {
   bleus: 'bleus',
   tv: 'tele',
 };
+/** The tab a result opens, by the colour of its tile. */
 const SPORT_TONE_PARTS = { foot: 'foot', bleus: 'foot', f1: 'f1', mma: 'omnisports' };
 const SPORT_BETS_HALO = 'paris';
 const SPORT_NEWS_HALO = 'articles';
 const SPORT_HEADLINE = 'À la une';
+/** Blocks without a frame, drawn here from their data (`02b2-sport-cards.js`): their tile, their cards. */
 const SPORT_DRAWN = {
   f1: { tile: sportRaceTile, cards: sportRaceCards },
   mma: { tile: sportFightTile, cards: sportFightCards },
 };
+/** An event farther than this is not on Général; the match takes the large photo the day before. */
 const SPORT_EVENT_DAYS = 14;
 const SPORT_POSTER_DAYS = 1;
+/** Articles on the wall of Général, and tiles at most on the wall of one sport. */
 const SPORT_HOME_ARTICLES = 8;
 const SPORT_TAB_TILES = 7;
+/** Articles beside Ligue 1, under the Bleus: two rows of two photos. */
 const SPORT_BESIDE_ARTICLES = 4;
+
+/**
+ * The tab of a block, the first of its parts.
+ * @param {object} block
+ * @param {Theme} theme
+ * @returns {string}
+ */
 function sportPartOf(block, theme) {
   return String(block.partie || theme.parties[0].id).split(/\s+/)[0];
 }
+
+/**
+ * The framed blocks of the tab, each with its data; two blocks side by side count as two.
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers the blocks' wrappers, in the order of `theme.blocs`
+ * @returns {Array<{ block: object, frame: HTMLElement, part: string }>}
+ */
 function sportCollectCards(theme, wrappers) {
   return (theme.blocs || []).flatMap((block, index) => {
     const frames = wrappers[index] ? [...wrappers[index].querySelectorAll('.rk-cadre')] : [];
@@ -32,16 +59,35 @@ function sportCollectCards(theme, wrappers) {
     }));
   });
 }
+
+/**
+ * Gives a card the halo of its sport, and takes its blurred logo or photo away.
+ * @param {{ block: object, frame: HTMLElement }} card
+ */
 function sportTint({ block, frame }) {
   const isNews = block.type === 'liens';
   const newsHalo = isBetsBlock(block) ? SPORT_BETS_HALO : SPORT_NEWS_HALO;
   sportPaintHalo(frame, isNews ? newsHalo : SPORT_HALOS[block.type]);
 }
+
+/**
+ * Lays a halo on a frame, alone: `rkCardFrame` finds a logo from the title (« Ligue 1 »).
+ * @param {HTMLElement} frame
+ * @param {string} halo a key of `RK_HALOS`
+ * @returns {HTMLElement} the frame
+ */
 function sportPaintHalo(frame, halo) {
   [frame, ...frame.querySelectorAll('.rk-fond-img')].forEach((node) => rkPaintBackdrop(node, null));
   rkPaintHalo(frame, halo);
   return frame;
 }
+
+/**
+ * Several views in one card, one at a time, with the segmented control above them.
+ * @param {Array<{ label: string, node: HTMLElement }>} views
+ * @param {{ name: string, className?: string }} options `name`: what the control switches
+ * @returns {HTMLElement}
+ */
 function sportViews(views, { name, className }) {
   const root = el('div', 'so-views' + (className ? ' ' + className : ''));
   const show = (label) => {
@@ -57,12 +103,19 @@ function sportViews(views, { name, className }) {
       )
     );
   const stage = el('div', 'so-stage');
-  views.forEach((view) => view.node.classList.remove('rk-panneau'));
+  views.forEach((view) => view.node.classList.remove('rk-panneau')); // no card inside the card
   stage.append(...views.map((view) => view.node));
   root.appendChild(stage);
   show(views[0].label);
   return root;
 }
+
+/**
+ * The bets of the evening on one match.
+ * @param {object[]} blocks
+ * @param {object} match
+ * @returns {object[]}
+ */
 function sportMatchBets(blocks, match) {
   const teams = { home: match.domicile, away: match.exterieur };
   return blocks
@@ -70,6 +123,12 @@ function sportMatchBets(blocks, match) {
     .flatMap((block) => block.items || [])
     .filter((bet) => betTeams(bet).away && tvIsSameMatch(betTeams(bet), teams));
 }
+
+/**
+ * What is read before the match: its reading, its line-ups, its bets, in one card.
+ * @param {{ match: object, frame: HTMLElement, reading: HTMLElement|null, bets: object[] }} parts
+ * @returns {HTMLElement|null} null when there is nothing beside the poster
+ */
 function sportMatchCard({ frame, reading, bets }) {
   const views = [];
   const lineups = frame.querySelector('.carte.compos');
@@ -79,7 +138,7 @@ function sportMatchCard({ frame, reading, bets }) {
     const list = el('ul', 'rk-liste');
     bets.forEach((bet, index) => {
       const row = renderBetRow({ bet, index, oneDay: true });
-      row.removeAttribute('id');
+      row.removeAttribute('id'); // the row of « Paris du soir » keeps the anchor
       list.appendChild(row);
     });
     views.push({ label: 'Paris', node: list });
@@ -91,6 +150,13 @@ function sportMatchCard({ frame, reading, bets }) {
     content: sportViews(views, { name: 'Avant le match' }),
   });
 }
+
+/**
+ * The league in one card (Ligue 1, or the club's): the matchday and the standings, at the same height beside another card so
+ * that nothing moves; on a phone each view has its own height.
+ * @param {Array<{ block: object, frame: HTMLElement }>} cards
+ * @returns {HTMLElement|null}
+ */
 function sportLeagueCard(cards) {
   if (cards.length < 2) return cards.length ? cards[0].frame : null;
   const views = cards.map(({ block, frame }) => ({
@@ -104,6 +170,14 @@ function sportLeagueCard(cards) {
     content: sportViews(views, { name, className: 'so-even' }),
   });
 }
+
+/**
+ * The articles of a tab, each once: those of « À la une » first, in the order the build gave them
+ * (`core/sport_articles.py`), then the others, the latest first.
+ * @param {Theme} theme
+ * @param {string} part Général takes the headlines of every sport, a tab only its own
+ * @returns {LinkItem[]}
+ */
 function sportArticles(theme, part) {
   const lists = theme.blocs.filter((block) => block.type === 'liens' && !isBetsBlock(block));
   const itemsOf = (blocks) => blocks.flatMap((block) => block.items || []);
@@ -119,6 +193,12 @@ function sportArticles(theme, part) {
     return !seen.has(link) && seen.add(link);
   });
 }
+
+/**
+ * A column of cards beside a tall one; the last card fills what is left.
+ * @param {Array<HTMLElement|null>} cards
+ * @returns {HTMLElement|null}
+ */
 function sportColumn(cards) {
   const present = cards.filter(Boolean);
   if (present.length < 2) return present[0] || null;
@@ -126,6 +206,15 @@ function sportColumn(cards) {
   column.append(...present);
   return column;
 }
+
+/**
+ * The next match as a tile: its poster on the photo of the stadium the day before and the day of the
+ * match, a countdown until then.
+ * @param {object} context see `sportOverview`
+ * @param {{ facts?: object[], maxDays?: number, onOpen?: () => void }} options `facts`: rows of a tall
+ *   countdown; `maxDays`: a match farther than this is left out
+ * @returns {{ poster?: HTMLElement, countdown?: HTMLElement }} empty without a match to come
+ */
 function sportMatchTile({ theme, match, today }, { facts, maxDays = Infinity, onOpen }) {
   if (!match || !match.date || !match.domicile) return {};
   const days = sportDaysUntil(match.date, today);
@@ -147,6 +236,13 @@ function sportMatchTile({ theme, match, today }, { facts, maxDays = Infinity, on
   };
   return { countdown: sportCountTile(event, { today, facts, onOpen }) };
 }
+
+/**
+ * The countdowns to the events of the other sports, two weeks ahead at most.
+ * @param {object} context see `sportOverview`
+ * @param {string} [part] only the events of a tab
+ * @returns {HTMLElement[]}
+ */
 function sportEventTiles({ theme, today, open }, part) {
   return sportNextEvents(theme.blocs)
     .filter((event) => sportDaysUntil(event.when, today) <= SPORT_EVENT_DAYS)
@@ -155,6 +251,13 @@ function sportEventTiles({ theme, today, open }, part) {
       sportCountTile(event, { today, onOpen: part ? undefined : () => open(event.part) })
     );
 }
+
+/**
+ * Général: the wall, where every sport meets, the bets of the evening when there are some, then the
+ * other articles.
+ * @param {object} context see `sportOverview`
+ * @returns {Array<HTMLElement|null>}
+ */
 function sportHomeRows(context) {
   const { theme, cards, today, open } = context;
   const articles = sportArticles(theme, theme.parties[0].id);
@@ -189,6 +292,12 @@ function sportHomeRows(context) {
     sportFollowingWall(sportFreshArticles(wall.left, today), today),
   ];
 }
+
+/**
+ * What a tall countdown says about the match, besides its day.
+ * @param {object} match the `match` block
+ * @returns {Array<{ label: string, value: string }>}
+ */
 function sportMatchFacts(match) {
   return [
     { label: 'Compétition', value: match.competition },
@@ -197,6 +306,13 @@ function sportMatchFacts(match) {
     { label: 'Forme', value: sportPosterForm(match.forme || []) },
   ].filter((fact) => fact.value);
 }
+
+/**
+ * Football: its wall, what is read before the match, television, Ligue 1 beside the Bleus and four
+ * photos, then the other articles.
+ * @param {object} context see `sportOverview`
+ * @returns {Array<HTMLElement|null>}
+ */
 function sportFootballRows(context) {
   const { theme, cards, match, today } = context;
   const mine = cards.filter(({ part }) => part === 'foot');
@@ -233,6 +349,14 @@ function sportFootballRows(context) {
     sportFollowingWall(others.slice(SPORT_BESIDE_ARTICLES), today),
   ];
 }
+
+/**
+ * Any other tab: the wall of its sport with the tile of its event, its cards, its other blocks, then
+ * the other articles.
+ * @param {object} context see `sportOverview`
+ * @param {string} part
+ * @returns {Array<HTMLElement|null>}
+ */
 function sportPlainRows({ theme, cards, today }, part) {
   const block = theme.blocs.find(
     (candidate) => SPORT_DRAWN[candidate.type] && sportPartOf(candidate, theme) === part
@@ -250,6 +374,13 @@ function sportPlainRows({ theme, cards, today }, part) {
     sportFollowingWall(sportFreshArticles(wall.left, today), today),
   ];
 }
+
+/**
+ * Lays out Sport, tab by tab. A block without a frame (a note) keeps its place under the layout.
+ * @param {HTMLElement} section
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers the blocks' wrappers, in the order of `theme.blocs`
+ */
 function sportOverview(section, theme, wrappers) {
   if (!theme.parties || !theme.parties.length) return;
   const cards = sportCollectCards(theme, wrappers);
@@ -281,6 +412,13 @@ function sportOverview(section, theme, wrappers) {
     if (isPlaced || SPORT_DRAWN[block.type]) wrapper.remove();
   });
 }
+
+/**
+ * The strip of figures repeated the posters and the last results: only what they do not say stays.
+ * @param {HTMLElement} wrapper the block of the figures
+ * @param {Theme} theme
+ * @param {HTMLElement} home the page of Général
+ */
 function sportKeepResults(wrapper, theme, home) {
   const told = /^(prochain|les bleus|dernier match)/i;
   const items = theme.blocs

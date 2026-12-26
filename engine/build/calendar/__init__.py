@@ -1,4 +1,9 @@
-"""Calendar grid, weather, daily KPIs, week summary, and daily overview."""
+"""Calendar grid, weather, daily KPIs, week summary, and daily overview.
+
+This module keeps every reader of stores and configuration (the tests patch `CONFIG`, `DAY_DATA`, `WEB_DATA`,
+`store_path` and `mma_agenda_evenings` here); the pure pieces live in `build/calendar/grid.py`,
+`build/calendar/week.py` and `build/calendar/today.py`, and the names other modules read are re-exported.
+"""
 
 from __future__ import annotations
 
@@ -87,24 +92,29 @@ from core.paths import store_path
 
 LOGGER = logging.getLogger(__name__)
 
+# Daily step goal used when `sante.objectif_pas` is not set in routine-config.json (steps per day).
 DEFAULT_STEP_GOAL = 8000
 
-WEEKDAY_ABBREVIATION_LENGTH = 3
-TEAM_PREFIX_LENGTH = 4
-MIN_SHORT_LABEL_LENGTH = 4
+# Named values of the calendar builder: each one says what the number counts.
+WEEKDAY_ABBREVIATION_LENGTH = 3  # "lun", "mar", ...
+TEAM_PREFIX_LENGTH = 4  # leading letters of a team name used to match it across sources
+MIN_SHORT_LABEL_LENGTH = 4  # a short name shorter than this is not used as a label
 
+# Run slot scoring (run_slot): the best two-hour window minimises
+# rain % + temperature gap to the ideal x weight + wind above the comfortable speed.
 RUN_SLOT_FIRST_HOUR = 7
 RUN_SLOT_LAST_HOUR = 20
 RUN_IDEAL_TEMPERATURE_C = 14
 RUN_TEMPERATURE_PENALTY_PER_C = 2.5
 RUN_COMFORT_WIND_KMH = 20
-RUN_WINDY_KMH = 25
+RUN_WINDY_KMH = 25  # wind worth mentioning in the slot text
 RUN_RAIN_GOOD_PERCENT = 30
 RUN_RAIN_ALERT_PERCENT = 60
-RAIN_NOTICEABLE_PERCENT = 50
+RAIN_NOTICEABLE_PERCENT = 50  # half-day rain probability that deserves a mention in the weather line
 
-MAX_PLAUSIBLE_AGE_YEARS = 110
+MAX_PLAUSIBLE_AGE_YEARS = 110  # a birthday age at or above this is treated as a typo and not shown
 
+# Race-time projection looks at the best measurable run of the last 8 weeks.
 RUN_PROJECTION_WINDOW_DAYS = 56
 
 
@@ -153,7 +163,7 @@ def today_weather() -> dict[str, Any] | None:
     if not days:
         return None
     today_weather = days[0]
-    told = [x for x in today_weather["heures"] if x["p"] is not None]
+    told = [x for x in today_weather["heures"] if x["p"] is not None]  # some services give no chance of rain
     afternoon = [x for x in told if "12:00" <= x["h"] <= "19:00"]
     morning = [x for x in told if "07:00" <= x["h"] < "12:00"]
     moment = ""
@@ -847,7 +857,13 @@ def _collect_today_schedule_items(
 
 
 def _add_tile_priorities(priorities: list[TodayPriority]) -> None:
-    """Add the day tiles that no existing priority already covers (by shared words or amount)."""
+    """Add the day tiles that no existing priority already covers (by shared words or amount).
+
+    Called before `reconcile_home_items()` deduplicates `tuiles`. This function adds tiles
+    to `priorities` that don't overlap with existing priorities (by shared words or amount).
+    The final deduplication across all three home sections is applied later by
+    `reconcile_home_items()` in `DashboardBuilder._reconcile_home()`.
+    """
 
     def already_present(title: str) -> bool:
         """True when a priority already shares two long words or the amount with `title`."""

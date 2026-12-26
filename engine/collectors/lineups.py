@@ -1,5 +1,22 @@
 #!/usr/bin/env python3
-"""Collect the lineups of the followed club's next match into `compos.json` for `build_site.py`."""
+"""Collect the lineups of the followed club's next match into `compos.json` for `build_site.py`.
+
+- Probable lineups (the club): its own paper first (`club.press_feed` of config/owner.json,
+  articles summarizing L'Équipe,
+  Ouest-France, or Le Parisien), parsed by the local model with a strict JSON schema restricted to
+  official squad names; otherwise Rue des joueurs, also used for the opponent. Checked against the
+  official matchday squad published on the club's site.
+- Official lineups: LFP (`ligue1.com`) for Ligue 1, ESPN public API for other competitions, polled
+  from 100 minutes before kickoff until 15 minutes after.
+- Matchday articles: the club's paper and Ouest-France RSS feeds from the last 36 hours.
+
+Players are ordered in French press convention: goalkeeper, then defence, midfield, attack, from
+right to left from the team's perspective on each line.
+
+Layout: this file assembles the state and runs `main`; the sources live in `collectors/sports/lineups/`: `official`
+(schedule, rosters, ESPN and LFP sheets), `press` (Rue des joueurs, club squad, press articles, local model), `text`
+(pure name and line helpers), `model` (constants) and `seams` (HTTP, clock, files: the one place tests patch).
+"""
 
 from __future__ import annotations
 
@@ -13,11 +30,12 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+# A collector started by its path has only collectors/ on sys.path: the sibling modules and `core` need ROOT.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.sports.lineups import seams
-from collectors.sports.lineups.model import (
+from collectors.sports.lineups import seams  # noqa: E402
+from collectors.sports.lineups.model import (  # noqa: E402
     ARTICLE_WINDOW_HOURS,
     CLUB,
     CLUB_TEAM_ID,
@@ -36,8 +54,8 @@ from collectors.sports.lineups.model import (
     Match,
     Player,
 )
-from collectors.sports.lineups.official import fetch_roster, match_sheet, next_match
-from collectors.sports.lineups.press import (
+from collectors.sports.lineups.official import fetch_roster, match_sheet, next_match  # noqa: E402
+from collectors.sports.lineups.press import (  # noqa: E402
     articles_of,
     check_against_squad,
     club_squad,
@@ -46,8 +64,8 @@ from collectors.sports.lineups.press import (
     sro_article_body,
     sro_articles,
 )
-from collectors.sports.lineups.seams import say
-from collectors.sports.lineups.text import display_name, find_player, format_clock
+from collectors.sports.lineups.seams import say  # noqa: E402
+from collectors.sports.lineups.text import display_name, find_player, format_clock  # noqa: E402
 
 
 def _collect_sources(result: dict, m: dict, club_side: str) -> list[tuple[str, str]]:
@@ -241,12 +259,13 @@ def assemble_probable(state: dict, m: Match) -> dict:
                 "note": " ".join(note),
             }
     check = bool(rdj and rdj.get("controle_groupe"))
-    press: Any
+    press: Any  # the press lineup dict, or None when the press has nothing for the club
     press, press_checked = _apply_press_club(state, club_side, rdj, result)
     if press_checked or (press and result.get(club_side, {}).get("source", "").startswith(CLUB.press_name)):
         check = press_checked
     sources = _collect_sources(result, m, club_side)
     if len(sources) == 1:
+        # A single source comes from Rue des joueurs or the press; the empty clock is unreachable insurance.
         read_time = rdj["releve_a"] if rdj else (press or {}).get("date")
         read_at = format_clock(read_time) if read_time else ""
         summary = f"Onze probables de {sources[0][1]}, relevés à {read_at}."
@@ -286,7 +305,7 @@ def _is_followed(match: dict) -> bool:
 
 def _refresh_schedule(state: dict, attempts: dict, now: datetime.datetime, errors: list[str]) -> tuple[dict, dict]:
     m = state.get("match")
-    if m and not _is_followed(m):
+    if m and not _is_followed(m):  # another club was chosen in the settings
         state, attempts, m = {}, {}, None
     past = (
         m is not None
@@ -299,6 +318,7 @@ def _refresh_schedule(state: dict, attempts: dict, now: datetime.datetime, error
     try:
         fresh = next_match()
         if (fresh and (not m or fresh["id"] != m["id"])) or (not fresh and past):
+            # New match: reset state while keeping the previous match's lineups for its card until next brief.
             previous = (
                 {k: state[k] for k in ("match", "officielle", "probable", "articles") if k in state}
                 if state.get("officielle") or state.get("probable")
@@ -390,7 +410,7 @@ def _refresh_articles_and_press(
     start = time.time()
     for a in to_read if model else []:
         if time.time() - start > PRESS_READING_BUDGET_SECONDS:
-            break
+            break  # `refresh.py` enforces a 60 s timeout; remaining articles wait for the next pass.
         try:
             o = press_eleven(
                 sro_article_body(a["lien"]), names, model, (state.get("effectifs") or {}).get(CLUB_TEAM_ID, [])

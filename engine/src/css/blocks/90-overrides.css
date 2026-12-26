@@ -1,3 +1,7 @@
+/* ======== Portrait screen (9:16) and medium widths, side menu open ======== At 1,015 px wide, the page only keeps
+   around 700 px beside the menu. Driven by viewport width, components kept their 1,440 px layout and broke words
+   ("Di/ma/nc/he", "48 312 / €"). They now size to their own width via named containers placed from 861 px up: phone
+   keeps its rules, and no unnamed @container is hijacked (each has its closest container). */
 @media (min-width: 861px) {
   body.rk .rk-kpis:not(.rk-kpis-fixe) {
     container: rk-bandeau / inline-size;
@@ -9,7 +13,8 @@
     container: rk-barre / inline-size;
   }
 }
-
+/* figure strip (rkBandeau): each cell keeps 170 px of content; below 1,090 px strip width, five cells as 3 + 2; below 876, four as 2 × 2 and six or more in
+   two columns; below 661, three as 2 + 1. Figure keeps a single size across the strip (wider second row would otherwise jump to large figure alone) */
 @container rk-bandeau (max-width: 960px) {
   body.rk .rk-kpis-in:has(> .rk-kpi:nth-child(5):last-child) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -116,19 +121,19 @@
     padding-left: 0;
   }
 }
-
+/* "À la une" in one row: four cards of at least 210 px, otherwise two full rows (rangeesPleines counts columns allowed by rule) */
 @media (min-width: 861px) {
   body.rk .magazine.ligne {
     grid-template-columns: repeat(auto-fill, minmax(max(210px, calc((100% - 42px) / 4)), 1fr));
   }
 }
-
+/* two side-by-side blocks (.deux): at least 420 px each, stacked otherwise (at 1,015 px, two 340 px charts) */
 @media (min-width: 861px) and (max-width: 1100px) {
   body.rk .deux {
     grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)) !important;
   }
 }
-
+/* a tall block facing a pile of short ones (heart of the day | journal, doctor's dossier) */
 @media (min-width: 1101px) {
   body.rk .deux.pile {
     grid-template-rows: auto 1fr;
@@ -155,7 +160,8 @@
     border-top: 1px solid var(--rk-bord-2);
   }
 }
-
+/* ======== Solid icons and no blue text: outlined icons and blue text on white or black are hard to read ======== */
+/* B1: a solid icon (ICONES_PLEINS, RK_I_PLEINS, plein class) is a shape in the icon's color, with no stroke, regardless of its container's rule */
 svg.plein,
 svg.plein * {
   fill: currentColor !important;
@@ -165,7 +171,10 @@ body.rk .sy-sch svg.ico.plein,
 body.rk .sy-sch svg.ico.plein * {
   fill: var(--hc, var(--rk-bleu)) !important;
 }
-
+/* diagram: host's color, which was inherited through the stroke */
+/* A1: no blue text. Text in black, white or grey; blue moves into a shape: the active tab's underline, a solid icon, a dot, a link's neutral chip.
+   "Active" style here only: the tab (.rk-onglets), the chosen segmented-control option (.rk-seg, raised as before), the link-button (neutral chip on .rk-docs a and Refresh, blue icon);
+   to try A2 (solid blue pills, white text), set RK_ACCENT='a2' in the script: the body.rk-a2 rules right below take over */
 body.rk .rk-onglets button[aria-selected='true'] {
   color: var(--rk-texte) !important;
   font-weight: 600;
@@ -252,7 +261,7 @@ body.rk.rk-a2 .jour-agenda .sem-jour .pt .itin .ico,
 body.rk.rk-a2 .carte.lien.depliable .ouvre .ico {
   color: #fff;
 }
-
+/* A1, the rest: what used to be written in blue switches to text (title, figure, word) or grey (relative time, source, account); a must-watch fixture keeps a blue dot before its time */
 body.rk .jour-agenda .sem-jour .pt > time .dans {
   color: var(--rk-t3);
 }
@@ -265,7 +274,8 @@ body.rk .affiche small {
 body.rk .affiche .rebours {
   color: var(--rk-texte) !important;
 }
-
+/* on the darkened stadium photo the countdown stays white, as the rest of the poster: the text colour of the light
+   theme left « J-3 » dark on dark */
 body.rk .affiche.photo .rebours {
   color: #fff !important;
 }
@@ -282,7 +292,9 @@ body.rk .jour-agenda .sem-jour .pt.lien:hover b,
 body.rk .rk-lien:hover {
   color: var(--rk-texte) !important;
 }
-
+/* top bar: full name (at 1,015 px, with weather, "Mis à jour" and "1 ticket à valider", only the logo remained). Measured: brand 180 px, weather 130,
+   "Mis à jour à 14 h 57" 177, one alert 182; when space runs out, in order: "Mis à jour" yields to an alert (alert means action needed),
+   then weather drops to temperature only, then alert drops to count only, like on phone; without alert, time only and temperature */
 @container rk-barre (max-width: 1039px) {
   body.rk .rk-filtres:has(.tk-pil):has(.rk-batt) > .rk-maj {
     display: none;
@@ -318,7 +330,7 @@ body.rk .rk-lien:hover {
     display: inline;
   }
 }
-
+/* ---- sheet = mobile-app-style sheet: rkFiche only, a single sheet for all sheets; phone: slides up from bottom, handle, dimmed backdrop; large screen: centered modal; list row: grey chevron, touch feedback, hairlines starting after the icon ---- */
 body.rk .rk-lecteur.rk-fiche {
   background: rgba(0, 0, 0, calc(0.46 * var(--rk-f-voile, 1)));
   backdrop-filter: none;
@@ -374,7 +386,8 @@ body.rk .rk-f-poignee {
   opacity: 0.55;
   flex: none;
 }
-
+/* sheet header: title then a grey context line, round close button; no pictogram and no band: it sits on the sheet's
+   surface, the hairline only once the body scrolls */
 body.rk .rk-f-tete {
   position: relative;
   flex: none;
@@ -460,7 +473,9 @@ body.rk .rk-fiche-dl {
   gap: 0;
   margin: 0 0 12px;
 }
-
+/* Short rows keep label on the left and value (with optional icon/chevron) right-aligned;
+   long sentences, multi-line values, and commands stack full-width under their label (`.rk-f-long`)
+   so prose and commands read left-to-right cleanly without offset icons. */
 body.rk .rk-fiche-dl .rk-f-kv {
   display: flex;
   align-items: center;
@@ -537,7 +552,8 @@ body.rk .rk-f-chev {
   color: var(--rk-t4);
   transform: rotate(-90deg);
 }
-
+/* the footer sits on the sheet's own surface, without a band; the panel alone keeps clear of the
+   iPhone's home indicator (counted twice, it left an empty strip under the buttons) */
 body.rk .rk-f-pied {
   flex: none;
   display: flex;
@@ -552,7 +568,8 @@ body.rk .rk-f-pied:empty {
 body.rk .rk-fiche-corps:has(+ .rk-f-pied:not(:empty)) {
   padding-bottom: 14px;
 }
-
+/* actions of a sheet: each one a row of text with a chevron, the primary one alone a full button at the end; no
+   pictogram nor logo on a button */
 :root body.rk .rk-f-pied > .rk-btn {
   max-width: none;
   margin: 0;
@@ -597,7 +614,7 @@ body.rk .rk-fiche-corps:has(+ .rk-f-pied:not(:empty)) {
 :root body.rk .rk-f-pied > .rk-btn.bleu:first-child:last-child {
   margin-top: 0;
 }
-
+/* what is to be done, before the summary */
 body.rk .rk-fiche .rk-f-zone > p.rk-f-lead {
   margin: 0 0 8px;
   color: var(--rk-texte);
@@ -673,7 +690,7 @@ body.rk .rk-fiche-corps ul.rk-liste {
 body.rk .rk-fiche-corps ul.rk-liste > .rk-li {
   padding: 10px 0;
 }
-
+/* rows that hold a field (`.rk-f-form`): no grey block */
 body.rk .rk-fiche-corps ul.rk-liste.rk-f-form {
   background: none;
   border-radius: 0;
@@ -681,7 +698,7 @@ body.rk .rk-fiche-corps ul.rk-liste.rk-f-form {
 body.rk .rk-fiche-corps ul.rk-liste.rk-f-form > .rk-li {
   padding: 8px 0;
 }
-
+/* the browser's up / down arrows inside a number field */
 body.rk input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
@@ -691,7 +708,7 @@ body.rk input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-
+/* two lists in a row stay two blocks (the merchant switch was glued under the categories) */
 body.rk .rk-fiche-corps ul.rk-liste + ul.rk-liste {
   margin-top: 14px;
 }
@@ -707,7 +724,8 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
   body.rk .rk-fiche .rk-lect-pan,
   body.rk .rk-fiche .rk-lect-pan:has(.rk-pc-frise),
   body.rk .rk-fiche .rk-lect-pan:is(.sy-large, .tk-large) {
-
+    /* floating sheet: off every edge, rounded like the cards; with its 12 px of padding, the bottom margin keeps the
+       buttons above the iPhone's home indicator */
     width: calc(100% - 16px) !important;
     max-height: 88vh;
     max-height: 88dvh;
@@ -731,7 +749,7 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
   body.rk .rk-f-pied {
     padding: 0 16px 4px;
   }
-
+  /* leaves « Abonnements et services » whole on an iPhone */
   body.rk .rk-f-form .env-champ {
     width: 96px;
     padding: 0 8px;
@@ -745,6 +763,7 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
   }
 }
 
+/* cards-no-grey-borders */
 :root body.rk .panneau > header .actualiser {
   background: var(--rk-relief) !important;
   border: 0 !important;
@@ -757,7 +776,8 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
 :root[data-theme='dark'] body.rk {
   --rk-bord: transparent;
   --rk-bord-2: transparent;
-
+  /* the unfilled part of a gauge, a tick row or a mini week: a fill, not a border */
+  /* the line between two days of a calendar: drawn, not a card border */
   --rk-filet: color-mix(in srgb, var(--rk-t4) 30%, transparent);
   --rk-piste: color-mix(in srgb, var(--rk-t4) 26%, var(--rk-panneau));
   --rk-relief-bord: transparent;
@@ -776,6 +796,7 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
   box-shadow: none !important;
 }
 
+/* Shared home card frame; lists keep their own row layout. */
 :root body.rk .rk-cadre:has(> .rk-contenu > .affiche) {
   padding: 0 !important;
   overflow: hidden;
@@ -837,6 +858,7 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
   }
 }
 
+/* kpi-row-fit */
 :root body.rk .rk-kpis-in {
   overflow-x: visible;
   gap: 10px !important;
@@ -846,10 +868,12 @@ body.rk :is(.rk-lc, .rk-sc-l) .rk-li > .rk-li-chev {
   flex: 1 1 0;
 }
 
+/* light-surface-contrast */
 :root:not([data-theme='dark']) body.rk :is(.rk-barre, .rk-onglets) {
   background: #f5f5f5 !important;
 }
 
+/* Relief des cadres de blocs, y compris lorsque les contours sont masqués. */
 :is(:root, :root[data-theme='dark']) body.rk .rk-cadre.rk-cadre,
 :is(:root, :root[data-theme='dark']) body.rk #tuiles > .afaire,
 :is(:root, :root[data-theme='dark']) body.rk .rk-kpis.accueil,

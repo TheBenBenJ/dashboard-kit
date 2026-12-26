@@ -1,4 +1,8 @@
-"""Pure pieces of the car financing section: reading points, milestones, tables, KPIs, charts, documents."""
+"""Pure pieces of the car financing section: reading points, milestones, tables, KPIs, charts, documents.
+
+`build_car_loan_section` in `build/wealth/__init__.py` reads the contract store and the configuration (which the tests
+patch there) and assembles these pieces.
+"""
 
 from __future__ import annotations
 
@@ -26,8 +30,8 @@ from core.models import (
     TwoColumnBlock,
 )
 
-CONTRACT_SECOND_TITLE_ROW = 8
-EMPTY_BRAND_SLOTS = 7
+CONTRACT_SECOND_TITLE_ROW = 8  # row index of the second title in the contract table
+EMPTY_BRAND_SLOTS = 7  # blank brand cells between the lender and the vehicle in the contract table
 CAR_CT_AGE_YEARS = 4
 
 

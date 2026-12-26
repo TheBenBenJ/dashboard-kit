@@ -1,5 +1,11 @@
+/*
+ * Patrimoine › Bilan: the net worth, its ring and the list of what is owned in one card, then two
+ * column charts. No gauge nor cursor. It rearranges the framed
+ * blocks of the part, whose data also feeds Home and the Reading view.
+ */
 const WEALTH_DETAIL_TITLE = 'Détail des actifs et de la dette';
 const WEALTH_FUND_TITLE = 'Ta trésorerie de précaution';
+/** Rows of the detail table (wire labels) the list is made from. */
 const WEALTH_ROWS = {
   home: 'Immobilier net',
   savings: 'Épargne et trésorerie',
@@ -7,16 +13,28 @@ const WEALTH_ROWS = {
   carCredit: 'Crédit de la voiture',
   total: 'Patrimoine net total',
 };
+/** Parts of the ring (wire names), whose colours the list takes. */
 const WEALTH_PARTS = {
   home: 'Immobilier net',
   savings: 'Liquidités',
   investments: 'Bourse',
   goods: "Biens d'usage",
 };
+/** The investments in the list, whose amount follows the prices (02h2-live-worth.js). */
 const WEALTH_INVESTED_NAME = 'Placements';
 const WEALTH_PERCENT = 100;
 const WEALTH_THOUSAND = 1000;
+/** Thousands of euros from which the decimal goes. */
 const WEALTH_WHOLE_FROM = 100;
+
+/**
+ * Lays out the part. Without its ring, its figures or its detail, the blocks stay as they are.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ * @returns {Array<Object>|undefined} the assets of its list, in order (see wealthAssets)
+ */
 function layoutWealth(section, theme, wrappers) {
   const cards = theme.blocs.map((block, index) => ({ block, wrapper: wrappers[index] }));
   const inPart = cards.filter(({ block, wrapper }) => {
@@ -53,6 +71,14 @@ function layoutWealth(section, theme, wrappers) {
   });
   return assets;
 }
+/**
+ * What is owned, the biggest first, each with the colour of its part of the ring.
+ *
+ * @param {{rows: Array<Array<string>>, brands: Array<string|null>, segments: Array<Object>,
+ *   points: Array<Object>, carLoan?: KpiBlock}} wealth - rows: Poste, Valeur, Source
+ * @returns {Array<{name: string, brand: string|null, value: string, amount: number, color: string,
+ *   note: string, figures: Array<Object>, text: string}>}
+ */
 function wealthAssets({ rows, brands, segments, points, carLoan }) {
   const indexOf = (name) => rows.findIndex(([label]) => label === name);
   const point = (title) => (points.find((entry) => entry.titre === title) || {}).texte || '';
@@ -107,10 +133,22 @@ function wealthAssets({ rows, brands, segments, points, carLoan }) {
   }
   return assets.sort((a, b) => b.amount - a.amount);
 }
+/**
+ * @param {Array<string>} row - Poste, Valeur, Source of what the home is worth once repaid
+ * @returns {Array<{label: string, value: string}>} the range of its estimate, when there is one
+ */
 function wealthSpread([, , source]) {
   const spread = source.match(/^fourchette (.*)$/);
   return spread ? [{ label: 'À toi, selon l’estimation', value: spread[1] }] : [];
 }
+/**
+ * The car is worth its estimate minus what its loan still costs, like the flat.
+ *
+ * @param {Array<string>} good - Poste, Valeur, Source
+ * @param {Array<string>} credit - the row of its loan
+ * @param {KpiBlock} [carLoan] - the figures of the « Emprunt voiture » tab, the balance first
+ * @returns {{amount: number, value: string, note: string, figures: Array<Object>}}
+ */
 function wealthNetOfCredit([, estimate], [, credit], carLoan) {
   const debt = credit.replace(/^\u2212\s*/, '');
   const amount = rkParseNumber(estimate) - rkParseNumber(debt);
@@ -128,6 +166,13 @@ function wealthNetOfCredit([, estimate], [, credit], carLoan) {
     ],
   };
 }
+/**
+ * « Ton patrimoine »: the total, two landmarks and the ring beside the list, which is its legend.
+ *
+ * @param {{figures: Array<KpiItem>, comparison?: BarsBlock, ring: HTMLElement,
+ *   assets: Array<Object>}} parts
+ * @returns {HTMLElement}
+ */
 function buildWealthCard({ figures, comparison, ring, assets }) {
   const content = el('div', 'rk-contenu bk-ana-in');
   const side = el('div');
@@ -151,6 +196,11 @@ function buildWealthCard({ figures, comparison, ring, assets }) {
   content.appendChild(list);
   return rkCard({ className: 'bk-ana', title: 'Ton patrimoine', content });
 }
+/**
+ * @param {Array<KpiItem>} figures
+ * @param {BarsBlock} [comparison] - its first value is the owner's, the second the median
+ * @returns {Array<{label: string, value: string, note: string}>}
+ */
 function wealthLandmarks(figures, comparison) {
   const landmarks = [];
   if (comparison) {
@@ -166,6 +216,11 @@ function wealthLandmarks(figures, comparison) {
   if (months) landmarks.push({ label: 'Trésorerie', value: months, note: rest });
   return landmarks;
 }
+/**
+ * @param {Object} asset - see wealthAssets
+ * @param {number} share - percent of the total
+ * @returns {HTMLElement}
+ */
 function buildWealthRow(asset, share) {
   const title = el('b');
   const dot = el('i', 'pat-point');
@@ -186,6 +241,10 @@ function buildWealthRow(asset, share) {
     },
   });
 }
+/**
+ * @param {Object} asset - see wealthAssets
+ * @param {number} share - percent of the total
+ */
 function openWealthSheet(asset, share) {
   const part = { label: 'Part du patrimoine', value: formatNumber(share, 0) + '\u00a0%' };
   rkOpenSheetModal({
@@ -201,6 +260,12 @@ function openWealthSheet(asset, share) {
     },
   });
 }
+/**
+ * « Face aux Français »: the median, the owner, and the average, drawn at its middle when it is a range.
+ *
+ * @param {BarsBlock} block - values: the owner's, the median, the average or its two ends
+ * @returns {HTMLElement}
+ */
 function buildWealthComparison(block) {
   const [own, median, low, high = low] = block.series[0].valeurs;
   const from = high === low ? '' : formatNumber(low / WEALTH_THOUSAND, 0) + ' à ';
@@ -214,6 +279,12 @@ function buildWealthComparison(block) {
     content: buildWealthChart(block.series[0].couleur, columns),
   });
 }
+/**
+ * « Ta trésorerie de précaution »: the median and six months of fixed charges when they are known.
+ *
+ * @param {BarsBlock} block - values: the owner's, then the landmarks named by `categories`
+ * @returns {HTMLElement}
+ */
 function buildWealthFund(block) {
   const [own] = block.series[0].valeurs;
   const valueOf = (start) => {
@@ -234,10 +305,22 @@ function buildWealthFund(block) {
     content: buildWealthChart(block.series[0].couleur, columns),
   });
 }
+/**
+ * @param {number} value - euros
+ * @returns {string} « 11,3 k€ », « 135 k€ » from 100 k€, like the centre of the ring
+ */
 function wealthThousands(value) {
   const thousands = value / WEALTH_THOUSAND;
   return formatNumber(thousands, 0, thousands < WEALTH_WHOLE_FROM ? 1 : 0) + '\u00a0k€';
 }
+/**
+ * Columns with their amount above; the owner's own is in full colour.
+ *
+ * @param {string} color - a colour token
+ * @param {Array<{label: string, value: number, text: string, main?: boolean,
+ *   color?: string}>} columns - `color` replaces the others' for one column
+ * @returns {HTMLElement}
+ */
 function buildWealthChart(color, columns) {
   const chart = el('div', 'pat-cols');
   chart.style.setProperty('--pat-c', 'var(--' + color + ')');

@@ -1,3 +1,7 @@
+/* ---- hover of a row that opens something: one shape everywhere, the one of the day's agenda under the weather: the
+   whole height of the row, 16 px beyond its content on both sides, 10 px corners. Drawn behind the content by a
+   pseudo-element, so that it never depends on the padding of the list: a list declares its own (`--li-x`) and nothing
+   else ---- */
 body.rk
   :where(
     .rk-li.ouvrable,
@@ -49,7 +53,9 @@ body.rk .cf-n {
 body.rk .rk-f-kv.ouvrable {
   --li-x: 0px;
 }
-
+/* a cell of a flat strip (« Lecture de ta sortie »): it already holds its 16 px, but for the one that starts a line (`--li-g`,
+   the left side alone); its drawing touches its bottom edge, so the highlight goes 8 px lower (`--li-b`) and its corners
+   stay clear of it */
 body.rk .rk-kpis.plat .rk-kpi.ouvrable {
   --li-x: 16px;
   --li-b: 8px;
@@ -66,16 +72,18 @@ body.rk .rk-kpis.plat .rk-kpi.ouvrable.d > .rk-sw {
     --li-x: 22px;
   }
 }
-
+/* in a sheet the highlight stops 10 px beyond the content, clear of the sheet's edge */
 body.rk .rk-fiche {
   --li-out: 10px;
 }
-
+/* a list in a sheet sits flush on the sheet surface (no card inside a sheet): its highlight extends 10 px beyond the
+   content like footer actions and stays visible over the frosted glass */
 body.rk .rk-fiche-corps ul.rk-liste > .rk-li.ouvrable {
   --li-x: 0px;
   --li-fond: var(--rk-relief);
 }
-
+/* an action of a sheet's footer: the same shape, drawn by `::before` since `::after` is its chevron; the lines above and
+   below it step aside, and the shadow of a hovered button goes */
 :root body.rk .rk-f-pied > .rk-btn:not(.bleu) {
   position: relative;
 }
@@ -115,7 +123,7 @@ body.rk .rk-fiche-corps ul.rk-liste > .rk-li.ouvrable {
     margin-left: 0;
   }
 }
-
+/* a table row: the same corners, cell by cell */
 body.rk table.t tbody tr:where(:hover, .ouvrable:focus-visible) td:first-child {
   border-radius: var(--r-sm) 0 0 var(--r-sm) !important;
 }

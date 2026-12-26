@@ -1,4 +1,9 @@
-"""The football club this installation follows, whoever says it."""
+"""The football club this installation follows, whoever says it.
+
+`config/owner.json` describes the owner's club in full, with the paper and the pages that announce its line-ups. Without
+it, the club is the one chosen in the settings of Sport among those listed here: enough for its fixtures, its line-ups,
+its stadium and its articles. The identifiers are ESPN's, which a promotion or a relegation does not change.
+"""
 
 from __future__ import annotations
 
@@ -11,29 +16,29 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-FRENCH_ELIDED = frozenset("aeiouyhàâéèêëîïôöùûü")
-FRENCH_ARTICLE = "Le "
-FRENCH_ENDINGS = "(?:e|s|es)?"
+FRENCH_ELIDED = frozenset("aeiouyhàâéèêëîïôöùûü")  # first letters before which « de » becomes « d' »
+FRENCH_ARTICLE = "Le "  # « Le Mans »: « de » and « à » merge with it
+FRENCH_ENDINGS = "(?:e|s|es)?"  # « rennais » also finds « rennaises »
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class OwnerClub:
-    """The football club followed, and where its line-ups are announced."""
+    """The football club followed, and where its line-ups are announced. Without a team id, nothing is followed."""
 
     name: str = ""
-    town: str = ""
-    city: str = ""
+    town: str = ""  # how fixtures and titles name the club
+    city: str = ""  # where it plays, when `town` does not say it
     adjective: str = ""
-    words: tuple[str, ...] = ()
-    team_id: str = ""
+    words: tuple[str, ...] = ()  # words that name the club in a title, in lower case
+    team_id: str = ""  # ESPN's
     stadium: str = ""
     site: str = ""
-    press_name: str = ""
+    press_name: str = ""  # a paper that covers the club: its name, its RSS feed
     press_feed: str = ""
-    press_slug: str = ""
-    forecast_page: str = ""
+    press_slug: str = ""  # how the regional daily's links name the club
+    forecast_page: str = ""  # the club's page of the forecast site
 
     @property
     def site_name(self) -> str:
@@ -98,6 +103,9 @@ def _club(name: str, town: str, team_id: str, words: str, stadium: str = "", *, 
     )
 
 
+# The clubs of the two French leagues of the 2026-2027 season. A word is searched whole in a title: none is left out
+# that a title would use, none is a common word (« Le Mans » is not « mans », which its 24 hours also say). The
+# stadiums are those `core/stadiums.py` has a picture of, under the same names.
 CLUBS: tuple[OwnerClub, ...] = (
     _club("Angers SCO", "Angers", "7868", "angevin,angers", "Stade Raymond-Kopa"),
     _club("AJ Auxerre", "Auxerre", "172", "auxerrois,auxerre", "Stade de l'Abbé-Deschamps"),
@@ -166,7 +174,10 @@ def read_chosen_club(path: Path) -> OwnerClub:
 
 
 def followed_teams(settings: Mapping[str, Any]) -> list[str]:
-    """The teams followed in the calendar, the TV guide and the bets: the club chosen, then those typed."""
+    """The teams followed in the calendar, the TV guide and the bets: the club chosen, then those typed.
+
+    The routine reads the first one as the club (`write_brief_parts/sports_pipeline.py`).
+    """
     club = chosen_club(settings)
     typed = [str(team) for team in (settings.get("foot") or {}).get("equipes") or []]
     return [club.town, *(team for team in typed if team not in (club.name, club.town))] if club.town else typed

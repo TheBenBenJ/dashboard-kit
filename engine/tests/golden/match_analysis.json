@@ -1,0 +1,108 @@
+{
+ "fallback_probable": {
+  "fiabilite": "probable",
+  "source": "L'Équipe",
+  "analyse": "Rennes - Lyon, mar. 24 nov., 21 h. Dernier match de Rennes : Rennes - Nice 2-1, 20 novembre.\n\nRennes en 4-3-3 : Gertjan Samba, Arthur Theate, Ludovic Blas. Absents : Jean Gelin, Seko Fofana, Mikayil Faye, Hans Hateboer, Quentin Merlin.\n\nLyon en 4-2-3-1. Absents : Joueur A, Joueur B.",
+  "cles": [
+   "Système de Rennes : 4-3-3.",
+   "Absents à Rennes : Jean Gelin, Seko Fofana, Mikayil Faye, Hans Hateboer.",
+   "Lyon en 4-2-3-1.",
+   "Onze probable : L'Équipe."
+  ],
+  "analyse_le": "2026-11-24T08:30",
+  "note": "Faits relevés (onze, absents, dernier résultat) ; la lecture du match arrive avec la routine Claude du matin.",
+  "_match": {
+   "date": "2026-11-24",
+   "heure": "21:00",
+   "quand": "mar. 24 nov., 21 h",
+   "domicile": "Rennes",
+   "exterieur": "Lyon",
+   "suivie": "domicile",
+   "competition": "Ligue 1"
+  }
+ },
+ "fallback_official_no_last": {
+  "fiabilite": "officielle",
+  "source": "L'Équipe",
+  "analyse": "Rennes - Lyon, mar. 24 nov., 21 h.\n\nRennes en 4-3-3 : Gertjan Samba, Arthur Theate, Ludovic Blas. Absents : Jean Gelin, Seko Fofana, Mikayil Faye, Hans Hateboer, Quentin Merlin.\n\nLyon en 4-2-3-1. Absents : Joueur A, Joueur B.",
+  "cles": [
+   "Système de Rennes : 4-3-3.",
+   "Absents à Rennes : Jean Gelin, Seko Fofana, Mikayil Faye, Hans Hateboer.",
+   "Lyon en 4-2-3-1.",
+   "Onze officiel : L'Équipe."
+  ],
+  "analyse_le": "2026-11-24T08:30",
+  "note": "Faits relevés (onze, absents, dernier résultat) ; la lecture du match arrive avec la routine Claude du matin.",
+  "_match": {
+   "date": "2026-11-24",
+   "heure": "21:00",
+   "quand": "mar. 24 nov., 21 h",
+   "domicile": "Rennes",
+   "exterieur": "Lyon",
+   "suivie": "domicile",
+   "competition": "Ligue 1"
+  }
+ },
+ "claude_reading": {
+  "fiabilite": "officielle",
+  "source": "L'Équipe",
+  "analyse": "Lecture Claude",
+  "cles": [
+   "Résumé",
+   "À vérifier : Compo."
+  ],
+  "analyse_le": "2026-11-24T08:30",
+  "note": "Lecture de la routine Claude du matin (RMC).",
+  "_match": {
+   "date": "2026-11-24",
+   "heure": "21:00",
+   "quand": "mar. 24 nov., 21 h",
+   "domicile": "Rennes",
+   "exterieur": "Lyon",
+   "suivie": "domicile",
+   "competition": "Ligue 1"
+  }
+ },
+ "tomorrow_early": {
+  "fiabilite": "probable",
+  "source": "L'Équipe",
+  "analyse": "Rennes - Lyon, mer. 25 nov., 14 h.\n\nRennes en 4-3-3 : Gertjan Samba, Arthur Theate, Ludovic Blas. Absents : Jean Gelin, Seko Fofana, Mikayil Faye, Hans Hateboer, Quentin Merlin.\n\nLyon en 4-2-3-1. Absents : Joueur A, Joueur B.",
+  "cles": [
+   "Système de Rennes : 4-3-3.",
+   "Absents à Rennes : Jean Gelin, Seko Fofana, Mikayil Faye, Hans Hateboer.",
+   "Lyon en 4-2-3-1.",
+   "Onze probable : L'Équipe."
+  ],
+  "analyse_le": "2026-11-24T08:30",
+  "note": "Faits relevés (onze, absents, dernier résultat) ; la lecture du match arrive avec la routine Claude du matin.",
+  "_match": {
+   "date": "2026-11-25",
+   "heure": "14:00",
+   "quand": "mer. 25 nov., 14 h",
+   "domicile": "Rennes",
+   "exterieur": "Lyon",
+   "suivie": "domicile",
+   "competition": "Ligue 1"
+  }
+ },
+ "tomorrow_late": null,
+ "empty_squad": {
+  "fiabilite": "probable",
+  "source": "",
+  "analyse": "Rennes - Lyon, mar. 24 nov., 21 h.",
+  "cles": [
+   "Onze à venir, environ une heure avant le coup d'envoi."
+  ],
+  "analyse_le": "2026-11-24T08:30",
+  "note": "Faits relevés (onze, absents, dernier résultat) ; la lecture du match arrive avec la routine Claude du matin.",
+  "_match": {
+   "date": "2026-11-24",
+   "heure": "21:00",
+   "quand": "mar. 24 nov., 21 h",
+   "domicile": "Rennes",
+   "exterieur": "Lyon",
+   "suivie": "domicile",
+   "competition": "Ligue 1"
+  }
+ }
+}

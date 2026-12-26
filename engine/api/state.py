@@ -1,4 +1,8 @@
-"""Shared paths, locks, whitelists, and runtime state for the Dashboard HTTP server."""
+"""Shared paths, locks, whitelists, and runtime state for the Dashboard HTTP server.
+
+Every route module imports from here, so the HTTP handler protocol and the exception family that
+route boundaries turn into an error response live here once instead of being copied per module.
+"""
 
 from __future__ import annotations
 
@@ -29,12 +33,15 @@ from core.paths import ROOT as ROOT
 from core.paths import output_path, store_path
 from core.training_program import has_program_file
 
+# Failures a request or a background worker may hit (disk, JSON, bad input, subprocess, network).
+# Route boundaries catch exactly these to answer with an HTTP error or to keep a loop alive; any other
+# exception is a programming error and propagates (http.server logs it and drops the connection).
 RECOVERABLE_ERRORS = (
-    OSError,
+    OSError,  # includes urllib.error.URLError, PermissionError and TimeoutError
     EOFError,
     ImportError,
     LookupError,
-    ValueError,
+    ValueError,  # includes json.JSONDecodeError and UnicodeError
     TypeError,
     AttributeError,
     ArithmeticError,
@@ -151,6 +158,8 @@ LOCK_TREATMENTS = threading.Lock()
 
 TASKS_SYNC_EVENT = threading.Event()
 
+# Editable context settings per section (menu "..." on a card): whitelist of keys in
+# routine-config.json grouped by theme id. `apres` lists collectors to rerun before construire.py.
 CONTEXT_SCHEMAS: dict[str, dict[str, Any]] = {
     "missions": {
         "titre": "Missions",
@@ -399,7 +408,7 @@ CONTEXT_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 
-PLAN_KEYS = "sport.plan."
+PLAN_KEYS = "sport.plan."  # the day of each session of the programme's file
 
 
 def _with_club(sport: dict[str, Any]) -> dict[str, Any]:
@@ -434,6 +443,7 @@ class RefreshScope:
     scripts: list[str]
 
 
+# Page refresh button scopes: collectors feeding each page before construire.py.
 REFRESH_SCOPES: dict[str, RefreshScope] = {
     "sante": RefreshScope("Santé", ["collectors/garmin.py", "collectors/health.py"]),
     "forme": RefreshScope("Forme", ["collectors/garmin.py", "collectors/strava.py", "collectors/health.py"]),

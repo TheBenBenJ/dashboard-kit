@@ -1,0 +1,36 @@
+{
+ "vehicule": {},
+ "entretiens": [
+  {
+   "uid": "demo000001",
+   "date": "2026-06-12",
+   "objet": "Pneus avant",
+   "garage": "Garage Exemple",
+   "km": 44100,
+   "montant": 240,
+   "a_verifier": false
+  },
+  {
+   "uid": "demo000002",
+   "date": "2026-11-10",
+   "objet": "Contrôle des freins",
+   "garage": "Garage Exemple",
+   "km": 47900,
+   "montant": 60,
+   "a_verifier": true
+  }
+ ],
+ "echeances": [
+  {
+   "id": "revision",
+   "titre": "Révision annuelle",
+   "date": "2026-12-10"
+  },
+  {
+   "id": "controle",
+   "titre": "Contrôle technique",
+   "date": "2027-04-20",
+   "a_verifier": true
+  }
+ ]
+}

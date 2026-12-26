@@ -19,10 +19,10 @@ from core.paths import store_path
 from core.problem_answers import mark_follow_up
 
 PRIVATE_FILE_MODE = 0o600
-TREATMENT_REMAINING_MAX = 2000
-TREATMENT_PER_DAY_RANGE = (1, 30)
-PACING_PAST_DAYS = 7
-SYMPTOM_SCALE_MAX = 3
+TREATMENT_REMAINING_MAX = 2000  # units left in a box
+TREATMENT_PER_DAY_RANGE = (1, 30)  # units taken per day
+PACING_PAST_DAYS = 7  # a pacing entry may be written for today and this many days before
+SYMPTOM_SCALE_MAX = 3  # symptoms are rated 0 to 3
 SCREEN_HOURS_MAX = 18
 PACING_NOTE_MAX_CHARS = 280
 
@@ -82,7 +82,7 @@ def _update_treatment_remaining(
     if remaining and not med.get("par_jour"):
         raise ValueError("indique combien tu en prends par jour")
     today_iso = datetime.date.today().isoformat()
-    med["stock"] = {"reste": int(remaining), "le": today_iso}
+    med["stock"] = {"reste": int(remaining), "le": today_iso}  # type: ignore[arg-type]  # checked by _is_int_in_range
     data["maj"] = today_iso
     _save_treatments(path, data)
     return {"id": med["id"], "stock": med["stock"], "par_jour": med.get("par_jour")}

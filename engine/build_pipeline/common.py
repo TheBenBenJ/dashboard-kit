@@ -6,6 +6,7 @@ import sys
 
 from build.context import INCIDENTS
 
+# Errors a data-reading build step may raise on malformed or missing input; anything else is a bug.
 BUILD_ERRORS = (OSError, ValueError, KeyError, TypeError, ZeroDivisionError, IndexError, AttributeError, RuntimeError)
 MAX_INCIDENT_TEXT_CHARS = 200
 

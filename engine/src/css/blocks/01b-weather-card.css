@@ -1,3 +1,5 @@
+/* ---- home weather card: current conditions, hourly curve and week strip, drawn in white and glass over the sky of
+   `.journee.hero[data-ciel]` (01-home.css). One file for the whole card: phone rules sit right after their base rule ---- */
 .journee.hero,
 .sk-sky {
   --mt-nuage-1: #ffffff;
@@ -11,7 +13,7 @@
   --mt-ombre: rgba(6, 30, 72, 0.28);
   --doux: rgba(255, 255, 255, 0.78);
 }
-
+/* drawings */
 .mt-glyphe {
   display: block;
   width: 100%;
@@ -59,7 +61,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
+/* current conditions */
 .hero .hm {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -136,7 +138,7 @@
   border-top: 5px solid #bfe6ff;
   border-bottom-width: 0;
 }
-
+/* sunrise, sunset, tomorrow: three quiet lines, values aligned */
 .hero .hm-chips {
   display: flex;
   flex-direction: column;
@@ -166,7 +168,7 @@
   height: 26px;
   margin: -3px -2px;
 }
-
+/* hourly curve: the plot, then one line of drawings and times below it */
 .hero .hm-graph {
   grid-column: 1 / -1;
   min-width: 0;
@@ -286,7 +288,7 @@
   font-variant-numeric: tabular-nums;
   transform: translate(-50%, calc(-100% - 13px));
 }
-
+/* week strip */
 .hero .sem {
   position: relative;
   isolation: isolate;
@@ -407,7 +409,7 @@ body.rk .hero .jd.auj:not([aria-pressed='true']) {
     inset 0 0 0 1.5px rgba(255, 255, 255, 0.8),
     0 10px 20px -14px rgba(6, 30, 72, 0.6);
 }
-
+/* the selected day is white, as is the stand by day (08-stand.css): its drawings take slate clouds and a deeper water blue */
 body.rk .hero .jd[aria-pressed='true'],
 :root:not([data-theme='dark']) body.rk .sk-sky {
   --mt-nuage-1: #b9c8da;

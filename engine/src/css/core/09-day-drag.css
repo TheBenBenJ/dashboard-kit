@@ -1,10 +1,13 @@
+/* Dragging something to another day (04f-day-drag.js): the same signs for a workout, a task and a reminder. A day that
+   can take it stands out by its relief, the one aimed at by a filled blue. */
 body.rk .rk-day-source {
   cursor: grab;
   -webkit-touch-callout: none;
-  -webkit-user-select: none; 
+  -webkit-user-select: none; /* Safari only knows this name: without it a long press selects the text */
   user-select: none;
 }
-
+/* The free days are disabled buttons, over which a browser keeps the release of the mouse to itself: the drag
+   never ended. Their parent receives it instead. */
 body.rk-tri-en-cours :disabled {
   pointer-events: none;
 }
@@ -13,7 +16,7 @@ body.rk .rk-day-tray {
   right: 0;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
   left: 0;
-  z-index: 90; 
+  z-index: 90; /* above a sheet: its list can be dragged from too */
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
@@ -74,7 +77,7 @@ body.rk .rk-day-ghost {
 body.rk .rk-day-ghost[hidden] {
   display: none;
 }
-
+/* what was just done, and « Annuler » */
 body.rk .rk-undo {
   position: fixed;
   right: 0;
@@ -95,7 +98,7 @@ body.rk .rk-undo {
   color: var(--rk-texte);
   font-size: var(--fs-md);
 }
-
+/* the same days as buttons, in a sheet */
 body.rk .rk-seg.rk-day-choices {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -110,7 +113,7 @@ body.rk .rk-day-choices b {
 }
 @media (max-width: 700px) {
   body.rk .rk-day-choices :is(span span, b) {
-    display: block; 
+    display: block; /* seven days do not fit side by side on one line */
   }
   body.rk .rk-seg.rk-day-choices > button {
     height: auto;

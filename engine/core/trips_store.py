@@ -1,4 +1,25 @@
-"""Google Maps location history (Timeline) for the Déplacements tab."""
+"""Google Maps location history (Timeline) for the Déplacements tab.
+
+
+Since 2024 Google keeps the Timeline on the phone only: no API, nothing in Takeout. The Maps app exports it to a JSON
+file (Your Timeline -> ... -> Location and privacy settings -> Export Timeline data), which the owner mails to
+themselves; collectors/trips.py finds that mail.
+
+Read here, whatever the source:
+- the phone export, Android shape (`semanticSegments`, `rawSignals`, `userLocationProfile`, coordinates written
+  "48.11°, -1.67°");
+- the phone export, iPhone shape (a top-level list of segments, coordinates written "geo:48.11,-1.67", numbers as
+  strings);
+- the former Takeout files: `Semantic Location History/YYYY/YYYY_MONTH.json` (`timelineObjects`) and `Records.json`
+  (`locations`).
+
+Everything becomes visits, moves and GPS points, merged into deplacements-historique.json (each export replaces the days
+it covers and keeps the others: the phone forgets after its retention period, this file does not). Shared by
+collectors/trips.py (import, summary) and server.py (one day, read live: no position is ever baked into the page).
+
+The keys of the stored history and of the dicts sent to the page (`visites`, `trajets`, `t0`, `lat`, `km`...) are the
+French wire contract: they are never renamed here.
+"""
 
 from __future__ import annotations
 
@@ -16,36 +37,39 @@ from core.paths import cache_path, store_path
 
 logger = logging.getLogger(__name__)
 
+# Off since the Déplacements tab was judged useless: no tab, no mail collection. The code and the stored history stay,
+# so True brings both back.
 TRIPS_ENABLED = False
 
 HISTORY_FILE = store_path("deplacements-historique.json")
 SUMMARY_FILE = store_path("deplacements.json")
 PLACES_CACHE_FILE = cache_path("lieux-cache.json")
-POINT_INTERVAL_SECONDS = 60
-MAX_ACCURACY_METERS = 250
+POINT_INTERVAL_SECONDS = 60  # one GPS point a minute at most: the raw signals come every few seconds
+MAX_ACCURACY_METERS = 250  # a raw point less precise than this is dropped
 EARTH_RADIUS_METERS = 6_371_000
 MILLISECONDS_PER_SECOND = 1000
-POINTS_WEIGHT = 20
+POINTS_WEIGHT = 20  # in comparing two versions of a day, this many GPS points count as one visit or move
 FREQUENT_PLACES_LIMIT = 30
 MAX_LATITUDE_DEGREES = 90
 MAX_LONGITUDE_DEGREES = 180
-COORDINATE_DECIMALS = 6
+COORDINATE_DECIMALS = 6  # about 0.1 m: enough for a place, small in the stored file
 SECONDS_PER_MINUTE = 60
-E7_DEGREE_SCALE = 1e7
-ISO_DATE_CHARS = 10
-ISO_MONTH_CHARS = 7
+E7_DEGREE_SCALE = 1e7  # Google's latitudeE7/longitudeE7 are degrees times 10^7
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+ISO_MONTH_CHARS = 7  # YYYY-MM
 ISO_YEAR_CHARS = 4
 ISO_MONTH_START = 5
 DAYS_PER_WEEK = 7
 MONTHS_PER_YEAR = 12
 SECONDS_PER_HOUR = 3600
 METERS_PER_KILOMETER = 1000
-FORMAT_SNIFF_SEGMENTS = 50
+FORMAT_SNIFF_SEGMENTS = 50  # how many leading segments are inspected to recognise an export shape
 RECENT_IMPORTS_SHOWN = 5
 WEEKS_SHOWN = 52
-PLACE_TYPE_MIN_SHARE = 5
+PLACE_TYPE_MIN_SHARE = 5  # a place is home or work when at least a fifth of its visits say so
 EMPTY_HISTORY: dict[str, Any] = {"imports": [], "visites": [], "trajets": [], "points": {}, "noms": {}}
 
+# Google's activity types -> the tab's modes, in the order of the legend
 MODE_TYPES = {
     "voiture": (
         "IN_PASSENGER_VEHICLE",
@@ -90,6 +114,7 @@ PLACE_TYPES = {
     "TYPE_WORK": "travail",
     "INFERRED_WORK": "travail",
 }
+# Windows of the totals, in days back from the last day with data ("tout" starts at the first day).
 SUMMARY_WINDOWS = {"7j": 6, "30j": 29, "12m": 364}
 
 
@@ -123,7 +148,7 @@ def parse_time(value: Any) -> datetime.datetime | None:
 
 
 def parse_coordinates(value: Any) -> tuple[float, float] | None:
-    """"48.11°, -1.67°", "geo:48.11,-1.67", {"latLng": ...}, {"latitudeE7": ...} -> (lat, lon), or None."""
+    """ "48.11°, -1.67°", "geo:48.11,-1.67", {"latLng": ...}, {"latitudeE7": ...} -> (lat, lon), or None."""
     if value is None:
         return None
     if isinstance(value, dict):
@@ -308,6 +333,7 @@ class ExportContent:
 
 def _read_visit_segment(segment: dict[str, Any], visit: dict[str, Any], content: ExportContent) -> None:
     candidate = visit.get("topCandidate") or {}
+    # A level-1 visit is the same stay seen as a wider place (a shopping centre around a shop).
     if str(visit.get("hierarchyLevel", 0)) == "0":
         content.add_visit(
             segment.get("startTime"),
@@ -461,11 +487,15 @@ def _on_day(items: list[dict[str, Any]], day: str) -> list[dict[str, Any]]:
 
 
 def merge_into_history(history: dict[str, Any], content: ExportContent) -> set[str]:
-    """The days the new file covers replace the same days of the history; the other days stay."""
+    """The days the new file covers replace the same days of the history; the other days stay.
+
+    Returns the replaced days.
+    """
     days = {day_of(v["t0"]) for v in content.visits} | {day_of(m["t0"]) for m in content.moves}
     points = _thin_points(content.points)
     days |= set(points)
     if days:
+        # The export's first day is often cut by the phone's retention: kept as it was if the history knew more of it.
         first = min(days)
         before = _day_weight(
             _on_day(history.get("visites", []), first),
@@ -497,7 +527,11 @@ def place_key(visit: dict[str, Any]) -> str:
 
 
 def place_types(history: dict[str, Any]) -> dict[str, str]:
-    """Home or work for a place, from all its visits."""
+    """Home or work for a place, from all its visits.
+
+    Google types only some of them ("Home" on one stay, "Unknown" on the next, at the same address). The type kept is
+    the one of at least a fifth of the place's visits.
+    """
     counts: dict[str, dict[str, int]] = {}
     for visit in history.get("visites", []):
         place_counts = counts.setdefault(place_key(visit), {"n": 0})
@@ -513,7 +547,10 @@ def place_types(history: dict[str, Any]) -> dict[str, str]:
 
 
 def place_name(key: str, visit: dict[str, Any], history: dict[str, Any], cache: dict[str, Any]) -> tuple[Any, Any]:
-    """(name, address or city) of a place."""
+    """(name, address or city) of a place.
+
+    The name is the source's (former Takeout), else Domicile / Travail, else the reverse geocoding cache, else None.
+    """
     named = (history.get("noms") or {}).get(key) or {}
     if named.get("nom"):
         return named["nom"], named.get("adresse")
@@ -660,7 +697,7 @@ def _week_starts(first_day: str, last_day: datetime.date) -> list[str]:
 
 
 def _month_keys(first_day: str, last_day: datetime.date) -> list[str]:
-    """"YYYY-MM" from the first day's month to the last day's month, empty months included."""
+    """ "YYYY-MM" from the first day's month to the last day's month, empty months included."""
     year, month = int(first_day[:ISO_YEAR_CHARS]), int(first_day[ISO_MONTH_START:ISO_MONTH_CHARS])
     keys = []
     while (year, month) <= (last_day.year, last_day.month):
@@ -860,6 +897,7 @@ def _day_track(
     track = [[p[1], p[2]] for p in history.get("points", {}).get(day, [])]
     if len(track) >= 2:
         return track
+    # No GPS point that day: the track joins the stays and the moves' ends, in time order.
     steps = [(v["t0"], [v["lat"], v["lon"]]) for v in visits]
     for move in moves:
         if move.get("de"):

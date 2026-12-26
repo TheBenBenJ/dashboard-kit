@@ -1,4 +1,9 @@
-"""What the « En direct » views read: the newsrooms' feeds and the day's prices, only while somebody watches."""
+"""What the « En direct » views read: the newsrooms' feeds and the day's prices, only while somebody watches.
+
+Served by GET /live/news, GET /live/markets and GET /live/alerts (the banner of the stand). The requests carry nothing
+personal: public feeds, public symbols. The value of the portfolio is worked out here from the last statement, and only
+leaves through the private server.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +15,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cache, partial
-from typing import Any
+from typing import Any, TypeVar
 
 from core.addons import addon_action
 from core.clock import paris_now
@@ -20,6 +25,8 @@ from core.live_news import LiveNews, LiveStory, merge_stories, read_stories
 from core.paths import config_path, store_path
 from core.rss import FeedArticle, parse_feed
 from core.shared_reading import SharedReading, SourceUnavailableError
+
+T = TypeVar("T")
 
 NEWS_MAX_AGE_SECONDS = 60
 MARKETS_MAX_AGE_SECONDS = 15
@@ -131,7 +138,10 @@ def _live_line(quote: dict[str, Any], live: dict[str, Intraday]) -> LiveLine:
 def build_lines(
     saved: list[dict[str, Any]], live: dict[str, Intraday], finances: dict[str, Any]
 ) -> tuple[list[LiveLine], list[LiveLine]]:
-    """The lines held or paid into, the most valuable first, then the landmarks of the market, at their live price."""
+    """The lines held or paid into, the most valuable first, then the landmarks of the market, at their live price.
+
+    `build` reads the data files when it is imported: only here, so that the server starts without them.
+    """
     from build.budget.portfolio import enrich_market_quotes, revalue_portfolio
 
     priced = [{**quote, "dernier": live[quote["symbole"]].last[1]} for quote in saved if quote["symbole"] in live]

@@ -1,5 +1,29 @@
 #!/usr/bin/env python3
-"""The Music section, a Spotify remote control: reads what spotify-sorter writes and acts on Spotify when asked."""
+"""The Music section, a Spotify remote control: reads what spotify-sorter writes and acts on Spotify when asked.
+
+Nothing here sorts by itself: sorting is the spotify-sorter routine (server, every hour). This module only offers
+  library_state()        what the page shows: playlists by tier (genre, Best, Fresh), suggestions, routine state
+  now_playing(devices)   what plays now and on which device (Spotify Connect); the device list when asked
+  remote_command(action, body)  play a playlist or a track, pause, resume, next, previous, seek, switch device, open
+                         Spotify on the Apple TV then play there (core/music_apple_tv.py)
+  add_track(playlist, uri)      a suggested track enters a playlist (one click), then leaves the suggestions
+  like_track(id)         like a track
+  dismiss_suggestion(playlist, uri)  a dismissed suggestion never comes back
+  choose_genre(id, uri, genre)  "To check": the owner decides a track's genre; it changes genre playlist at once and
+                         the choice (genre-corrections.json) overrules the model's opinions for good, the model gets
+                         it as an example
+
+No player in the browser: the Web Playback SDK needs an HTTPS page and the Dashboard is served over HTTP (Tailscale).
+The page drives the owner's devices (Mac, Chromecast, iPhone) through the Spotify API; the token stays here, the browser
+never sees it.
+
+Where: DASHBOARD_SPOTIFY (spotify-sorter's data folder, server: data/spotify-sorting), DASHBOARD_SPOTIFY_SECRETS
+(client id and refresh token, mode-600 files; Mac: the "dashboard" Keychain service). Tokens are renewed the way
+spotify-sorter does it (PKCE, no client secret).
+
+The keys of the dicts returned to the page and the command words of the routes (`lire`, `pause`, `suivant`...) are the
+page's French wire contract: they are never renamed here.
+"""
 
 from __future__ import annotations
 
@@ -30,28 +54,30 @@ DATA_DIR = Path(os.environ.get("DASHBOARD_SPOTIFY") or Path.home() / ".local/sha
 SECRETS_DIR = Path(os.environ.get("DASHBOARD_SPOTIFY_SECRETS") or Path.home() / ".config/spotify-sorter")
 API_URL = "https://api.spotify.com/v1"
 TOKEN_URL = "https://accounts.spotify.com/api/token"
-SPOTIFY_AROUND = "/spotify"
-DEMO_PROGRESS_MS = 71_000
+SPOTIFY_AROUND = "/spotify"  # the program around this one relays there what is asked of Spotify, with its own token
+DEMO_PROGRESS_MS = 71_000  # the demo track: 1 min 11 s into 3 min 34 s
 DEMO_DURATION_MS = 214_000
 DEMO_VOLUME_PERCENT = 40
-PRIVATE_FILE_MODE = 0o600
+PRIVATE_FILE_MODE = 0o600  # owner read/write only: the file holds tokens
 KEYCHAIN_SERVICE = "dashboard"
 TIER_PREFIXES = ("Best ", "Fresh ")
 REQUEST_TIMEOUT_SECONDS = 20
 APPLE_TV_TIMEOUT_SECONDS = 60
 TOKEN_EXPIRY_MARGIN_SECONDS = 60
-MAX_SEEK_MS = 36_000_000
-TO_CHECK_LIMIT = 150
+MAX_SEEK_MS = 36_000_000  # ten hours
+TO_CHECK_LIMIT = 150  # tracks the page lists under "To check"
 RATE_LIMITED_STATUS = 429
-NOT_FOUND_STATUS = 404
+NOT_FOUND_STATUS = 404  # a player command: no device has Spotify open
 RESPONSE_PREVIEW_BYTES = 120
 WRITE_METHODS = ("PUT", "POST", "DELETE")
 PLAYER_PATH = "/me/player"
-RECENT_LIKES = 50
-RECENT_LIKES_TTL_SECONDS = 120
+RECENT_LIKES = 50  # one page of the API: the covers under the player, and what plays after the chosen one
+RECENT_LIKES_TTL_SECONDS = 120  # the page asks again often, Spotify is read once in this time
 TRACK_URI_PREFIX = "spotify:track:"
 PLAYLIST_URI_PREFIX = "spotify:playlist:"
+# Captures: a made-up playback, no command sent to Spotify.
 DEMO_MODE = bool(os.environ.get("DASHBOARD_SPOTIFY_DEMO"))
+# The genre playlists the sorter fills.
 TRACKED_GENRES = {
     "Rap FR",
     "Rap",
@@ -154,7 +180,7 @@ def access_token() -> dict[str, Any]:
         if not isinstance(token, dict) or "access_token" not in token or "expires_in" not in token:
             logger.warning("spotify token reply missing fields (status=%s)", response.status)
             raise RuntimeError(f"Réponse Spotify illisible ({response.status})")
-    if token.get("refresh_token"):
+    if token.get("refresh_token"):  # renewed by Spotify: spotify-sorter reads the same file
         _write_secret("spotify_refresh", token["refresh_token"])
     _TOKEN_CACHE.update(v=token["access_token"], exp=time.time() + token["expires_in"])
     return {"jeton": _TOKEN_CACHE["v"], "expire_dans": int(token["expires_in"])}
@@ -367,12 +393,14 @@ def _open_on_apple_tv(body: dict[str, Any], query: str, device: Any) -> dict[str
     """Open Spotify there and return the devices known before, to recognise the one that appears."""
     try:
         devices = music_apple_tv.list_devices(_call_spotify)
-    except RuntimeError as error:
+    except RuntimeError as error:  # the opening does not depend on this list
         logger.warning("spotify devices unreadable before opening the Apple TV: %s", error)
         devices = []
     reply = {"avant": [d["id"] for d in devices]}
     if any(d.get("is_active") and music_apple_tv.is_apple_tv(d) for d in devices):
         return reply
+    # Spotify only lists devices whose app is open: it is opened on the Apple TV (pyatv, the single sudo right of
+    # server/homebridge.sh).
     result = subprocess.run(
         ["sudo", "-n", "-u", "homebridge", "/usr/local/bin/atv-spotify"],
         capture_output=True,
@@ -404,6 +432,7 @@ def _transfer(body: dict[str, Any], query: str, device: Any) -> None:
     _call_spotify("PUT", "/me/player", {"device_ids": [device], "play": True})
 
 
+# Command words of the page -> handler(body, device query string, device id).
 _COMMANDS: dict[str, Callable[[dict[str, Any], str, Any], dict[str, Any] | None]] = {
     "lire": _play,
     "reprendre": _resume,
@@ -418,7 +447,7 @@ _COMMANDS: dict[str, Callable[[dict[str, Any], str, Any], dict[str, Any] | None]
 
 
 def remote_command(action: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Remote control."""
+    """Remote control. `lire`: {contexte: 'spotify:playlist:...'} {uri: 'spotify:track:...'} or {uris: [...]}."""
     if DEMO_MODE:
         return {}
     device = body.get("appareil")
@@ -443,7 +472,7 @@ def _normalize(text: str | None) -> str:
 
 
 def _known_keys(snapshot: dict[str, Any]) -> set[str]:
-
+    """The keys of what the owner already has: liked tracks and own playlists."""
     keys = set()
     owned_tracks = [
         track for playlist in snapshot.get("playlists", []) if playlist.get("owned") for track in playlist["tracks"]
@@ -553,7 +582,7 @@ def _genre_row(
 
 
 def _pending_review(state: dict[str, Any], corrections: dict[str, Any]) -> list[dict[str, Any]]:
-
+    """The tracks waiting for the owner's call, minus those already decided."""
     waiting = state.get("waiting") or {}
     return [dict(x, kind="confirmer") for x in waiting.get("to_confirm", []) if x.get("id") not in corrections] + [
         dict(x, kind="douteux") for x in waiting.get("unsure", []) if x.get("id") not in corrections
@@ -564,7 +593,7 @@ def library_state() -> dict[str, Any]:
     """What the section shows, without calling Spotify."""
     snapshot = _read_data("snapshot.json", {})
     suggestions = _read_data("suggestions.json", {"playlists": {}})
-    known = _known_keys(snapshot)
+    known = _known_keys(snapshot)  # a track liked since the last search, or in another version, is not suggested
     suggestions["playlists"] = {
         name: [
             s
@@ -611,7 +640,7 @@ def _remove_suggestion(playlist_name: str, uri: str) -> None:
 
 
 def add_track(playlist: str, uri: str) -> dict[str, Any]:
-
+    """A suggested track enters one of the owner's playlists, then leaves the suggestions."""
     target = _own_playlist(playlist)
     if not uri.startswith(TRACK_URI_PREFIX):
         raise ValueError("titre invalide")
@@ -682,7 +711,8 @@ def _log_genre_choice(artist: str, title: str, old_genres: list[str], genre: str
 
 
 def choose_genre(track_id: str | None, uri: str | None, genre: str) -> dict[str, Any]:
-
+    """The owner decides a track's genre: the track changes playlist now and that choice overrules the model for
+    good."""
     if (
         genre not in TRACKED_GENRES
         or uri is None

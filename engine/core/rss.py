@@ -9,7 +9,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-MAX_FEED_SUMMARY_CHARS = 400
+MAX_FEED_SUMMARY_CHARS = 400  # feed descriptions are cut to this length
 CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 BARE_AMPERSAND = re.compile(r"&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)")
 PICTURE_TAGS = ("content", "thumbnail", "enclosure")
@@ -54,7 +54,7 @@ def _picture(item: ET.Element) -> str | None:
 
 
 def parse_feed(raw: bytes, maximum: int) -> list[FeedArticle]:
-    """The first articles of a feed."""
+    """The first articles of a feed. A picture shared by several articles is a generic one: it is dropped."""
     articles = [
         FeedArticle(
             title=_field(item, "title"),

@@ -1,4 +1,9 @@
-"""Official Ligue 1 and Ligue 2 without any AI: the public API of the LFP site and the keys that match team names."""
+"""Official Ligue 1 and Ligue 2 without any AI: the public API of the LFP site and the keys that match team names.
+
+Used by collectors/football.py (calendar, logos), collectors/tv_schedule.py (TV guide), the builders of the page (match
+poster, logos, agenda). The dict keys returned for clubs and matches (`nom`, `court`, `domicile`, `debut`...) are the
+French wire contract shared with the page: they are never renamed here.
+"""
 
 from __future__ import annotations
 
@@ -12,19 +17,20 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core.clock import PARIS_TZ, utc_now
-from core.dates_fr import date_fr
+from core.dates_fr import date_fr  # the one date formatter (charter "Dates")
 
 API_URL = "https://ma-api.ligue1.fr"
 REQUEST_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh) Dashboard perso", "Accept": "application/json"}
 REQUEST_TIMEOUT_SECONDS = 15
-LIGUE_1, LIGUE_2 = 1, 4
+LIGUE_1, LIGUE_2 = 1, 4  # the championships of the API
 LEAGUE_NAMES = {LIGUE_1: "Ligue 1", LIGUE_2: "Ligue 2"}
 CALENDAR_PATH = "/championship-calendar/{championship}"
 GAME_WEEK_PATH = "/championship-matches/championship/{championship}/game-week/{week}"
 FINISHED = "fullTime"
-POINTS = {"V": 3, "N": 1, "D": 0}
-CLOCK_TIME_CHARS = 5
-FORM_LENGTH = 5
+POINTS = {"V": 3, "N": 1, "D": 0}  # win, draw, loss ("V", "N", "D" are written into the page's form column)
+CLOCK_TIME_CHARS = 5  # HH:MM
+FORM_LENGTH = 5  # results shown in a team's form
+# Words that carry no identity in a club name ("FC", "Stade", "de"...).
 GENERIC_WORDS = {
     "fc",
     "as",
@@ -72,7 +78,7 @@ PARIS_FC_PATTERN = re.compile(r"paris[\s-]*fc\b")
 
 
 def short_date(day: datetime.date) -> str:
-    """"dim. 1er nov.", "jeu. 12 nov.": date_fr (charter "Dates")."""
+    """ "dim. 1er nov.", "jeu. 12 nov.": date_fr (charter "Dates")."""
     return date_fr(day)
 
 
@@ -84,7 +90,7 @@ def fetch_json(path: str, timeout: float = REQUEST_TIMEOUT_SECONDS) -> Any:
 
 
 def name_words(name: str | None) -> list[str]:
-    """"Stade Rennais FC" -> ["rennes"]; "Paris-SG" -> ["psg"]; "Le Havre" -> ["havre"]."""
+    """ "Stade Rennais FC" -> ["rennes"]; "Paris-SG" -> ["psg"]; "Le Havre" -> ["havre"]."""
     plain = "".join(c for c in unicodedata.normalize("NFD", (name or "").lower()) if unicodedata.category(c) != "Mn")
     plain = PARIS_SG_PATTERN.sub(" psg ", plain)
     plain = PARIS_FC_PATTERN.sub(" parisfc ", plain)
@@ -116,12 +122,12 @@ def to_paris_time(iso: str) -> datetime.datetime:
 
 
 def french_hour(hhmm: str) -> str:
-    """"17:15" -> "17 h 15", "17:00" -> "17 h"."""
+    """ "17:15" -> "17 h 15", "17:00" -> "17 h"."""
     return date_fr(hhmm[:CLOCK_TIME_CHARS])
 
 
 def french_when(iso: str) -> str:
-    """"Dim. 25 oct., 17 h 15", at Paris time (date_fr, charter "Dates")."""
+    """ "Dim. 25 oct., 17 h 15", at Paris time (date_fr, charter "Dates")."""
     text = date_fr(to_paris_time(iso).replace(tzinfo=None))
     return text[:1].upper() + text[1:]
 
@@ -143,7 +149,8 @@ class ClubSummary:
 
 @dataclass(slots=True)
 class LeagueMatch:
-    """A Ligue 1 match as the builders and foot-l1.json read it; `start` is the API's UTC instant, `date` and `time` are at Paris time."""
+    """A Ligue 1 match as the builders and foot-l1.json read it; `start` is the API's UTC instant, `date` and `time`
+    are at Paris time."""
 
     match_id: str | None
     game_week: int | None
@@ -239,7 +246,10 @@ def league_name(calendar: Mapping[str, Any]) -> str:
 def matches_around(
     before: int = 1, after: int = 1, now: datetime.datetime | None = None, championship: int = LIGUE_1
 ) -> tuple[list[dict[str, Any]], int]:
-    """Matches of a league in its current game week, the `before` previous ones and the `after` next ones."""
+    """Matches of a league in its current game week, the `before` previous ones and the `after` next ones.
+
+    Returns (matches sorted by start, number of the current game week).
+    """
     now = now or utc_now()
     weeks = game_weeks(championship)
     numbers = sorted(int(key) for key in weeks)
@@ -285,7 +295,13 @@ def _record_result(record: _TeamRecord, scored: int, conceded: int) -> None:
 def standings(
     up_to_week: int, raw_weeks: dict[int, list[dict[str, Any]]] | None = None, championship: int = LIGUE_1
 ) -> list[dict[str, Any]]:
-    """The table of a league recomputed from the official scores of finished matches (game weeks 1 to `up_to_week`)."""
+    """The table of a league recomputed from the official scores of finished matches (game weeks 1 to `up_to_week`).
+
+    Points, then goal difference, then goals scored. The public API has no standings route; the computation is checked
+    against `gameWeekStartingRank` (official rank before the game week). `raw_weeks`: {number: raw matches}.
+    Each row: rank, club, points, played, wins, draws, losses, difference, goals for and against, and the form
+    (last five results, V / N / D, the most recent last).
+    """
     records: dict[Any, _TeamRecord] = {}
     for week in range(1, up_to_week + 1):
         raw = (raw_weeks or {}).get(week)
@@ -330,6 +346,9 @@ def is_same_team(name: str, club: dict[str, Any]) -> bool:
     return bool(keys) and any(keys & set(team_keys(n)) for n in club.get("noms") or [club.get("nom", "")])
 
 
+# National teams, all sports: ESPN name -> French name. collectors/football.py files each team's flag under its English
+# name, its French name and the other forms below (logos-equipes.json, "selections" part), so that Winamax ("Pays de
+# Galles"), the press or Pinnacle ("Wales") find it. The 217 national teams of ESPN.
 NATIONAL_TEAMS_FR = {
     "Afghanistan": "Afghanistan",
     "Albania": "Albanie",
@@ -549,7 +568,7 @@ NATIONAL_TEAMS_FR = {
     "Zambia": "Zambie",
     "Zimbabwe": "Zimbabwe",
 }
-NATIONAL_TEAM_ALIASES = {
+NATIONAL_TEAM_ALIASES = {  # other forms of the same name, in French or English
     "Bosnia-Herzegovina": ["Bosnie", "Bosnia and Herzegovina"],
     "Czechia": ["République tchèque", "Czech Republic"],
     "Türkiye": ["Turkey"],

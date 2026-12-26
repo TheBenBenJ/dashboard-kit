@@ -8,7 +8,11 @@ from typing import Any
 
 @dataclass(slots=True)
 class WeatherHour:
-    """One hour of the forecast: local HH:MM, day, °C, rain chance in percent, rain in mm, WMO code, wind km/h."""
+    """One hour of the forecast: local HH:MM, day, °C, rain chance in percent, rain in mm, WMO code, wind km/h.
+
+    `temperature` is as told by the service: the page writes whole degrees but draws the tenths, whole degrees
+    alone turn the curve into steps.
+    """
 
     time: str
     day: str

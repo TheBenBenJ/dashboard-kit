@@ -32,6 +32,7 @@ from core.given_treatment import TREATMENT, count_units, treatments_store
 from core.models import ActionTile
 from core.paths import documents_root, store_path
 
+# Violet, teal, sky, indigo, pink: each treatment keeps its color token (never green/amber/red/orange).
 TREATMENT_TINTS = ["rk-o-tele-t", "rk-o-son-t", "rk-o-ciel-t", "rk-o-nuit-t", "rk-o-rose-t"]
 
 DEFAULT_PHARMACY_ALERT_DAYS = 10
@@ -39,7 +40,7 @@ DEFAULT_DOCTOR_ALERT_DAYS = 21
 URGENT_STOCK_DAYS = 3
 APPOINTMENT_ALERT_WINDOW_DAYS = 14
 DOSSIER_DOCUMENTS_LIMIT = 8
-ROUNDING = 1e-9
+ROUNDING = 1e-9  # a weekly dose, or a third of a tablet, is not exact in binary
 PHONE_APPOINTMENT_RE = re.compile(r"t[ée]l[ée]phon|\bappel\b")
 HEALTH_DOC_EXTENSIONS = frozenset({"pdf", "jpg", "jpeg", "png", "heic", "webp"})
 
@@ -274,7 +275,11 @@ def _find_next_appointment(data: dict[str, Any], today: datetime.date) -> dict[s
 
 
 def _health_document_label(stem: str, allowed_names: dict[str, str] | None) -> str | None:
-    """Label of a document to show a doctor, None when it is not one of them."""
+    """Label of a document to show a doctor, None when it is not one of them.
+
+    `allowed_names` maps the start of a file name to its label; without it every document is shown. Names are compared
+    in NFC: a file synchronised from a Mac has its accents decomposed.
+    """
     name = unicodedata.normalize("NFC", stem)
     if allowed_names is None:
         return name
@@ -316,7 +321,11 @@ def _collect_health_documents(data: dict[str, Any]) -> list[dict[str, str]]:
 
 
 def treatments_state() -> dict[str, Any] | None:
-    """Compute treatment stock, prescription deadlines, next medical appointment, and health docs."""
+    """Compute treatment stock, prescription deadlines, next medical appointment, and health docs.
+
+    Reads local traitements.json (out of git), or the list of the program around this one, plus agenda.json and the
+    iCloud health folder.
+    """
     today = datetime.date.today()
     try:
         listed = given(TREATMENT)
@@ -326,7 +335,7 @@ def treatments_state() -> dict[str, Any] | None:
             else treatments_store(listed, today)
         )
     except FileNotFoundError:
-        return None
+        return None  # the treatments store is optional (out of git, absent on other hosts)
     except (OSError, ValueError) as error:
         report_store_failure(INCIDENTS, "sante", "traitements.json", "Traitements", error)
         return None
@@ -411,7 +420,10 @@ def _build_refill_header(state: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def pharmacy_reminder_tile(state: dict[str, Any]) -> dict[str, Any] | None:
-    """The home « Rappels » line when a box must be bought, or None."""
+    """The home « Rappels » line when a box must be bought, or None.
+
+    The owner acts on their reminders from that card, not from the week strip.
+    """
     header = _build_refill_header(state)
     if not header:
         return None

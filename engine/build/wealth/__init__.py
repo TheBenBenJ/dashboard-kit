@@ -1,4 +1,9 @@
-"""Loans, car financing section, and wealth/patrimoine builders."""
+"""Loans, car financing section, and wealth/patrimoine builders.
+
+This module keeps what reads the configuration, the day and the stores (the tests patch `CONFIG`, `DAY_DATA`,
+`WEB_DATA`, `store_path` and `date_fr` here) and assembles the pure pieces of `build/wealth/formatting.py`,
+`car_loan.py`, `mortgage.py` and `overview.py`; it re-exports `build_amortization_schedule`.
+"""
 
 from __future__ import annotations
 
@@ -71,6 +76,7 @@ from core.paths import store_path
 
 STATEMENT_TOLERANCE_EUR = 0.02
 MAX_READING_POINTS = 4
+# Read by `src/js/blocks/01l-wealth.js` to net the car of its loan.
 CAR_CREDIT_LABEL = "Crédit de la voiture"
 
 
@@ -586,7 +592,7 @@ def _wealth_note(ctx: _WealthReadingContext) -> NoteBlock:
         text=(
             "Patrimoine net = actifs − dettes. "
             + (f"{ctx.ben['source']}. " if ctx.ben and ctx.ben.get("source") else "")
-            + (f"{estimate}{f' sur {home["source"]}' if home.get('source') else ''} ; " if home else "")
+            + (f"{estimate}{' sur ' + home['source'] if home.get('source') else ''} ; " if home else "")
             + ("" if home else "Ton logement n'est pas compté tant que sa valeur n'est pas donnée ; ")
             + "placements au dernier cours connu ; "
             "épargne et véhicule sont des constantes à mettre à jour dans la configuration."

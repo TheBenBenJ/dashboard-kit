@@ -1,9 +1,23 @@
+/*
+ * Investissement: one card for the portfolio, one list of its lines, then the monthly payments
+ * beside the market landmarks. It rearranges the framed blocks of the theme, whose data also feeds
+ * Home and the Reading view. Without a valued portfolio (public page) the blocks stay as they are.
+ */
 const INVEST_LINES_TITLE = 'Mon portefeuille';
 const INVEST_MARKS_TITLE = 'Repères de marché';
 const INVEST_READING_TITLE = 'Lecture des marchés';
 const INVEST_CURVE_MIN_POINTS = 3;
 const INVEST_PERCENT = 100;
+/** The columns of « Tes lignes », after the logo. */
 const INVEST_COLUMNS = ['Ligne', '3 mois', 'Cours', 'Jour', '1 mois', '3 mois', 'Valeur'];
+
+/**
+ * Lays out the tab. A block it does not know stays below, in its own card.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ * @param {Array<HTMLElement>} wrappers - the blocks' wrappers, in the order of `theme.blocs`
+ */
 function layoutInvestments(section, theme, wrappers) {
   const cards = theme.blocs.map((block, index) => ({ block, wrapper: wrappers[index] }));
   const find = (test) => cards.find(({ block, wrapper }) => wrapper && test(block));
@@ -28,6 +42,7 @@ function layoutInvestments(section, theme, wrappers) {
   if (payments) foot.appendChild(payments);
   if (marks && marks.block.items.length) foot.appendChild(buildInvestMarksCard(marks.block.items));
   if (foot.children.length) page.appendChild(foot);
+  /* the bars and the strip of figures repeat the columns of the list */
   const repeats = (block) =>
     block.type === 'kpis' ||
     (block.type === 'table' && block.titre === 'Détail des lignes') ||
@@ -37,14 +52,34 @@ function layoutInvestments(section, theme, wrappers) {
     if (card.wrapper && (shown.includes(card) || repeats(card.block))) card.wrapper.remove();
   });
 }
+/**
+ * @param {Object} block
+ * @param {RegExp} title - the title of a half of a two-column block
+ * @returns {number} its position, -1 when the block has no such half
+ */
 function investChildIndex(block, title) {
   if (block.type !== 'deux') return -1;
   return block.blocs.findIndex((child) => title.test(child.titre || ''));
 }
+/**
+ * The framed half of a two-column block, by its title.
+ *
+ * @param {{block: Object, wrapper: HTMLElement}} [card]
+ * @param {RegExp} title
+ * @returns {HTMLElement|null}
+ */
 function investTakeFrame(card, title) {
   const index = card ? investChildIndex(card.block, title) : -1;
   return index < 0 ? null : card.wrapper.querySelector('.deux').children[index];
 }
+/**
+ * The portfolio's totals from its lines. The day's move is weighed by what each line is worth, so
+ * it can differ from the mean of the « Jour » column.
+ *
+ * @param {Array<Object>} items - quotes (wire keys)
+ * @returns {{value: number, gain: number, gainPercent: number, day: number, dayPercent: number,
+ *   date: string}} euros, percents, and the latest price's ISO date (empty when unknown)
+ */
 function investTotals(items) {
   const held = items.filter((item) => item.valeur);
   const sum = (read) => held.reduce((total, item) => total + read(item), 0);
@@ -61,9 +96,23 @@ function investTotals(items) {
     date: held.map((item) => item.valorise_le || '').reduce((a, b) => (a > b ? a : b), ''),
   };
 }
+/**
+ * @param {number} value
+ * @param {number} digits
+ * @param {string} unit
+ * @returns {string} « +159 € », « −2,7 % »
+ */
 function investSigned(value, digits, unit) {
   return (value >= 0 ? '+' : '') + formatNumber(value, digits) + '\u00a0' + unit;
 }
+/**
+ * « Ton portefeuille »: what it is worth and its classes, beside the ETF and crypto baskets; the
+ * reading of the markets opens from the last line.
+ *
+ * @param {{items: Array<Object>, allocation?: Object, monthly?: Object, reading?: Object}}
+ *   parts - the quotes, then the cards (`block`, `wrapper`) it is made of
+ * @returns {HTMLElement}
+ */
 function buildInvestPortfolioCard({ items, allocation, monthly, reading }) {
   const totals = investTotals(items);
   const card = rkCard({ className: 'bk-ana', title: 'Ton portefeuille' });
@@ -97,6 +146,13 @@ function buildInvestPortfolioCard({ items, allocation, monthly, reading }) {
   if (reading) card.appendChild(buildInvestReadingRow(reading));
   return card;
 }
+/**
+ * The day's move, then the basket over 3 months as the reading's title says it.
+ *
+ * @param {Object} totals - see investTotals
+ * @param {AnalysisBlock} [reading]
+ * @returns {Array<{label: string, value: string, note?: string}>}
+ */
 function investFigures(totals, reading) {
   const figures = [
     {
@@ -110,6 +166,10 @@ function investFigures(totals, reading) {
   if (basket) figures.push({ label: 'Versements sur 3 mois', value: basket, note: reason });
   return figures;
 }
+/**
+ * @param {{block: AnalysisBlock, wrapper: HTMLElement}} reading
+ * @returns {HTMLElement}
+ */
 function buildInvestReadingRow(reading) {
   const content = el('div', 'inv-lecture');
   const frame = reading.wrapper.querySelector('.rk-cadre');
@@ -123,6 +183,12 @@ function buildInvestReadingRow(reading) {
     content,
   });
 }
+/**
+ * « Tes lignes »: one row per line, the biggest first; a row opens its sheet.
+ *
+ * @param {Array<Object>} items - quotes (wire keys)
+ * @returns {HTMLElement}
+ */
 function buildInvestLinesCard(items) {
   const content = el('div', 'rk-contenu');
   const header = el('div', 'inv-tete');
@@ -155,6 +221,12 @@ function buildInvestLinesCard(items) {
   content.appendChild(list);
   return rkCard({ className: 'inv-lignes', title: 'Tes lignes', content });
 }
+/**
+ * « Repères de marché »: the indices and currencies, with their price and the day's move.
+ *
+ * @param {Array<Object>} items - quotes (wire keys)
+ * @returns {HTMLElement}
+ */
 function buildInvestMarksCard(items) {
   const content = el('div', 'rk-contenu');
   const list = el('ul', 'rk-liste');
@@ -165,6 +237,14 @@ function buildInvestMarksCard(items) {
   content.appendChild(list);
   return rkCard({ className: 'inv-reperes', title: INVEST_MARKS_TITLE, content });
 }
+/**
+ * A row: logo, name and plan, the curve over 3 months, then its cells. `data-sym`, `.nom`, `.prix`
+ * and `.ligne-jour` are what the live crypto prices rewrite (navUpdateCryptoCard).
+ *
+ * @param {Object} item - a quote (wire keys)
+ * @param {Array<HTMLElement>} cells
+ * @returns {HTMLElement}
+ */
 function buildInvestRow(item, cells) {
   const curve = el('span', 'inv-courbe ' + (item.var_3m_pct < 0 ? 'baisse' : 'hausse'));
   if (item.serie && item.serie.length >= INVEST_CURVE_MIN_POINTS)
@@ -185,29 +265,58 @@ function buildInvestRow(item, cells) {
   if (item.devise) row.dataset.devise = item.devise;
   return row;
 }
+/**
+ * The line's own logo, else its brand's, else the pictogram of its kind.
+ *
+ * @param {Object} item - a quote (wire keys)
+ * @returns {HTMLElement}
+ */
 function investLogo(item) {
   const brand = safeUrl(item.logo) ? null : rkResolveBrand(item.nom);
   return tileMarketLogo(brand ? { ...item, logo: rkRenderBrandIcon(brand) } : item);
 }
+/**
+ * @param {Object} item - a quote (wire keys)
+ * @returns {string} « ETF · 200 € / mois »
+ */
 function investPlan(item) {
   return [item.classe, item.mensualite ? formatEuros(item.mensualite) + ' / mois' : '']
     .filter(Boolean)
     .join(' · ');
 }
+/**
+ * @param {number} direction - its sign gives the colour
+ * @param {string} text
+ * @returns {HTMLElement}
+ */
 function investMove(direction, text) {
   return el('span', 'var ' + (direction < 0 ? 'moins' : 'plus'), text);
 }
+/**
+ * @param {HTMLElement} node
+ * @returns {HTMLElement} a cell hidden on a phone, where the sheet shows it
+ */
 function investCell(node) {
   const cell = el('span', 'inv-c');
   cell.appendChild(node);
   return cell;
 }
+/**
+ * @param {HTMLElement} main
+ * @param {HTMLElement} [under]
+ * @returns {HTMLElement} the last cell, always shown
+ */
 function investPair(main, under) {
   const cell = el('span', 'inv-v');
   cell.appendChild(main);
   if (under) cell.appendChild(under);
   return cell;
 }
+/**
+ * The sheet of a line: its price and curve on the chosen time scale, then its figures.
+ *
+ * @param {Object} item - a quote (wire keys)
+ */
 function openInvestSheet(item) {
   const chart = el('div', 'cote-ligne inv-graphe');
   chart.dataset.sym = item.symbole;
@@ -230,6 +339,10 @@ function openInvestSheet(item) {
     },
   });
 }
+/**
+ * @param {Object} item - a quote (wire keys)
+ * @returns {Array<{label: string, value: string, note?: string}>}
+ */
 function investSheetFigures(item) {
   const percent = (value) => investSigned(value, 1, '%');
   const figures = [];

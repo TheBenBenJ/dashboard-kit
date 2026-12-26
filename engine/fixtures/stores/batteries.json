@@ -1,0 +1,57 @@
+{
+ "iPhone": {
+  "nom": "iPhone",
+  "niveau": 64,
+  "type": "telephone",
+  "releve": "2026-11-24T08:20:00+01:00",
+  "detail": "",
+  "connecte": false,
+  "direct": false
+ },
+ "AirPods Pro": {
+  "nom": "AirPods Pro",
+  "niveau": 18,
+  "boitier": 55,
+  "type": "casque",
+  "releve": "2026-11-24T07:40:00+01:00",
+  "detail": "",
+  "connecte": false,
+  "direct": false
+ },
+ "Télécommande TV": {
+  "nom": "Télécommande TV",
+  "niveau": 82,
+  "type": "telecommande",
+  "releve": "2026-11-23T21:05:00+01:00",
+  "detail": "",
+  "connecte": false,
+  "direct": false
+ },
+ "MacBook": {
+  "nom": "MacBook",
+  "niveau": 91,
+  "type": "mac",
+  "releve": "2026-11-24T08:10:00+01:00",
+  "detail": "",
+  "connecte": false,
+  "direct": false
+ },
+ "Apple Watch": {
+  "nom": "Apple Watch",
+  "niveau": 47,
+  "type": "montre",
+  "releve": "2026-11-24T08:10:00+01:00",
+  "detail": "",
+  "connecte": false,
+  "direct": false
+ },
+ "Manette": {
+  "nom": "Manette",
+  "niveau": 36,
+  "type": "manette",
+  "releve": "2026-11-24T08:10:00+01:00",
+  "detail": "",
+  "connecte": false,
+  "direct": false
+ }
+}

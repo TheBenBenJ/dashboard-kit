@@ -1,4 +1,7 @@
-"""The medical records of the program around this one, as sections of the file shown to the doctor."""
+"""The medical records of the program around this one, as sections of the file shown to the doctor.
+
+It arranges what the papers say, the most recent first. It never says whether a result is good or bad.
+"""
 
 from __future__ import annotations
 
@@ -24,7 +27,7 @@ def _said(name: str, *facts: str) -> str:
 
 def _condition(record: GivenRecord) -> str:
     kind = TYPES.get(record.text("type"), "")
-    is_said = kind.casefold() in record.text("name").casefold()
+    is_said = kind.casefold() in record.text("name").casefold()  # « Allergie au pollen » needs no « Allergie »
     return _said(record.text("name"), "" if is_said else kind, record.text("since"), record.text("note"))
 
 

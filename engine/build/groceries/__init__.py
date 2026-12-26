@@ -1,4 +1,9 @@
-"""Groceries, HelloFresh, Carrefour Drive, and weekly meal builders."""
+"""Groceries, HelloFresh, Carrefour Drive, and weekly meal builders.
+
+This module keeps the store readers (the tests patch `store_path` here) and the assembly of the tab; the pure
+pieces live in `build/groceries/aisles.py`, `boxes.py`, `drive.py` and `meals.py`, and the names other modules and
+the tests read are re-exported.
+"""
 
 from __future__ import annotations
 
@@ -71,13 +76,15 @@ from core.models import (
 )
 from core.paths import store_path
 
-MAX_ANALYSIS_POINTS = 4
-MAX_DUE_ITEMS_IN_SHORT_TEXT = 3
-MAX_DUE_ITEMS_IN_TEXT = 4
+MAX_ANALYSIS_POINTS = 4  # points shown in the grocery analysis block
+MAX_DUE_ITEMS_IN_SHORT_TEXT = 3  # due items named in the short grocery text
+MAX_DUE_ITEMS_IN_TEXT = 4  # due items named in the grocery text
 
-DRIVE_HISTORY_DAYS = 70
-DRIVE_HISTORY_ORDERS = 8
-HELLOFRESH_DEFAULT_DELIVERY_WEEKDAY = 5
+# Rules of the groceries theme, coded with it: no instruction from the owner is recorded for them (CLAUDE.md,
+# decisions.md, changelog), so change one only after asking them. Config keys (`courses.*`) override the defaults.
+DRIVE_HISTORY_DAYS = 70  # Drive orders older than this before the last pickup are ignored
+DRIVE_HISTORY_ORDERS = 8  # at most this many of the latest orders inside that window
+HELLOFRESH_DEFAULT_DELIVERY_WEEKDAY = 5  # Monday = 0, so Saturday when `courses.hellofresh.livraison_jour` is unset
 UBER_EATS_WINDOW_DAYS = 30
 MILESTONE_HORIZON_DAYS = 10
 
@@ -295,7 +302,7 @@ def _append_drive_items(
         milestone, point = _drive_pickup_items(ctx, last_order, m_last, est_last)
         milestones.append(milestone)
         points.append(point)
-    if last_order or ctx.car_cfg.get("magasin"):
+    if last_order or ctx.car_cfg.get("magasin"):  # who never ordered there has nothing to order again
         milestones.append(_next_drive_order_milestone(ctx))
     drive_block = _build_drive_block(ctx) if last_order else None
     if ctx.due_items and not in_progress:
@@ -361,7 +368,7 @@ def _groceries_headline(
     elif drive_ctx.due_items:
         products = plural(len(drive_ctx.due_items), "produit")
         base = f"{products} à racheter pour le Drive de {date_fr(drive_ctx.next_pickup)}"
-    elif not drive_ctx.last_order and not drive_ctx.car_cfg.get("magasin"):
+    elif not drive_ctx.last_order and not drive_ctx.car_cfg.get("magasin"):  # who never ordered there
         base = f"{delivered} repas livrés en {UBER_EATS_WINDOW_DAYS} jours" if delivered else "Tes courses"
     else:
         base = f"Prochain Drive {date_fr(drive_ctx.next_pickup)}"

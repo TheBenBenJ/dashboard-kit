@@ -1,12 +1,16 @@
-"""The TV guide by evening: what starts after midnight belongs to the evening before it."""
+"""The TV guide by evening: what starts after midnight belongs to the evening before it.
+
+The collector keeps the guide by calendar day; the page reads it as a viewer does, the 2 a.m. match under tonight. Both
+sides share the hours that bound a night. Pure: dates and data only.
+"""
 
 from __future__ import annotations
 
 import datetime
 from typing import Any
 
-NIGHT_START = "22:00"
-NIGHT_END = "08:00"
+NIGHT_START = "22:00"  # matches from here to NIGHT_END are listed even without a known French channel
+NIGHT_END = "08:00"  # a programme starting before this belongs to the evening of the day before
 
 
 def is_night(clock: str) -> bool:
@@ -15,7 +19,11 @@ def is_night(clock: str) -> bool:
 
 
 def group_by_evening(days: list[dict[str, Any]], first_day: datetime.date) -> list[tuple[datetime.date, list[dict]]]:
-    """Regroup calendar days (`{date, items}`) into evenings, empty ones left out."""
+    """Regroup calendar days (`{date, items}`) into evenings, empty ones left out.
+
+    The night before `first_day` comes first, under its own evening: it is still on air until the morning. An item moved
+    to the evening before carries its real `date`.
+    """
     evenings: dict[datetime.date, list[dict]] = {}
     for day in sorted(days, key=lambda entry: entry["date"]):
         date = datetime.date.fromisoformat(day["date"])

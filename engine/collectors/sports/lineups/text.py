@@ -41,7 +41,7 @@ from collectors.sports.lineups.model import (
 
 
 def format_clock(iso: str) -> str:
-    """Format an ISO timestamp as French clock text, e.g."""
+    """Format an ISO timestamp as French clock text, e.g. `18 h 05`."""
     moment = datetime.datetime.fromisoformat(iso).astimezone()
     return f"{moment.hour} h {moment.minute:02d}"
 

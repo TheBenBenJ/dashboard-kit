@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Deterministic collector for public brief sources: Yahoo Finance quotes, RSS feeds, weather, and TV guide."""
+"""Deterministic collector for public brief sources: Yahoo Finance quotes, RSS feeds, weather, and TV guide.
+
+Writes `web-data.json` at the repo root. No API keys or accounts required; individual source
+errors are recorded in `erreurs` without blocking the remaining collectors.
+"""
 
 from __future__ import annotations
 
@@ -20,12 +24,12 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from collectors.given.web import given_articles, given_weather
-from collectors.shared.weather import WeatherDay, WeatherForecast, WeatherHour
-from collectors.tv_schedule import ENGLISH_TEAM_NAMES, TV_RULES_VERSION, collect_tv_schedule
-from core.clock import PARIS_ZONE_NAME, paris_wall_now
-from core.given import given
-from core.market_series import (
+from collectors.given.web import given_articles, given_weather  # noqa: E402
+from collectors.shared.weather import WeatherDay, WeatherForecast, WeatherHour  # noqa: E402
+from collectors.tv_schedule import ENGLISH_TEAM_NAMES, TV_RULES_VERSION, collect_tv_schedule  # noqa: E402
+from core.clock import PARIS_ZONE_NAME, paris_wall_now  # noqa: E402
+from core.given import given  # noqa: E402
+from core.market_series import (  # noqa: E402
     INTRADAY_KEPT_DAYS,
     Point,
     Split,
@@ -35,27 +39,30 @@ from core.market_series import (
     saved_closes,
     window,
 )
-from core.paths import config_path, store_path
-from core.rss import parse_feed
+from core.paths import config_path, store_path  # noqa: E402
+from core.rss import parse_feed  # noqa: E402
 
 CONFIG = json.loads(config_path("routine-config.json").read_text(encoding="utf-8"))
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"}
+# Hosts that refuse a browser's User-Agent from a script: api.jolpi.ca (the F1 calendar) answers 403 to it and 200 to a
+# name that says what is asking.
 PLAIN_UA_HOSTS = frozenset({"api.jolpi.ca"})
 PLAIN_UA = {"User-Agent": "Dashboard perso (tableau de bord personnel, usage privé)"}
 HTTP_TIMEOUT_S = 15
 SECONDS_PER_DAY = 86400
-QUARTER_WINDOW_DAYS = 92
-TREND_WINDOW_DAYS = 30
+QUARTER_WINDOW_DAYS = 92  # the 3 months of `serie` and of the quarter figures
+TREND_WINDOW_DAYS = 30  # the one-month variation compares with the close this many days before the last one
 PERCENT = 100
-PRICE_DECIMALS = 4
-ISO_DATE_CHARS = 10
-CLOCK_START, CLOCK_END = 11, 16
-DEFAULT_FEED_MAX_ITEMS = 12
+PRICE_DECIMALS = 4  # decimals kept for a quote
+ISO_DATE_CHARS = 10  # YYYY-MM-DD
+CLOCK_START, CLOCK_END = 11, 16  # HH:MM inside an ISO timestamp
+DEFAULT_FEED_MAX_ITEMS = 12  # items read per feed when the source does not set `max`
+# Feeds read even when `flux` does not name them: the live server keeps its own configuration across deployments.
 DEFAULT_FEEDS: dict[str, dict[str, Any]] = {
     "mma": {"url": "https://rmcsport.bfmtv.com/rss/sports-de-combat/mma/", "max": 20},
 }
 GENERAL_NEWS = ("actu_une", "actu_monde")
-GIVEN_FEED = "choisis"
+GIVEN_FEED = "choisis"  # the articles of the newspapers the person chose, with their sections (`news_pipeline.py`)
 
 __all__ = [
     "CONFIG",
@@ -84,10 +91,10 @@ def http_get_bytes(url: str, timeout_s: int = HTTP_TIMEOUT_S) -> bytes:
 class QuoteHistory:
     """The price histories of a market line, for the time scales of the Finances charts."""
 
-    intraday: list[list[Any]]
-    year: list[list[Any]]
-    five_years: list[list[Any]]
-    five_years_read_on: str
+    intraday: list[list[Any]]  # 7 days, one point per 15 minutes
+    year: list[list[Any]]  # daily closes
+    five_years: list[list[Any]]  # weekly closes
+    five_years_read_on: str  # ISO day: read once a day, its points move once a week
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize with the wire keys of web-data.json (`cours[].historique`)."""
@@ -201,7 +208,11 @@ def _five_years(symbol: str, today: str, saved: dict[str, Any], errors: list[str
 
 
 def fetch_quote(symbol: str, today: str, saved: dict[str, Any], errors: list[str]) -> dict[str, Any]:
-    """Fetch the quote of a Yahoo Finance symbol and its histories (7 days, 1 year, 5 years)."""
+    """Fetch the quote of a Yahoo Finance symbol and its histories (7 days, 1 year, 5 years).
+
+    `saved` is the last `historique` written for the symbol: it replaces a secondary history that fails, and fills
+    the daily closes Yahoo no longer gives.
+    """
     yearly = _fetch_chart(symbol, "1y", "1d")
     if sum(close is not None for _, close in yearly.points) < 2:
         raise ValueError("série trop courte")
@@ -280,8 +291,8 @@ WMO = {
     96: "orage",
     99: "orage",
 }
-FORECAST_DAYS = 7
-HOURLY_FORECAST_DAYS = 3
+FORECAST_DAYS = 7  # one per day of the home strip
+HOURLY_FORECAST_DAYS = 3  # beyond, the hours are neither shown nor reliable
 
 
 def fetch_weather(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -370,7 +381,7 @@ def _emit(*parts: object) -> None:
 def pubdate_timestamp(txt: str | None) -> float:
     """Parse an RSS pubDate string to a UNIX timestamp (0.0 on error)."""
     try:
-        return email.utils.parsedate_to_datetime(txt).timestamp()
+        return email.utils.parsedate_to_datetime(txt).timestamp()  # type: ignore[arg-type]  # None raises TypeError, caught below
     except (ValueError, TypeError, OverflowError, AttributeError):
         return 0.0
 
@@ -463,7 +474,7 @@ def _weather(errors: list[str]) -> dict[str, Any] | None:
     plugged = given("weather")
     if plugged:
         return given_weather(plugged, WMO, paris_wall_now())
-    if CONFIG.get("meteo", {}).get("latitude") is None:
+    if CONFIG.get("meteo", {}).get("latitude") is None:  # no place given, no weather to ask
         return None
     try:
         return fetch_weather(CONFIG["meteo"])

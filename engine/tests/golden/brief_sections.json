@@ -1,0 +1,1312 @@
+{
+ "bank": {
+  "debits_and_credit": {
+   "result": {
+    "titre": "2 débits (46 €) et une entrée de 2 100 €",
+    "source": "Gmail",
+    "mouvements": [
+     {
+      "quand": "mar. 24 nov.",
+      "compte": "Courant (Crédit Agricole)",
+      "libelle": "Carrefour · Courses",
+      "montant": -42.5,
+      "lien": null
+     },
+     {
+      "quand": "mar. 24 nov.",
+      "compte": "Courant (Crédit Agricole)",
+      "libelle": "Boulangerie",
+      "montant": -3.2,
+      "lien": null
+     },
+     {
+      "quand": "mar. 24 nov.",
+      "compte": "Courant (Crédit Agricole)",
+      "libelle": "Salaire",
+      "montant": 2100,
+      "lien": null
+     }
+    ],
+    "alertes": []
+   },
+   "sources": [
+    "Bankin' (Gmail)"
+   ]
+  },
+  "single_debit": {
+   "result": {
+    "titre": "Un débit de 700 €",
+    "source": "Gmail",
+    "mouvements": [
+     {
+      "quand": "mar. 24 nov.",
+      "compte": "Courant (Crédit Agricole)",
+      "libelle": "Loyer",
+      "montant": -700,
+      "lien": null
+     }
+    ],
+    "alertes": []
+   },
+   "sources": [
+    "Bankin' (Gmail)"
+   ]
+  },
+  "alerts_only": {
+   "result": {
+    "titre": "2 alertes découvert",
+    "source": "Gmail",
+    "mouvements": [],
+    "alertes": [
+     {
+      "ton": "alerte",
+      "titre": "Solde négatif.",
+      "texte": "Bankin' voit Joint (Revolut) à -2,00 €.",
+      "court": "Revolut à -2,00 €"
+     },
+     {
+      "ton": "mauvais",
+      "titre": "Découvert proche.",
+      "texte": "Bankin' voit Pro (Revolut) à -1,00 €, limite de découvert presque atteinte.",
+      "court": "Revolut à -1,00 €"
+     },
+     {
+      "ton": "alerte",
+      "titre": "Solde négatif.",
+      "texte": "Bankin' voit Courant (Revolut) à -3,00 €.",
+      "court": "Revolut à -3,00 €"
+     }
+    ]
+   },
+   "sources": [
+    "Bankin' (Gmail)"
+   ]
+  },
+  "mixed": {
+   "result": {
+    "titre": "Un débit de 14 € et une entrée de 20 €",
+    "source": "Gmail",
+    "mouvements": [
+     {
+      "quand": "mar. 24 nov.",
+      "compte": "Courant (Crédit Agricole)",
+      "libelle": "Netflix",
+      "montant": -13.99,
+      "lien": null
+     },
+     {
+      "quand": "mar. 24 nov.",
+      "compte": "Courant (Crédit Agricole)",
+      "libelle": "Don",
+      "montant": 20,
+      "lien": null
+     }
+    ],
+    "alertes": [
+     {
+      "ton": "alerte",
+      "titre": "Solde négatif.",
+      "texte": "Bankin' voit Courant (Revolut) à -3,00 €.",
+      "court": "Revolut à -3,00 €"
+     }
+    ]
+   },
+   "sources": [
+    "Bankin' (Gmail)"
+   ]
+  },
+  "nothing_recent": {
+   "result": null,
+   "sources": []
+  }
+ },
+ "series": {
+  "reminders_fresh": {
+   "items": [
+    {
+     "cle": "mail:hellofresh-paiement-2026-11-21",
+     "titre": "Paiement refusé",
+     "meta": "HelloFresh · aujourd'hui, 8 h · 3 mails",
+     "expediteur": "HelloFresh",
+     "premier_mail": "",
+     "dernier_mail": "2026-11-24",
+     "relances": true,
+     "priorite": "haute",
+     "action": "Faire quelque chose.",
+     "detail": "Carte à changer. Aussi : Dernier rappel ; Premier rappel. 3 mails, entre le sam. 21 nov. et aujourd'hui.",
+     "app": "Gmail",
+     "lien": "https://m.test/Paiement refusé",
+     "domaine": "hellofresh.fr",
+     "_achat": false,
+     "_provisoire": false
+    }
+   ],
+   "series": {
+    "hellofresh.fr|paiement": {
+     "cle": "mail:hellofresh-paiement-2026-11-21",
+     "expediteur": "HelloFresh",
+     "premier": "",
+     "dernier": "2026-11-24"
+    }
+   }
+  },
+  "reminders_continuing": {
+   "items": [
+    {
+     "cle": "mail:hellofresh-paiement-2026-11-20",
+     "titre": "Paiement refusé",
+     "meta": "HelloFresh · aujourd'hui, 8 h · 3 mails",
+     "expediteur": "HelloFresh",
+     "premier_mail": "2026-11-20",
+     "dernier_mail": "2026-11-24",
+     "relances": true,
+     "priorite": "haute",
+     "action": "Faire quelque chose.",
+     "detail": "Carte à changer. Aussi : Dernier rappel ; Premier rappel. 3 mails, entre le sam. 21 nov. et aujourd'hui.",
+     "app": "Gmail",
+     "lien": "https://m.test/Paiement refusé",
+     "domaine": "hellofresh.fr",
+     "_achat": false,
+     "_provisoire": false
+    }
+   ],
+   "series": {
+    "hellofresh.fr|paiement": {
+     "cle": "mail:hellofresh-paiement-2026-11-20",
+     "expediteur": "HelloFresh",
+     "premier": "2026-11-20",
+     "dernier": "2026-11-24"
+    }
+   }
+  },
+  "reminders_gap": {
+   "items": [
+    {
+     "cle": "mail:hellofresh-paiement-2026-11-21",
+     "titre": "Paiement refusé",
+     "meta": "HelloFresh · aujourd'hui, 8 h · 3 mails",
+     "expediteur": "HelloFresh",
+     "premier_mail": "2026-11-21",
+     "dernier_mail": "2026-11-24",
+     "relances": true,
+     "priorite": "haute",
+     "action": "Faire quelque chose.",
+     "detail": "Carte à changer. Aussi : Dernier rappel ; Premier rappel. 3 mails, entre le sam. 21 nov. et aujourd'hui.",
+     "app": "Gmail",
+     "lien": "https://m.test/Paiement refusé",
+     "domaine": "hellofresh.fr",
+     "_achat": false,
+     "_provisoire": false
+    }
+   ],
+   "series": {
+    "hellofresh.fr|paiement": {
+     "cle": "mail:hellofresh-paiement-2026-11-21",
+     "expediteur": "HelloFresh",
+     "premier": "2026-11-21",
+     "dernier": "2026-11-24"
+    }
+   }
+  },
+  "mixed_senders": {
+   "items": [
+    {
+     "cle": "mail:alix-dupont-personne-2026-11-24",
+     "titre": "Répondre à Alix",
+     "meta": "Alix Dupont · aujourd'hui, 7 h",
+     "expediteur": "Alix Dupont",
+     "premier_mail": "2026-11-24",
+     "dernier_mail": "2026-11-24",
+     "relances": false,
+     "priorite": "moyenne",
+     "action": "Faire quelque chose.",
+     "detail": "Détail du mail.",
+     "app": "Gmail",
+     "lien": "https://m.test/Réponse attendue",
+     "domaine": "gmail.com",
+     "_achat": false,
+     "_provisoire": false
+    },
+    {
+     "cle": "mail:chronopost-colis-2026-11-23",
+     "titre": "Retirer le colis",
+     "meta": "Chronopost · hier, 10 h",
+     "expediteur": "Chronopost",
+     "premier_mail": "2026-11-23",
+     "dernier_mail": "2026-11-23",
+     "relances": false,
+     "priorite": "moyenne",
+     "action": "Faire quelque chose.",
+     "detail": "Détail du mail.",
+     "app": "Gmail",
+     "lien": "https://m.test/Colis disponible",
+     "domaine": "chronopost.fr",
+     "_achat": false,
+     "_provisoire": false
+    },
+    {
+     "cle": "mail:boutique-achat-2026-11-23",
+     "titre": "Commande expédiée",
+     "meta": "Boutique · hier, 18 h · 2 mails",
+     "expediteur": "Boutique",
+     "premier_mail": "2026-11-23",
+     "dernier_mail": "2026-11-23",
+     "relances": false,
+     "priorite": "basse",
+     "action": "Suivre l'envoi.",
+     "detail": "Détail du mail. Aussi : Facture. 2 mails.",
+     "app": "Gmail",
+     "lien": "https://m.test/Commande expédiée",
+     "domaine": "boutique.fr",
+     "_achat": true,
+     "_provisoire": true
+    }
+   ],
+   "series": {
+    "prenom.exemple@gmail.com|personne": {
+     "cle": "mail:alix-dupont-personne-2026-11-24",
+     "expediteur": "Alix Dupont",
+     "premier": "2026-11-24",
+     "dernier": "2026-11-24"
+    },
+    "chronopost.fr|colis": {
+     "cle": "mail:chronopost-colis-2026-11-23",
+     "expediteur": "Chronopost",
+     "premier": "2026-11-23",
+     "dernier": "2026-11-23"
+    },
+    "boutique.fr|achat": {
+     "cle": "mail:boutique-achat-2026-11-23",
+     "expediteur": "Boutique",
+     "premier": "2026-11-23",
+     "dernier": "2026-11-23"
+    }
+   }
+  },
+  "empty": {
+   "items": [],
+   "series": {
+    "hellofresh.fr|paiement": {
+     "cle": "mail:hellofresh-paiement-2026-11-20",
+     "expediteur": "HelloFresh",
+     "premier": "2026-11-20",
+     "dernier": "2026-11-21"
+    }
+   }
+  }
+ },
+ "sports": {
+  "empty answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": ".",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": []
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Pas de match de l'équipe suivie cette semaine."
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "empty answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": ".",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": []
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "0b9d426fabab0b35",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  },
+  "next_only_no_compos answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov..",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Rennes - Lyon mer. 25 nov.",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Prochain match.",
+        "texte": "Rennes - Lyon, mer. 25 nov., 21 h, sur Ligue 1+."
+       }
+      ]
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "next_only_no_compos answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov..",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "072b661de5abf99b",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  },
+  "next_far_away answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 2 matchs ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "2 matchs",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Rennes - Lyon mer. 25 nov.",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Prochain match.",
+        "texte": "Rennes - Lyon, mer. 25 nov., 21 h, sur Ligue 1+."
+       },
+       {
+        "ton": "info",
+        "titre": "Ce soir.",
+        "texte": "2 matchs au programme des paris du soir."
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "next_far_away answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 2 matchs ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "2 matchs",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "32cabe7cd975b7bf",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  },
+  "full_with_compos_same_day answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 2 matchs ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "2 matchs",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Rennes - Lyon mer. 25 nov.",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Prochain match.",
+        "texte": "Rennes - Lyon, mer. 25 nov., 21 h, sur Ligue 1+."
+       },
+       {
+        "ton": "info",
+        "titre": "Ce soir.",
+        "texte": "2 matchs au programme des paris du soir."
+       }
+      ]
+     },
+     {
+      "type": "match",
+      "date": "2026-11-26",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Lyon",
+      "exterieur": "Rennes",
+      "suivie": "exterieur",
+      "competition": "Ligue Europa"
+     },
+     {
+      "type": "match",
+      "date": "2026-11-25",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Rennes",
+      "exterieur": "Lyon",
+      "suivie": "domicile",
+      "competition": "Ligue 1",
+      "compos": {
+       "fiabilite": "probable",
+       "source": "L'Équipe",
+       "analyse": "Texte",
+       "cles": [
+        "a"
+       ],
+       "note": "n"
+      }
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "full_with_compos_same_day answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 2 matchs ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "2 matchs",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     },
+     {
+      "type": "match",
+      "date": "2026-11-26",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Lyon",
+      "exterieur": "Rennes",
+      "suivie": "exterieur",
+      "competition": "Ligue Europa"
+     },
+     {
+      "type": "match",
+      "date": "2026-11-25",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Rennes",
+      "exterieur": "Lyon",
+      "suivie": "domicile",
+      "competition": "Ligue 1",
+      "compos": {
+       "fiabilite": "probable",
+       "source": "L'Équipe",
+       "analyse": "Texte",
+       "cles": [
+        "a"
+       ],
+       "note": "n"
+      }
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "27ffd45c5fb15bb6",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  },
+  "compos_other_day answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 2 matchs ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "2 matchs",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Rennes - Lyon mer. 25 nov.",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Prochain match.",
+        "texte": "Rennes - Lyon, mer. 25 nov., 21 h, sur Ligue 1+."
+       },
+       {
+        "ton": "info",
+        "titre": "Ce soir.",
+        "texte": "2 matchs au programme des paris du soir."
+       }
+      ]
+     },
+     {
+      "type": "match",
+      "date": "2026-11-26",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Lyon",
+      "exterieur": "Rennes",
+      "suivie": "exterieur",
+      "competition": "Ligue Europa"
+     },
+     {
+      "type": "match",
+      "date": "2026-11-30",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Rennes",
+      "exterieur": "Lyon",
+      "suivie": "domicile",
+      "competition": "Ligue 1",
+      "compos": {
+       "fiabilite": "probable",
+       "source": "L'Équipe",
+       "analyse": "Texte",
+       "cles": [
+        "a"
+       ],
+       "note": "n"
+      }
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "compos_other_day answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 2 matchs ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "2 matchs",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     },
+     {
+      "type": "match",
+      "date": "2026-11-26",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Lyon",
+      "exterieur": "Rennes",
+      "suivie": "exterieur",
+      "competition": "Ligue Europa"
+     },
+     {
+      "type": "match",
+      "date": "2026-11-30",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Rennes",
+      "exterieur": "Lyon",
+      "suivie": "domicile",
+      "competition": "Ligue 1",
+      "compos": {
+       "fiabilite": "probable",
+       "source": "L'Équipe",
+       "analyse": "Texte",
+       "cles": [
+        "a"
+       ],
+       "note": "n"
+      }
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "27ffd45c5fb15bb6",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  },
+  "compos_without_match_block answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": ".",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": []
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Pas de match de l'équipe suivie cette semaine."
+       }
+      ]
+     },
+     {
+      "type": "match",
+      "date": "2026-11-30",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Rennes",
+      "exterieur": "Lyon",
+      "suivie": "domicile",
+      "competition": "Ligue 1",
+      "compos": {
+       "fiabilite": "probable",
+       "source": "L'Équipe",
+       "analyse": "Texte",
+       "cles": [
+        "a"
+       ],
+       "note": "n"
+      }
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "compos_without_match_block answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": ".",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": []
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     },
+     {
+      "type": "match",
+      "date": "2026-11-30",
+      "heure": "21:00",
+      "quand": "mer. 25 nov., 21 h",
+      "domicile": "Rennes",
+      "exterieur": "Lyon",
+      "suivie": "domicile",
+      "competition": "Ligue 1",
+      "compos": {
+       "fiabilite": "probable",
+       "source": "L'Équipe",
+       "analyse": "Texte",
+       "cles": [
+        "a"
+       ],
+       "note": "n"
+      }
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "0b9d426fabab0b35",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  },
+  "away_next answered=False": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 1 match ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "1 match",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Rennes - Lyon mer. 25 nov.",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Prochain match.",
+        "texte": "Rennes - Lyon, mer. 25 nov., 21 h, sur Ligue 1+."
+       },
+       {
+        "ton": "info",
+        "titre": "Ce soir.",
+        "texte": "1 match au programme des paris du soir."
+       }
+      ]
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "calcul"
+   },
+   "cache": {}
+  },
+  "away_next answered=True": {
+   "theme": {
+    "id": "foot",
+    "resume": "Rennes - Lyon mer. 25 nov. ; 1 match ce soir.",
+    "blocs": [
+     {
+      "type": "kpis",
+      "items": [
+       {
+        "libelle": "Prochain match",
+        "valeur": "Rennes - Lyon",
+        "note": "mer. 25 nov., 21 h"
+       },
+       {
+        "libelle": "Ce soir",
+        "valeur": "1 match",
+        "note": "Ligue 1, dès 19:00"
+       }
+      ]
+     },
+     {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     },
+     {
+      "type": "liens",
+      "titre": "À lire",
+      "items": [
+       {
+        "titre": "Rennes prépare Lyon",
+        "lien": "https://x.test/1"
+       }
+      ]
+     }
+    ]
+   },
+   "origins": {
+    "foot": "modèle"
+   },
+   "cache": {
+    "foot": {
+     "date": "2026-11-24",
+     "hash": "7f4f01ce3319cecf",
+     "t": 0,
+     "valeur": {
+      "type": "analyse",
+      "sur_titre": "Lecture du jour",
+      "titre": "Le sport du jour en bref",
+      "points": [
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       },
+       {
+        "ton": "info",
+        "titre": "Calme.",
+        "texte": "Rien de neuf."
+       }
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,4 +1,8 @@
-"""« Musique » for the services that only tell what was heard: one list per kind, whatever the service."""
+"""« Musique » for the services that only tell what was heard: one list per kind, whatever the service.
+
+The data come from the program around this one (`core/around.py`) at each reading of the page, and are never written on
+the disk: this module only gives them the shape the page draws (`src/js/blocks/07e-music-heard.js`).
+"""
 
 from __future__ import annotations
 

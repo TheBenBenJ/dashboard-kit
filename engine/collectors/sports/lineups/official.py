@@ -30,7 +30,7 @@ from collectors.sports.lineups.model import (
 from collectors.sports.lineups.text import display_name, espn_display_name, find_player, order_lineup
 from core.paths import store_path
 
-LFP_LEAGUES = ("fra.1", "fra.2")
+LFP_LEAGUES = ("fra.1", "fra.2")  # ESPN's names of the leagues whose sheets the LFP gives
 
 
 def next_match() -> Match | None:
@@ -151,7 +151,10 @@ def _opta_formation_lines(outfield: list[dict], formation: str) -> list[list[dic
 
 
 def _lfp_split_lines(outfield: list[dict], formation: str) -> list[list[dict]] | None:
-    """Cut the outfield into the lines of the formation (`442` -> 4, 4, 2), or None if the counts differ."""
+    """Cut the outfield into the lines of the formation (`442` -> 4, 4, 2), or None if the counts differ.
+
+    The Opta table of the formation decides first; the depth heuristic only covers a formation it does not know.
+    """
     if len(outfield) == sum(int(digit) for digit in formation):
         laid_out = _opta_formation_lines(outfield, formation)
         if laid_out is not None:

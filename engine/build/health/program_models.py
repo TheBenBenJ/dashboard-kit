@@ -1,4 +1,10 @@
-"""Typed wire shapes of the workout program of the Forme screen: latest run, today's card, session cards, timeline."""
+"""Typed wire shapes of the workout program of the Forme screen: latest run, today's card, session cards, timeline.
+
+Wire keys stay French because `src/js` reads them; the attributes are English. Each `to_dict()` writes the keys in
+the order the former hand-built dicts did (a field left at `OMITTED` is not written), so `brief-data.json` stays
+byte for byte the same. The builders keep adding keys to some of these dicts after `to_dict()` (the latest run gets
+its map, Garmin training effect and previous similar run), which is why they return dicts and not the dataclasses.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +16,11 @@ from build.wire_fields import OMITTED, add_set
 
 @dataclass(slots=True)
 class LatestRunBlock:
-    """The 'Ta dernière sortie' block (`type: "sortie"`): Strava data first, the matching Garmin activity as fallback."""
+    """The 'Ta dernière sortie' block (`type: "sortie"`): Strava data first, the matching Garmin activity as fallback.
+
+    Wire keys in order: type, titre, sous_titre, lieu, nom, date, heure, distance_km, duree_min, allure_s, fc_moy,
+    fc_max, denivele_m, kcal, trace, splits, efforts, lien, records, serie, note.
+    """
 
     subtitle: str
     place: str | None
@@ -62,7 +72,10 @@ class LatestRunBlock:
 
 @dataclass(slots=True)
 class TodayProgramCard:
-    """The 'aujourdhui' card of the weekly program: today's session and its state (fait, a_faire, repos)."""
+    """The 'aujourdhui' card of the weekly program: today's session and its state (fait, a_faire, repos).
+
+    Wire keys in order: libelle, cat, etat, texte, then adapte when today's session was adapted to the recovery.
+    """
 
     label: str
     category: str | None
@@ -79,7 +92,10 @@ class TodayProgramCard:
 
 @dataclass(slots=True)
 class TimelineSegment:
-    """One segment of a running session's timeline, in minutes, with its heart rate band in bpm."""
+    """One segment of a running session's timeline, in minutes, with its heart rate band in bpm.
+
+    Wire keys in order: t (segment type), min, label, bpm (`[low, high]`, low None outside the blocks).
+    """
 
     segment_type: str | None
     minutes: float
@@ -93,7 +109,11 @@ class TimelineSegment:
 
 @dataclass(slots=True)
 class SessionTimeline:
-    """Minute-by-minute plan of the current step of a running session, with its time above the HR ceiling."""
+    """Minute-by-minute plan of the current step of a running session, with its time above the HR ceiling.
+
+    Wire keys in order: etape, nom, segments, total_min, au_dessus_min, chargee, seuil, seuil_min, bpm_bloc,
+    allure_facile_s.
+    """
 
     step: int
     name: str
@@ -124,7 +144,10 @@ class SessionTimeline:
 
 @dataclass(slots=True)
 class SessionSummary:
-    """The last time a program session was done, Strava first and the paired Garmin activity for the rest."""
+    """The last time a program session was done, Strava first and the paired Garmin activity for the rest.
+
+    Wire keys in order: date, duree_min, kcal, fc_moy, distance_km, nom, lien, te_libelle, blocs.
+    """
 
     date: str
     duration_min: Any
@@ -153,7 +176,10 @@ class SessionSummary:
 
 @dataclass(slots=True)
 class StrengthMeta:
-    """Muscles, equipment and usual duration of a strength session card (merged into the card's dict)."""
+    """Muscles, equipment and usual duration of a strength session card (merged into the card's dict).
+
+    Wire keys in order: muscles (`{principaux, secondaires}`), materiel, duree_type (minutes, or None).
+    """
 
     primary_muscles: list[str]
     secondary_muscles: list[str]

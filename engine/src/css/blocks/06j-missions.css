@@ -1,3 +1,4 @@
+/* Freelance › Missions (01p-missions.js): the offer to look at first beside the whole selection. */
 body.rk .pret .mi-une {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -23,5 +24,5 @@ body.rk .pret .mi-compte .rk-li-tx > b {
     align-items: center;
     gap: 36px;
   }
-
+  /* side by side with the first one, the second offer has no line above it */
 }

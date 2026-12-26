@@ -1,4 +1,8 @@
-"""Canonical timezone and clock helpers for the Dashboard: Europe/Paris, or the zone `DASHBOARD_TIMEZONE` names."""
+"""Canonical timezone and clock helpers for the Dashboard: Europe/Paris, or the zone `DASHBOARD_TIMEZONE` names.
+
+Uses module-level `import datetime` (never `from datetime import ...`) so offline characterization tests
+that patch `datetime.datetime` and `datetime.date` on the stdlib module continue intercepting all calls.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +15,7 @@ PARIS_ZONE_NAME = os.environ.get("DASHBOARD_TIMEZONE", "").strip() or "Europe/Pa
 PARIS_TZ: ZoneInfo | None
 try:
     PARIS_TZ = ZoneInfo(PARIS_ZONE_NAME)
-except (ZoneInfoNotFoundError, ImportError, OSError):
+except (ZoneInfoNotFoundError, ImportError, OSError):  # pragma: no cover - fallback when tzdata is unavailable
     PARIS_TZ = None
 
 

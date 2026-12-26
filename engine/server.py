@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
-"""Local HTTP server (port 8765) serving brief.html and dashboard APIs over loopback & Tailscale."""
+"""Local HTTP server (port 8765) serving brief.html and dashboard APIs over loopback & Tailscale.
+
+Implementation lives in the `api/` package:
+  - api/state.py        shared paths, locks, whitelists, and runtime state
+  - api/security.py     Host, loopback/Tailscale, Origin, and X-Dashboard checks
+  - api/route_aliases.py  former French route names, still accepted
+  - api/background.py   debounced rebuilds, Google Tasks sync, battery polling
+  - api/home/           facade (__init__.py) of car, batteries, kit, tv_wishes
+                        (car bridge, batteries, Home shortcuts, TV calendar wishes)
+  - addons/admin/routes.py tickets, notifications, problems, system
+  - api/section_chat/   « Discuter » panel: conversations, Claude answers, memory cards
+  - api/write/          POST dispatcher and local JSON mutators (+ health, ticks)
+  - api/read_routes.py  GET dispatcher, static assets, iCloud documents, notes, trips
+"""
 
 from __future__ import annotations
 
@@ -17,12 +30,12 @@ from api.write import handle_post
 from core.batteries import read_local_batteries
 from core.paths import migrate_legacy_layout
 
-PORT = int(os.environ.get("DASHBOARD_PORT", "8765"))
-HOST = os.environ.get("DASHBOARD_HOST", "")
+PORT = int(os.environ.get("DASHBOARD_PORT", "8765"))  # setup.sh and the systemd unit use the same port
+HOST = os.environ.get("DASHBOARD_HOST", "")  # every interface by default: api/security.py says who may ask
 
 
 def read_batteries() -> list[dict[str, Any]]:
-
+    """Read the Mac battery levels live (the relay in `collectors/batteries.py` calls this on the Mac)."""
     return read_local_batteries()
 
 

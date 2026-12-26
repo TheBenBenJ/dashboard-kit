@@ -1,4 +1,8 @@
-"""The files of the drives plugged in around this program, as the blocks of the Fichiers tab."""
+"""The files of the drives plugged in around this program, as the blocks of the Fichiers tab.
+
+Run inside dashboard-kit, the person chooses their drives there. What it read of them (names, places, days, never a
+content) takes the place of the folder of the server and of Google Drive; a file opens at the address given with it.
+"""
 
 from __future__ import annotations
 
@@ -12,10 +16,11 @@ from build.context import TITLES
 from build.files import DRIVE_LOGO, format_file_size, parse_file_stem
 from core.models import FileCard, FileFolder, FilesBlock, Theme
 
-FILES = "files"
-PINNED_MAX = 8
+FILES = "files"  # the kind of data, for `core/given.py`
+PINNED_MAX = 8  # the files with a star, as sheets of paper at the top
 NO_FOLDER = "Sans dossier"
 IMAGES = frozenset({".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".svg", ".tif", ".tiff", ".bmp"})
+# The site that edits a document, and the picture of its product.
 PRODUCTS = {
     "docs.google.com": "docs_2020q4",
     "sheets.google.com": "sheets_2020q4",

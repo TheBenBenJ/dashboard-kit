@@ -1,4 +1,10 @@
-"""The settings without which a screen has nothing to show: the placements, the loan, what is owned, the months billed, the sessions of a training week, the football club, the car."""
+"""The settings without which a screen has nothing to show: the placements, the loan, what is owned, the months billed,
+the sessions of a training week, the football club, the car.
+
+They were typed in the settings file; here somebody fills them from the page. Same description of a field as
+`CONTEXT_SCHEMAS` (`api/state.py`), whose sections they complete, with more types: `lignes` (a list of things,
+`api/settings_rows.py`), `date`, `mois` and `jours` (days of the week, `api/settings_week.py`).
+"""
 
 from __future__ import annotations
 
@@ -116,6 +122,7 @@ WEALTH_FIELDS: list[dict[str, Any]] = [
     },
 ]
 
+# Enough to compare with the households of the same age, for who gave no figures (`build/wealth/benchmark.py`).
 BIRTH_FIELD: dict[str, Any] = {
     "cle": "patrimoine.naissance",
     "libelle": "Ton année de naissance",
@@ -125,6 +132,7 @@ BIRTH_FIELD: dict[str, Any] = {
     "aide": "Pour te situer parmi les ménages de ton âge (INSEE, début 2024). Sans elle, rien n'est comparé.",
 }
 
+# The club, for who has none described in `config/owner.json` (`core/clubs.py`).
 CLUB_FIELD: dict[str, Any] = {
     "cle": "foot.club",
     "libelle": "Ton club",
@@ -133,10 +141,11 @@ CLUB_FIELD: dict[str, Any] = {
     "aide": "Son prochain match, ses compositions et ses articles passent devant.",
 }
 
+# The sessions of the week, for who has no programme file (`core/training_program.py`).
 PROGRAM_SCHEMA: dict[str, Any] = {
     "titre": "Forme",
     "aide": "Les séances de ta semaine, si tu en suis.",
-    "apres": ["collectors/exercises.py"],
+    "apres": ["collectors/exercises.py"],  # the pictures and the muscles of a new exercise
     "champs": [
         {
             "cle": "sport.seances",
@@ -165,6 +174,7 @@ PROGRAM_SCHEMA: dict[str, Any] = {
     ],
 }
 
+# The car, for who has none described in `config/owner.json` (`core/followed_car.py`).
 CAR_SCHEMA: dict[str, Any] = {
     "titre": "Voiture",
     "aide": "Son nom suffit : les échéances et les interventions se notent ensuite sur l'écran Voiture.",
@@ -194,6 +204,7 @@ CAR_SCHEMA: dict[str, Any] = {
     ],
 }
 
+# The year of a freelance, for who has no Sheet to read it from (`build/activity.py`).
 ACTIVITY_SCHEMA: dict[str, Any] = {
     "titre": "Freelance",
     "aide": (

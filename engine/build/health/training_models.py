@@ -1,4 +1,9 @@
-"""Typed wire shapes of the running, strength and energy builders of the Forme and Santé screens."""
+"""Typed wire shapes of the running, strength and energy builders of the Forme and Santé screens.
+
+Wire keys stay French because `src/js` reads them; the attributes are English. Each `to_dict()` writes the keys in
+the order the former hand-built dicts did (a field left at `OMITTED` is not written), so `brief-data.json` stays
+byte for byte the same. The JavaScript side describes these shapes by hand in `src/js/core/00-types.js`.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +15,11 @@ from build.wire_fields import OMITTED, add_set
 
 @dataclass(slots=True)
 class FitnessIndexWeek:
-    """One week of the running fitness index: its best run brought back to 10 km and every run of the week."""
+    """One week of the running fitness index: its best run brought back to 10 km and every run of the week.
+
+    Wire keys in order: lundi, indice, chrono_s, jour, coupee, sorties, allure_s (`allure_s` only when known).
+    `coupee` is a frozen wire key (tests/test_wire_keys.py).
+    """
 
     monday: str
     index: int
@@ -36,7 +45,11 @@ class FitnessIndexWeek:
 
 @dataclass(slots=True)
 class RunningIndexBlock:
-    """The 'Indice de forme' block (`type: "indice"`): weekly 10 km estimate, 100 = the prime month."""
+    """The 'Indice de forme' block (`type: "indice"`): weekly 10 km estimate, 100 = the prime month.
+
+    Wire keys in order: type, titre, sous_titre, ref, prime, prime_mois, prime_s, dernier, allure_s, courant,
+    cette_semaine, annees, semaines, annexes, note.
+    """
 
     reference_bpm: Any
     prime_monday: str
@@ -76,7 +89,11 @@ class RunningIndexBlock:
 
 @dataclass(slots=True)
 class RunningRecord:
-    """One personal record of the records block (a timed distance, or the longest run)."""
+    """One personal record of the records block (a timed distance, or the longest run).
+
+    Wire keys in order: type, valeur, secondes, date, source, allure, pred_s, objectif_s, note. `secondes` and
+    `allure` exist for the timed distances only, `pred_s` and `objectif_s` when a prediction or a goal applies.
+    """
 
     record_type: str
     value: str
@@ -100,7 +117,7 @@ class RunningRecord:
 
 @dataclass(slots=True)
 class RunningRecordsBlock:
-    """The 'Tes records' block (`type: "records"`)."""
+    """The 'Tes records' block (`type: "records"`). Wire keys in order: type, titre, sous_titre, items, note."""
 
     items: list[dict[str, Any]]
     note: str
@@ -120,7 +137,7 @@ class RunningRecordsBlock:
 
 @dataclass(slots=True)
 class StrengthWeek:
-    """One week of the strength block."""
+    """One week of the strength block. Wire keys in order: lundi, kcal, n, min, tonnage, detail."""
 
     monday: str
     kcal: int | None
@@ -168,7 +185,7 @@ class LoggedExercise:
 
 @dataclass(slots=True)
 class StrengthExercise:
-    """One exercise of a recent strength session."""
+    """One exercise of a recent strength session. Wire keys in order: nom, series, reps, kg, aide, inconnu."""
 
     name: str
     sets: int
@@ -191,7 +208,10 @@ class StrengthExercise:
 
 @dataclass(slots=True)
 class StrengthSession:
-    """One recent strength session, newest first in the block."""
+    """One recent strength session, newest first in the block.
+
+    Wire keys in order: date, jour, nom, duree_min, kcal, fc_moy, series, reps, tonnage, exos.
+    """
 
     date: str
     day_label: str
@@ -222,7 +242,11 @@ class StrengthSession:
 
 @dataclass(slots=True)
 class RecordedStrengthSession:
-    """A merged Strava/Garmin strength session, before display."""
+    """A merged Strava/Garmin strength session, before display.
+
+    Wire keys in order: id, date, heure, nom, duree_min, kcal, fc_moy, exos,
+    garmin, series, reps, tonnage.
+    """
 
     session_id: Any
     date: str
@@ -269,7 +293,11 @@ class RecordedStrengthSession:
 
 @dataclass(slots=True)
 class StrengthBlock:
-    """The 'Ta musculation' block (`type: "muscu"`): weekly calories and the latest sessions."""
+    """The 'Ta musculation' block (`type: "muscu"`): weekly calories and the latest sessions.
+
+    Wire keys in order: type, titre, sous_titre, semaines, pages, courant, n_4s, kcal_4s, kcal_moy, n_total,
+    depuis, dernieres, note.
+    """
 
     weeks: list[dict[str, Any]]
     pages: list[str]
@@ -305,7 +333,7 @@ class StrengthBlock:
 
 @dataclass(slots=True)
 class EnergyEstimate:
-    """Estimated active energy of a day without full watch coverage."""
+    """Estimated active energy of a day without full watch coverage. Wire keys in order: kcal, base, detail."""
 
     kcal: int
     base: str
@@ -318,7 +346,10 @@ class EnergyEstimate:
 
 @dataclass(slots=True)
 class MonthlyEnergyBlock:
-    """The 'Dépense d'activité moyenne par mois' chart (`type: "barres_mois"`)."""
+    """The 'Dépense d'activité moyenne par mois' chart (`type: "barres_mois"`).
+
+    Wire keys in order: type, titre, sous_titre, unite, series, mois, courant, annees, note.
+    """
 
     series: list[dict[str, Any]]
     months: list[dict[str, Any]]
