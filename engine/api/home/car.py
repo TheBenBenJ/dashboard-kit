@@ -261,7 +261,7 @@ def _documents_in(folder: str, files_cfg: dict[str, Any]) -> list[PurePath]:
         return []
     if not root.is_dir():
         index = read_documents_index(files_cfg)
-        return [document for document in index.documents() if document.is_relative_to(folder)] if index else []
+        return list(index.documents_in(folder)) if index else []
     try:
         return [path.relative_to(root) for path in (root / folder).rglob("*") if path.is_file()]
     except OSError as error:

@@ -102,6 +102,7 @@ from api.home.kit import (
     TCP_PROBE_TIMEOUT_SECONDS,
     home_config,
     home_index,
+    home_read_accessories,
     home_relay_call,
     home_shortcuts,
     home_state,

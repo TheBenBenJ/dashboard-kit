@@ -455,6 +455,7 @@ function homeCreateContext({ scenes, body, info }) {
     info,
     deviceStates: {},
     sceneListeners: [],
+    read: new Set(),
     reading: null,
     remembered,
     blue: (typeof RK_COLORS !== 'undefined' && RK_COLORS.bleu) || 'var(--rk-bleu)',
@@ -659,11 +660,12 @@ function homeBuildSceneToggle(home, pair) {
   card.appendChild(sw);
   if (pair.suit)
     home.sceneListeners.push((accessories) => {
-      if (!accessories && (sw.disabled || home.remembered[key])) return;
+      const names = Object.keys(pair.suit);
+      const isRead = names.every((name) => home.read.has(homeNormalize(name)));
+      if (!accessories && (sw.disabled || home.remembered[key] || !isRead)) return;
       card.classList.toggle('muet', !accessories);
       line.textContent = accessories ? HOME_IDLE_LINE : HOME_UNREAD_LINE;
       if (!accessories) return;
-      const names = Object.keys(pair.suit);
       if (sw.disabled || !names.every((name) => accessories[name] && accessories[name].etat))
         return;
       const state = names.every((name) => accessories[name].etat === pair.suit[name])
@@ -779,7 +781,7 @@ function homeBuildAccessoryCard(home, accessory) {
   card.appendChild(sw);
   home.deviceStates[homeNormalize(accessory.nom)] = (reading) => {
     if (sw.disabled) return;
-    if (!reading && (!accessory.hasReader || home.remembered[key])) return;
+    if (!reading && (home.remembered[key] || !home.read.has(homeNormalize(accessory.nom)))) return;
     const { etat, erreur } = reading || {};
     card.classList.toggle('muet', !etat);
     if (etat) {
@@ -811,14 +813,8 @@ function homeFileShortcut(grouped, shortcut, meta) {
     accessory[meta.etat === 'off' ? 'off' : 'on'] = shortcut.nom;
   } else others.push(shortcut.nom);
 }
-function homeMarkRead(rooms, shortcuts) {
-  const readers = shortcuts.filter((meta) => meta.genre === 'etat');
-  const read = new Set(readers.map((meta) => homeNormalize(meta.accessoire)));
-  Object.values(rooms)
-    .flatMap(Object.values)
-    .forEach((accessory) => {
-      accessory.hasReader = read.has(homeNormalize(accessory.nom));
-    });
+function homeReadNames(data) {
+  return new Set((data.lus || []).map(homeNormalize));
 }
 function homeGroupShortcuts(data) {
   const index = (data.index && data.index.raccourcis) || {};
@@ -831,7 +827,6 @@ function homeGroupShortcuts(data) {
     grouped.count++;
     homeFileShortcut(grouped, shortcut, meta);
   });
-  homeMarkRead(grouped.rooms, Object.values(index));
   return grouped;
 }
 function homeBuildSceneRow(home, items) {
@@ -934,6 +929,7 @@ function homeShowShortcuts(home, data) {
   home.body.textContent = '';
   home.deviceStates = {};
   home.sceneListeners = [];
+  home.read = homeReadNames(data);
   const grouped = homeGroupShortcuts(data);
   const { roomOrder, scenes, rooms, others, count } = grouped;
   const sceneCount = scenes.length;
