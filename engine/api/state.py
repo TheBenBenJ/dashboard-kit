@@ -110,19 +110,6 @@ GAME_MODE_RESPONSE = Path("/run/home-server/game-mode.json")
 PACING_JOURNAL_FILE = store_path("pacing-journal.json")
 SYMPTOMS = tuple(symptom.key for symptom in pacing_plan().symptoms)
 
-TICKETS_POST_PATHS = (
-    "/tickets/new",
-    "/tickets/edit",
-    "/tickets/status",
-    "/tickets/comment",
-    "/tickets/attach",
-    "/tickets/order",
-    "/tickets/move",
-    "/tickets/config",
-    "/tickets/skip-framing",
-    "/tickets/approve-direct",
-)
-
 ALLOWED_POST_PATHS = (
     "/refresh",
     "/screens",
@@ -144,21 +131,15 @@ ALLOWED_POST_PATHS = (
     "/expense-category",
     "/car",
     "/car/logbook",
-    "/system/run",
-    "/system/cloud-agent",
-    "/system/sign-in",
     "/music/command",
     "/music/add",
     "/music/like",
     "/music/dismiss",
     "/music/genre",
     "/trips/import",
-    "/notifications/group",
-    "/problems",
     "/outlook-decision",
     "/game-mode",
     "/section-chat",
-    *TICKETS_POST_PATHS,
 )
 
 LOCK_TICKS = threading.Lock()

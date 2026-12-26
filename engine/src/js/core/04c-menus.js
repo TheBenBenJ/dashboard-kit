@@ -126,6 +126,9 @@ function rkBuildAdminRow(brief, menu) {
     onSelect: () => rkSetAdminMode(!document.body.classList.contains('rk-admin')),
   });
 }
+function issueCountLabel(unseenCount) {
+  return unseenCount ? unseenCount + '\u00a0problème' + (unseenCount > 1 ? 's' : '') : '';
+}
 function rkBuildProfileMenu(brief, sidebarToggle) {
   const menu = el('div', 'rk-menu');
   const theme = rkBuildThemeRow(menu);

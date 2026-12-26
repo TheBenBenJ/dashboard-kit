@@ -15,6 +15,7 @@ import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
+from core.addons import addon_folders
 from core.json_store import write_json_atomic
 from core.paths import ROOT, asset_path, cache_path, template_path
 
@@ -72,26 +73,40 @@ def _embed_brand_glows(text: str, root: Path) -> str:
     )
 
 
+def added_files(suffix: str, root: Path = ROOT) -> list[Path]:
+    """The scripts (`.js`) or styles (`.css`) of the modules added to this program; none for another tree."""
+    if root.resolve() != ROOT.resolve():
+        return []
+    kind = suffix.removeprefix(".")
+    return [path for folder in addon_folders() for path in (folder / kind).glob(f"*{suffix}")]
+
+
+def page_files(base_dir: Path, suffix: str) -> list[Path]:
+    """The files of the page in the order it loads them: `core/`, then `blocks/` and the added modules', by name."""
+    core, blocks = ([path for path in (base_dir / sub).glob(f"*{suffix}") if path.is_file()] for sub in SUBDIRS)
+    blocks += added_files(suffix, base_dir.parent.parent)
+    return sorted(core) + sorted(blocks, key=lambda path: path.name)
+
+
+def source_label(path: Path, root: Path = ROOT) -> str:
+    """The path of a page file as shown in the page and in the checks; a module kept elsewhere starts at its folder."""
+    return (path.relative_to(root) if path.is_relative_to(root) else path.relative_to(path.parents[2])).as_posix()
+
+
 def collect_sources(base_dir: Path, suffix: str) -> str:
-    """Concatenate files under `core/` then `blocks/` in alphabetical order."""
+    """Concatenate the files of the page (see `page_files`)."""
     chunks: list[str] = []
     root = base_dir.parent.parent
-    for sub in SUBDIRS:
-        folder = base_dir / sub
-        if not folder.is_dir():
+    for path in page_files(base_dir, suffix):
+        if path.name in DOCUMENTATION_ONLY:
             continue
-        for path in sorted(folder.glob(f"*{suffix}")):
-            if not path.is_file() or path.name in DOCUMENTATION_ONLY:
-                continue
-            text = path.read_text(encoding="utf-8").strip()
-            if suffix == ".js":
-                text = _embed_brand_glows(_embed_brand_logos(text, root), root)
-            else:
-                text = _embed_style_files(text, root)
-            if not text:
-                continue
-            rel = path.relative_to(root).as_posix()
-            chunks.append(f"/* === {rel} === */\n{text}")
+        text = path.read_text(encoding="utf-8").strip()
+        if suffix == ".js":
+            text = _embed_brand_glows(_embed_brand_logos(text, root), root)
+        else:
+            text = _embed_style_files(text, root)
+        if text:
+            chunks.append(f"/* === {source_label(path, root)} === */\n{text}")
     return "\n\n".join(chunks)
 
 
@@ -176,7 +191,7 @@ def _run_node_check(node_bin: str, js_path: Path, label: str) -> None:
 
 
 def checked_js_files(root: Path = ROOT) -> list[Path]:
-    """The non-empty `src/js/{boot,core,blocks}/*.js` files, in check order: one list for the checks and their stamp."""
+    """The non-empty scripts of `src/js/{boot,core,blocks}` and of the modules, in check order, for checks and stamp."""
     files: list[Path] = []
     js_root = root / "src" / "js"
     for sub in CHECKED_JS_SUBDIRS:
@@ -184,6 +199,7 @@ def checked_js_files(root: Path = ROOT) -> list[Path]:
         if not folder.is_dir():
             continue
         files.extend(path for path in sorted(folder.glob("*.js")) if path.is_file() and path.stat().st_size > 0)
+    files.extend(path for path in sorted(added_files(".js", root)) if path.stat().st_size > 0)
     return files
 
 
@@ -194,7 +210,7 @@ def validate_js_files(root: Path = ROOT) -> None:
         sys.stderr.write("Warning: node not found, skipping JS syntax validation.\n")
         return
     for path in checked_js_files(root):
-        _run_node_check(node_bin, path, path.relative_to(root).as_posix())
+        _run_node_check(node_bin, path, source_label(path, root))
 
 
 def validate_html_scripts(html: str, label: str = "brief.html") -> None:
@@ -221,7 +237,7 @@ def js_check_fingerprint(node_bin: str, html: str, root: Path = ROOT) -> str:
     digest.update(f"node {os.path.realpath(node_bin)} {node_stat.st_size} {node_stat.st_mtime_ns}\n".encode())
     for path in checked_js_files(root):
         content = path.read_bytes()
-        digest.update(f"file {path.relative_to(root).as_posix()} {len(content)}\n".encode())
+        digest.update(f"file {source_label(path, root)} {len(content)}\n".encode())
         digest.update(content)
     for _, code in extract_scripts(html):
         encoded = code.encode("utf-8")

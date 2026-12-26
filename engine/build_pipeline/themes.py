@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from build.admin.themes import theme_music, theme_notifications, theme_system, theme_tickets, theme_trips
+from build.admin.themes import theme_music, theme_trips
 from build.budget.finances import theme_budget, theme_finances
 from build.context import CONFIG, INCIDENTS, TITLES
 from build.files import theme_files
@@ -27,6 +27,7 @@ from build.health_fitness import (
 )
 from build.pacing import build_pacing_theme, refresh_pacing_state
 from build.wealth import build_loan_theme, build_wealth_theme
+from core.addons import gathered
 from core.followed_car import followed_car, has_car
 from core.given import given
 from core.given_home import is_driven
@@ -169,22 +170,15 @@ def build_health_and_fitness() -> dict[str, ThemeDict | None]:
 
 
 def _append_auto_themes(themes: list[ThemeDict], settled: set[str]) -> None:
-    """Append server, media and admin tabs that are enabled, unless the settings placed or hid them (`settled`)."""
-    auto: tuple[tuple[str, ThemeBuilder, bool], ...] = (
-        ("deplacements", theme_trips, False),
-        ("musique", theme_music, False),
-        ("systeme", theme_system, True),
-        ("tickets", theme_tickets, False),
-        ("notifications", theme_notifications, False),
-    )
-    for ident, builder, is_list in auto:
-        if ident in settled:
-            continue
-        built = builder()
-        if is_list:
-            themes.extend(built)
-        elif built:
+    """Append the media tabs and those of the added modules, unless the settings placed or hid them (`settled`)."""
+    own: tuple[tuple[str, ThemeBuilder], ...] = (("deplacements", theme_trips), ("musique", theme_music))
+    for ident, builder in own:
+        built = builder() if ident not in settled else None
+        if built:
             themes.append(built)
+    for ident, added in gathered("themes", "THEMES").items():
+        if ident not in settled:
+            themes.extend(added())
 
 
 def assemble_themes(free_themes: dict[str, ThemeDict]) -> list[ThemeDict]:
@@ -207,12 +201,12 @@ def assemble_themes(free_themes: dict[str, ThemeDict]) -> list[ThemeDict]:
         "courses": build_groceries_theme,
         "deplacements": theme_trips,
         "musique": theme_music,
-        "tickets": theme_tickets,
     }
 
+    added_builders = gathered("themes", "THEMES")
     for ident in order:
-        if ident == "systeme":
-            themes.extend(theme_system())
+        if ident in added_builders:
+            themes.extend(added_builders[ident]())
         elif ident in ("sante", "forme"):
             if health_pair is None:
                 health_pair = build_health_and_fitness()

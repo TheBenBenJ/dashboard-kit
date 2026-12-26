@@ -12,6 +12,7 @@ from typing import Any
 from api.background import schedule_rebuild
 from api.state import TASKS_SYNC_EVENT
 from build.section_chat_context import SECTIONS, mask_references
+from core.addons import addon_action
 from core.message_calendar import (
     build_event_times,
     calendar_available,
@@ -20,7 +21,6 @@ from core.message_calendar import (
 )
 from core.paths import config_path
 from core.section_chat_actions import EVENT, TASK, TICKET, FieldError, Proposal
-from panels import tickets
 
 EVENT_ID_PREFIX = "chat"
 TICKET_REPO = "dashboard"
@@ -73,7 +73,10 @@ def add_event(proposal: Proposal, key: str) -> str:
 
 def add_ticket(proposal: Proposal, section: str) -> str:
 
-    ticket_id = tickets.create(
+    create = addon_action("create_ticket")
+    if create is None:
+        raise FieldError("il n'y a pas de tickets sur ce Dashboard")
+    ticket_id = create(
         {
             "title": mask_references(proposal.value("titre")),
             "description": f"{mask_references(proposal.value('texte'))}\n\nDemandé depuis « {SECTIONS[section]} ».",

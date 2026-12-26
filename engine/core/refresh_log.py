@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from core.addons import added_script
 from core.clock import paris_now, paris_today, paris_wall_now
 from core.paths import ROOT, log_path
 
@@ -149,6 +150,12 @@ def prune() -> None:
         logger.warning("refresh journal prune failed: %s", error)
 
 
+def script_arguments(script: str) -> tuple[str, ...]:
+    """What Python is given to run a script of the pass: its file, or the added module that does it."""
+    module = added_script(script)
+    return ("-m", module) if module else (str(ROOT / script),)
+
+
 class RefreshRun:
     """A run of the refresh: it logs its start, each script it launches, and its end."""
 
@@ -164,7 +171,7 @@ class RefreshRun:
         log_event(e="debut", p=self.run_id, s=script)
         try:
             completed = subprocess.run(
-                [python, str(ROOT / script), *options],
+                [python, *script_arguments(script), *options],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,

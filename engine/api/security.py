@@ -7,6 +7,7 @@ import ipaddress
 import json
 import os
 import urllib.parse
+from collections.abc import Collection
 from typing import Any
 
 from api.state import ALLOWED_POST_PATHS, HeaderReader, HttpHandler
@@ -59,7 +60,7 @@ def is_same_origin(headers: HeaderReader) -> bool:
     return headers.get("Origin") in (None, "http://" + host, "https://" + host)
 
 
-def is_allowed_post(handler: HttpHandler, allowed_paths: tuple[str, ...] = ALLOWED_POST_PATHS) -> bool:
+def is_allowed_post(handler: HttpHandler, allowed_paths: Collection[str] = ALLOWED_POST_PATHS) -> bool:
     """Verify private network, Host, Origin, X-Dashboard: 1 header, and route whitelist."""
     return (
         handler.is_private()

@@ -19,7 +19,7 @@ from core.follow_ups import due_follow_ups, read_follow_ups
 from core.given_records import CAR, MEDICAL, records_of
 from core.models import ActionTile
 from core.paths import store_path
-from panels.problems import done_follow_ups
+from core.problem_answers import done_follow_ups
 
 from .common import BUILD_ERRORS, record_build_failure, say
 from .inbox import spam_tile_title

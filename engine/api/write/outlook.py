@@ -12,8 +12,8 @@ from api.background import schedule_rebuild
 from api.security import send_json
 from api.state import RECOVERABLE_ERRORS, HttpHandler
 from build.admin.tiles import outlook_state_folder, read_state_part
+from core.addons import addon_action
 from core.outlook_decisions import DecisionAnswer, build_request, leave_request, take_answer
-from panels import system as system_panel
 
 OUTLOOK_UNIT = "outlook-sorting.service"
 BODY_MAX_BYTES = 1024
@@ -40,6 +40,14 @@ def wait_for_answer(
     return None
 
 
+def _start_pass() -> None:
+    """Start the pass through the module that drives the machine; without one, the hourly pass applies the request."""
+    start = addon_action("start_unit")
+    if start is None:
+        raise PermissionError("no module starts a unit here")
+    start(OUTLOOK_UNIT)
+
+
 def _error_text(answer: DecisionAnswer) -> str:
     """Why nothing moved, as the sheet says it."""
     if answer.result == "changed":
@@ -59,7 +67,7 @@ def post_outlook_decision(handler: HttpHandler) -> None:
         if state_folder is None:
             raise ValueError("Le tri Outlook n’est pas sur ce serveur.")
         request_path = leave_request(state_folder, request)
-        answer = wait_for_answer(request_path, lambda: system_panel.start(OUTLOOK_UNIT))
+        answer = wait_for_answer(request_path, _start_pass)
     except ValueError as error:
         return send_json(handler, HTTPStatus.BAD_REQUEST, {"ok": False, "erreur": str(error)[:ERROR_TEXT_MAX_CHARS]})
     except RECOVERABLE_ERRORS as error:

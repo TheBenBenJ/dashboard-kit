@@ -16,7 +16,7 @@ from core.given import given
 from core.given_treatment import CHANGE_PATH, TREATMENT, list_change
 from core.json_store import write_text_atomic
 from core.paths import store_path
-from panels.problems import mark_follow_up
+from core.problem_answers import mark_follow_up
 
 PRIVATE_FILE_MODE = 0o600
 TREATMENT_REMAINING_MAX = 2000

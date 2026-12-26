@@ -19,6 +19,7 @@ from api.security import send_json
 from api.state import RECOVERABLE_ERRORS, HttpHandler
 from build.section_chat_context import HEALTH_SECTIONS, SECTIONS, ChatContext, build_prompt, card_sections
 from core import section_chat_store as store
+from core.addons import ActionRefusedError
 from core.chat_models import is_chat_model
 from core.clock import paris_now
 from core.dates_fr import MONTHS, WEEKDAYS
@@ -26,7 +27,6 @@ from core.given import given_ai
 from core.paths import output_path, store_path
 from core.refresh_log import record_incident
 from core.section_chat_actions import CARD, FieldError, Proposal, checked_proposal, parse_proposals
-from panels.tickets import Refused, Unavailable
 
 logger = logging.getLogger(__name__)
 
@@ -327,7 +327,7 @@ class ChatService:
             return perform(section, proposal, key=key, today=now.date())
         except FieldError:
             raise
-        except (*RECOVERABLE_ERRORS, Refused, Unavailable) as error:
+        except (*RECOVERABLE_ERRORS, ActionRefusedError) as error:
             record_incident(INCIDENT_CATEGORY, f"action « {proposal.kind} » en échec ({type(error).__name__})")
             raise ValueError("rien n'a été ajouté, réessaie") from error
 
