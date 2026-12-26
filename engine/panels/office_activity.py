@@ -10,7 +10,7 @@ import urllib.request
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from core.local_ai import SERVER_URL
+from core.local_ai import MACHINE_MODEL_URL
 from core.owner import owner
 
 
@@ -70,7 +70,7 @@ def from_system(data: dict[str, Any]) -> OfficeActivity:
 def model_slots() -> dict[str, int | bool | None]:
     """Read only aggregate slot state; never expose prompts or generated text."""
     try:
-        with urllib.request.urlopen(SERVER_URL + "/slots", timeout=0.5) as response:
+        with urllib.request.urlopen(MACHINE_MODEL_URL + "/slots", timeout=0.5) as response:
             slots = json.load(response)
         if not isinstance(slots, list) or not all(
             isinstance(slot, dict) and isinstance(slot.get("is_processing"), bool) for slot in slots

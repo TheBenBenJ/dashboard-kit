@@ -1313,11 +1313,26 @@ body.rk .bk-op-cache .bk-op-m {
 
 @container bk (max-width: 479px) {
   body.rk .bk-tete {
-    display: contents;
+    flex: 1;
+    gap: 8px;
   }
   body.rk .bk-nav {
-    flex: 1 0 100%;
-    justify-content: space-between;
+    order: -1;
+    gap: 5px;
+  }
+  :root body.rk .bk-nav .rk-step {
+    width: 32px;
+    min-width: 0;
+    height: 32px;
+    min-height: 0;
+  }
+  body.rk .bk-tete .bk-mois {
+    min-width: 0;
+    font-size: var(--fs-md);
+    white-space: nowrap;
+  }
+  :root body.rk .bk-tete .rk-seg button {
+    padding-inline: 9px;
   }
 }
 @container bk (min-width: 640px) {

@@ -590,6 +590,7 @@ class BankMovementItem:
     needs_sorting: str | None = None
     excluded_reason: str | None = None
     monthly_recurrence: dict[str, Any] | None = None
+    movement_id: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The wire form read by the front: French JSON keys, built from the English attributes."""
@@ -614,6 +615,8 @@ class BankMovementItem:
             payload["hors_suivi"] = self.excluded_reason
         if self.monthly_recurrence is not None:
             payload["mensuel"] = self.monthly_recurrence
+        if self.movement_id is not None:
+            payload["id"] = self.movement_id
         return payload
 
 

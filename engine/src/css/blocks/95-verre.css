@@ -197,15 +197,32 @@
   box-shadow: 0 0 0 4px var(--v-glass-2);
 }
 
-:root body.rk .rk-filtres > :is(.tk-pil, .rk-batt) {
-  height: 36px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--v-rim);
-  background: var(--v-glass-2);
-  box-shadow: var(--v-pill-shadow);
+:root body.rk .rk-filtres > :is(.tk-pil, .rk-batt, .cx-open-bar) {
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none !important; 
   font-size: var(--fs-base);
   font-weight: 500;
   color: var(--rk-texte);
+}
+
+@media (max-width: 480px) {
+  :root body.rk .rk-barre .rk-filtres {
+    gap: 2px;
+  }
+  :root body.rk .rk-filtres > :is(.tk-pil, .rk-batt, .cx-open-bar) {
+    justify-content: center;
+    min-width: 32px;
+    padding: 0 5px;
+    gap: 4px;
+  }
+}
+@media (max-width: 400px) {
+  :root body.rk .rk-espace .rk-nom-perso {
+    display: none;
+  }
 }
 :root body.rk .rk-moi-pil > .rk-avatar {
   width: 30px;

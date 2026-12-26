@@ -35,7 +35,7 @@ function bankTxServiceText(before) {
 }
 function bankTxClassify(movement) {
   return movement.a_ranger === 'categorie'
-    ? 'Sans catégorie : à classer' + bankTxServiceText(' dans ')
+    ? 'Sans catégorie : à classer' + (movement.id ? '' : bankTxServiceText(' dans '))
     : (movement.categorie || 'Sa catégorie') + ' : à ajouter au Budget';
 }
 function bankTxBuildAccount(movement) {
@@ -47,8 +47,60 @@ function bankTxBuildAccount(movement) {
   );
   return account;
 }
-function bankTxAppendSheetRows(sheet, movement, outside) {
+function bankTxBudgetOperation(ctx, movement) {
+  const own = ctx.months
+    .flatMap((period) => period.ops)
+    .find((operation) => operation.id === movement.id);
+  if (own) return own;
+  const { nom: category, poste: fixedItem } = movement.enveloppe;
+  return {
+    id: movement.id,
+    nom: movement.nom,
+    lib: movement.libelle,
+    m: movement.montant,
+    cat: category,
+    sens: 's',
+    fixe: !!fixedItem,
+  };
+}
+function bankTxApplyCategory(movement, category) {
+  const unlimited = !category.seule && !category.hors && category.budget_mois == null;
+  movement.enveloppe = {
+    nom: category.nom,
+    couleur: category.couleur,
+    sans_limite: unlimited,
+    poste: category.seule ? category.nom : null,
+  };
+  if (!category.hors) delete movement.a_ranger;
+  else if (!movement.a_ranger) movement.a_ranger = movement.categorie ? 'enveloppe' : 'categorie';
+}
+function bankTxCategoryRow(movement, redraw) {
+  const ctx = budgetPageContext;
+  if (!ctx || !ctx.direct || !movement.id || !movement.enveloppe || movement.montant >= 0)
+    return null;
+  const operation = bankTxBudgetOperation(ctx, movement);
+  const reopen = () => {
+    openBankTxModal(movement, redraw);
+  };
+  const back = () => {
+    const picked = budgetCategoryChoices(ctx.block).find(({ nom }) => nom === operation.cat);
+    if (picked) bankTxApplyCategory(movement, picked);
+    redraw();
+    reopen();
+  };
+  const origin = { name: movement.nom, ops: [], period: null, back, reopen };
+  return { ...budgetCategoryRow(ctx, operation, origin), label: 'Budget' };
+}
+function bankTxBudgetText(movement, outside) {
   const envelope = movement.enveloppe;
+  if (outside)
+    return 'Hors budget : rangée dans aucune enveloppe, elle compte en dépassement de la semaine';
+  if (!envelope) return 'Pas compté : ' + (movement.hors_suivi || 'hors du suivi');
+  return envelope.poste
+    ? 'Charge fixe : ' + envelope.poste
+    : 'Enveloppe ' + envelope.nom + (envelope.sans_limite ? ', sans limite' : '');
+}
+function bankTxAppendSheetRows(sheet, movement, budgetRow) {
   rkSheetRows(sheet, [
     {
       label: 'Montant',
@@ -65,16 +117,7 @@ function bankTxAppendSheetRows(sheet, movement, outside) {
       label: 'Catégorie' + bankTxServiceText(' '),
       value: movement.a_ranger === 'categorie' ? 'Aucune (« à catégoriser »)' : movement.categorie,
     },
-    {
-      label: 'Budget',
-      value: outside
-        ? 'Hors budget : rangée dans aucune enveloppe, elle compte en dépassement de la semaine'
-        : envelope
-          ? envelope.poste
-            ? 'Charge fixe : ' + envelope.poste
-            : 'Enveloppe ' + envelope.nom + (envelope.sans_limite ? ', sans limite' : '')
-          : 'Pas compté : ' + (movement.hors_suivi || 'hors du suivi'),
-    },
+    budgetRow,
     {
       label: 'Chaque mois',
       value: movement.mensuel
@@ -119,7 +162,7 @@ function bankTxTodo(movement, outside) {
     );
   return todo;
 }
-function openBankTxModal(movement) {
+function openBankTxModal(movement, redraw) {
   const mailUrl = !PUBLIE ? safeUrl(movement.lien) : null;
   rkOpenSheetModal({
     title: movement.nom,
@@ -132,8 +175,14 @@ function openBankTxModal(movement) {
       : null,
     fill: (sheet) => {
       const envelope = movement.enveloppe;
-      const outside = !!(envelope && envelope.nom === 'Hors budget');
-      bankTxAppendSheetRows(sheet, movement, outside);
+      const categoryRow = bankTxCategoryRow(movement, redraw);
+      const offBudget = !!(envelope && envelope.nom === 'Hors budget');
+      const outside = offBudget && !categoryRow;
+      const budgetRow = categoryRow || {
+        label: 'Budget',
+        value: bankTxBudgetText(movement, offBudget),
+      };
+      bankTxAppendSheetRows(sheet, movement, budgetRow);
       const todo = bankTxTodo(movement, outside);
       if (todo.length) {
         sheet.appendChild(el('h3', null, 'À faire'));
@@ -202,7 +251,7 @@ function bankTxBuildSubline(movement, parts, severalAccounts) {
   subline.appendChild(el('span', null, parts.join(' · ')));
   return subline;
 }
-function renderBankTxRow(movement, severalAccounts) {
+function renderBankTxRow(movement, severalAccounts, redraw) {
   const envelope = movement.enveloppe;
   const outside = !!(envelope && envelope.nom === 'Hors budget');
   const category = movement.categorie || '';
@@ -217,7 +266,7 @@ function renderBankTxRow(movement, severalAccounts) {
     subject: envelope && envelope.couleur ? envelope.nom : undefined,
     tint: envelope && envelope.couleur ? envelope.couleur : undefined,
     onOpen: () => {
-      openBankTxModal(movement);
+      openBankTxModal(movement, redraw);
     },
   });
   rkApplyBrandBadge(row.querySelector('.rk-li-pic'), movement.libelle, {
@@ -342,6 +391,14 @@ function bankTxBuildHeader(data) {
 }
 function renderBankTransactionsBlock(block) {
   const card = el('div', 'carte mvb');
+  bankTxFillCard(card, block);
+  return card;
+}
+function bankTxFillCard(card, block) {
+  const redraw = () => {
+    bankTxFillCard(card, block);
+  };
+  card.replaceChildren();
   const movements = block.mouvements || [];
   const kinds = {
     spend: movements.filter((movement) => movement.montant < 0 && !movement.hors_suivi),
@@ -359,11 +416,10 @@ function renderBankTransactionsBlock(block) {
       card.appendChild(dayTitle);
     }
     grouped.days[dayKey].forEach((movement) => {
-      list.appendChild(renderBankTxRow(movement, severalAccounts));
+      list.appendChild(renderBankTxRow(movement, severalAccounts, redraw));
     });
     card.appendChild(list);
   });
-  return card;
 }
 function renderTableSection(row, brand, columnCount) {
   const [label, value] = row;
