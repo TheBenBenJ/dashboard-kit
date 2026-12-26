@@ -202,7 +202,9 @@ def _caldav(call: Call) -> Answer:
 
 def _holidays(call: Call) -> Answer:
     year = call[0].split("/")[-2]
-    return _json([{"date": f"{year}-12-25", "name": "Christmas Day", "localName": "Noël", "global": True}])
+    day = (_now() + timedelta(days=10)).date()
+    items = [{"date": f"{day}", "name": "Public holiday", "localName": "Jour férié", "global": True}]
+    return _json(items if str(day.year) == year else [])
 
 
 def _school(_call: Call) -> Answer:
