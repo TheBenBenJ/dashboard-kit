@@ -66,9 +66,14 @@ def clock(moment: datetime) -> str:
     return f"{moment.hour}{SPACE}h{minutes}"
 
 
+def number(value: float, decimals: int = 0) -> str:
+    """« 8 412 », « 71,4 »."""
+    return f"{value:,.{decimals}f}".replace(",", NARROW_SPACE).replace(".", ",")
+
+
 def euros(amount: float, *, cents: bool = True, sign: bool = False) -> str:
     """« 1 234,50 € », « −20 € »; a gain takes its sign when it is asked."""
-    text = f"{abs(amount):,.{2 if cents else 0}f}".replace(",", NARROW_SPACE).replace(".", ",")
+    text = number(abs(amount), 2 if cents else 0)
     before = MINUS if round(amount, 2) < 0 else "+" if sign and amount > 0 else ""
     return f"{before}{text}{SPACE}€"
 

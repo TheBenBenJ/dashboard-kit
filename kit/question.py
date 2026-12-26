@@ -19,6 +19,7 @@ NOTES_SENT, NOTE_CHARS_SENT = 20, 600
 HEALTH_DAYS_SENT = 14
 LOCK = "lock"
 KEY_CHARS = 12
+PLATE = "Immatriculation"  # it names the person: no answer needs it
 NOTHING_WORD = "RIEN"
 RULES = """Tu écris pour le tableau de bord personnel de quelqu'un, en français, en le tutoyant.
 Écris en texte simple, sans titre ni mise en forme, et va droit au but : quatre phrases au plus, sauf demande contraire.
@@ -159,8 +160,8 @@ def _records(data: Data, _now: datetime, _days: int) -> Part:
     return Part([item["said"] for item in data["records"][:RECORDS_SENT]], about)
 
 
-def _car(data: Data, _now: datetime, _days: int) -> Part:
-    """How far it can go and what it is doing, never where it is."""
+def _car(data: Data, now: datetime, days: int) -> Part:
+    """How far each car can go and what it is doing, never where it is, then what its papers say."""
     named = (
         ("name", "voiture"),
         ("battery", "batterie (%)"),
@@ -172,8 +173,10 @@ def _car(data: Data, _now: datetime, _days: int) -> Part:
         ("locked", "verrouillée"),
         ("read_at", "relevé"),
     )
-    facts = {label: data[key] for key, label in named if data.get(key) not in (None, "")}
-    return Part([], facts)
+    cars = [{label: car[key] for key, label in named if car.get(key) not in (None, "")} for car in data["read"]]
+    written = _records(data, now, days)
+    items = [{label: value for label, value in item.items() if label != PLATE} for item in written.items]
+    return Part(items, {**({"derniers relevés": cars} if cars else {}), **written.context})
 
 
 _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
@@ -191,6 +194,7 @@ _READERS: dict[str, tuple[str, Callable[[Data, datetime, int], Part]]] = {
     "medical": ("dossier santé", _records),
     "home": ("maison", _home),
     "car": ("voiture", _car),
+    "groceries": ("courses", _records),
 }
 
 

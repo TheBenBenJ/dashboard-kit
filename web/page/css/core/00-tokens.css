@@ -163,11 +163,13 @@ body.rk {
   --d-coeur: #ec4899;
   --d-indigo: #6366f1;
   --d-pas: #0d9488;
+  --d-charge: #ea580c;
 }
 :root[data-theme='dark'] body.rk {
   --d-coeur: #f472b6;
   --d-indigo: #a5b4fc;
   --d-pas: #2dd4bf;
+  --d-charge: #fb923c;
 }
 body.rk {
   --rk-cardio: #5b8def;

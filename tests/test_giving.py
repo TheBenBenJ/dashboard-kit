@@ -76,6 +76,10 @@ class Handed(KitTest):
         self.dashboard.connections.delete(ident)
         self.assertEqual(self.giving.refresh(), {"car"})
 
+    def test_what_is_written_about_a_car_stays_in_the_page_of_the_kit(self) -> None:
+        self.dashboard.parts.accept({"capability": "car", "records": [{"kind": "car", "values": {"name": "Zoé"}}]})
+        self.assertEqual(self.giving.refresh(), set())
+
     def test_the_mails_of_an_unplugged_mailbox_are_emptied(self) -> None:
         """Without a file, the program would keep the last mails it saw."""
         (self.given / "mail.json").write_text('{"mails": [{"subject": "Bonjour"}]}')

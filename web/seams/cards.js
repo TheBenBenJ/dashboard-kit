@@ -3,7 +3,7 @@
 /** Blocks that draw their own cards, or a whole screen. */
 const KIT_BARE_TYPES = ['ecran', 'papiers'];
 /** Blocks that come back with their own frame and its title. */
-const KIT_FRAMED_TYPES = ['budget_mois', 'musique', 'seances', 'patrimoine', 'credit'];
+const KIT_FRAMED_TYPES = ['budget_mois', 'musique', 'seances', 'patrimoine', 'credit', 'voiture'];
 
 /** The layout of a screen once its blocks are drawn. */
 const KIT_LAYOUTS = {
@@ -38,6 +38,7 @@ function rkCardFrame(node, { block = {}, title, description } = {}) {
     pharmacyHeader(frame, block);
     rkPaintHalo(frame, 'traitement');
   }
+  if (block.type === 'commandes') kitOrdersHeader(frame, block);
   return frame;
 }
 

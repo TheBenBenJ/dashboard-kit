@@ -21,12 +21,12 @@ from kit.registry import WRITTEN
 from kit.runner import Runner
 from kit.shapes import TreatmentData, to_wire
 
-GIVEN = ("calendar", "mail", "bank", "health", "news", "files", "car")
+GIVEN = ("calendar", "mail", "bank", "health", "news", "files")
 # Unplugged, these must be emptied: without a file, the program would keep what it last saw.
 EMPTIED = ("calendar", "mail")
 # The page asks for it each time it opens: only its coming and going changes what is built.
-LIVE = ("car",)
-AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME = "ai", "music", "treatment", "notes", "weather", "home"
+AI, MUSIC, TREATMENT, NOTES, WEATHER, HOME, CAR = "ai", "music", "treatment", "notes", "weather", "home", "car"
+LIVE = (CAR,)
 ROUTINES = "routines"  # no capability: what the AI wrote for the home page
 OWNER = "owner.json"
 PRIVATE_FILE = 0o600
@@ -63,6 +63,7 @@ class Giving:
             NOTES: self._notes,
             WEATHER: self._weather,
             HOME: self._home,
+            CAR: self._car,
             ROUTINES: self._answers,
         }
         self._town = self._place()
@@ -113,6 +114,11 @@ class Giving:
     def _home(self) -> dict[str, Any] | None:
         """That a home can be driven. What is on changes at any time: it is asked (see `kit/gateway.py`)."""
         return {"driven": True} if self._connections.usable(HOME) else None
+
+    def _car(self) -> dict[str, Any] | None:
+        """The last reading of the car: what the person wrote about it is on the page of the kit."""
+        cars = self._collector.copied((CAR,)).get(CAR, {}).get("read")
+        return cars[0] if cars else None
 
     def _music(self) -> dict[str, Any] | None:
         """What the music services can do, never what is heard: some forbid writing it (see `kit/gateway.py`)."""

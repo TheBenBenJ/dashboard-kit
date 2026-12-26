@@ -9,6 +9,7 @@ from unittest import mock
 from kit.connections import Draft
 from kit.contract import Context, ProviderError
 from kit.dashboard import Dashboard, Install
+from kit.merge import merge
 from kit.question import Material, is_nothing
 from kit.routines import TEMPLATES
 from kit.shapes import CarData, Message, Question, to_wire
@@ -46,10 +47,16 @@ class WhatTheAiReceives(unittest.TestCase):
         )
 
     def test_the_car_says_how_far_it_goes_and_never_where_it_is(self) -> None:
-        car = to_wire(CarData(name="Zoé", battery=64, lat=47.2, lon=-1.55, locked=False))
-        asked = Material.of({"car": car}, NOW, 2).question("Résume.", NOW, quiet=False)
+        reading = to_wire(CarData(name="Zoé", battery=64, lat=47.2, lon=-1.55, locked=False))
+        said = {"Fiche": "Voiture", "Marque et modèle": "Zoé", "Immatriculation": "AB-123-CD"}
+        papers = {"records": [{"said": said}], "about": "", "settings": {}}
+        asked = Material.of({"car": merge("car", [reading, papers])}, NOW, 2).question("Résume.", NOW, quiet=False)
         self.assertEqual(
-            json.loads(asked.data)["voiture"], {"voiture": "Zoé", "batterie (%)": 64, "verrouillée": False}
+            json.loads(asked.data)["voiture"],
+            {
+                "liste": [{"Fiche": "Voiture", "Marque et modèle": "Zoé"}],
+                "derniers relevés": [{"voiture": "Zoé", "batterie (%)": 64, "verrouillée": False}],
+            },
         )
 
     def test_the_instruction_is_apart_from_the_data(self) -> None:

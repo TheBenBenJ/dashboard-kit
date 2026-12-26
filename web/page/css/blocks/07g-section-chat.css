@@ -21,7 +21,7 @@ body.rk .cx {
     left: 0;
     right: 0;
     height: var(--cx-height, 100dvh);
-    padding: env(safe-area-inset-top) 0 max(0px, env(safe-area-inset-bottom) - 14px);
+    padding: var(--rk-top-clear) 0 max(0px, env(safe-area-inset-bottom) - 14px);
     background: var(--cx-ground);
   }
 }

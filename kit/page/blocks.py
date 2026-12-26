@@ -115,17 +115,19 @@ class Tile:
 
 @dataclass(frozen=True, slots=True)
 class Task:
-    """One task of the person; `due` is a day, `weekly` comes back every week."""
+    """One task of the person; `due` is a day, `weekly` comes back every week, `products` is its shopping list."""
 
     id: str
     label: str
     due: str = ""
     weekly: bool = False
+    products: list[str] = field(default_factory=list)
 
     def to_dict(self, *, done: bool = False, note: str = "") -> Wire:
         """Serialize for the page."""
         line = {"cle": self.id, "libelle": self.label, "fait": done, "auto": False, "supprimable": True}
-        return {**line, "ponctuelle": not self.weekly, "echeance": self.due or None, **_present(sous=note)}
+        more = _present(sous=note, liste=self.products or None)
+        return {**line, "ponctuelle": not self.weekly, "echeance": self.due or None, **more}
 
 
 @dataclass(frozen=True, slots=True)

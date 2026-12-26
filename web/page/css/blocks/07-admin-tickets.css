@@ -62,7 +62,10 @@ body.rk .tk-visu .rk-step.next {
 }
 @media (max-width: 860px) {
 body.rk .tk-visu {
-    padding: 56px 8px 24px;
+    padding: calc(56px + var(--rk-top-clear)) 8px 24px;
+  }
+body.rk .tk-visu .rk-f-x {
+    top: calc(14px + var(--rk-top-clear));
   }
 body.rk .tk-visu .rk-step {
     top: auto;

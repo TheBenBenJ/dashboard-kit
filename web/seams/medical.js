@@ -2,9 +2,8 @@
 
 const FILE_SUBTITLE = 'Dossier santé';
 
-/** The file has no reference document of its own, and an appointment no map. */
+/** The file has no reference document of its own. */
 function dossierReference() {}
-function carRenderMap() {}
 
 /** A record of a section; a medicine is changed in its own screen. */
 const dossierLine = ({ id, titre, note, valeur }) =>

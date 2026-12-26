@@ -200,3 +200,19 @@ function rkMakeFocusableAction(node, onOpen) {
   };
   return node;
 }
+function rkFillWeekDays(track, days) {
+  track.classList.add('rk-seg', 'rk-week-days');
+  days.forEach((day, index) => {
+    const node = track.children[index];
+    const icon = el('i', 'rk-week-day-ico');
+    icon.appendChild(createIcon(day.icon, day.iconClass || ''));
+    if (day.today) node.setAttribute('aria-current', 'date');
+    node.replaceChildren(
+      icon,
+      el('small', null, day.day),
+      el('b', null, day.num),
+      el('span', null, day.label)
+    );
+  });
+  return track;
+}

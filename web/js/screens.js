@@ -6,7 +6,7 @@ import { displayScreen } from './display.js';
 import { el, notify } from './dom.js';
 import { lookOf, sheetPicture } from './looks.js';
 import { editNote, openNote } from './notes.js';
-import { openRecord, papersCard, recordsOf, waysToFill } from './parts.js';
+import { openRecord, papersCard, recordsOf, waysToFill, writeRecord } from './parts.js';
 import { routinesScreen } from './routines.js';
 import { servicesScreen } from './services.js';
 import { SyncPanel } from './sync.js';
@@ -191,6 +191,7 @@ export function plugScreens() {
     openRhythm,
     openSources,
     signOut,
+    writeRecord,
   });
   Object.assign(kit().screens, {
     vide: emptyScreen,

@@ -9,9 +9,11 @@ from typing import Any
 
 from kit.capabilities import TASKS_CARD
 from kit.page.blocks import Figure, Point, Reading, Theme, Tile, Wire
+from kit.page.car import car_blocks, car_tiles
 from kit.page.choices import Choices
 from kit.page.files import files_blocks, files_summary
 from kit.page.french import capital, long_day
+from kit.page.groceries import groceries_blocks, groceries_tiles
 from kit.page.health import health_blocks, health_summary
 from kit.page.inbox import calendar_block, mail_lines, mails_block
 from kit.page.medical import medical_blocks, medical_tiles
@@ -110,12 +112,23 @@ def _medical(page: Page) -> list[Wire]:
     return medical_blocks(medical, page.data.get("treatment"), page.now) if medical else []
 
 
+def _car(page: Page) -> list[Wire]:
+    car = page.data.get("car")
+    return car_blocks(car, page.now) if car else []
+
+
+def _groceries(page: Page) -> list[Wire]:
+    groceries = page.data.get("groceries")
+    return groceries_blocks(groceries, page.now) if groceries else []
+
+
+REMINDERS = {"treatment": treatment_tiles, "medical": medical_tiles, "car": car_tiles, "groceries": groceries_tiles}
+
+
 def _reminders(page: Page) -> list[Tile]:
-    """What the health screens remind of."""
-    return [
-        *(treatment_tiles(page.data.get("treatment"), page.now) if page.at_home("treatment") else []),
-        *(medical_tiles(page.data.get("medical"), page.now) if page.at_home("medical") else []),
-    ]
+    """What the screens made of records remind of."""
+    kept = {name: tiles_of for name, tiles_of in REMINDERS.items() if page.at_home(name)}
+    return [tile for name, tiles_of in kept.items() for tile in tiles_of(page.data.get(name), page.now)]
 
 
 def _wealth(page: Page) -> list[Wire]:
@@ -138,6 +151,8 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
     health = _summed_up(page, "health", _health(page))
     treatment = _summed_up(page, "treatment", _treatment(page))
     medical = _summed_up(page, "medical", _medical(page))
+    groceries = _summed_up(page, "groceries", _groceries(page))
+    car = _summed_up(page, "car", _car(page))
     files = _summed_up(page, "files", _files(page))
     notes = _summed_up(page, "notes", _notes(page))
     news = news_blocks(page.data.get("news", {}).get("articles", []), page.now)
@@ -155,6 +170,8 @@ def _themes(page: Page, mails: list[Wire], money: list[Wire]) -> list[Theme]:
         Theme("sante", "Santé", _screen("health", "health" in has, health)),
         Theme("traitement", "Traitement", _screen("treatment", "treatment" in has, treatment)),
         Theme("dossier", "Dossier santé", _screen("medical", "medical" in has, medical)),
+        Theme("courses", "Courses", _screen("groceries", "groceries" in has, groceries)),
+        Theme("voiture", "Voiture", _screen("car", "car" in has, car)),
         Theme("notes", "Notes", _screen("notes", "notes" in has, notes)),
         Theme("fichiers", "Fichiers", _screen("files", "files" in has, files)),
         Theme("musique", "Musique", _screen("music", "music" in has, music)),
@@ -195,6 +212,8 @@ SCREEN_TABS = {
     "sante": "health",
     "traitement": "treatment",
     "dossier": "medical",
+    "courses": "groceries",
+    "voiture": "car",
     "fichiers": "files",
     "notes": "notes",
     "a-traiter": "mail",

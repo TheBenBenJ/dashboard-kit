@@ -18,7 +18,7 @@ from kit.shapes import Record, RecordsData
 from kit.wording import counted
 
 MAX_RECORDS, MAX_PAPERS = 300, 200
-LINE_CHARS, TEXT_CHARS, ABOUT_CHARS = 160, 2000, 4000
+LINE_CHARS, TEXT_CHARS, ABOUT_CHARS = 160, 6000, 4000  # a long receipt fits in a text
 MOST = 1e9
 YEARS = (1900, 2100)
 HOURS, MINUTES = 24, 60

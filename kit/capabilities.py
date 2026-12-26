@@ -88,16 +88,8 @@ CAPABILITIES = (
     Capability(
         "home", "Maison", "Comment allumes-tu tes lampes ?", HomeData, private=True, usual=False, programmed=True
     ),
-    Capability(
-        "car",
-        "Voiture",
-        "Qui sait lire ta voiture ?",
-        CarData,
-        multiple=False,
-        private=True,
-        usual=False,
-        programmed=True,
-    ),
+    Capability("car", "Voiture", "Que veux-tu suivre de ta voiture ?", CarData, private=True, usual=False),
+    Capability("groceries", "Courses", "Qu'achètes-tu d'habitude ?", RecordsData, private=True, usual=False),
     Capability("notify", "Notifications", "Où veux-tu recevoir tes messages ?", tab=False),
 )
 

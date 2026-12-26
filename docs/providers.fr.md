@@ -871,8 +871,6 @@ Durée : 3 minutes. Coût : Gratuit. Il te faut : Homebridge et son interface we
 
 ## Voiture
 
-Proposé seulement quand le Dashboard a son programme complet : sans lui, aucun écran ne montrerait ces données.
-
 ### Home Assistant
 
 Batterie, autonomie, kilométrage, portes et position, pour les marques que Home Assistant sait lire.
@@ -889,6 +887,38 @@ Durée : 5 minutes. Coût : Gratuit ; certaines marques font payer l'accès à l
 - Rien n'est commandé d'ici : ni verrouillage, ni climatisation, ni charge.
 - Le fond de carte vient d'un service public : il voit le quartier affiché. Choisis « Non » à la position pour ne pas l'afficher.
 - Le jeton donne tous les droits de ton compte dans Home Assistant : il reste sur cette machine, et tu peux le supprimer là où tu l'as créé.
+
+### Carnet de la voiture
+
+Ce que disent ses papiers : ce qui est à prévoir, ce qu'elle coûte chaque mois, son entretien.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : La carte grise, une facture de garage, un contrat d'assurance ou un contrôle technique.
+
+- Importe un document ou écris une première fiche : la rubrique « Voiture » apparaît dans le menu. Si un service sait lire ta voiture, branche-le aussi : son niveau et sa position s'affichent en haut.
+
+À savoir :
+
+- Le Dashboard range ce que disent tes papiers. Il ne remplace pas l'avis d'un garagiste.
+- Vérifie les dates et les montants avant d'ajouter une fiche : une IA peut mal lire un chiffre.
+- Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.
+- Débrancher cette rubrique efface ses fiches et ses documents.
+
+## Courses
+
+### Tes courses
+
+Tes produits habituels et tes commandes : la liste se coche seule quand un produit est à racheter.
+
+Durée : 5 minutes. Coût : Gratuit. Il te faut : Une liste, un ticket de caisse, ou le mail d'une commande, quel que soit le magasin.
+
+- Importe une commande type, un ticket ou une liste, ou écris un premier produit : la rubrique « Courses » apparaît dans le menu. Chaque commande importée ensuite précise le rythme de tes produits.
+
+À savoir :
+
+- Rien n'est commandé d'ici : la liste se copie dans l'appli de ton magasin, ou se planifie un jour de la semaine.
+- Le rythme d'un produit vient de tes commandes : écris-le toi-même tant qu'il n'y en a qu'une.
+- Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.
+- Débrancher cette rubrique efface ses fiches et ses documents.
 
 ## Notifications
 

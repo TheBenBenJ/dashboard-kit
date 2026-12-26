@@ -1,0 +1,235 @@
+.vt-montant {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.rk {
+  --rk-o-vert: #16a34a;
+  --rk-o-vert-t: #16a34a;
+}
+:root[data-theme='dark'] body.rk {
+  --rk-o-vert-t: #4ade80;
+}
+body.rk [data-obj='vert'] {
+  --rk-obj: var(--rk-o-vert);
+  --rk-obj-t: var(--rk-o-vert-t);
+}
+body.rk .rk-li[data-obj] .rk-li-pic {
+  color: var(--rk-obj-t) !important;
+}
+body.rk .vt-page {
+  container: vt-page / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+body.rk .vt-page .rk-cadre {
+  min-width: 0;
+  margin: 0 !important;
+}
+:root body.rk .vt-heros {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+body.rk .vt-infos {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  margin-top: -34px;
+  padding: 0 20px 20px;
+  pointer-events: none;
+}
+body.rk .vt-infos > * {
+  pointer-events: auto;
+}
+body.rk .sans-plan .vt-infos {
+  margin-top: 0;
+  padding-top: 20px;
+}
+body.rk .vt-heros .vt-carte {
+  height: 176px;
+  min-height: 0;
+  border-radius: 0;
+  background: none;
+  mask: linear-gradient(#000 55%, transparent);
+}
+body.rk .vt-heros .vt-carte-l {
+  top: 10px;
+  right: 10px;
+  bottom: auto;
+}
+body.rk .vt-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+body.rk .vt-marque {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border-radius: var(--r-md);
+}
+body.rk .vt-marque > i {
+  flex: none;
+  width: 40px;
+  height: 46px;
+  background: var(--rk-texte);
+  mask: var(--ecusson) center / contain no-repeat;
+}
+body.rk .vt-marque > .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--rk-t4);
+  transform: rotate(-90deg);
+}
+body.rk .vt-marque :is(b, small) {
+  display: block;
+  line-height: 1.3;
+}
+body.rk .vt-marque b {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+body.rk :is(.vt-marque small, .vt-auto span, .vt-niveaux span, .vt-niveaux small) {
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+}
+body.rk .vt-marque small {
+  white-space: nowrap;
+}
+body.rk .vt-auto {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+body.rk .vt-auto b {
+  font-size: var(--fs-5xl);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+body.rk .vt-etats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+body.rk .vt-niveaux {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+body.rk .vt-niveaux > div {
+  display: grid;
+  gap: 2px;
+}
+body.rk .vt-niveaux i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+body.rk .vt-niveaux b {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+body.rk .vt-rang {
+  display: grid;
+  gap: 18px;
+}
+body.rk .vt-rang > .rk-cadre {
+  display: flex;
+  flex-direction: column;
+}
+body.rk .vt-rang .rk-contenu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+}
+body.rk .vt-total {
+  margin-left: auto;
+  color: var(--rk-texte);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body.rk .vt-page .pat-trace {
+  flex: 1;
+  min-height: 170px;
+}
+@container vt-page (min-width: 580px) {
+body.rk .vt-heros:not(.sans-plan) .vt-infos {
+    width: min(420px, 56%);
+    min-height: 330px;
+    margin-top: 0;
+    padding: 26px 0 26px 28px;
+  }
+body.rk .sans-plan .vt-infos {
+    padding: 24px 28px;
+  }
+body.rk .vt-heros .vt-carte {
+    position: absolute;
+    inset: 0 0 0 30%;
+    height: auto;
+    mask: linear-gradient(90deg, transparent, #000 38%);
+  }
+body.rk .vt-heros .vt-carte-l {
+    top: auto;
+    right: 14px;
+    bottom: 12px;
+  }
+body.rk .vt-rang {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+body.rk .vt-rang > .rk-cadre:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+@container vt-page (min-width: 940px) {
+body.rk .vt-rang {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+body.rk .vt-rang > .rk-cadre:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+body.rk {
+  --rk-badge: #ffffff;
+  --rk-badge-ombre:
+    0 0 0 0.5px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.12),
+    0 2px 6px -2px rgba(15, 23, 42, 0.16);
+}
+:root[data-theme='dark'] body.rk {
+  --rk-badge: #2f2f35;
+  --rk-badge-ombre: 0 1px 2px rgba(0, 0, 0, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.6);
+}
+:root body.rk .rk-onglets .rk-badge,
+:root body.rk .afaire > header .compte,
+:root body.rk .jour-agenda .sem-jour h3 em {
+  flex: none;
+  color: var(--rk-t3);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  white-space: nowrap;
+}
+:root body.rk .rk-onglets [aria-selected='true'] .rk-badge {
+  color: inherit !important;
+}

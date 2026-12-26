@@ -724,7 +724,7 @@ body.rk.rk-lect-ouvert {
 }
 @media (max-width: 860px) {
 body.rk .rk-lecteur {
-    padding: 0;
+    padding: var(--rk-top-clear) 0 0;
   }
 body.rk .rk-lect-pan {
     width: 100%;

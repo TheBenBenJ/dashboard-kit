@@ -1,0 +1,111 @@
+{
+  "id": "groceries-list",
+  "name": "Tes courses",
+  "capability": "groceries",
+  "summary": "Tes produits habituels et tes commandes : la liste se coche seule quand un produit est à racheter.",
+  "guide": {
+    "duration": "5 minutes",
+    "cost": "Gratuit",
+    "needs": "Une liste, un ticket de caisse, ou le mail d'une commande, quel que soit le magasin",
+    "limits": [
+      "Rien n'est commandé d'ici : la liste se copie dans l'appli de ton magasin, ou se planifie un jour de la semaine.",
+      "Le rythme d'un produit vient de tes commandes : écris-le toi-même tant qu'il n'y en a qu'une.",
+      "Tes documents restent sur cette machine. Seule l'IA que tu choisis les lit, au moment où tu les importes.",
+      "Débrancher cette rubrique efface ses fiches et ses documents."
+    ],
+    "steps": [
+      {
+        "text": "Importe une commande type, un ticket ou une liste, ou écris un premier produit : la rubrique « Courses » apparaît dans le menu. Chaque commande importée ensuite précise le rythme de tes produits."
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "every",
+      "label": "Tu fais tes courses tous les",
+      "type": "number",
+      "unit": "jours",
+      "required": false,
+      "placeholder": "7",
+      "help": "Utile tant que tes commandes ne le disent pas."
+    }
+  ],
+  "records": [
+    {
+      "id": "product",
+      "name": "Produit habituel",
+      "many": "Produits habituels",
+      "about": "Un produit que la personne rachète régulièrement, d'une liste de courses ou d'une commande type. Une fiche par produit.",
+      "figure": "qty",
+      "notes": ["aisle", "every"],
+      "fields": [
+        {
+          "key": "name",
+          "label": "Produit",
+          "placeholder": "Lait demi-écrémé 1 L"
+        },
+        {
+          "key": "qty",
+          "label": "Quantité",
+          "type": "number"
+        },
+        {
+          "key": "every",
+          "label": "Racheté tous les",
+          "type": "number",
+          "unit": "jours",
+          "help": "Vide si tu n'en sais rien : il est alors coché à chaque fois."
+        },
+        {
+          "key": "aisle",
+          "label": "Rayon",
+          "type": "select",
+          "options": [
+            { "value": "Frais", "label": "Frais" },
+            { "value": "Fruits et légumes", "label": "Fruits et légumes" },
+            { "value": "Épicerie", "label": "Épicerie" },
+            { "value": "Boissons", "label": "Boissons" },
+            { "value": "Maison", "label": "Maison" },
+            { "value": "Hygiène et soin", "label": "Hygiène et soin" },
+            { "value": "Divers", "label": "Divers" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "order",
+      "name": "Commande ou ticket",
+      "many": "Commandes",
+      "about": "Des courses faites un jour précis dans un magasin : ticket de caisse, commande en ligne, drive ou livraison. Une seule fiche pour tout le ticket.",
+      "figure": "total",
+      "notes": ["day"],
+      "apart": ["day"],
+      "fields": [
+        {
+          "key": "store",
+          "label": "Magasin",
+          "placeholder": "Biocoop"
+        },
+        {
+          "key": "day",
+          "label": "Date",
+          "type": "day",
+          "required": true,
+          "help": "Le jour du retrait ou de la livraison, s'il est dit."
+        },
+        {
+          "key": "total",
+          "label": "Total payé",
+          "type": "money"
+        },
+        {
+          "key": "products",
+          "label": "Produits",
+          "type": "textarea",
+          "placeholder": "2 x Lait demi-écrémé = 2,30",
+          "help": "Tous les produits, un par ligne : la quantité, x, le nom en clair, =, le prix payé pour la ligne."
+        }
+      ]
+    }
+  ]
+}
