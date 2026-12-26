@@ -289,6 +289,14 @@ class BatteriesTests(unittest.TestCase):
             },
         )
 
+    def test_write_json_atomically_creates_missing_parent(self) -> None:
+        """A fresh HOME has no `.cache/` yet; writing a reading must create it instead of raising ENOENT."""
+        module = load()
+        target = harness.HOME / "new-home" / ".cache" / "dashboard-batteries-adb.json"
+        self.assertFalse(target.parent.exists())
+        module.write_json_atomically(target, {"essai": 1, "lu": False})
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8")), {"essai": 1, "lu": False})
+
 
 if __name__ == "__main__":
     unittest.main()
