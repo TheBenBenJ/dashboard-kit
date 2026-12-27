@@ -176,7 +176,7 @@ function navigateToItem(id, isSource) {
  * @returns {MatchTeams|null} the teams, or null when it is not a two-team match
  */
 function tvExtractTeams(matchTitle) {
-  const parts = matchTitle.match(/^(.{2,40}?)\s+[\/\-–]\s+(.{2,40})$/);
+  const parts = matchTitle.match(/^(.{2,40}?)\s+[-/–]\s+(.{2,40})$/);
   if (!parts || /multiplex/i.test(matchTitle)) return null;
   return { home: parts[1].trim(), away: parts[2].trim() };
 }

@@ -32,7 +32,6 @@
       },
       "complexity": {
         "noImportantStyles": "off",
-        "noUselessEscapeInRegex": "off",
         "useLiteralKeys": "off",
         "useMathMinMax": "off",
         "useOptionalChain": "off"
@@ -46,7 +45,6 @@
         "noAssignInExpressions": "off",
         "noDoubleEquals": "off",
         "noDuplicateProperties": "off",
-        "noPrototypeBuiltins": "off",
         "useIterableCallbackReturn": "off"
       }
     }

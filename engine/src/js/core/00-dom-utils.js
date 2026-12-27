@@ -640,7 +640,7 @@ const STROKED_ICON_VIEWBOX = '0 0 24 24';
  * @returns {IconBody} read by createIcon and by the diagrams (09-diagrams.js)
  */
 function getIconBody(name) {
-  const drawing = Object.prototype.hasOwnProperty.call(FILLED_ICONS, name)
+  const drawing = Object.hasOwn(FILLED_ICONS, name)
     ? FILLED_ICONS[name]
     : ICONS[name]
       ? ''

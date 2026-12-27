@@ -140,7 +140,7 @@ function rkGlyphIcon(text, sectionId) {
 function rkBulletDot(item) {
   const found = String(item.note || '').match(/([+\-−]\s?\d[\d  ]*(?:[,.]\d+)?\s?%)/);
   if (!found) return null;
-  const falling = /^[\-−]/.test(found[1]);
+  const falling = /^[-−]/.test(found[1]);
   const chip = el('span', 'rk-puce' + (falling ? ' bas' : ''));
   chip.innerHTML = rkSvg(falling ? RK_GLYPHS.arrowDown : RK_GLYPHS.arrowUp);
   chip.appendChild(document.createTextNode(found[1].replace(/^[+\-−]\s?/, '')));
@@ -155,7 +155,7 @@ function rkBulletDot(item) {
 function rkTrendArrow(value) {
   const text = String(value || '').trim();
   if (!/^[+\-−]\s?\d[\d  ]*(?:,\d+)?\s?%$/.test(text)) return null;
-  const falling = /^[\-−]/.test(text);
+  const falling = /^[-−]/.test(text);
   const arrow = el('span', 'rk-puce' + (falling ? ' bas' : ''));
   arrow.innerHTML = rkSvg(falling ? RK_GLYPHS.arrowDown : RK_GLYPHS.arrowUp);
   return arrow;
