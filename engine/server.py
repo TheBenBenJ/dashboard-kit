@@ -30,7 +30,7 @@ from api.write import handle_post
 from core.batteries import read_local_batteries
 from core.paths import migrate_legacy_layout
 
-PORT = int(os.environ.get("DASHBOARD_PORT", "8765"))  # setup.sh and the systemd unit use the same port
+PORT = int(os.environ.get("DASHBOARD_PORT", "8765"))  # the systemd unit uses the same port
 HOST = os.environ.get("DASHBOARD_HOST", "")  # every interface by default: api/security.py says who may ask
 
 

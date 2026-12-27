@@ -4,7 +4,7 @@
 On a Linux server (no Keychain) each secret is one mode-600 file in `~/.config/dashboard/secrets` of the account.
 Callers read a secret by its name (`gmail`, `strava_jeton`, ...) and never care where it lives.
 
-The command words below are French on purpose: `setup.sh` and the README call them.
+The command words below are French on purpose: callers and the README use them.
 
   python3 core/keychain_secrets.py set gmail      # asks the address then the application password (hidden input)
   python3 core/keychain_secrets.py set strava     # asks client_id and client_secret, then opens the authorization

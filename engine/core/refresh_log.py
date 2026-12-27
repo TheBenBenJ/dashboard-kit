@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 JOURNAL_PATH = log_path("actualisations.log")
 RETENTION_SECONDS = 3 * 24 * 3600
 INCIDENT_RETENTION_DAYS = 30
-# launchd starts refresh.py again 10 minutes after the end of the previous run (setup.sh's plist)
+# systemd / launchd starts refresh.py again 10 minutes after the end of the previous run
 AUTO_INTERVAL_SECONDS = 600
 # Set for the scripts a run starts: outside_run() then knows it has nothing to log. The value is a name that scripts
 # started before a deployment still know: keep it.

@@ -89,7 +89,7 @@ Each bounded context of more than one module is a package of `build/` (paths bel
 | `collectors/football.py` (+ `collectors/sports/football/`) | Official LFP API + ESPN crests/flags (`core/lfp.py`); the league is the one of the club chosen (`core/clubs.py`) | `data/stores/foot-l1.json`, `data/stores/sport-agenda.json`, `data/stores/logos-equipes.json` | Every run (logos weekly) |
 | `collectors/knowledge.py` | Wikipedia, Wiktionary, CNRS, NASA | `data/stores/savoir.json` | Daily |
 | `collectors/exercises.py` | `free-exercise-db` | `data/stores/exercices.json`, `data/cache/exercices/` | Daily (missing only) |
-| `collectors/keep.py` | Google Keep via Orca browser | `data/stores/notes-etat.json`, secret `keep_notes` | Mac only, every 20 h |
+| `collectors/keep.py` | Google Keep via Orca browser | `data/stores/notes-etat.json`, secret `keep_notes` | Mac only, every hour |
 | `collectors/lineups.py` (+ `collectors/sports/lineups/`) | Next match lineups + `config/compos-manuel.json` | `data/stores/compos.json` | Near kick-off |
 | `addons/betting/collect.py` (named `collectors/betting.py` in the pass) | Public odds pages | `data/stores/paris.json` | Every 30 min (07:00–00:00) |
 | `collectors/freelance.py` | Freelance Google Sheet (read-only service account) | `data/stores/freelance.json`, `data/stores/freelance-sheet.json` | Hourly or on change |
