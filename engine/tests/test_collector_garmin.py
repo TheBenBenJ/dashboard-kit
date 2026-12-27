@@ -28,6 +28,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 os.environ["DASHBOARD_CONFIG"] = str(ROOT / "fixtures" / "config")  # the settings of an invented person
@@ -222,10 +223,14 @@ class FakeGarmin:
             ]
         }
 
-    def get_max_metrics(self, day: str) -> list[dict[str, Any]]:
-        """Canned VO2 max."""
-        self._guard("get_max_metrics", day)
-        return [{"generic": {"vo2MaxPreciseValue": 47.3, "vo2MaxValue": 47}}]
+    def connectapi(self, path: str) -> list[dict[str, Any]]:
+        """VO2 max of the days of a run, out of order; one of them was not kept by the store."""
+        self._guard("connectapi", path)
+        return [
+            {"generic": {"calendarDate": "2026-11-22", "vo2MaxPreciseValue": 47.3, "vo2MaxValue": 47}},
+            {"generic": {"calendarDate": "2026-10-28", "vo2MaxPreciseValue": 45.9, "vo2MaxValue": 46}},
+            {"generic": None},
+        ]
 
     def get_fitnessage_data(self, day: str) -> dict[str, Any]:
         """Canned fitness age."""
@@ -489,7 +494,11 @@ class GarminScenarioTests(unittest.TestCase):
         self.assertEqual(today["fc_heures"], [["07:00", 131], ["08:00", 106]])
         self.assertEqual(today["bb_courbe"], [["09:00", 40], ["11:00", 70]])
         self.assertEqual(today["stress_heures"], [["09:00", 30]])
-        self.assertEqual((today["poids_kg"], today["vo2max"]), (78.4, 47.3))
+        self.assertEqual(today["poids_kg"], 78.4)
+        self.assertEqual(output["forme"]["vo2max"], 47.3)
+        self.assertEqual(output["jours"]["2026-11-22"]["vo2max"], 47.3)
+        self.assertNotIn("vo2max", today)
+        self.assertNotIn("2026-10-28", output["jours"])
         self.assertEqual(output["forme"]["age_physique"], 33.5)
         self.assertEqual(output["activites"][0]["blocs"], [[0, 500, 1500, 133, 158], [720, 1420, 2000, None, None]])
         self.assertEqual(sum(1 for a in output["activites"] if a.get("blocs")), 6)
@@ -499,10 +508,10 @@ class GarminScenarioTests(unittest.TestCase):
         self.assertEqual(history["muscu_rattrape"], "2026-11-24")
         self.assertIn("series", history["activites"]["400"])
         self.assertEqual(
-            scenario.fingerprint(stdout), "46888f650ab48a4ed9b841f661c418a7343fbe0b552203120bd74fbab9167a6a"
+            scenario.fingerprint(stdout), "fd48338d7c22a3965848208e45e19f7d6b3449e31dc5da72788e87eeb21c50c5"
         )
 
-    def test_second_run_keeps_known_blocks_and_skips_daily_refresh(self) -> None:
+    def test_second_run_keeps_known_blocks_and_zones(self) -> None:
         scenario = self.scenario()
         scenario.write_store("garmin.json", previous_state())
         scenario.write_store(
@@ -524,8 +533,26 @@ class GarminScenarioTests(unittest.TestCase):
         self.assertEqual(output["jours"]["2026-11-12"]["plafond"], 130)
         self.assertNotIn(("get_activities_by_date", "2025-01-01", "2026-11-24"), FakeGarmin.calls)
         self.assertEqual(
-            scenario.fingerprint(stdout), "daaea5aac6cbc39b22cbec35e93df913f64791157356f8cde5cc1fbf71266b16"
+            scenario.fingerprint(stdout), "3c80f34e85fb68c886f14a7d29b1cc5f252662a0227ba339480824c6ad9e5491"
         )
+
+    def test_a_session_after_the_first_run_of_the_day_updates_the_fitness(self) -> None:
+        """The value of a run stayed out of the page for good: read once a day, before it, and for that day only."""
+        scenario = self.scenario()
+        state = previous_state()
+        state["forme"]["releve"] = "2026-11-24"
+        scenario.write_store("garmin.json", state)
+        scenario.run_main()
+        fitness = scenario.read_store("garmin.json")["forme"]
+        self.assertEqual((fitness["vo2max"], fitness["age_physique"], fitness["pred_5k_s"]), (47.3, 33.5, 1500))
+        self.assertIn(("connectapi", "/metrics-service/metrics/maxmet/daily/2026-10-27/2026-11-24"), FakeGarmin.calls)
+
+    def test_no_recent_value_keeps_the_last_known(self) -> None:
+        scenario = self.scenario()
+        scenario.write_store("garmin.json", previous_state())
+        with mock.patch.object(FakeGarmin, "connectapi", lambda self, path: []):
+            scenario.run_main()
+        self.assertEqual(scenario.read_store("garmin.json")["forme"]["vo2max"], 46)
 
     def test_every_source_failing_degrades_without_stopping(self) -> None:
         scenario = self.scenario()
@@ -542,7 +569,7 @@ class GarminScenarioTests(unittest.TestCase):
             "get_body_battery",
             "get_stress_data",
             "get_body_composition",
-            "get_max_metrics",
+            "connectapi",
             "get_fitnessage_data",
             "get_race_predictions",
             "get_activities",
@@ -565,7 +592,7 @@ class GarminScenarioTests(unittest.TestCase):
         self.assertEqual(len(output["jours"]["2026-11-24"]["erreur_resume"]), 120)
         self.assertEqual(output["records"], [{"type": "old"}])
         self.assertEqual(
-            scenario.fingerprint(stdout), "1469efc3f49ef6ae64aaae9cd7496733e151e465260335b00f3c9c20dff4637e"
+            scenario.fingerprint(stdout), "59f0d3bce7dbf53cb33873f6c709e614be5977869d74765e183ed93a0bd18479"
         )
         incidents = json.loads((scenario.data / "logs" / "incidents.json").read_text(encoding="utf-8"))
         recorded = {(entry["rubrique"], entry["texte"].split(" : ")[0]) for entry in incidents}
@@ -592,7 +619,7 @@ class GarminScenarioTests(unittest.TestCase):
         self.assertEqual(stdout.count("garmin : morceaux de la sortie "), 8)
         self.assertIn("garmin : morceaux de la sortie 300 non relevés (" + "x" * 80 + ")\n", stdout)
         self.assertEqual(
-            scenario.fingerprint(stdout), "4d1d3f34d26036bd7ce8238074f9bcc3978ca2903015ab455a31901bce4dd663"
+            scenario.fingerprint(stdout), "822e5cda1998304e3dd3135d30bd6c3be8f57366e769e68a88dacdb0dbdcfacb"
         )
 
     def test_login_failure_prints_the_failure_line_and_exits_one(self) -> None:
