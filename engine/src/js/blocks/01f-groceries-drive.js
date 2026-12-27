@@ -306,7 +306,6 @@ const TIMELINE_DAYS_PER_WEEK = 7;
 const TIMELINE_SATURDAY_INDEX = 6; // Date#getDay of a Saturday (Sunday is 0)
 const TIMELINE_MONDAY_SHIFT_DAYS = 6; // (getDay + 6) % 7 counts the days from Monday
 const TIMELINE_MONTHS_PER_YEAR = 12;
-const TIMELINE_DECEMBER_INDEX = 11; // Date#getMonth of December
 
 /**
  * Formats an amount in euros without decimals, « 1 234 ».

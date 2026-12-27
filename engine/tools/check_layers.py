@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail when a Python package imports from a layer above it (docs/refactor-py-plan.md, chantier 9).
+"""Fail when a Python package imports from a layer above it.
 
 Layers, from the bottom: `core/` depends on nothing, `build/` and `collectors/` depend on `core/` only, `panels/` on
 `core/` and `build/`, `api/` on `core/`, `build/` and `panels/`, `addons/` on all of them; nobody imports `addons/`.

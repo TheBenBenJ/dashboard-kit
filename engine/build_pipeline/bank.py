@@ -130,13 +130,6 @@ def _analysis_block(bank_section: BankSection, points: list[AnalysisPoint]) -> B
     ).to_dict()
 
 
-def _insertion_position(blocks: list[Block]) -> int:
-    """Position right after the monthly budget block (after the first block when there is none)."""
-    if not blocks:
-        return 0
-    return 1 + next((i + 1 for i, b in enumerate(blocks) if b["type"] == "budget_mois"), 0)
-
-
 def attach_bank_movements(themes: list[ThemeDict], balances_loaded: bool) -> None:
     """Insert last-24h Bankin' movements and alerts into the Budget tab."""
     bank_section: BankSection | None = DAY_DATA.get("banque")
@@ -151,7 +144,7 @@ def attach_bank_movements(themes: list[ThemeDict], balances_loaded: bool) -> Non
         return
 
     points = _alert_points(bank_section)
-    pos = _insertion_position(target["blocs"])
+    pos = insertion_index(target["blocs"])
     has_parts = bool(target.get("parties"))
     if points:
         analysis = _analysis_block(bank_section, points)

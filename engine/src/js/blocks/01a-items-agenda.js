@@ -329,15 +329,6 @@ function agendaIsWeekend(date) {
 }
 
 /**
- * Left-pads a number to two digits.
- * @param {number} value the number
- * @returns {string} e.g. "07"
- */
-function agendaTwoDigits(value) {
-  return ('0' + value).slice(-2);
-}
-
-/**
  * The date of a `YYYY-MM-DD` key, at noon so daylight saving never shifts the day.
  * @param {string} key the day key
  * @returns {Date} the date

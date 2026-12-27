@@ -1287,15 +1287,6 @@ const STRENGTH_BARS_NO_KCAL_DOT_RISE = 4;
 const STRENGTH_BARS_FIRST_WEEK_LAST_DAY = 7;
 
 /**
- * Two-digit number.
- * @param {number} n Number.
- * @returns {string} Zero-padded text.
- */
-function strengthBarsPadTwo(n) {
-  return ('0' + n).slice(-2);
-}
-
-/**
  * The thirteen weeks ending at a page's last Monday.
  * @param {string} pageEnd ISO date of the last Monday.
  * @returns {string[]} ISO dates of the Mondays, oldest first.
