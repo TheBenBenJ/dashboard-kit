@@ -106,7 +106,7 @@ The browser tests plug in every service by its form, against an invented interne
 environment: `pip install playwright && playwright install chromium`. With `pip install imageio-ffmpeg` too,
 `python3 -m tools.film FOLDER` makes the film again after a change of the interface.
 
-`web/page/` comes from another dashboard, through an export: change what the kit decides for it in `web/seams/`, never there.
+The styles and components of every screen are those of `engine/src/`, never copied: what the kit decides for them is in `web/seams/`.
 
 [Architecture](docs/architecture.md) · [Adding a provider](docs/adding-a-provider.md) · [Adding a chore](docs/adding-a-chore.md) · [Decisions](docs/decisions.md)
 
@@ -116,5 +116,5 @@ environment: `pip install playwright && playwright install chromium`. With `pip 
 
 ## Made with
 
-[Geist](https://github.com/vercel/geist-font) ([OFL](web/fonts/OFL.txt)) and
+[Geist](https://github.com/vercel/geist-font) ([OFL](engine/assets/fonts/OFL.txt)) and
 [Phosphor Icons](https://github.com/phosphor-icons/core) ([MIT](web/PHOSPHOR-LICENSE.txt)).

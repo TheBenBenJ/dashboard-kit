@@ -30,7 +30,7 @@ def data(*notes: Note, writable: bool = False) -> dict[str, Any]:
 
 
 class Wall(unittest.TestCase):
-    """What `/notes` answers, under the names the exported screen reads."""
+    """What `/notes` answers, under the names the screen reads."""
 
     def test_a_note_under_the_names_of_the_page(self) -> None:
         self.assertEqual(

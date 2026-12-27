@@ -3,7 +3,7 @@
 One process, no package to install: `start.py` serves the page and makes the passes in the background.
 
 ```
-web/page/       the page, exported from the owner's dashboard: never edited here · web/seams/, what the kit decides for it
+engine/src/     the styles and the components of every screen, their only copy · web/seams/, what the kit decides for them
 web/js/         the kit's own screens: first opening, assistant, services, routines, display (ES modules, no build step)
 kit/server.py   HTTP: files, JSON actions, OAuth return · kit/command.py, the same for an agent (`configure.py`)
 kit/page/       what the page shows, in the shape it reads · kit/page/assembly.py, its files put together
@@ -122,21 +122,29 @@ and shown under « À compléter » until the person has filled its form. The se
 
 ## The page
 
-`web/page/` is the page of the owner's dashboard, reduced to what the kit uses by an export tool that lives with that
-dashboard: scripts (`js/core`, `js/blocks`), styles and the grey shapes shown while loading (`ghost.js`). **Never edit it
-here**: a change is made there and exported again. What differs is in `web/seams/`: `tables` (names, colours and which
-service feeds which card), `cards`, `menus`, `music`, `health`, `treatment`, `medical`, `files`, `notes`, `wealth`, and `bridge`, which gives the
-modules of `web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope, so a seam replaces a name of the page by
-declaring it.
+The styles, the components, the grey shapes shown while loading, the fonts and the filters of the charts are those of the
+program (`engine/src/`, `engine/assets/fonts/`, `engine/templates/`), read where they are: **a correction made there is made
+in the settings too, and nothing of it is copied under `web/`** (`tests/test_shared_sources.py`). The kit needs `engine/` even
+when another page shows the day (`KIT_PROGRAM`).
 
-`kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change.
-`web/kit.css` comes after and holds the kit's own styles.
+`kit/page/assembly.py` puts them together when the server starts, as `/page.js` and `/page.css`: restart to see a change. It
+takes the styles whole, and among the scripts only what the seams reach, directly or not; `BLOCKS` names the blocks of the
+program that `kit/page/` sends. What the program does as it loads (`LAUNCH`) is left to the kit (`kitStart`).
+
+What differs is in `web/seams/`: `tables` (names, colours and which service feeds which card), `cards`, `menus`, `money`,
+`music`, `health`, `treatment`, `medical`, `files`, `notes`, `wealth`, `car`, `groceries`, and `bridge`, which gives the modules
+of `web/js/` the components of the page (`web/js/ui.js`). Page and seams share one scope: a seam replaces a name of the program
+by declaring it. **Replace a decision, never a component**: when only a part of a function differs, give that part a name in
+`engine/src/js/` (`rkDressFrame`, `rkLayoutScreen`, `DRIVE_WORDS`) and replace that name.
+
+`web/kit.css` comes last and holds the styles of the kit's own elements (`.kit-…`). A component that looks wrong is corrected
+in `engine/src/css/`.
 
 ## The program of the page
 
 `engine/` is a whole dashboard, **edited here** (formerly brought by an export). When it is there, it
 shows the day at `/`, and the screens of the kit are its settings, at `/reglages/`. Without it, the kit shows its own
-page (`web/page/`, kept for `KIT_PROGRAM=none`).
+page, made of the same components (`KIT_PROGRAM=none`).
 
 Its tests, tools and documentation come with it: `engine/docs/architecture.md` is its map, `engine/tools/verify.sh` runs
 its checks (ruff, mypy, Biome, Node and TypeScript), on the settings of an invented person (`engine/fixtures/`).

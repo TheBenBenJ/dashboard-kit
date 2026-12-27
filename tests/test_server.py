@@ -429,7 +429,7 @@ class FromAPhone(ServerTest):
 
 
 class ThePage(ServerTest):
-    """The addresses the exported page asks."""
+    """The addresses the page asks."""
 
     def setUp(self) -> None:
         super().setUp()

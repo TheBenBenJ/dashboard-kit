@@ -1,5 +1,5 @@
 /*
- * What the exported page (`web/page/`) reads and the kit decides: names, menus, colours and pictograms. This file and
+ * What the components of the program (`engine/src/js`) read and the kit decides: names, menus, colours and pictograms. This file and
  * the other seams share the scope of that page (`kit/page/assembly.py` puts them together): the names it expects are
  * kept as they are.
  */
@@ -215,7 +215,7 @@ const RK_BUDGET_CAT_COLORS = [
   { pattern: /transport|voyage|auto|carburant/i, label: 'Transports', color: 'cat-2' },
   { pattern: /abonnement|téléph|internet/i, label: 'Abonnements', color: 'cat-1' },
   { pattern: /sant[ée]|bien-être/i, label: 'Santé', color: 'marche' },
-  { pattern: /sortie|loisir/i, label: 'Sorties et loisirs', color: 'indigo' },
+  { pattern: /sortie|loisir/i, label: 'Sorties et loisirs', color: 'rk-c-indigo' },
   { pattern: /shopping|achat/i, label: 'Achats', color: 'rk-rose' },
   { pattern: /hors budget/i, label: 'Hors budget', color: 'rk-hors-budget' },
   { pattern: /banque|impôt/i, label: 'Banque', color: 'serie-1' },

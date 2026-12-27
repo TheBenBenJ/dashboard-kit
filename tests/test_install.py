@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ("install.sh", "start.py", "configure.py", "kit", "providers", "web")
+SHARED = ("src", "assets/fonts", "templates")  # what the page takes from the program, which is not started here
 # `restart` and `bootstrap` start the program the way the unit says, and leave its number to stop it.
 SYSTEMCTL = """#!/usr/bin/env bash
 echo "systemctl $*" >>"$CALLS"
@@ -57,6 +58,8 @@ class Installer(unittest.TestCase):
         for part in PARTS:
             copy = shutil.copytree if (ROOT / part).is_dir() else shutil.copy2
             copy(ROOT / part, self.program / part)
+        for part in SHARED:
+            shutil.copytree(ROOT / "engine" / part, self.program / "engine" / part)
         self.tools, self.port = tools, free_port()
         self.tool("systemctl", SYSTEMCTL)
         self.tool("loginctl", "#!/bin/sh\nexit 0\n")

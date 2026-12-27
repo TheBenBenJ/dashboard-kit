@@ -18,38 +18,22 @@ const KIT_LAYOUTS = {
   },
 };
 
-function rkCardFrame(node, { block = {}, title, description } = {}) {
-  const frame = rkCard({});
-  frame.dataset.type = block.type || '';
-  rkPaintSky(frame, block);
-  const { heading, subtitle } = rkFindFrameHeading(node, block);
-  const frameTitle = title || heading?.textContent || block.titre || '';
-  const hint = subtitle?.textContent || block.sous_titre || '';
-  if (heading && !title) rkRemoveFrameHeading(node, heading, subtitle);
-  if (frameTitle)
-    frame.appendChild(rkBuildFrameHeader(block, frameTitle, { hint, live: description }));
-  else frame.style.paddingTop = `${RK_FRAME_HEADLESS_PADDING_PX}px`;
-  rkChartTint(frame, { type: block.type, title: frameTitle, subtitle: hint });
-  const legend = node.querySelector?.(':scope > .legende');
-  const chart = node.querySelector?.(':scope > svg');
-  if (legend && chart) node.insertBefore(legend, chart);
-  frame.appendChild(rkBuildCardPanel([node]));
-  if (block.type === 'traitements') {
-    pharmacyHeader(frame, block);
+/** What some cards have of their own. */
+function rkDressFrame(frame, { block }) {
+  if (block.type === 'pacing_traitements') {
+    pacingPharmacyHeader(frame, block);
     rkPaintHalo(frame, 'traitement');
   }
-  if (block.type === 'commandes') kitOrdersHeader(frame, block);
-  return frame;
+  if (block.type === 'drive_carrefour') kitOrdersHeader(frame, block);
 }
 
-function rkWrapPlainBlock(wrapper, block) {
-  const heading = wrapper.querySelector(':scope > h3');
-  heading?.remove();
-  const title = block.type === 'analyse' ? block.sur_titre || RK_READING_TITLE : null;
-  const nodes = [...wrapper.childNodes];
-  const root = nodes.length === 1 ? nodes[0] : el('div');
-  if (nodes.length > 1) root.append(...nodes);
-  wrapper.replaceChildren(rkCardFrame(root, { block, title: title || heading?.textContent }));
+/** No reading of the kit has a backdrop. */
+function rkDressPlainBlock() {}
+
+function rkLayoutScreen(section, theme, wrappers) {
+  rkMoveKpisToTop(section);
+  KIT_LAYOUTS[theme.id]?.(section, theme, wrappers);
+  rkBuildCheckerboard(section, theme, wrappers);
 }
 
 function rkWrapBlock(wrapper, block, theme) {
@@ -61,22 +45,7 @@ function rkWrapBlock(wrapper, block, theme) {
   else if (KIT_FRAMED_TYPES.includes(type)) wrapper.replaceChildren(render());
   else if (type === 'kpis') rkWrapKpisBlock(wrapper, block, theme);
   else if (type === 'deux') rkWrapTwoColumnsBlock(wrapper, block);
-  else rkWrapPlainBlock(wrapper, block);
-}
-
-/** Lays a screen out, once: a second call would frame the frames. */
-function rkDecorateSlide(section, theme) {
-  if (!section || !theme || theme.accueil || section.dataset.decorated === '1') return;
-  section.dataset.decorated = '1';
-  section.dataset.rub = theme.id;
-  const wrappers = rkFrameSectionBlocks(section, theme);
-  rkMoveKpisToTop(section);
-  KIT_LAYOUTS[theme.id]?.(section, theme, wrappers);
-  rkBuildCheckerboard(section, theme, wrappers);
-  if (MONEY_THEMES.includes(theme.id)) moneyPaintHalos(section);
-  rkBuildSections(section, theme);
-  rkSmoothCharts(section);
-  rkRenderContextPanel(section);
+  else rkWrapPlainBlock(wrapper, block, theme);
 }
 
 /** The first articles with a picture, side by side under the day. */

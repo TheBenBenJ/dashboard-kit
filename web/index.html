@@ -17,36 +17,8 @@
   </head>
   <body class="rk">
     <div id="rk-boot"></div>
-    <script src="/page/ghost.js"></script>
-    <svg class="rk-filtres" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>
-      <!-- Subtle chart relief: 1px top-edge highlight + short drop shadow; colors controlled via CSS (.rk-g-reflet, .rk-g-ombre) -->
-      <filter id="rk-g-relief" x="-10%" y="-20%" width="120%" height="150%" color-interpolation-filters="sRGB">
-        <feOffset in="SourceAlpha" dy="1.2" result="bas"/><feComposite in="SourceAlpha" in2="bas" operator="out" result="arete"/>
-        <feFlood class="rk-g-reflet"/><feComposite in2="arete" operator="in" result="reflet"/>
-        <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1" result="flou-bas"/>
-        <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
-        <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/><feMergeNode in="reflet"/></feMerge>
-      </filter>
-      <!-- Ring arcs, curves, and points: stroke bounding boxes omit stroke width (short arcs got clipped, flat curves disappeared),
-           so use userSpaceOnUse over the full chart or a wide filter box around points -->
-      <filter id="rk-g-relief-arc" filterUnits="userSpaceOnUse" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
-        <feOffset in="SourceAlpha" dy="1.2" result="bas"/><feComposite in="SourceAlpha" in2="bas" operator="out" result="arete"/>
-        <feFlood class="rk-g-reflet"/><feComposite in2="arete" operator="in" result="reflet"/>
-        <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1" result="flou-bas"/>
-        <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
-        <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/><feMergeNode in="reflet"/></feMerge>
-      </filter>
-      <filter id="rk-g-ombre" filterUnits="userSpaceOnUse" x="-5%" y="-10%" width="110%" height="125%" color-interpolation-filters="sRGB">
-        <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1.2" result="flou-bas"/>
-        <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
-        <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-      <filter id="rk-g-ombre-pt" x="-60%" y="-60%" width="220%" height="240%" color-interpolation-filters="sRGB">
-        <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="flou"/><feOffset in="flou" dy="1.2" result="flou-bas"/>
-        <feFlood class="rk-g-ombre"/><feComposite in2="flou-bas" operator="in" result="ombre"/>
-        <feMerge><feMergeNode in="ombre"/><feMergeNode in="SourceGraphic"/></feMerge>
-      </filter>
-    </defs></svg>
+    <script src="/ghost.js?v={{VERSION}}"></script>
+    {{FILTERS}}
     <div id="app"></div>
     <div class="page">
       <header class="tete">

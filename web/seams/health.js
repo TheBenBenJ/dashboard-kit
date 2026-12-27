@@ -1,4 +1,4 @@
-/* The health screen: the layout of the exported page, with the measures the services of the kit give. */
+/* The health screen: the layout of the program, with the measures the services of the kit give. */
 
 const KIT_SESSION_ROWS = 8;
 

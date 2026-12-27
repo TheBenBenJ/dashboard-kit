@@ -685,6 +685,7 @@ body.rk .rk-fiche-corps .rk-f-zone > h3.rk-f-jour:first-child {
 body.rk .rk-fiche-corps ul.rk-liste {
   background: none;
   border-radius: 0;
+  overflow: visible;
   padding: 0;
 }
 body.rk .rk-fiche-corps ul.rk-liste > .rk-li {

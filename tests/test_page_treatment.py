@@ -141,7 +141,7 @@ class HomePage(unittest.TestCase):
 
     def test_an_empty_list_has_its_card_only(self) -> None:
         found, _ = treatment_blocks(data(), NOW)
-        self.assertEqual((found["type"], found["meds"], found["tete"]), ("traitements", [], None))
+        self.assertEqual((found["type"], found["meds"], found["tete"]), ("pacing_traitements", [], None))
 
 
 if __name__ == "__main__":
