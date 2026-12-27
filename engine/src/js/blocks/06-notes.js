@@ -165,6 +165,16 @@ function noteRenderContent(note, whole) {
   return fragment;
 }
 
+/** What is said of a note under its title. */
+function noteStatus(note) {
+  return note.archive ? 'Archive' : note.epingle ? 'Épinglée' : '';
+}
+
+/** Where a note opens in the application it was written in. */
+function noteAddress(note) {
+  return safeUrl(note.lien);
+}
+
 /**
  * Opens the full note in a sheet, with its dates and a link back to where it was written.
  * @param {object} note - note as sent by GET /notes
@@ -172,11 +182,10 @@ function noteRenderContent(note, whole) {
  */
 function openNoteModal(note) {
   if (note.saisie !== undefined) return openWrittenNote(note);
-  const status = note.archive ? 'Archive' : note.epingle ? 'Épinglée' : '';
-  const keepUrl = safeUrl(note.lien);
+  const keepUrl = noteAddress(note);
   rkOpenSheetModal({
     title: note.titre || 'Note',
-    subtitle: status,
+    subtitle: noteStatus(note),
     footer: keepUrl
       ? rkButton('Ouvrir dans ' + (note.source || 'Keep'), {
           href: keepUrl,

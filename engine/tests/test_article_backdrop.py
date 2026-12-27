@@ -212,7 +212,7 @@ console.log(JSON.stringify({
 
     def test_activity_backdrop_covers_the_frame_without_painting_other_blocks(self) -> None:
         ranketta = RANKETTA_JS.read_text(encoding="utf-8")
-        frame_function = _js_function(ranketta, "rkCardFrame")
+        frame_function = _js_function(ranketta, "rkDressFrame") + _js_function(ranketta, "rkCardFrame")
         code = (
             """
 const RK_FRAME_HEADLESS_PADDING_PX = 0;
@@ -244,7 +244,7 @@ console.log(JSON.stringify({run: draw('sortie'), activity: draw('activite'), oth
 
     def test_no_frame_paints_the_peugeot_logo(self) -> None:
         ranketta = RANKETTA_JS.read_text(encoding="utf-8")
-        frame_function = _js_function(ranketta, "rkCardFrame")
+        frame_function = _js_function(ranketta, "rkDressFrame") + _js_function(ranketta, "rkCardFrame")
         code = (
             """
 const RK_FRAME_HEADLESS_PADDING_PX = 0;
@@ -271,7 +271,7 @@ console.log(JSON.stringify({remote: draw('voiture_commandes'), car: draw('voitur
 
     def test_bankin_movements_have_no_logo_behind_them(self) -> None:
         ranketta = RANKETTA_JS.read_text(encoding="utf-8")
-        frame_function = _js_function(ranketta, "rkCardFrame")
+        frame_function = _js_function(ranketta, "rkDressFrame") + _js_function(ranketta, "rkCardFrame")
         code = (
             """
 const RK_FRAME_HEADLESS_PADDING_PX = 0;

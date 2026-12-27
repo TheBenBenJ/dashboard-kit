@@ -607,6 +607,42 @@ function rkPaintPharmacyBackdrop(frame) {
 }
 
 /**
+ * What a card has of its own by the type of its block: its backdrop, and what its header adds.
+ *
+ * @param {HTMLElement} frame
+ * @param {{block: any, panel: HTMLElement, title: string}} parts
+ */
+function rkDressFrame(frame, { block, panel, title }) {
+  if (block.type === 'sortie' || block.type === 'activite') rkPaintGlow(frame, 'strava');
+  if (block.type === 'programme') {
+    const header = frame.querySelector('.rk-cadre-t');
+    if (header)
+      header.querySelector('b').replaceChildren('Programme', el('span', null, ' de la semaine'));
+  }
+  if (block.type === 'pacing_dossier') rkPaintGlow(frame, 'medical');
+  if (block.type === 'drive_carrefour') driveFrameHeader(frame, block);
+  if (block.type === 'pacing_traitements') {
+    rkPaintPharmacyBackdrop(frame);
+    pacingPharmacyHeader(frame, block);
+  }
+  if (
+    block.type === 'liens' &&
+    block.format === 'hero' &&
+    block.items &&
+    block.items[0] &&
+    safeUrl(block.items[0].image)
+  ) {
+    rkPaintBackdrop(frame, block.items[0].image);
+  }
+  const frameDomain =
+    !frame.classList.contains('rk-fond-img') &&
+    !panel.classList.contains('rk-fond-img') &&
+    title &&
+    rkResolveCompetition(title);
+  if (frameDomain) rkPaintBackdrop(panel, rkRenderBrandIcon(frameDomain), { logo: true });
+}
+
+/**
  * Frame of a block: header (bold title, actions) then white panel; the
  * render's internal title moves up into the header. Shared by every screen, so its signature is
  * frozen.
@@ -636,33 +672,7 @@ function rkCardFrame(node, { block: blockData, title, description } = {}) {
   const chart = node.querySelector && node.querySelector(':scope > svg');
   if (legend && chart) node.insertBefore(legend, chart);
   const panel = rkBuildCardPanel([node]);
-  if (block.type === 'sortie' || block.type === 'activite') rkPaintGlow(frame, 'strava');
-  if (block.type === 'programme') {
-    const header = frame.querySelector('.rk-cadre-t');
-    if (header)
-      header.querySelector('b').replaceChildren('Programme', el('span', null, ' de la semaine'));
-  }
-  if (block.type === 'pacing_dossier') rkPaintGlow(frame, 'medical');
-  if (block.type === 'drive_carrefour') driveFrameHeader(frame, block);
-  if (block.type === 'pacing_traitements') {
-    rkPaintPharmacyBackdrop(frame);
-    pacingPharmacyHeader(frame, block);
-  }
-  if (
-    block.type === 'liens' &&
-    block.format === 'hero' &&
-    block.items &&
-    block.items[0] &&
-    safeUrl(block.items[0].image)
-  ) {
-    rkPaintBackdrop(frame, block.items[0].image);
-  }
-  const frameDomain =
-    !frame.classList.contains('rk-fond-img') &&
-    !panel.classList.contains('rk-fond-img') &&
-    frameTitle &&
-    rkResolveCompetition(frameTitle);
-  if (frameDomain) rkPaintBackdrop(panel, rkRenderBrandIcon(frameDomain), { logo: true });
+  rkDressFrame(frame, { block, panel, title: frameTitle });
   frame.appendChild(panel);
   return frame;
 }
@@ -754,6 +764,28 @@ function rkWrapTwoColumnsBlock(wrapper, block) {
 }
 
 /**
+ * The backdrop a reading has in some screens.
+ *
+ * @param {HTMLElement} frame
+ * @param {any} block
+ * @param {any} theme
+ */
+function rkDressPlainBlock(frame, block, theme) {
+  if (theme.id === 'freelance') rkApplyFreelanceReadingBackdrop(frame, block);
+  if (theme.id === 'a-traiter') rkApplyInboxBackdrop(frame, block);
+  if (
+    theme.id === 'finances' &&
+    block.type === 'analyse' &&
+    block.sur_titre === 'Lecture des marchés' &&
+    RK_OWNER.banques.site_placements
+  ) {
+    frame.classList.add('rk-market-reading-backdrop');
+    rkPaintBackdrop(frame, rkRenderBrandIcon(RK_OWNER.banques.site_placements), { logo: true });
+  }
+  if (theme.id === 'patrimoine') rkApplyWealthReadingBackdrop(frame, block);
+}
+
+/**
  * Frames any other block: its `<h3>` becomes the frame title, its nodes the panel.
  *
  * @param {HTMLElement} wrapper
@@ -775,18 +807,7 @@ function rkWrapPlainBlock(wrapper, block, theme) {
     });
   }
   const frame = rkCardFrame(root, { block, title });
-  if (theme.id === 'freelance') rkApplyFreelanceReadingBackdrop(frame, block);
-  if (theme.id === 'a-traiter') rkApplyInboxBackdrop(frame, block);
-  if (
-    theme.id === 'finances' &&
-    block.type === 'analyse' &&
-    block.sur_titre === 'Lecture des marchés' &&
-    RK_OWNER.banques.site_placements
-  ) {
-    frame.classList.add('rk-market-reading-backdrop');
-    rkPaintBackdrop(frame, rkRenderBrandIcon(RK_OWNER.banques.site_placements), { logo: true });
-  }
-  if (theme.id === 'patrimoine') rkApplyWealthReadingBackdrop(frame, block);
+  rkDressPlainBlock(frame, block, theme);
   wrapper.textContent = '';
   wrapper.appendChild(frame);
 }
@@ -1400,16 +1421,13 @@ function rkLayoutBudgetTop(section) {
 }
 
 /**
- * Applies the Ranketta look to one hydrated section slide, idempotently.
+ * The place of the cards in each screen.
  *
- * @param {HTMLElement} section - the `.diapo` of the theme
- * @param {Theme} theme
+ * @param {HTMLElement} section
+ * @param {any} theme
+ * @param {Array<HTMLElement>} wrappers - one per block, in their order
  */
-function rkDecorateSlide(section, theme) {
-  if (!section || !theme || theme.accueil || section.dataset.decorated === '1') return;
-  section.dataset.decorated = '1';
-  section.dataset.rub = theme.id;
-  const wrappers = rkFrameSectionBlocks(section, theme);
+function rkLayoutScreen(section, theme, wrappers) {
   if (theme.id === 'foot') rkPlaceFootHeadline(section, theme, wrappers);
   else rkMoveKpisToTop(section);
   if (theme.id === 'forme') rkLayoutFitness(section, theme);
@@ -1440,6 +1458,20 @@ function rkDecorateSlide(section, theme) {
   if (theme.id === 'maison') remoteOverview(section);
   layoutLive(section, theme, wrappers);
   if (theme.id !== 'forme') rkBuildCheckerboard(section, theme, wrappers);
+}
+
+/**
+ * Applies the Ranketta look to one hydrated section slide, idempotently.
+ *
+ * @param {HTMLElement} section - the `.diapo` of the theme
+ * @param {Theme} theme
+ */
+function rkDecorateSlide(section, theme) {
+  if (!section || !theme || theme.accueil || section.dataset.decorated === '1') return;
+  section.dataset.decorated = '1';
+  section.dataset.rub = theme.id;
+  const wrappers = rkFrameSectionBlocks(section, theme);
+  rkLayoutScreen(section, theme, wrappers);
   if (MONEY_THEMES.includes(theme.id)) moneyPaintHalos(section);
   rkBuildSections(section, theme);
   rkSmoothCharts(section);
@@ -1461,6 +1493,12 @@ function rkDecoratePage(brief) {
   homePaintTopHalos();
   rkRenderContextPanel();
 }
+
+/** The parts of the reading view. */
+function rkReadingParts(brief) {
+  return [readingsPage(brief), learnPage(brief)];
+}
+
 /**
  * « Lecture » view: all of today's readings (02f-readings.js) and the Apprendre page.
  *
@@ -1472,8 +1510,7 @@ function rkRenderReadingView(brief) {
   if (previous) previous.remove();
   const page = el('section', 'diapo rk-lecture-page');
   page.id = 'rk-lecture';
-  page.appendChild(readingsPage(brief));
-  page.appendChild(learnPage(brief));
+  page.append(...rkReadingParts(brief));
   scene.appendChild(page);
 }
 /**
@@ -2061,6 +2098,11 @@ function rkBuildSidebarAdminGroup(nav) {
   nav.appendChild(back);
 }
 
+/** The name of the person, at the foot of the menu. */
+function rkProfileName() {
+  return RK_OWNER.nom;
+}
+
 /**
  * Builds the blue sidebar: close button, logo, view switch, ordered tabs, group titles, admin
  * group and profile footer.
@@ -2083,7 +2125,7 @@ function rkBuildSidebar(brief) {
   const portrait = el('i');
   portrait.appendChild(rkProfilePicture(''));
   profile.appendChild(portrait);
-  profile.appendChild(el('span', null, RK_OWNER.nom));
+  profile.appendChild(el('span', null, rkProfileName()));
   profile.appendChild(el('small', null, RK_OWNER.ville));
   footer.appendChild(profile);
   footer.style.order = RK_NAV_FOOTER_ORDER;
@@ -2139,6 +2181,11 @@ function rkBuildSidebarToggle() {
   return button;
 }
 
+/** What follows « dashboard » beside the logo. */
+function rkPageSuffix() {
+  return 'perso';
+}
+
 /**
  * Logo and name of the page, a shortcut to the overview.
  *
@@ -2151,7 +2198,7 @@ function rkBuildSpaceButton() {
   logo.innerHTML = RK_BRAND_MARK;
   space.appendChild(logo);
   const name = el('b', null, 'dashboard ');
-  name.appendChild(el('span', 'rk-nom-perso', 'perso'));
+  name.appendChild(el('span', 'rk-nom-perso', rkPageSuffix()));
   space.appendChild(name);
   space.title = 'Vue d’ensemble';
   space.onclick = () => {
@@ -2353,20 +2400,12 @@ function rkBindCompactHeader() {
 /** Period, in ms, at which the battery levels are read again. */
 const RK_BATTERY_REFRESH_MS = 300000;
 /**
- * Applies the Ranketta look to a freshly rendered page: sidebar, header, framed blocks, reading
- * view, battery pills and what the added modules put there (RK_AFTER_RENDER).
+ * What this page adds once its menus and its cards are there: the alerts, and what is read again
+ * by itself.
  *
  * @param {Brief} brief
  */
-function rkPostRender(brief) {
-  document.body.classList.add('rk');
-  if (readStorage('rk:replie') === '1') document.body.classList.add('rk-replie');
-  document.body.classList.toggle('rk-a2', RK_ACCENT === 'a2');
-  rkBuildSidebar(brief);
-  rkBuildHeader(brief);
-  rkDecoratePage(brief);
-  const staleReading = document.getElementById('rk-lecture');
-  if (staleReading) staleReading.remove();
+function rkCompletePage(brief) {
   rkRenderBatteryAlerts();
   RK_AFTER_RENDER.forEach((run) => run(brief));
   if (!window.__rkBatt) {
@@ -2382,12 +2421,35 @@ function rkPostRender(brief) {
     window.__rkContexte = true;
     rkLoadContext();
   }
+}
+
+/** The screens that follow what happens while they are open. */
+function rkBindOwnScreens() {
+  rkBindLiveScreen();
+  rkBindStand();
+}
+
+/**
+ * Applies the Ranketta look to a freshly rendered page: sidebar, header, framed blocks, reading
+ * view, battery pills and what the added modules put there (RK_AFTER_RENDER).
+ *
+ * @param {Brief} brief
+ */
+function rkPostRender(brief) {
+  document.body.classList.add('rk');
+  if (readStorage('rk:replie') === '1') document.body.classList.add('rk-replie');
+  document.body.classList.toggle('rk-a2', RK_ACCENT === 'a2');
+  rkBuildSidebar(brief);
+  rkBuildHeader(brief);
+  rkDecoratePage(brief);
+  const staleReading = document.getElementById('rk-lecture');
+  if (staleReading) staleReading.remove();
+  rkCompletePage(brief);
   rkBuildTabBar(brief);
   rkSyncThemeColor();
   rkBindCompactHeader();
   rkBindStage();
-  rkBindLiveScreen();
-  rkBindStand();
+  rkBindOwnScreens();
   if (RK_VIEW_STATE === 'lecture') rkSetViewMode('lecture');
   else rkUpdateActiveTab(themeIndex);
 }

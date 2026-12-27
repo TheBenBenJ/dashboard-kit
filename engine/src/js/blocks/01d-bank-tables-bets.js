@@ -259,6 +259,11 @@ function bankTxTodo(movement, outside) {
   return todo;
 }
 
+/** Where a movement comes from: the app that reports it. */
+function bankTxOrigin() {
+  return 'Mouvement signalé par ' + (bankTxServiceText('') || 'ta banque');
+}
+
 /**
  * Opens the sheet that explains a movement flagged by Bankin': the envelope it counts in, which
  * can be changed there, and what to do.
@@ -269,7 +274,7 @@ function openBankTxModal(movement, redraw) {
   const mailUrl = !PUBLIE ? safeUrl(movement.lien) : null;
   rkOpenSheetModal({
     title: movement.nom,
-    subtitle: 'Mouvement signalé par ' + (bankTxServiceText('') || 'ta banque'),
+    subtitle: bankTxOrigin(),
     footer: mailUrl
       ? rkButton('Voir le mail' + bankTxServiceText(' de '), {
           href: mailUrl,

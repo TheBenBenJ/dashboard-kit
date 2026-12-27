@@ -20,7 +20,8 @@ class MarketReadingBackdropTest(unittest.TestCase):
         script = r"""
 const fs = require('fs'), vm = require('vm');
 const source = fs.readFileSync('src/js/core/04-ranketta.js', 'utf8');
-const start = source.indexOf('function rkWrapPlainBlock('), end = source.indexOf('\n}', start);
+const start = source.indexOf('function rkDressPlainBlock(');
+const end = source.indexOf('\n}', source.indexOf('function rkWrapPlainBlock(', start));
 if (start < 0 || end < 0) throw new Error('frame wrapper missing');
 let painted = [], classes = [];
 const frame = {classList: {add: name => classes.push(name)}};
