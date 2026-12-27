@@ -102,7 +102,7 @@ def mail_accounts(home: Path) -> list[MailAccount]:
             if server.get("type") == "imap" and server.get("hostname") and server.get("userName"):
                 found.append(MailAccount(server["hostname"], server["userName"], THUNDERBIRD))
     for account in _gnome(home):
-        user = account.get("PresentationIdentity") or account.get("Identity", "")
+        user = account.get("PresentationIdentity") or account.get("Identity") or ""
         if account.get("Provider") == "google" and account.get("MailEnabled") != "false":
             found.append(MailAccount(GOOGLE_MAIL, user, GNOME))
         elif account.get("Provider") == "imap_smtp" and account.get("ImapHost"):
@@ -120,14 +120,14 @@ def calendars(home: Path) -> list[KnownCalendar]:
                 name, user = str(item.get("name") or ""), str(item.get("username") or "")
                 found.append(KnownCalendar(item["type"], name, address, user, THUNDERBIRD))
     for account in _gnome(home):
-        user = account.get("PresentationIdentity") or account.get("Identity", "")
+        user = account.get("PresentationIdentity") or account.get("Identity") or ""
         if account.get("CalendarEnabled") == "false":
             continue
         if account.get("Provider") == "google":
             found.append(KnownCalendar("google", user, "", user, GNOME))
         elif account.get("Provider") == "owncloud" and (account.get("CalDavUri") or account.get("Uri")):
-            address = account.get("CalDavUri") or account["Uri"]
-            found.append(KnownCalendar("caldav", user, address, account.get("Identity", ""), GNOME))
+            address = account.get("CalDavUri") or account.get("Uri") or ""
+            found.append(KnownCalendar("caldav", user, address, account.get("Identity") or "", GNOME))
     return found
 
 

@@ -46,8 +46,10 @@ def _configured_path(env: dict[str, Any], key: str, fallback: Path | None = None
 
 
 def _paper_roots(config: dict[str, Any]) -> tuple[str, str]:
-    papers = config.get("papiers") if isinstance(config.get("papiers"), dict) else {}
-    drive = papers.get("drive") if isinstance(papers.get("drive"), dict) else {}
+    raw_papers = config.get("papiers")
+    papers = raw_papers if isinstance(raw_papers, dict) else {}
+    raw_drive = papers.get("drive")
+    drive = raw_drive if isinstance(raw_drive, dict) else {}
     return str(papers.get("racine") or "").strip(), str(drive.get("racine") or "").strip()
 
 

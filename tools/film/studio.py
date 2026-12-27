@@ -6,6 +6,7 @@ import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import ModuleType
 
 import imageio_ffmpeg
 from playwright.sync_api import Browser, BrowserContext, Locator, Page, Playwright
@@ -47,8 +48,10 @@ class Reel:
 
     def _fill_until(self, moment: float) -> None:
         self._start = self._start or moment
+        stdin = self._encoder.stdin
+        assert stdin is not None
         while self._last and self._written < (moment - self._start) * RATE:
-            self._encoder.stdin.write(self._last)
+            stdin.write(self._last)
             self._written += 1
 
     def stop(self) -> None:
@@ -56,7 +59,8 @@ class Reel:
         now = self._page.evaluate("() => Date.now() / 1000")
         self._session.send("Page.stopScreencast")
         self._fill_until(now)
-        self._encoder.stdin.close()
+        if self._encoder.stdin is not None:
+            self._encoder.stdin.close()
         self._encoder.wait()
 
 
@@ -135,7 +139,9 @@ class Studio:
     def _serve(self, name: str, *, full: bool) -> tuple[str, str]:
         store = Store(self.folder / name)
         auth, dashboard = Auth(store), Dashboard(store, Install("native", 0))
-        dashboard.connections.providers["ai-command"].module.USUAL_FOLDERS = ()
+        command_mod = dashboard.connections.providers["ai-command"].module
+        assert isinstance(command_mod, ModuleType)
+        command_mod.USUAL_FOLDERS = ()  # type: ignore[attr-defined]
         code = auth.setup_code
         if full:
             auth.claim(code, PASSWORD, "film")

@@ -136,11 +136,18 @@ def _book(mail: ModuleType, calendar: ModuleType, now: datetime) -> None:
 
 def write_chores(dashboard: Dashboard, now: datetime) -> None:
     """One chore at work since this morning; the others are to install."""
-    _shelve(dashboard.connections.provider("music-subsonic").module, now)
-    mail, folder = (dashboard.connections.provider(name).module for name in ("mail-imap", "files-folder"))
+    music = dashboard.connections.provider("music-subsonic").module
+    mail = dashboard.connections.provider("mail-imap").module
+    folder = dashboard.connections.provider("files-folder").module
+    calendar = dashboard.connections.provider("calendar-caldav").module
+    assert isinstance(music, ModuleType)
+    assert isinstance(mail, ModuleType)
+    assert isinstance(folder, ModuleType)
+    assert isinstance(calendar, ModuleType)
+    _shelve(music, now)
     _post(mail, now)
     _drop(mail, folder, now)
-    _book(mail, dashboard.connections.provider("calendar-caldav").module, now)
+    _book(mail, calendar, now)
     chore = dashboard.installed.find(dashboard.save_chore({"chore": "music-playlists", "settings": {"by": "decade"}}))
     if chore:
         dashboard.worker.run(chore)

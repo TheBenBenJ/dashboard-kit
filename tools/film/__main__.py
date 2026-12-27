@@ -33,7 +33,10 @@ def _encode(*arguments: str) -> None:
 def _seconds(clip: Path) -> float:
     """How long a clip lasts; ffmpeg only says it in its description of the file."""
     said = subprocess.run([FFMPEG, "-i", str(clip)], capture_output=True, text=True, check=False).stderr
-    hours, minutes, seconds = re.search(r"Duration: (\d+):(\d+):([\d.]+)", said).groups()
+    match = re.search(r"Duration: (\d+):(\d+):([\d.]+)", said)
+    if match is None:
+        raise RuntimeError(f"duration not found for {clip}")
+    hours, minutes, seconds = match.groups()
     return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
 
 

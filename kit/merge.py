@@ -84,7 +84,7 @@ def _files(parts: list[Data]) -> Data:
 def _notes(parts: list[Data]) -> Data:
     """All the notes; what one that holds a code says is asked for by a touch, never sent with the others."""
     notes = sorted(_all(parts, "notes"), key=lambda note: note["modified"], reverse=True)
-    covered = {"text": "", "items": [], "links": [], "typed": None}
+    covered: Data = {"text": "", "items": [], "links": [], "typed": None}
     return {
         "notes": [{**note, **covered} if note["secret"] else note for note in notes],
         "writable": any(part["writable"] for part in parts),

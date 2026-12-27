@@ -80,7 +80,7 @@ def _inbox(page: Page, mails: list[Wire]) -> list[Wire]:
 def _music(page: Page) -> list[Wire]:
     music = page.data.get("music")
     lists = music_blocks(music, page.credits) if music else []
-    return [music_summary(music, page.now), *lists] if lists else []
+    return [music_summary(music, page.now), *lists] if music and lists else []
 
 
 def _health(page: Page) -> list[Wire]:

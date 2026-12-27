@@ -129,7 +129,8 @@ class ChoiceBook:
         if not label:
             raise ProviderError("écris d'abord la tâche")
         weekly = payload.get("chaque_semaine") is True
-        products = payload.get("liste") if isinstance(payload.get("liste"), list) else []
+        raw_products = payload.get("liste")
+        products = raw_products if isinstance(raw_products, list) else []
         named = [str(name).strip()[:LABEL_CHARS] for name in products[:MAX_PRODUCTS]]
         added = Task(f"task-{secrets.token_hex(4)}", label, _day(payload.get("echeance")), weekly, named)
 

@@ -293,7 +293,25 @@ def collect(context: Context) -> HealthData:
     made = []
     for day, found in sorted(days.items()):
         values = {what: _of_day(what, entries) for what, entries in found.items()}
-        made.append(HealthDay(day, **{key: round(item, None if key in WHOLE else 2) for key, item in values.items()}))
+
+        def whole(key: str) -> int | None:
+            return round(values[key]) if key in values else None
+
+        def decimal(key: str) -> float | None:
+            return round(values[key], 2) if key in values else None
+
+        made.append(
+            HealthDay(
+                day,
+                steps=whole("steps"),
+                distance_km=decimal("distance_km"),
+                active_kcal=whole("active_kcal"),
+                resting_bpm=whole("resting_bpm"),
+                hrv_ms=decimal("hrv_ms"),
+                sleep_minutes=whole("sleep_minutes"),
+                weight_kg=decimal("weight_kg"),
+            )
+        )
     return HealthData(made, _distinct(Workout(**item) for item in context.received.get("workouts", {}).values()))
 
 

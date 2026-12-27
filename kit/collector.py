@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from kit.capabilities import BY_ID
 from kit.connections import Connection, Connections
@@ -77,10 +77,10 @@ class Collector:
         before, begun, zone = self.entry(connection.id), time.time(), self._connections.zone()
         try:
             provider = self._connections.provider(connection.provider)
-            data = provider.call("collect", self._connections.context(connection))
+            data: Any = provider.call("collect", self._connections.context(connection))
             if not isinstance(data, _shapes(provider.manifest)):
                 raise ProviderError("ce service ne rend pas les données attendues : son code est à corriger")
-            fresh = {"data": to_wire(data), "collected": datetime.now(zone).isoformat()}
+            fresh = {"data": to_wire(cast(Any, data)), "collected": datetime.now(zone).isoformat()}
             entry = {**recorded(before, begun, zone, DONE), **fresh}
         except ProviderError as error:
             entry = recorded(before, begun, zone, FAILED, str(error))
