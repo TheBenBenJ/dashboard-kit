@@ -789,12 +789,13 @@ function listProductRow(model, product) {
   };
   row.appendChild(checkbox);
   row.appendChild(el('span', 'n', (product.qte > 1 ? product.qte + ' × ' : '') + product.nom));
+  const pace = product.rythme_j ? 'tous les ' + product.rythme_j + ' jours' : '';
   const history = product.fois
     ? product.fois + ' fois · dernier ' + product.dernier
-    : 'Tous les ' + product.rythme_j + ' jours';
+    : rkCapitalize(pace);
   row.appendChild(el('small', null, history));
   row.title = product.fois
-    ? 'Acheté ' + product.fois + ' fois, environ tous les ' + product.rythme_j + ' jours'
+    ? 'Acheté ' + product.fois + ' fois' + (pace && ', environ ' + pace)
     : 'Pas encore acheté';
   return row;
 }
@@ -965,6 +966,13 @@ const DRIVE_AISLE_TONES = {
 const DRIVE_AISLE_MAX_ROWS = 5;
 const DRIVE_BUDGET_TOLERANCE_EUR = 0.5;
 const DRIVE_WEEK_DAYS = 7;
+/** What an order picked up at the drive is called; an order delivered has other words. */
+const DRIVE_WORDS = {
+  done: 'Retrait du ',
+  planned: 'À retirer le ',
+  date: 'Retrait',
+  day: 'Retrait',
+};
 /** Space between two bubbles, in the unit of a bubble of count 1 (radius 1). */
 const DRIVE_BUBBLE_GAP = 0.12;
 const DRIVE_BUBBLE_EPSILON = 1e-6;
@@ -1398,7 +1406,7 @@ function driveSheetProductRows(products) {
 function driveFillSheet(panel, last) {
   rkSheetRows(panel, [
     {
-      label: 'Retrait',
+      label: DRIVE_WORDS.date,
       value: rkShortDate(last.retrait, 'date+rel') + (last.creneau ? ', ' + last.creneau : ''),
     },
     { label: 'Magasin', value: last.magasin },
@@ -1428,6 +1436,11 @@ function driveFillSheet(panel, last) {
   });
 }
 
+/** Where the orders come from, under the title of their sheets. */
+function driveSource() {
+  return 'Drive Carrefour';
+}
+
 /**
  * Opens the last order's sheet: pickup, store, amount, count, products by aisle, and the mail
  * button in the sheet footer.
@@ -1439,7 +1452,7 @@ function openDriveModal(block) {
   const mailUrl = !PUBLIE ? safeUrl(last.lien) : null;
   rkOpenSheetModal({
     title: 'Commande du ' + rkShortDate(last.commande_le),
-    subtitle: 'Drive Carrefour',
+    subtitle: driveSource(last),
     className: 'dv-sheet',
     footer: mailUrl
       ? rkButton('Voir le mail de Carrefour', {
@@ -1482,7 +1495,7 @@ function driveFrameHeader(frame, block) {
 /** What a day of the order week holds; an empty day keeps a grey calendar, as a rest day in Forme. */
 function driveDayContent(isOrder, isPickup) {
   if (isOrder) return { icon: 'courses', label: 'Commande' };
-  if (isPickup) return { icon: 'rk-sac', label: 'Retrait' };
+  if (isPickup) return { icon: 'rk-sac', label: DRIVE_WORDS.day };
   return { icon: 'agenda', label: '' };
 }
 
@@ -1533,7 +1546,7 @@ function driveNextPanel(next) {
 function driveOpenHistory(next) {
   rkOpenSheetModal({
     title: 'Tes commandes',
-    subtitle: 'Drive Carrefour',
+    subtitle: driveSource(),
     className: 'dv-sheet',
     fill: (panel) => {
       if (next.date) {
@@ -1571,7 +1584,7 @@ function driveOpenHistory(next) {
 function driveHead(block) {
   const last = block.derniere;
   const day = rkShortDate(last.retrait, 'court');
-  const title = last.a_retirer ? 'À retirer le ' + day : 'Retrait du ' + day;
+  const title = (last.a_retirer ? DRIVE_WORDS.planned : DRIVE_WORDS.done) + day;
   const count = last.articles || 0;
   const articles = count + ' article' + (count > 1 ? 's' : '');
   const unknown = last.montant == null;

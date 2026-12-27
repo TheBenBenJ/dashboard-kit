@@ -40,7 +40,8 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext(process.env.OWNER_JS, ctx);
-vm.runInContext(sliceFn('rkApplyWealthReadingBackdrop') + '\n' + sliceFn('rkWrapPlainBlock'), ctx);
+vm.runInContext(['rkApplyWealthReadingBackdrop', 'rkDressPlainBlock', 'rkWrapPlainBlock']
+  .map(sliceFn).join('\n'), ctx);
 const wrapper = {querySelector: () => null, childNodes: [{}], appendChild() {}};
 const run = (theme, type, title) => {
   painted = []; classes = [];

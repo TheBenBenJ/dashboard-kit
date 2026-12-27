@@ -32,7 +32,7 @@ const frame = {classList: {add: name => classes.push(name)}};
 const ctx = {rkCardFrame: () => frame, rkHealthReadingGlow: () => null, RK_READING_TITLE: 'Lecture du jour',
   rkRenderBrandIcon: name => name, rkPaintBackdrop: (node, url, options) => painted.push([node, url, options.logo])};
 vm.createContext(ctx);
-vm.runInContext(['rkWrapPlainBlock', 'rkApplyInboxBackdrop'].map(pick).join('\n'), ctx);
+vm.runInContext(['rkDressPlainBlock', 'rkWrapPlainBlock', 'rkApplyInboxBackdrop'].map(pick).join('\n'), ctx);
 const wrapper = {querySelector: () => null, childNodes: [{}], appendChild() {}};
 const check = (theme, block, expected) => {
   painted = []; classes = [];

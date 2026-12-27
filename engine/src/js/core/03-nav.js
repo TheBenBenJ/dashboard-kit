@@ -561,6 +561,16 @@ function navEnsureJournal() {
 }
 
 /**
+ * Whether the card of the week's tasks is shown: here, once there is one to do.
+ *
+ * @param {Object} [weekTasks] - the week's tasks (`taches_semaine`)
+ * @returns {boolean}
+ */
+function navShowsWeeklyTasks(weekTasks) {
+  return Boolean(weekTasks?.items?.length);
+}
+
+/**
  * The home journal: on the left the weather and week card, the day's agenda and the key figures;
  * on the right the tiles and the week's tasks, or the agenda when there are none.
  *
@@ -596,8 +606,7 @@ function navRenderJournal(brief, tiles) {
   const tileList = tilesEl || tiles;
   right.appendChild(tileList);
   const weekTasks = brief.taches_semaine;
-  if (weekTasks && weekTasks.items && weekTasks.items.length)
-    right.appendChild(navBuildWeeklyTasks(brief, weekTasks));
+  if (navShowsWeeklyTasks(weekTasks)) right.appendChild(navBuildWeeklyTasks(brief, weekTasks));
   // with nothing to do, the agenda sits beside the weather: no empty column
   const hasTasks = right.childElementCount > 1 || tileList.childElementCount > 0;
   (hasTasks ? left : right).appendChild(agenda);
@@ -1734,6 +1743,11 @@ function navTaskAdded(tasks, { task, li }, answer) {
   }
 }
 
+/** The name of the page, for a reader that hears it instead of seeing its logo. */
+function navPageName() {
+  return 'Dashboard perso';
+}
+
 /**
  * The tab bar: the brand mark, one tab per theme, then « Plus ». It also publishes the brief as
  * BRIEF_COURANT and clears its memoised bets and TV data before the slides read them.
@@ -1743,7 +1757,7 @@ function navTaskAdded(tasks, { task, li }, answer) {
  */
 function navRenderTabBar(brief, tabBar) {
   const brandMark = el('div', 'marque');
-  brandMark.appendChild(el('b', null, 'Dashboard perso'));
+  brandMark.appendChild(el('b', null, navPageName()));
   brandMark.appendChild(el('span', null, brief.jour_libelle || brief.date));
   tabBar.appendChild(brandMark);
   window.BRIEF_COURANT = brief;
@@ -2121,7 +2135,12 @@ function navLiveApplyData(live, data) {
     return;
   }
   data.briefs.forEach((fetchedBrief) => {
-    fetchedBrief.themes.unshift({ id: 'accueil', titre: 'Accueil', accueil: true, blocs: [] });
+    fetchedBrief.themes.unshift({
+      id: 'accueil',
+      titre: 'Accueil',
+      accueil: true,
+      blocs: fetchedBrief.lectures || [],
+    });
   });
   const wasLast = dayIndex === 0;
   briefs = data.briefs;

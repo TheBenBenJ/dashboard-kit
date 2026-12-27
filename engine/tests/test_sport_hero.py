@@ -171,7 +171,8 @@ console.log(JSON.stringify({
 
     def test_foot_headline_always_sits_above_kpis_even_with_parts(self) -> None:
         ranketta = RANKETTA_JS.read_text(encoding="utf-8")
-        decorate = _js_function(ranketta, "rkDecorateSlide")
+        decorate = _js_function(ranketta, "rkLayoutScreen")
+        self.assertIn("rkLayoutScreen(section, theme, wrappers);", _js_function(ranketta, "rkDecorateSlide"))
         place = _js_function(ranketta, "rkPlaceFootHeadline")
         self.assertIn("if (theme.id === 'foot') rkPlaceFootHeadline(section, theme, wrappers);", decorate)
         self.assertNotIn("if (theme.id === 'foot' && !theme.parties)", decorate)

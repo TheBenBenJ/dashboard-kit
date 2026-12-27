@@ -998,6 +998,11 @@ function carBuildDocumentRow(doc) {
   });
   return carWithBrandLogo(row, doc.issuer);
 }
+/** What a cost opens when it is touched: nothing, its line says it all. */
+function carCostOpener(_cost) {
+  return null;
+}
+
 /**
  * Builds the row of a monthly cost, under the logo of the company paid.
  * @param {object} cost - an item of `couts` of GET /car
@@ -1010,6 +1015,7 @@ function carBuildCostRow(cost) {
     title: cost.libelle,
     subtitle: cost.organisme === cost.libelle ? '' : cost.organisme,
     trailing: el('b', 'vt-montant', carFormatEuros(cost.montant)),
+    onOpen: carCostOpener(cost),
   });
   return carWithBrandLogo(row, cost.organisme);
 }

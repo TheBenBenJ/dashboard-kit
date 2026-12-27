@@ -2083,6 +2083,16 @@ function budgetInitialView(months, weeks) {
   };
 }
 /**
+ * Whether the spending of a category counts in the month: it has a budget, or is off every budget.
+ *
+ * @param {object} category
+ * @returns {boolean}
+ */
+function budgetIsCounted(category) {
+  return category.hors || category.budget_mois != null;
+}
+
+/**
  * Renders the budget_mois block. The view state (month or week, the index shown in each, the
  * analysis direction) lives in `view` and survives the redraws that the sheets ask for through
  * `ctx.rerender`. Only the slot of the two period cards is redrawn: the row of cards that
@@ -2104,9 +2114,7 @@ function renderMonthlyBudgetBlock(block) {
     direct: SYNC_ENABLED,
     post: budgetPostJson,
     rerender: render,
-    budgeted: (block.cats || [])
-      .filter((category) => category.hors || category.budget_mois != null)
-      .map((category) => category.nom),
+    budgeted: (block.cats || []).filter(budgetIsCounted).map((category) => category.nom),
   };
   budgetPageContext = ctx;
   const controls = buildBudgetControls(ctx, view);

@@ -73,6 +73,7 @@ def _run_js(expression: str) -> object:
             HARNESS,
             "function rkFillWeekDays(" + COMPONENTS_JS.read_text(encoding="utf-8").split("function rkFillWeekDays(")[1],
             _slice(source, "const DRIVE_FIRST_WIDTH_PX", "\n/**\n * Draws the week against"),
+            _slice(source, "function driveSource(", "\n/**"),
             _slice(source, "function driveRenderWeek(", "\n/**\n * Renders every product"),
             _slice(source, "function driveHeadStat(", "\nfunction renderCarrefourDriveBlock("),
             f"console.log(JSON.stringify({expression}));",
