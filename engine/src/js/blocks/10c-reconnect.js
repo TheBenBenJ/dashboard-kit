@@ -65,7 +65,7 @@ const RK_RECONNECT_ISSUES = { 'monitor:icloud-reconnect': 'icloud' };
  */
 function rkReconnectKeyOf(issueId) {
   const id = String(issueId || '');
-  if (Object.prototype.hasOwnProperty.call(RK_RECONNECT_ISSUES, id)) return RK_RECONNECT_ISSUES[id];
+  if (Object.hasOwn(RK_RECONNECT_ISSUES, id)) return RK_RECONNECT_ISSUES[id];
   const match = /^grant:([a-z0-9-]+)$/.exec(id);
   return match ? match[1] : '';
 }

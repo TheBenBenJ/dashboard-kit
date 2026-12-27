@@ -4552,7 +4552,6 @@ body.rk .pf-cols::before {
   top: calc(var(--pf-haut) + (var(--pf-h) - var(--pf-haut)) * (1 - var(--k)));
   border-top: 1px dashed var(--rk-t4);
   pointer-events: none;
-  z-index: 2;
   z-index: -1;
 }
 /* busy-day threshold, grey dashed line like in "Ton cœur" */
