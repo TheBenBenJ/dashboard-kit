@@ -62,6 +62,8 @@ CEILING_BACKFILL_FIRST_DAY = 3
 CEILING_BACKFILL_END_DAY = 35
 CEILING_BACKFILL_MAX_DAYS = 60
 WEIGHT_WINDOW_DAYS = 120
+VO2MAX_WINDOW_DAYS = 28
+VO2MAX_URL = "/metrics-service/metrics/maxmet/daily"  # the library's own method reads a single day of it
 ACTIVITIES_LIMIT = 25
 RUN_BLOCK_REQUESTS_PER_RUN = 6  # one request per run, kept afterwards
 STRENGTH_SET_REQUESTS_PER_RUN = 4  # one request per strength session
@@ -915,13 +917,22 @@ def add_weights(client: GarminClient, today: datetime.date, days: Wire) -> None:
         return
 
 
-def _update_vo2max(client: GarminClient, today_iso: str, fitness: Wire, days: Wire) -> None:
+def _update_vo2max(client: GarminClient, today: datetime.date, fitness: Wire, days: Wire) -> None:
+    """The latest VO2max of the last weeks, and the one of each known day.
+
+    Garmin answers only for the days it computed one, after a run: asking for today alone would miss every value that
+    came after the day's last reading.
+    """
     try:
-        metrics = client.get_max_metrics(today_iso) or [{}]
-        generic = (metrics[0] if isinstance(metrics, list) and metrics else metrics or {}).get("generic") or {}
-        if generic.get("vo2MaxPreciseValue") or generic.get("vo2MaxValue"):
-            fitness["vo2max"] = generic.get("vo2MaxPreciseValue") or generic.get("vo2MaxValue")
-            days.setdefault(today_iso, {"date": today_iso})["vo2max"] = fitness["vo2max"]
+        url = f"{VO2MAX_URL}/{day_iso(today, VO2MAX_WINDOW_DAYS)}/{today.isoformat()}"
+        readings = [reading.get("generic") or {} for reading in client.connectapi(url) or []]
+        for reading in sorted(readings, key=lambda reading: reading.get("calendarDate") or ""):
+            value = reading.get("vo2MaxPreciseValue") or reading.get("vo2MaxValue")
+            if not value:
+                continue
+            fitness["vo2max"] = value
+            if reading.get("calendarDate") in days:
+                days[reading["calendarDate"]]["vo2max"] = value
     except garmin_errors() as error:
         report_incident("garmin", "VO2max", error)
         return
@@ -960,11 +971,13 @@ def _update_race_predictions(client: GarminClient, fitness: Wire) -> None:
         return
 
 
-def update_fitness(client: GarminClient, today_iso: str, fitness: Wire, days: Wire) -> None:
-    """Fitness once a day (the watch has no « training status »): VO2max, fitness age, race predictions."""
-    if fitness.get("releve") == today_iso:
-        return
-    _update_vo2max(client, today_iso, fitness, days)
+def update_fitness(client: GarminClient, today: datetime.date, fitness: Wire, days: Wire) -> None:
+    """VO2max, fitness age and race predictions (the watch has no « training status »).
+
+    Read at every run, not once a day: a session changes them, and it comes after the first run of the day.
+    """
+    today_iso = today.isoformat()
+    _update_vo2max(client, today, fitness, days)
     _update_fitness_age(client, today_iso, fitness)
     _update_race_predictions(client, fitness)
     fitness["releve"] = today_iso
@@ -1171,7 +1184,7 @@ def build_snapshot(client: GarminClient, today: datetime.date, previous: Wire) -
     backfill_ceiling(client, today, ceiling, days, offsets)
     add_weights(client, today, days)
     fitness = dict(previous.get("forme") or {})
-    update_fitness(client, today_iso, fitness, days)
+    update_fitness(client, today, fitness, days)
     cutoff = day_iso(today, KEPT_DAYS)
     days = {key: day for key, day in days.items() if key >= cutoff}
     activities = fetch_activities(client, previous.get("activites") or [])
