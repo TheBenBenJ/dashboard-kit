@@ -26,6 +26,34 @@ function openBrand(item) {
   });
 }
 
+const engineSources = () => store.state.engineSources || { brands: {}, parts: {} };
+const engineLabels = (brandId) => engineSources().brands?.[brandId] || [];
+
+function openEngineBrand(item, labels) {
+  const [{ capability }] = item.ways;
+  ui().rkOpenSheetModal({
+    title: item.name,
+    subtitle: labels.join(', '),
+    picture: el('i', { class: 'rk-li-pic kit-fiche-logo' }, logoOf(item, capability)),
+    halo: lookOf(capability).halo,
+    fill: (area, dismiss) =>
+      area.append(
+        el(
+          'div',
+          { class: 'kit-stack' },
+          el(
+            'p',
+            { class: 'note' },
+            'Déjà configuré directement dans le moteur du Dashboard : il reste actif et à jour ici. ' +
+              'Ne le rebranche pas dans le kit tant que le moteur le lit lui-même, pour éviter deux collectes ' +
+              'ou un conflit de jeton.',
+          ),
+          el('div', {}, ui().rkButton('Fermer', { primary: true, onClick: dismiss })),
+        ),
+      ),
+  });
+}
+
 /** One square: a picture, a name, what it says, and a « + » when there is something to add. */
 function tile({ name, picture, text, verb, isNew, onOpen }) {
   const logo = el('span', { class: 'kit-carre-logo' }, picture);
@@ -57,11 +85,13 @@ const square = (item, { isPlugged = false, text = broughtBy(item.ways) } = {}) =
 
 /** A part the person fills with their documents: there is no service to plug in. */
 function partSquare({ id, label }) {
-  const isNew = !store.state.connections.some((item) => item.capability === id && item.records);
+  const hasRecords = store.state.connections.some((item) => item.capability === id && item.records);
+  const fromEngine = engineSources().parts?.[id];
+  const isNew = !hasRecords && !fromEngine;
   return tile({
     name: label,
     picture: logoOf({ name: label }, id),
-    text: holds(id),
+    text: hasRecords ? holds(id) : fromEngine || holds(id),
     verb: isNew ? 'Remplir' : 'Ouvrir',
     isNew,
     onOpen: () => openPart(id),
@@ -72,10 +102,11 @@ const squares = (items) => el('div', { class: 'kit-carres' }, items);
 
 /** Each brand goes where the person will look for it first. */
 function sorted() {
-  const groups = { begun: [], plugged: [], found: [], left: [] };
+  const groups = { begun: [], plugged: [], engine: [], found: [], left: [] };
   for (const item of store.state.brands) {
     if (preparedOf(item).length) groups.begun.push(item);
     else if (connectionsOfBrand(item.id).length) groups.plugged.push(item);
+    else if (engineLabels(item.id).length) groups.engine.push(item);
     else if (foundOf(item).length) groups.found.push(item);
     else groups.left.push(item);
   }
@@ -134,15 +165,32 @@ function filledByHand() {
 
 const pluggedIn = (item) => ({ isPlugged: true, text: stateOf(connectionsOfBrand(item.id)) });
 
+const inEngine = (item) => {
+  const labels = engineLabels(item.id);
+  return tile({
+    name: item.name,
+    picture: logoOf(item, item.ways[0].capability),
+    text: labels.join(', '),
+    verb: 'Voir',
+    isNew: false,
+    onOpen: () => openEngineBrand(item, labels),
+  });
+};
+
+const engineCard = (items) =>
+  items.length > 0 &&
+  card('Actifs dans le moteur', squares(items.map(inEngine)), { halo: 'agenda', mark: 'prise' });
+
 /** The gallery. What the machine has takes a moment to be known: its squares then move up, and what is typed stays. */
 export function gallery() {
   const others = new Others();
   const above = el('div', { class: 'kit-stack' });
   const draw = () => {
-    const { begun, plugged, found, left } = sorted();
+    const { begun, plugged, engine, found, left } = sorted();
     const cards = [
       part('À compléter', begun, { halo: 'rappels', mark: 'rk-horloge' }),
       part('Branchés', plugged, { halo: 'agenda', mark: 'prise' }, pluggedIn),
+      engineCard(engine),
       filledByHand(),
       part('Déjà sur cette machine', found, { halo: 'lecture', mark: 'sparkles' }),
     ];
