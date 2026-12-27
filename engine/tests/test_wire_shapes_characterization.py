@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Characterization of hand-built wire dicts before they move to dataclasses (docs/refactor-py-plan.md, chantier 3).
+"""Characterization of hand-built wire dicts moved to dataclasses.
 
 Each scenario serializes the shapes with `json.dumps` WITHOUT sorting the keys, so the frozen text pins the keys,
 their insertion order, the optional keys left out and the values. The texts in `GOLDEN` were captured on the code as

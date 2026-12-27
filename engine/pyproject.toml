@@ -2,9 +2,7 @@
 target-version = "py311"  # the oldest Python the public kit accepts: this code is its engine
 line-length = 120
 
-# Readability guardrails (docs/refactor-py-plan.md, chantier 0). The ceilings below are the targets; every file that
-# exceeds one today is listed in per-file-ignores with exactly the rules it breaks. A cleaned file leaves the list (the
-# cleanup of a module ends by deleting its line), and a new file is never added to it.
+# Readability guardrails: every module stays within the ceilings below.
 [tool.ruff.lint]
 select = [
   "E", "F", "W", "I", "UP",

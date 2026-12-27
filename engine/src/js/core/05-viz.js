@@ -611,12 +611,6 @@ const RK_RING_OVERLAP_RAD = 0.01;
  * Angle, in radians, that keeps a full ring from closing on itself (a closed arc draws nothing).
  */
 const RK_RING_CLOSE_GUARD_RAD = 0.001;
-/** Pictogram of each traffic-light colour. */
-const RK_LIGHT_ICONS = {
-  rouge: 'rk-batterie',
-  orange: 'rk-pas',
-  vert: 'rk-eclair',
-};
 /** Colour of each traffic light in a chart. */
 const RK_LIGHT_COLORS = {
   rouge: 'var(--rk-rouge)',
@@ -1141,23 +1135,6 @@ function rkMiniPrice({ names, values, unit, domains, tooltips }) {
     wrapper.appendChild(row);
   });
   return wrapper;
-}
-/**
- * Traffic light of the day as a filled pictogram on a neutral square, in the state colour (no more
- * three-light icon or orb).
- *
- * @param {string} [value] - text that names the colour (rouge, orange, vert)
- * @returns {HTMLElement}
- */
-function rkStatusLightIcon(value) {
-  const lowered = String(value || '').toLowerCase();
-  const color = ['rouge', 'orange', 'vert'].filter((name) => lowered.indexOf(name) >= 0)[0] || '';
-  const icon = el('i', 'rk-feu-pic');
-  icon.dataset.feu = color;
-  icon.setAttribute('role', 'img');
-  icon.setAttribute('aria-label', color ? 'Feu ' + color : 'Feu');
-  icon.appendChild(createIcon(RK_LIGHT_ICONS[color] || 'rk-eclair'));
-  return icon;
 }
 /**
  * Colour variable of a workout day's mark: cardio or strength.
