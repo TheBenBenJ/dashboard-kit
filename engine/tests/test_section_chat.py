@@ -166,16 +166,24 @@ class ServiceTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
         day = {"themes": [{"id": "forme", "blocs": [{"type": "kpis", "titre": "chiffre inventé"}]}]}
         (self.folder / "brief-data.json").write_text(json.dumps({"briefs": [day]}), encoding="utf-8")
+        self.others = set(threading.enumerate())
+        self.addCleanup(self.end_answers)  # registered last, so it runs first: the folder is still there
         self.service = self.new_service()
+
+    def end_answers(self) -> None:
+        """Wait for the answers' threads: one still saving would write in the shared folder while it is removed."""
+        for answer in self.answers:
+            answer.end.set()
+        for thread in set(threading.enumerate()) - self.others:
+            thread.join(WAIT_S)
+            self.assertFalse(thread.is_alive(), thread.name)
 
     def new_service(self) -> section_chat.ChatService:
         def make(model: str, prompt: str) -> FakeAnswer:
             self.answers.append(FakeAnswer(model, prompt))
             return self.answers[-1]
 
-        service = section_chat.ChatService(make)
-        self.addCleanup(lambda: [answer.end.set() for answer in self.answers])
-        return service
+        return section_chat.ChatService(make)
 
     def last(self, service: section_chat.ChatService | None = None) -> dict:
         return (service or self.service).state("forme")["messages"][-1]
