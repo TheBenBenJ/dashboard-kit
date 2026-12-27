@@ -56,7 +56,7 @@ def _image(item: dict[str, Any]) -> str:
     """The smallest picture that stays sharp. Spotify gives several sizes, or one without its size."""
     pictures = item.get("images") or []
     enough = [picture for picture in pictures if (picture.get("width") or 0) >= COVER_PIXELS]
-    chosen = min(enough, key=lambda picture: picture["width"]) if enough else next(iter(pictures), {})
+    chosen: dict[str, Any] = min(enough, key=lambda picture: picture["width"]) if enough else next(iter(pictures), {})
     return web_link(chosen.get("url"))
 
 
