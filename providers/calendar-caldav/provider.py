@@ -169,7 +169,7 @@ def erase_event(context: Context, calendar: str, ident: str) -> None:
 
 def search(home: Path) -> list[Lead]:
     """The accounts the calendar programs read; one lead per account, whatever its number of calendars."""
-    accounts = {}
+    accounts: dict[tuple[str, str], Lead] = {}
     for item in calendars(home):
         host = host_of(item.address)
         if item.kind == "caldav" and not host.endswith(GOOGLE_HOSTS):

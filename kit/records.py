@@ -123,7 +123,8 @@ def _saved(kinds: tuple[Kind, ...], kept: Data, change: Data) -> Data:
     records, ident = kept.get("records", []), str(change.get("id") or "")
     known = next((item for item in records if item["id"] == ident), None)
     kind = kind_of(kinds, known["kind"] if known else change.get("kind"))
-    given = change.get("values") if isinstance(change.get("values"), dict) else {}
+    raw_given = change.get("values")
+    given = raw_given if isinstance(raw_given, dict) else {}
     # What a paper does not say stays; an emptied field of the form is sent, and goes.
     values = cleaned(kind, {**known["values"], **given} if known else given)
     paper = str(change.get("paper") or (known or {}).get("paper", ""))

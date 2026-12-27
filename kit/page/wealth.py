@@ -124,7 +124,7 @@ class Wealth:
         assets = [Asset(item["id"], item["kind"], item["values"]) for item in records if item["kind"] in FAMILIES]
         debts = [_debt(item, today) for item in records if item["kind"] == "loan"]
         by_name = {str(asset.values["name"]).casefold(): asset for asset in assets}
-        alone = []
+        alone: list[Debt] = []
         for debt in debts:
             asset = by_name.get(str(debt.values.get("for", "")).casefold())
             (asset.debts if asset else alone).append(debt)

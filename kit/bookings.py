@@ -74,8 +74,8 @@ def as_event(
     first, last = _day(start), _day(end) if end else _day(start)
     if not isinstance(start, datetime) or (not isinstance(end, datetime) and last > first):  # a stay, from an hour on
         return Event(title.strip(), f"{first}", f"{max(first, last) + timedelta(days=1)}", True, place)
-    is_after = isinstance(end, datetime) and end > start
-    return Event(title.strip(), start.isoformat(), (end if is_after else start + length).isoformat(), False, place)
+    stop = end if isinstance(end, datetime) and end > start else start + length
+    return Event(title.strip(), start.isoformat(), stop.isoformat(), False, place)
 
 
 def _ride(kind: str, what: Any, zone: ZoneInfo) -> Event | None:

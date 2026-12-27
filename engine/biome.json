@@ -24,20 +24,37 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "none",
+      "preset": "recommended",
       "correctness": {
-        "noConstAssign": "error",
         "noInvalidUseBeforeDeclaration": "off",
-        "noUnreachable": "error",
-        "noUnusedVariables": "off"
+        "noUnusedFunctionParameters": "off",
+        "noUnusedVariables": "off",
+        "useParseIntRadix": "off"
+      },
+      "complexity": {
+        "noArguments": "off",
+        "noImportantStyles": "off",
+        "noUselessEscapeInRegex": "off",
+        "useArrowFunction": "off",
+        "useLiteralKeys": "off",
+        "useMathMinMax": "off",
+        "useOptionalChain": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off",
+        "useConst": "off",
+        "useExponentiationOperator": "off",
+        "useTemplate": "off"
       },
       "suspicious": {
+        "noAssignInExpressions": "off",
         "noDoubleEquals": "off",
-        "noDuplicateCase": "error",
-        "noDuplicateObjectKeys": "error",
-        "noDuplicateParameters": "error",
-        "noRedeclare": "error",
-        "noVar": "error"
+        "noDuplicateProperties": "off",
+        "noGlobalIsFinite": "off",
+        "noGlobalIsNan": "off",
+        "noPrototypeBuiltins": "off",
+        "noShadowRestrictedNames": "off",
+        "useIterableCallbackReturn": "off"
       }
     }
   }

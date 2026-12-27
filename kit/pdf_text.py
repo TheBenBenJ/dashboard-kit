@@ -232,7 +232,8 @@ class _Pen:
 
 
 def _page_text(content: bytes, fonts: dict[bytes, Font]) -> str:
-    pen, values = _Pen(fonts), []
+    pen = _Pen(fonts)
+    values: list[bytes] = []
     for found in TOKEN.finditer(content):
         token = found.group()
         if token[:1].isalpha() or token in (b"'", b'"'):

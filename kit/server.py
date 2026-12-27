@@ -9,12 +9,12 @@ import json
 import logging
 import mimetypes
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import quote, unquote, urlsplit
 
 from kit.auth import SESSION_SECONDS, Auth
@@ -84,8 +84,9 @@ def logo_files(dashboard: Dashboard) -> dict[str, Path]:
 def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
     """The actions of a signed-in person; each returns what the page needs besides the new state."""
 
-    def done(result: object = None, **values: Any) -> Payload:
-        return values
+    def done(call: Callable[[], object]) -> Payload:
+        call()
+        return {}
 
     return {
         "/api/test": lambda body: {"message": dashboard.test(Draft.from_payload(body))},
@@ -93,28 +94,28 @@ def actions(dashboard: Dashboard) -> dict[str, Callable[[Payload], Payload]]:
         "/api/connections/save": lambda body: {
             "id": dashboard.save(Draft.from_payload(body), str(body.get("prepared") or ""), body.get("schedule"))
         },
-        "/api/prepared/delete": lambda body: done(dashboard.connections.forget_prepared(str(body.get("id")))),
+        "/api/prepared/delete": lambda body: done(lambda: dashboard.connections.forget_prepared(str(body.get("id")))),
         "/api/connections/mute": lambda body: done(
-            dashboard.mute(str(body.get("id")), muted=body.get("muted") is True)
+            lambda: dashboard.mute(str(body.get("id")), muted=body.get("muted") is True)
         ),
-        "/api/connections/delete": lambda body: done(dashboard.connections.delete(str(body.get("id")))),
+        "/api/connections/delete": lambda body: done(lambda: dashboard.connections.delete(str(body.get("id")))),
         "/api/authorise": lambda body: {"url": dashboard.authorise(str(body.get("id")), str(body.get("chore") or ""))},
         "/api/authorise/finish": lambda body: {"id": dashboard.finish_authorisation(str(body.get("address")))},
-        "/api/refresh": lambda _: done(dashboard.collector.refresh_all()),
-        "/api/preferences": lambda body: done(dashboard.save_preferences(body)),
-        "/api/run": lambda body: done(dashboard.run(str(body.get("id")))),
+        "/api/refresh": lambda _: done(dashboard.collector.refresh_all),
+        "/api/preferences": lambda body: done(lambda: dashboard.save_preferences(body)),
+        "/api/run": lambda body: done(lambda: dashboard.run(str(body.get("id")))),
         "/api/schedule": lambda body: done(
-            dashboard.plan([str(ident) for ident in body.get("ids") or []], body.get("schedule"))
+            lambda: dashboard.plan([str(ident) for ident in body.get("ids") or []], body.get("schedule"))
         ),
         "/api/routines/try": lambda body: {"text": dashboard.try_routine(body)},
         "/api/routines/save": lambda body: {"id": dashboard.save_routine(body)},
-        "/api/routines/delete": lambda body: done(dashboard.delete_routine(str(body.get("id")))),
+        "/api/routines/delete": lambda body: done(lambda: dashboard.delete_routine(str(body.get("id")))),
         "/api/records/read": lambda body: {"records": dashboard.parts.read(body)},
         "/api/records/accept": lambda body: {"list": dashboard.parts.accept(body)},
         "/api/records/change": lambda body: {"list": dashboard.parts.change(body)},
         "/api/chores/try": lambda body: {"changes": dashboard.try_chore(body)},
         "/api/chores/save": lambda body: {"id": dashboard.save_chore(body)},
-        "/api/chores/delete": lambda body: done(dashboard.delete_chore(str(body.get("id")))),
+        "/api/chores/delete": lambda body: done(lambda: dashboard.delete_chore(str(body.get("id")))),
     }
 
 
@@ -219,7 +220,11 @@ class Handler(BaseHTTPRequestHandler):
     def _relay_change(self) -> None:
         """Something the person does in the page: only that page may ask it, with their session."""
         size = int(length) if (length := self.headers.get("Content-Length") or "0").isdecimal() else MAX_BODY_BYTES + 1
-        if not self.auth.valid(self._token()) or not comes_from_here(self.headers) or size > MAX_BODY_BYTES:
+        if (
+            not self.auth.valid(self._token())
+            or not comes_from_here(cast(Mapping[str, str], self.headers))
+            or size > MAX_BODY_BYTES
+        ):
             self.close_connection = True
             is_out = not self.auth.valid(self._token())
             self._refuse("demande refusée", HTTPStatus.UNAUTHORIZED if is_out else HTTPStatus.FORBIDDEN)
@@ -230,7 +235,7 @@ class Handler(BaseHTTPRequestHandler):
         """Ask the program, and send its answer as it comes."""
         assert self.engine is not None  # what `_is_for_engine` looked at
         try:
-            with asked(self.engine, self.command, self.path, self.headers, body) as response:
+            with asked(self.engine, self.command, self.path, cast(Mapping[str, str], self.headers), body) as response:
                 facts = answered(response)
                 self._head(HTTPStatus(response.status), facts.pop("Content-Type", HTML), {**ENGINE_HEADERS, **facts})
                 self.end_headers()
@@ -244,7 +249,12 @@ class Handler(BaseHTTPRequestHandler):
         provider = self.dashboard.inbox.provider_of(path)
         body = self._body(is_allowed=bool(provider))
         if body is not None:
-            self._answer(lambda: self.dashboard.receive(provider, body) or {})
+
+            def _accept() -> Payload:
+                self.dashboard.receive(provider, body)
+                return {}
+
+            self._answer(_accept)
 
     def _body(self, *, is_allowed: bool) -> Payload | None:
         """The JSON that was sent; None once a refusal has been answered."""
