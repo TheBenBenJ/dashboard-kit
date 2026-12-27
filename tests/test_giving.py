@@ -143,6 +143,22 @@ class Handed(KitTest):
         self.assertEqual(self.giving.refresh(), {"ai"})
         self.assertFalse((self.given / "ai.json").exists())
 
+    def test_two_ais_with_the_same_name_get_distinct_labels(self) -> None:
+        first = self.dashboard.save(
+            Draft("ai-openai-url", name="Modèle local", settings={"url": "http://localhost:1/v1", "model": "qwen"})
+        )
+        second = self.dashboard.save(
+            Draft("ai-openai-url", name="Modèle local", settings={"url": "http://localhost:2/v1", "model": "qwen"})
+        )
+        self.giving.refresh()
+        self.assertEqual(
+            self.read("ai")["models"],
+            [{"id": first, "name": "Modèle local (qwen)"}, {"id": second, "name": "Modèle local (2)"}],
+        )
+        self.dashboard.connections.delete(first)
+        self.giving.refresh()
+        self.assertEqual(self.read("ai")["models"], [{"id": second, "name": "Modèle local"}])
+
     def test_of_the_music_only_what_can_be_done_is_written(self) -> None:
         ident = self.dashboard.save(Draft("music-spotify", settings={"client_id": "0" * 32}))
         self.assertEqual(self.giving.refresh(), {"music"})
