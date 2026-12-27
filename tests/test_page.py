@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from kit.contract import ProviderError
+from kit.page.assembly import page_script, page_style
 from kit.page.brief import Page, brief
 from kit.page.choices import ChoiceBook, Choices
 from kit.page.health import health_blocks, health_summary
@@ -414,15 +415,15 @@ class Money(unittest.TestCase):
 
 
 class Names(unittest.TestCase):
-    """The exported page keeps only what is asked for: what the kit names must still be there."""
+    """What the kit names must be in the styles and the scripts the page is made of."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        """Read every sheet and every script once."""
-        cls.styles, cls.scripts = (
-            "\n".join(path.read_text(encoding="utf-8") for path in sorted(WEB.rglob(kind)))
-            for kind in ("*.css", "*.js")
-        )
+        """Read every style and every script once."""
+        modules = (path.read_text(encoding="utf-8") for path in sorted(WEB.glob("js/*.js")))
+        cls.styles, cls.scripts = page_style(), "\n".join([page_script(), *modules])
+        kit = [*WEB.glob("seams/*.js"), *WEB.glob("js/*.js")]
+        cls.kit_scripts = "\n".join(path.read_text(encoding="utf-8") for path in kit)
 
     def test_a_colour_the_kit_names_is_defined(self) -> None:
         defined = set(re.findall(r"--([\w-]+)\s*:", self.styles))
@@ -435,7 +436,7 @@ class Names(unittest.TestCase):
         keys = {name: set(re.findall(r"^  '?([\w-]+)'?:", body, re.M)) for name, body in tables}
         drawn = keys["ICONS"] | keys["FILLED_ICONS"] | {f"rk-{name}" for name in keys["RK_PICTOGRAMS"]}
         drawn |= set(re.findall(r"ICONS(?:\.|\[')([\w-]+)(?:'\])? =", self.scripts)) | {"services", "affichage"}
-        named = set(re.findall(r"(?:createIcon\(|icon: |mark: )'([\w-]+)'", self.scripts)) | {"checks"}
+        named = set(re.findall(r"(?:createIcon\(|icon: |mark: )'([\w-]+)'", self.kit_scripts)) | {"checks"}
         self.assertEqual(named - drawn, set())
 
 

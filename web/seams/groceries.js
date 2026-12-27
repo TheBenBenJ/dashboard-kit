@@ -8,3 +8,12 @@ function kitOrdersHeader(frame, { derniere: last, prochaine: next }) {
   title.append(el('small', null, last.magasin));
   header.append(rkStatusBadge(`Tous les ${next.rythme} j`));
 }
+
+/** An order is not always one to pick up, and its shop is named. */
+const DRIVE_WORDS = {
+  done: 'Commande du ',
+  planned: 'Prévue le ',
+  date: 'Date',
+  day: 'Faite',
+};
+const driveSource = (last) => last?.magasin || 'Courses';

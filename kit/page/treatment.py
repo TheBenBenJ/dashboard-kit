@@ -249,7 +249,7 @@ class Cabinet:
     def block(self) -> Wire:
         """The card of the screen, in the form of the exported page."""
         return {
-            "type": "traitements",
+            "type": "pacing_traitements",
             "titre": "Pharmacie",
             "tete": self._header(),
             "alertes": [item.to_alert() for item in self.to_renew],

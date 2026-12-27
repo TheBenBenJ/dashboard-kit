@@ -1,4 +1,4 @@
-/* Patrimoine: the cards of the exported page, from the records of `kit/page/wealth.py`; a line opens its record. */
+/* Patrimoine: the cards of the program, from the records of `kit/page/wealth.py`; a line opens its record. */
 
 const WEALTH_TITLE = 'Ton patrimoine';
 

@@ -151,14 +151,6 @@ function rkBuildProfileMenu(_brief, sidebarToggle) {
 
 const RK_READING_TABS = [{ id: 'lectures', icon: RK_READING_ICON, label: 'Toutes les lectures' }];
 
-function rkRenderReadingView(brief) {
-  document.getElementById('rk-lecture')?.remove();
-  const page = el('section', 'diapo rk-lecture-page');
-  page.id = 'rk-lecture';
-  page.appendChild(readingsPage(brief));
-  document.getElementById('scene').appendChild(page);
-}
-
 /** In the bar of the phone, a group of one screen has the name and the pictogram of that screen. */
 const KIT_GROUP_LOOKS = RK_TAB_BAR_ITEMS.map((item) => ({ ...item }));
 
@@ -186,27 +178,6 @@ function kitAddWayBack() {
   document.querySelector('#rk-barre .rk-filtres').prepend(button);
 }
 
-/** Dresses the page once its cards are there: menus, header, bar of the phone. */
-function rkPostRender(brief) {
-  document.body.classList.add('rk');
-  document.body.classList.toggle('rk-replie', readStorage('rk:replie') === '1');
-  document.body.classList.toggle('kit-reglages', Boolean(brief.seuls_reglages));
-  rkBuildSidebar(brief);
-  rkBuildHeader(brief);
-  rkDecoratePage(brief);
-  if (brief.seuls_reglages) kitAddWayBack();
-  else kitHomeMenus(brief);
-  kitHomeReadings(brief);
-  document.getElementById('rk-lecture')?.remove();
-  kitNameGroups(brief);
-  rkBuildTabBar(brief);
-  rkSyncThemeColor();
-  rkBindCompactHeader();
-  rkBindStage();
-  if (RK_VIEW_STATE === 'lecture') rkSetViewMode('lecture');
-  else rkUpdateActiveTab(themeIndex);
-}
-
 /** `#budget/comptes` opens a part of a screen. */
 function rkApplyHashRoute(route) {
   if (!route?.detail) return;
@@ -218,3 +189,25 @@ function chatUpdateEntry() {}
 
 /** The menus already offer a new reading: the agenda has no button of its own. */
 function createRefreshButton() {}
+
+/** The name of the page, and what the person called theirs. */
+const navPageName = () => 'Dashboard';
+const rkPageSuffix = () => KIT.profile.title;
+const rkProfileName = () => KIT.profile.name;
+
+/** The tasks of the week are written on the home page: their card is there before the first one. */
+const navShowsWeeklyTasks = (weekTasks) => !weekTasks.masquees;
+
+const rkReadingParts = (brief) => [readingsPage(brief)];
+
+/** The menus of the cards, the way back to the day, and the names in the bar of the phone. */
+function rkCompletePage(brief) {
+  document.body.classList.toggle('kit-reglages', Boolean(brief.seuls_reglages));
+  if (brief.seuls_reglages) kitAddWayBack();
+  else kitHomeMenus(brief);
+  kitHomeReadings(brief);
+  kitNameGroups(brief);
+}
+
+/** No screen of the kit follows what happens. */
+function rkBindOwnScreens() {}

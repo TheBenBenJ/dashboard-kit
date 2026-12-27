@@ -24,7 +24,7 @@ from kit.dashboard import Dashboard
 from kit.engine import Engine
 from kit.files import FILES_PATH, Download, shown_as
 from kit.inbox import PREFIX
-from kit.page.assembly import HTML, Asset, assets, version_of
+from kit.page.assembly import HTML, Asset, assets, font_files, version_of
 from kit.page.service import PageService
 from kit.relay import answered, asked, comes_from_here
 from kit.shelf import PAPERS_PATH
@@ -67,7 +67,7 @@ Payload = dict[str, Any]
 def web_files() -> dict[str, Path]:
     """The files the server may send, by address: nothing outside `web/` can be asked."""
     files = {f"/{path.relative_to(WEB).as_posix()}": path for path in WEB.rglob("*") if path.is_file()}
-    return {**files, "/": WEB / "index.html"}
+    return {**files, **font_files(), "/": WEB / "index.html"}
 
 
 def logo_files(dashboard: Dashboard) -> dict[str, Path]:

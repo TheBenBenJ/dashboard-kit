@@ -69,10 +69,9 @@ Each one with its reason. Change it here when it changes.
     choice between services, the routines.
 23. **What only the person can give is prepared, not asked in the conversation.** A password typed to an agent is in its
     history and at its provider's. « À compléter » opens the form with all the rest filled in, next to its steps.
-24. **The page is the owner's, exported, never written again.** A second page made for the kit looked like another product
-    and would have doubled every later change. The export keeps only what the kit reaches, removes what is personal, and
-    refuses to write a file in which a private word remains. The price: French keys in the data the page reads, a contract
-    of that page (`kit/page/`), and files that no linter of this repository corrects.
+24. **The page is the owner's, never written again.** A second page made for the kit looked like another product and would
+    have doubled every later change. The price: French keys in the data the page reads, a contract of that page
+    (`kit/page/`). It was first an exported copy; decision 52 replaced the copy.
 25. **Every part of the page has several sources, and says which one feeds it.** The « … » menu of a card opens its
     sources: plug one in, mute one without losing its settings, read it again. A weather needs one source at a time;
     everything else adds up, each article and each track once.
@@ -187,3 +186,8 @@ Each one with its reason. Change it here when it changes.
     may read, do not belong in a program everybody installs, and a copy of the program changed on the side would conflict
     at each version. The program finds modules in a folder and asks them for screens, addresses, tasks, scripts and
     styles; it names none, and runs without any.
+52. **The program is the only place of a component.** Decision 24 kept an exported copy of the page for the settings, and a
+    correction made in the program never reached them: thirty style and script files had already drifted. The
+    server now reads the program's own files and keeps what the settings use. What differs is a decision with a name, that a
+    seam replaces, never a component written a second time. The price: the settings need `engine/`, their script is a little
+    longer than the export was, and a change of the program is seen in both at once, which is the purpose.

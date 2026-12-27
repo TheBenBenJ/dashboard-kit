@@ -1,4 +1,4 @@
-/* The files screen: the exported one, whose sources are the services the person plugged in. */
+/* The files screen: that of the program, whose sources are the services the person plugged in. */
 
 /** The picture and colour of a folder, from the words of its name. */
 const FILES_FOLDER_STYLES = [

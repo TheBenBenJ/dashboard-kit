@@ -16,23 +16,12 @@ function kitPlayedAt(moment) {
   return rkShortDate(moment, 'rel');
 }
 
-/** The cover of a track, or the picture of an artist, when the service gives one. */
-function kitCover(image) {
-  const url = safeUrl(image);
-  if (!url) return null;
-  const photo = el('img');
-  photo.src = url;
-  photo.alt = '';
-  photo.loading = 'lazy';
-  return photo;
-}
-
 function kitMusicRow({ titre, sous, lien, image, moment, en_cours: isLast }) {
   const isOn = isLast && Date.now() - Date.parse(moment) < KIT_PLAYING_MS;
   const note = isOn ? 'En ce moment' : moment ? kitPlayedAt(moment) : '';
   return rkListRow({
     className: 'kit-cover',
-    photo: kitCover(image),
+    photo: musicHeardCover(image),
     picture: 'musique',
     title: titre,
     subtitle: sous,
@@ -86,7 +75,7 @@ function kitLayoutMusic(section, _theme, wrappers) {
   if (lists.length < 2) return;
   const page = el('div', 'pc-overview');
   for (let start = 0; start < lists.length; start += 2)
-    page.append(cardRow(lists.slice(start, start + 2)));
+    page.append(pacingRow(lists.slice(start, start + 2)));
   section.prepend(page);
   for (const wrapper of wrappers) wrapper?.remove();
 }

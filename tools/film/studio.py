@@ -195,7 +195,7 @@ class Studio:
 
     def card(self, body: str, kind: str = "", *, still: bool = False) -> Page:
         """A page of text, in the look of the dashboard."""
-        font = base64.b64encode((HERE.parent.parent / "web/fonts/geist-latin.woff2").read_bytes()).decode()
+        font = base64.b64encode((HERE.parent.parent / "engine/assets/fonts/geist-latin.woff2").read_bytes()).decode()
         page = self.context(still=still).new_page()
         text = (HERE / "card.html").read_text(encoding="utf-8").replace("FONT", f"data:font/woff2;base64,{font}")
         page.set_content(text.replace("<body>BODY", f'<body class="{kind}">{body}'))

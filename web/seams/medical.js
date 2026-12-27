@@ -3,7 +3,7 @@
 const FILE_SUBTITLE = 'Dossier santé';
 
 /** The file has no reference document of its own. */
-function dossierReference() {}
+function pacingDossierReference() {}
 
 /** A record of a section; a medicine is changed in its own screen. */
 const dossierLine = ({ id, titre, note, valeur }) =>
@@ -37,11 +37,11 @@ BLOCK_RENDERERS.dossier = (block) => {
   const card = el('div', 'carte rk-pc rk-pc-dos');
   const list = el('ul', 'rk-liste');
   list.append(...block.sections.map(dossierSection));
-  if (block.rdv) card.append(dossierAppointment(block));
+  if (block.rdv) card.append(pacingDossierAppointment(block));
   card.append(list);
   if (!block.rdv && block.sections.length) {
     const actions = el('div', 'kit-actions');
-    actions.append(rkButton('Dossier complet', { onClick: () => openFullDossier(block) }));
+    actions.append(rkButton('Dossier complet', { onClick: () => openFullPacingDossier(block) }));
     card.append(actions);
   }
   return card;

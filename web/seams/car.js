@@ -1,4 +1,4 @@
-/* Voiture: the cards of the exported page, from the records of `kit/page/car.py`; a line opens its record. */
+/* Voiture: the cards of the program, from the records of `kit/page/car.py`; a line opens its record. */
 
 /** What is due, a cost or a service: each one is changed in the record it comes from. */
 const openCarDeadlineModal = ({ id }) => KIT.openRecord(id);
@@ -6,6 +6,8 @@ const openCarServiceModal = ({ id }) => KIT.openRecord(id);
 const openCarAddServiceModal = () => KIT.writeRecord('car', 'service');
 const openCarAddDueModal = () => KIT.writeRecord('car', 'due');
 const openCarFactsModal = ({ id }) => (id ? KIT.openRecord(id) : KIT.writeRecord('car', 'car'));
+
+const carCostOpener = (cost) => () => KIT.openRecord(cost.id);
 
 /** A service that no longer answers says it in « Services ». */
 const carConnectionBadge = () => null;
@@ -22,18 +24,6 @@ function carBuildDueRow(due) {
     onOpen: () => openCarDeadlineModal(due),
   });
   return carWithBrandLogo(row, due.organisme || due.titre);
-}
-
-function carBuildCostRow(cost) {
-  const known = CAR_COST_PICTOS.find(({ pattern }) => pattern.test(cost.libelle));
-  const row = rkListRow({
-    picture: known ? known.picto : 'euro',
-    title: cost.libelle,
-    subtitle: cost.organisme === cost.libelle ? '' : cost.organisme,
-    trailing: el('b', 'vt-montant', carFormatEuros(cost.montant)),
-    onOpen: () => KIT.openRecord(cost.id),
-  });
-  return carWithBrandLogo(row, cost.organisme);
 }
 
 BLOCK_RENDERERS.voiture = (block) => {

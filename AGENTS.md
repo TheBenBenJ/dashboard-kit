@@ -20,6 +20,8 @@ Read on demand: [architecture](docs/architecture.md), [adding a provider](docs/a
 - A guide step is checked in the service's own documentation before it is written.
 - Every change has its offline test; a fix has the test that reproduces the bug. What is clicked or typed is tested in a
   real browser (`e2e/`, `README.md`), against `e2e/stand_ins.py`, never against a real service.
+- The styles and components of every screen are in `engine/src/`, never copied nor corrected under `web/`
+  (`docs/architecture.md`, « The page »).
 - Interface: blue and grey, text buttons, filled pictograms, no coloured badge; look at 1440 and 390 px, light and dark
   (`tools/demo.py`, `tools/capture.py`).
 

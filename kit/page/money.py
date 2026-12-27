@@ -32,10 +32,10 @@ COLOURS = (
     (re.compile(r"transport|voyage|auto|carburant", re.I), "cat-2"),
     (re.compile(r"abonnement|t[ée]l[ée]ph|internet", re.I), "cat-1"),
     (re.compile(r"sant[ée]|bien-être", re.I), "marche"),
-    (re.compile(r"sortie|loisir", re.I), "indigo"),
+    (re.compile(r"sortie|loisir", re.I), "rk-c-indigo"),
     (re.compile(r"shopping|achat", re.I), "rk-rose"),
 )
-OTHER_COLOURS = ("serie-1", "cat-1", "cat-2", "cat-4", "serie-3", "marche", "rk-rose", "indigo")
+OTHER_COLOURS = ("serie-1", "cat-1", "cat-2", "cat-4", "serie-3", "marche", "rk-rose", "rk-c-indigo")
 
 
 @dataclass(frozen=True, slots=True)

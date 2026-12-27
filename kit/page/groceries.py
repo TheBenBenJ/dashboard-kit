@@ -155,11 +155,6 @@ class Habit:
         is_recent = (then - max(self.days)).days <= DORMANT_DAYS
         return is_recent and len(set(self.days)) >= min(MIN_PURCHASES, orders)
 
-    def _history(self) -> str:
-        if not self.days:
-            return f"tous les {self.rhythm} jours" if self.rhythm else ""
-        return f"{len(set(self.days))} fois · dernier {short_day(max(self.days))}"
-
     def to_dict(self, then: date) -> Wire:
         """Serialize for the page."""
         return {
@@ -167,7 +162,9 @@ class Habit:
             "rayon": self.aisle,
             "nom": self.name,
             "qte": self.count,
-            "note": self._history(),
+            "fois": len(set(self.days)),
+            "dernier": short_day(max(self.days)) if self.days else None,
+            "rythme_j": self.rhythm,
             "du": self.is_due(then),
         }
 
@@ -228,7 +225,7 @@ class Basket:
     def orders_block(self) -> Wire:
         """The week of the next order, the last one and what is usually paid."""
         return {
-            "type": "commandes",
+            "type": "drive_carrefour",
             "titre": "Tes commandes",
             "derniere": self.orders[-1].in_full(self.today),
             "prochaine": {
