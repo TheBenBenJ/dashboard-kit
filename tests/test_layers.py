@@ -37,7 +37,7 @@ LAYERS = (
     },
     {"registry", "oauth", "merge", "question", "choosing", "shelf"},
     {"connections", "auth", "inbox", "chores", "intake"},
-    {"collector", "routines", "detection", "passes", "needs"},
+    {"collector", "routines", "detection", "engine_sources", "passes", "needs"},
     {"installed", "parts"},
     {"runner", "worker", "giving"},
     {"dashboard", "engine"},

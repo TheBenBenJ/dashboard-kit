@@ -1,0 +1,114 @@
+"""Reads which services the moved-in program (`engine/`) already uses, without reading any secret value.
+
+When an existing dashboard is moved in with `configure.py bring`, its settings, data and secrets go straight into
+`engine/` rather than into the kit's `connections.json`. Reporting what is already present lets the settings screen
+show those services as active instead of offering to plug them in a second time.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+SECRETS = Path("home") / ".config" / "dashboard" / "secrets"
+GARMIN = Path("home") / ".config" / "dashboard" / "garmin"
+STORES = Path("data") / "stores"
+CONFIG = Path("config") / "routine-config.json"
+ENVIRONMENT = Path("config") / "environment.json"
+
+
+def _read_dict(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _has_file(*paths: Path) -> bool:
+    return any(path.is_file() for path in paths)
+
+
+def _has_entries(folder: Path) -> bool:
+    try:
+        return folder.is_dir() and any(folder.iterdir())
+    except OSError:
+        return False
+
+
+def _configured_path(env: dict[str, Any], key: str, fallback: Path | None = None) -> Path | None:
+    value = env.get(key) or os.environ.get(key) or ""
+    if isinstance(value, str) and value.strip():
+        return Path(value.strip())
+    return fallback
+
+
+def _google_labels(secrets: Path, papers_root: str) -> list[str]:
+    labels: list[str] = []
+    if _has_file(secrets / "gmail"):
+        labels.append("Mails")
+    if _has_file(secrets / "google_dashboard", secrets / "google_taches_jeton"):
+        labels.append("Agenda")
+    if "google drive" in papers_root:
+        labels.append("Fichiers")
+    if _has_file(secrets / "keep_notes"):
+        labels.append("Notes")
+    return labels
+
+
+def _brand_sources(folder: Path, config: dict[str, Any], env: dict[str, Any]) -> dict[str, list[str]]:
+    secrets, stores = folder / SECRETS, folder / STORES
+    papers_root = str((config.get("papiers") or {}).get("racine") or "").lower()
+    brands: dict[str, list[str]] = {}
+    if google := _google_labels(secrets, papers_root):
+        brands["google"] = google
+    if "icloud" in papers_root or "com~apple~clouddocs" in papers_root:
+        brands["icloud"] = ["Fichiers"]
+    if _has_file(secrets / "strava_jeton"):
+        brands["strava"] = ["Santé"]
+    if _has_entries(folder / GARMIN):
+        brands["garmin"] = ["Santé"]
+    spotify_secrets = _configured_path(env, "DASHBOARD_SPOTIFY_SECRETS", folder / "home/.config/spotify-sorter")
+    spotify_data = _configured_path(env, "DASHBOARD_SPOTIFY")
+    if (spotify_secrets and _has_file(spotify_secrets / "spotify_refresh")) or (
+        spotify_data and _has_file(spotify_data / "snapshot.json")
+    ):
+        brands["spotify"] = ["Musique"]
+    if _has_file(stores / "maison-raccourcis.json", stores / "maison-lus.json"):
+        brands["homebridge"] = ["Maison"]
+    if isinstance(config.get("meteo"), dict) and config["meteo"] and _has_file(stores / "web-data.json"):
+        brands["open-meteo"] = ["Météo"]
+    if _has_file(stores / "banque-historique.json", stores / "banque-soldes.json"):
+        brands["bankin"] = ["Banque"]
+    return brands
+
+
+def _part_sources(folder: Path, env: dict[str, Any]) -> dict[str, str]:
+    stores = folder / STORES
+    car_bridge = _configured_path(env, "DASHBOARD_CAR_BRIDGE")
+    found = {
+        "wealth": _has_file(
+            stores / "banque-soldes.json",
+            stores / "emprunt-voiture.json",
+            stores / "portefeuille.json",
+        ),
+        "treatment": _has_file(stores / "traitements.json"),
+        "medical": _has_file(stores / "sante-dossier.md", stores / "sante-historique.json"),
+        "car": _has_file(stores / "voiture.json") or bool(car_bridge and _has_file(car_bridge / "config.json")),
+        "groceries": _has_file(stores / "courses-carrefour.json", stores / "courses-suivi.json"),
+    }
+    return {key: "Actif dans le moteur" for key, present in found.items() if present}
+
+
+def engine_sources(folder: Path) -> dict[str, Any]:
+    """Brands and document parts already fed directly by `engine/` (names only, never secret contents)."""
+    if not (folder / STORES).is_dir():
+        return {"brands": {}, "parts": {}}
+    config = _read_dict(folder / CONFIG)
+    env = _read_dict(folder / ENVIRONMENT)
+    return {
+        "brands": _brand_sources(folder, config, env),
+        "parts": _part_sources(folder, env),
+    }
