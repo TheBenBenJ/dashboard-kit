@@ -155,7 +155,22 @@ class Giving:
         if not plugged:
             return None
         writer = self._connections.config()["writer"]
-        models = [{"id": item.id, "name": item.name} for item in plugged]
+        counts: dict[str, int] = {}
+        for item in plugged:
+            counts[item.name] = counts.get(item.name, 0) + 1
+        models: list[dict[str, str]] = []
+        seen: dict[str, int] = {}
+        for item in plugged:
+            if counts[item.name] == 1:
+                label = item.name
+            else:
+                model_name = str(item.settings.get("model") or "").strip()
+                seen[item.name] = seen.get(item.name, 0) + 1
+                suffix = model_name or str(seen[item.name])
+                label = f"{item.name} ({suffix})"
+                if any(entry["name"] == label for entry in models):
+                    label = f"{item.name} ({seen[item.name]})"
+            models.append({"id": item.id, "name": label})
         return {"models": models, "writer": writer if any(item.id == writer for item in plugged) else ""}
 
     def _give(self, name: str, data: dict[str, Any] | None) -> bool:
