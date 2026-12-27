@@ -751,13 +751,6 @@ table.t tr.total td.n {
 .programme {
   padding: 18px 20px 16px;
 }
-:root {
-  --hellofresh: #91c11e;
-  --prepmymeal: #2bb3a3;
-  --ubereats: #8a8a85;
-  --carrefour: #2a78d6;
-  --libre: transparent;
-}
 .jalons {
   padding: 6px 0;
 }
