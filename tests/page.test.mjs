@@ -134,3 +134,36 @@ test('the page uses every name the seams declare', () => {
     }
   }
 });
+
+test('lists inside a sheet stay flush without an inner card', () => {
+  const styleCommand =
+    'import sys; from kit.page.assembly import page_style; sys.stdout.write(page_style())';
+  const style = execFileSync('python3', ['-c', styleCommand], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  }).replace(/\/\*[\s\S]*?\*\//g, '');
+  const lastRule = (selector) => {
+    const rules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const hit = rules.filter(([, head]) =>
+      head
+        .split(/,(?![^(]*\))/)
+        .map((part) => part.trim())
+        .includes(selector),
+    );
+    assert.ok(hit.length > 0, `missing rule for ${selector}`);
+    return hit.at(-1)[2];
+  };
+  const listRule = lastRule('body.rk .rk-fiche-corps ul.rk-liste');
+  assert.match(listRule, /background:\s*none\b/);
+  assert.match(listRule, /border-radius:\s*0\b/);
+  assert.match(listRule, /overflow:\s*visible\b/);
+  const rowRule = lastRule('body.rk .rk-fiche-corps ul.rk-liste > .rk-li');
+  assert.match(rowRule, /padding:\s*10px 0\b/);
+  const hoverRule = lastRule('body.rk .rk-fiche-corps ul.rk-liste > .rk-li.ouvrable');
+  assert.match(hoverRule, /--li-x:\s*0px\b/);
+  const agendaRule = lastRule(
+    ':root body.rk .rk-fiche-corps :is(.afaire, .sem-jour) > :is(ul, ol)',
+  );
+  assert.match(agendaRule, /background:\s*none\b/);
+  assert.match(agendaRule, /border-radius:\s*0\b/);
+});
