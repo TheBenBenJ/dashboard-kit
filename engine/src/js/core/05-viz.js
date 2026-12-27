@@ -2156,7 +2156,7 @@ function rkAnimateCounters(figure) {
   if (suffix.trim() && !RK_COUNTER_UNITS.test(suffix)) return;
   const target = parseFloat(digits.replace(/[  ]/g, '').replace(',', '.'));
   const decimals = (digits.split(/[,.]/)[1] || '').length;
-  if (!isFinite(target) || target === 0) return;
+  if (!Number.isFinite(target) || target === 0) return;
   let startTime = null;
   const duration = Math.min(
     RK_COUNTER_MAX_MS,
@@ -2165,7 +2165,7 @@ function rkAnimateCounters(figure) {
   function step(time) {
     if (!startTime) startTime = time;
     const progress = Math.min(1, (time - startTime) / duration);
-    const eased = 1 - Math.pow(1 - progress, RK_COUNTER_EASE_EXPONENT);
+    const eased = 1 - (1 - progress) ** RK_COUNTER_EASE_EXPONENT;
     figure.textContent = sign + formatNumber(target * eased, decimals) + suffix;
     if (progress < 1) requestAnimationFrame(step);
     else figure.textContent = text;

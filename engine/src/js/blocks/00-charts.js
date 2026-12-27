@@ -331,7 +331,7 @@ const AXIS_DECIMAL_BASE = 10;
  * @returns {number[]} the ticks, the last one at or above `max`
  */
 function computeYAxis(max) {
-  const power = Math.pow(AXIS_DECIMAL_BASE, Math.floor(Math.log10(max || 1)));
+  const power = AXIS_DECIMAL_BASE ** Math.floor(Math.log10(max || 1));
   const ratio = max / power;
   const stepSize =
     (ratio <= AXIS_SMALL_RATIO_MAX
@@ -1724,7 +1724,7 @@ function lineComputeAxis(values) {
   const lowest = Math.min.apply(null, values);
   const highest = Math.max.apply(null, values);
   const span = highest - lowest || Math.abs(highest) * LINE_FLOOR_ROOM_RATIO || 1;
-  const power = Math.pow(AXIS_DECIMAL_BASE, Math.floor(Math.log10(span / LINE_TICK_TARGET_COUNT)));
+  const power = AXIS_DECIMAL_BASE ** Math.floor(Math.log10(span / LINE_TICK_TARGET_COUNT));
   const ratio = span / LINE_TICK_TARGET_COUNT / power;
   const stepSize =
     (LINE_NICE_STEPS.find((niceStep) => ratio <= niceStep) || LINE_STEP_FALLBACK) * power;

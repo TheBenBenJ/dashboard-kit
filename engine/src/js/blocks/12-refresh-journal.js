@@ -396,7 +396,7 @@ function rkLogStepRows(view, passage) {
       view,
       key: passage.id + ':sautees',
       signature: skippedText,
-      build: function () {
+      build: () => {
         const li = rkListRow({
           picture: 'rk-horloge',
           title: 'Encore frais, pas relus',

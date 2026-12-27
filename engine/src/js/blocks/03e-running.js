@@ -255,7 +255,7 @@ function runTileFitView({ box, bounds, routeSvg, backgrounds, startDot, endDot }
  * @returns {SVGSVGElement} The route SVG, for the caller to place in the box.
  */
 function rkTileMap(latLngs, mapData, box) {
-  const worldSize = Math.pow(2, mapData.z) * MAP_TILE_PX;
+  const worldSize = 2 ** mapData.z * MAP_TILE_PX;
   const projected = latLngs.map((latLng) => runTileProject(latLng, worldSize));
   const bounds = runTileBounds(projected);
   const routeSvg = svg('svg', { class: 'rk-so-carte plan', preserveAspectRatio: 'xMidYMid slice' });

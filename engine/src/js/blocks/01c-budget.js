@@ -2255,7 +2255,7 @@ function budgetShortName(name) {
  * @returns {number}
  */
 function budgetRoundStep(value) {
-  const power = Math.pow(WEEKS_SCALE_BASE, Math.floor(Math.log10(value)));
+  const power = WEEKS_SCALE_BASE ** Math.floor(Math.log10(value));
   const multiplier = WEEKS_ROUND_STEPS.find((candidate) => candidate * power >= value);
   return multiplier * power;
 }

@@ -1015,7 +1015,7 @@ function rkSmoothPolyline(line) {
       const [x, y] = pair.split(',');
       return { x: parseFloat(x), y: parseFloat(y) };
     })
-    .filter(({ x, y }) => !isNaN(x) && !isNaN(y));
+    .filter(({ x, y }) => !Number.isNaN(x) && !Number.isNaN(y));
   const goesBack = points.some((point, index) => index && point.x < points[index - 1].x);
   if (points.length < RK_SMOOTH_MIN_POINTS || goesBack) return;
   const path = document.createElementNS(SVG_NAMESPACE, 'path');

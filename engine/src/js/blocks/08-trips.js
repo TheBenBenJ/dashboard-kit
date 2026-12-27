@@ -214,7 +214,7 @@ function tripsFormatKm(distance) {
  * @returns {{ x: number, y: number }}
  */
 function tripsProjectPoint(point, zoom) {
-  const worldSize = TRIPS_TILE_PX * Math.pow(2, zoom);
+  const worldSize = TRIPS_TILE_PX * 2 ** zoom;
   const latRad = (point[0] * Math.PI) / TRIPS_DEGREES_PER_HALF_TURN;
   return {
     x: ((point[1] + TRIPS_DEGREES_PER_HALF_TURN) / TRIPS_DEGREES_PER_TURN) * worldSize,
@@ -258,7 +258,7 @@ function tripsFitZoom(points) {
  * @returns {number[][]}
  */
 function tripsTilesAround(centerX, centerY, zoom) {
-  const maxIndex = Math.pow(2, zoom) - 1;
+  const maxIndex = 2 ** zoom - 1;
   const tiles = [];
   for (
     let x = Math.max(0, Math.floor((centerX - TRIPS_MAP_MARGIN_PX) / TRIPS_TILE_PX));
