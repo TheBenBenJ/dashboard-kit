@@ -123,9 +123,10 @@ function rkPaintGlow(card, brand) {
   let pending = 0;
   let bar = null;
   if (!originalFetch) return;
-  window.fetch = function (input, init) {
+  window.fetch = function (...args) {
+    const init = args[1];
     const isWrite = init && init.method && init.method.toUpperCase() !== 'GET';
-    if (!isWrite) return originalFetch.apply(this, arguments);
+    if (!isWrite) return originalFetch.apply(this, args);
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'rk-filet';
@@ -139,7 +140,7 @@ function rkPaintGlow(card, brand) {
         document.body.classList.remove('rk-occupe');
       }
     };
-    const request = originalFetch.apply(this, arguments);
+    const request = originalFetch.apply(this, args);
     request.then(release, release);
     return request;
   };
@@ -319,9 +320,9 @@ function rkMakeFocusableAction(node, onOpen) {
  * @param {...(Node|null)} columns - the columns, from rkColumn; empty ones are skipped
  * @returns {HTMLDivElement}
  */
-function rkColumns() {
+function rkColumns(...nodes) {
   const columns = el('div', 'rk-cols');
-  [].slice.call(arguments).forEach((node) => {
+  nodes.forEach((node) => {
     if (node) columns.appendChild(node);
   });
   return columns;

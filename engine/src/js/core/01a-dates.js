@@ -68,7 +68,7 @@ function rkShortDateFromInstant(instant) {
           instant < RK_DATE_SECONDS_TIMESTAMP_LIMIT ? instant * RK_DATE_MS_PER_SECOND : instant
         )
       : instant;
-  if (isNaN(date)) return '';
+  if (Number.isNaN(date.getTime())) return '';
   return (
     date.getFullYear() +
     '-' +
@@ -202,7 +202,7 @@ function rkShortDate(isoDate, shape) {
   const match = /^\d{1,2}:\d{2}/.test(isoDate) ? isoDate.match(/^(\d{1,2}):(\d{2})/) : null;
   const hasTime = /T\d{2}:\d{2}/.test(isoDate);
   const parsedDate = match ? null : rkShortDateParse(isoDate, hasTime);
-  if (parsedDate && isNaN(parsedDate)) return '';
+  if (parsedDate && Number.isNaN(parsedDate.getTime())) return '';
   if (shape === 'heure')
     return match
       ? rkShortDateHourText(match[1], match[2])

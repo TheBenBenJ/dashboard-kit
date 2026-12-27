@@ -49,7 +49,7 @@ function mortgageAmortizeLoan(loan) {
       if (fixedPayment === null) {
         const left = duration - monthIndex + 1;
         fixedPayment = monthlyRate
-          ? mortgageRoundCent((remaining * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -left)))
+          ? mortgageRoundCent((remaining * monthlyRate) / (1 - (1 + monthlyRate) ** -left))
           : mortgageRoundCent(remaining / left);
       }
       principal = mortgageRoundCent(fixedPayment - interest);

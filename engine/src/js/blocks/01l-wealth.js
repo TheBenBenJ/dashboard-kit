@@ -287,10 +287,10 @@ function buildWealthComparison(block) {
  */
 function buildWealthFund(block) {
   const [own] = block.series[0].valeurs;
-  const valueOf = (start) => {
+  const pickValue = (start) => {
     return block.series[0].valeurs[block.categories.findIndex((name) => name.startsWith(start))];
   };
-  const [median, charges] = [valueOf('Épargne médiane'), valueOf('6 mois')];
+  const [median, charges] = [pickValue('Épargne médiane'), pickValue('6 mois')];
   const columns = [{ label: 'Toi', value: own, text: wealthThousands(own), main: true }];
   if (median)
     columns.unshift({

@@ -640,7 +640,7 @@ function navDayContext(brief, weekData) {
   const isNight = navIsNight(weather, clock);
   if (weather && isToday && weather.heures && weather.heures.length)
     current = weather.heures.reduce((closest, candidate) =>
-      Math.abs(parseInt(candidate.h) - hour) < Math.abs(parseInt(closest.h) - hour)
+      Math.abs(parseInt(candidate.h, 10) - hour) < Math.abs(parseInt(closest.h, 10) - hour)
         ? candidate
         : closest
     );
@@ -681,7 +681,7 @@ function navSkyOf(weather, { current, isNight, isToday }) {
 function navIsNight(weather, clock) {
   if (weather && weather.lever && weather.coucher)
     return clock < weather.lever || clock >= weather.coucher;
-  const hour = parseInt(clock);
+  const hour = parseInt(clock, 10);
   return hour < NAV_NIGHT_UNTIL_HOUR || hour >= NAV_NIGHT_FROM_HOUR;
 }
 
@@ -695,7 +695,7 @@ function navIsNight(weather, clock) {
 function navIsDarkHour(weather, hour) {
   if (!weather.lever || !weather.coucher)
     return hour < NAV_NIGHT_UNTIL_HOUR || hour >= NAV_NIGHT_FROM_HOUR;
-  return hour < parseInt(weather.lever) || hour > parseInt(weather.coucher);
+  return hour < parseInt(weather.lever, 10) || hour > parseInt(weather.coucher, 10);
 }
 
 /**
@@ -985,7 +985,7 @@ function navAddHourLabels(graph, hour, { hourX, tempY, cls, showTemp, dark }) {
   hourBox.style.left = navPercentX(hourX);
   const kind = weatherKindOfCode(hour.code);
   if (kind) hourBox.appendChild(createWeatherGlyph(kind, dark));
-  hourBox.appendChild(el('small', null, parseInt(hour.h) + ' h'));
+  hourBox.appendChild(el('small', null, parseInt(hour.h, 10) + ' h'));
   graph.appendChild(hourBox);
   if (!showTemp) return;
   const tempLabel = el('b', 'hm-t ' + cls, hour.t + '°');
@@ -1007,7 +1007,7 @@ function navAddWeatherHourMarks(graph, weather, scale, currentIndex) {
   const lastIndex = hours.length - 1;
   hours.forEach((hour, i) => {
     navAddRainBar(graph, hour, scale.x(i));
-    const hourNumber = parseInt(hour.h);
+    const hourNumber = parseInt(hour.h, 10);
     const isStep = hourNumber % NAV_HOUR_LABEL_STEP_HOURS === 0;
     if (!isStep && i !== lastIndex) return;
     const edge = i === 0 ? 'debut' : i === lastIndex ? 'fin' : '';
@@ -1319,8 +1319,8 @@ function navBuildAgendaRow({ agendaMark, weekDay, prefix, day }) {
   if (mark.detail) textColumn.appendChild(el('span', null, mark.detail));
   if (mark.heure && weekDay.auj && isToday && mark.heure > clock) {
     const minutes =
-      parseInt(mark.heure.slice(0, NAV_CLOCK_HOURS_END_INDEX)) * NAV_MINUTES_PER_HOUR +
-      parseInt(mark.heure.slice(NAV_CLOCK_MINUTES_START_INDEX)) -
+      parseInt(mark.heure.slice(0, NAV_CLOCK_HOURS_END_INDEX), 10) * NAV_MINUTES_PER_HOUR +
+      parseInt(mark.heure.slice(NAV_CLOCK_MINUTES_START_INDEX), 10) -
       (now.getHours() * NAV_MINUTES_PER_HOUR + now.getMinutes());
     timeEl.appendChild(el('em', 'dans', 'dans ' + rkMinutes(minutes)));
   }

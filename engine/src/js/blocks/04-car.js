@@ -76,7 +76,7 @@ function carFormatTime(iso) {
  */
 function carFormatDate(dateText) {
   const isoDate = carToIsoDate(dateText);
-  return isNaN(new Date(isoDate)) ? '' : rkShortDate(isoDate, 'date');
+  return Number.isNaN(new Date(isoDate).getTime()) ? '' : rkShortDate(isoDate, 'date');
 }
 /**
  * Formats a reading time in the Dates charter's form, « jeu. 12 nov., 18 h 40 »; also used by the
@@ -86,7 +86,7 @@ function carFormatDate(dateText) {
  */
 function carFormatReading(dateText) {
   const isoDate = carToIsoDate(dateText);
-  return isNaN(new Date(isoDate)) ? '' : rkShortDate(isoDate);
+  return Number.isNaN(new Date(isoDate).getTime()) ? '' : rkShortDate(isoDate);
 }
 /**
  * Formats a rounded number with French thousands separators.
@@ -470,7 +470,7 @@ function carBuildMapTiles(tileX, tileY) {
  */
 function carRenderMap(position, options) {
   options = options || {};
-  const tileCount = Math.pow(2, CAR_MAP_ZOOM);
+  const tileCount = 2 ** CAR_MAP_ZOOM;
   const latRad = (position.lat * Math.PI) / CAR_DEGREES_PER_HALF_TURN;
   const tileX = ((position.lon + CAR_DEGREES_PER_HALF_TURN) / CAR_DEGREES_PER_TURN) * tileCount;
   const tileY = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * tileCount;
