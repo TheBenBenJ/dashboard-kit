@@ -67,7 +67,6 @@
   --sur-plein: #ffffff;
   --teinte: #eef2fd;
   --ombre: none;
-  --grain-carte: none;
   /* corners: a bar, a chip, a field, a tile, a panel, a card */
   --r-2xs: 3px;
   --r-xs: 7px;
@@ -98,7 +97,6 @@
   --police: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --vite: 140ms;
   --normal: 220ms;
-  --sortie: cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;

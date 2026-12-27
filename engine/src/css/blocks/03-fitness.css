@@ -2728,9 +2728,6 @@ body.rk .rk-pc-regle {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.6px var(--texte-3);
 }
-body.rk {
-  --gris-doux: color-mix(in srgb, var(--rk-t3) 32%, transparent);
-}
 /* calorie estimate: --d-calories-doux, in the data colors table */
 /* ---- raised icons, like on the Ranketta reference: raised light square (white → grey gradient, hairline, top
    highlight, soft shadow), first one in the strip raised blue; at end of stylesheet to override variants ---- */
