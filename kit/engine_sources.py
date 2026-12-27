@@ -45,27 +45,51 @@ def _configured_path(env: dict[str, Any], key: str, fallback: Path | None = None
     return fallback
 
 
-def _google_labels(secrets: Path, papers_root: str) -> list[str]:
+def _paper_roots(config: dict[str, Any]) -> tuple[str, str]:
+    papers = config.get("papiers") if isinstance(config.get("papiers"), dict) else {}
+    drive = papers.get("drive") if isinstance(papers.get("drive"), dict) else {}
+    return str(papers.get("racine") or "").strip(), str(drive.get("racine") or "").strip()
+
+
+def _has_subfolder(root: str, name: str) -> bool:
+    if not root:
+        return False
+    try:
+        return (Path(root) / name).is_dir()
+    except OSError:
+        return False
+
+
+def _google_labels(secrets: Path, papers_root: str, drive_root: str) -> list[str]:
     labels: list[str] = []
     if _has_file(secrets / "gmail"):
         labels.append("Mails")
     if _has_file(secrets / "google_dashboard", secrets / "google_taches_jeton"):
         labels.append("Agenda")
-    if "google drive" in papers_root:
+    if drive_root or "google drive" in papers_root.lower() or _has_subfolder(papers_root, "Google Drive"):
         labels.append("Fichiers")
     if _has_file(secrets / "keep_notes"):
         labels.append("Notes")
     return labels
 
 
+def _has_icloud_files(papers_root: str) -> bool:
+    low = papers_root.lower()
+    return "icloud" in low or "com~apple~clouddocs" in low or _has_subfolder(papers_root, "iCloud")
+
+
 def _brand_sources(folder: Path, config: dict[str, Any], env: dict[str, Any]) -> dict[str, list[str]]:
     secrets, stores = folder / SECRETS, folder / STORES
-    papers_root = str((config.get("papiers") or {}).get("racine") or "").lower()
+    papers_root, drive_root = _paper_roots(config)
     brands: dict[str, list[str]] = {}
-    if google := _google_labels(secrets, papers_root):
+    if google := _google_labels(secrets, papers_root, drive_root):
         brands["google"] = google
-    if "icloud" in papers_root or "com~apple~clouddocs" in papers_root:
+    if _has_icloud_files(papers_root):
         brands["icloud"] = ["Fichiers"]
+    if papers_root:
+        brands["machine"] = ["Fichiers"]
+    if _has_file(stores / "courses-carrefour.json", stores / "courses-suivi.json"):
+        brands["groceries"] = ["Courses"]
     if _has_file(secrets / "strava_jeton"):
         brands["strava"] = ["Santé"]
     if _has_entries(folder / GARMIN):

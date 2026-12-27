@@ -69,6 +69,8 @@ class EngineSourcesTest(unittest.TestCase):
             found["brands"],
             {
                 "google": ["Mails", "Agenda", "Fichiers", "Notes"],
+                "machine": ["Fichiers"],
+                "groceries": ["Courses"],
                 "strava": ["Santé"],
                 "garmin": ["Santé"],
                 "spotify": ["Musique"],
@@ -98,6 +100,18 @@ class EngineSourcesTest(unittest.TestCase):
         state = dashboard.state()["engineSources"]
         self.assertEqual(state["brands"], {"strava": ["Santé"]})
         self.assertEqual(state["parts"], {"treatment": "Actif dans le moteur"})
+
+    def test_detects_drive_and_icloud_under_local_papers_root(self) -> None:
+        engine = self.root / "engine"
+        files_root = self.root / "files"
+        (files_root / "Google Drive").mkdir(parents=True)
+        (files_root / "iCloud").mkdir(parents=True)
+        _write(engine / "data" / "stores" / "jour.json")
+        _write(engine / "config" / "routine-config.json", json.dumps({"papiers": {"racine": str(files_root)}}))
+        self.assertEqual(
+            engine_sources(engine)["brands"],
+            {"google": ["Fichiers"], "icloud": ["Fichiers"], "machine": ["Fichiers"]},
+        )
 
 
 if __name__ == "__main__":
