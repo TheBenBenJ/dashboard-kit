@@ -446,6 +446,26 @@ html.kit-gate .rk-cote {
   color: var(--rk-t3);
 }
 
+/* Lists in a sheet sit flush on the sheet surface, with no inner card around them. */
+body.rk .rk-fiche-corps ul.rk-liste,
+:root body.rk .rk-fiche-corps :is(.afaire, .sem-jour) > :is(ul, ol) {
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+  padding: 0;
+}
+
+body.rk .rk-fiche-corps ul.rk-liste > .rk-li {
+  padding: 10px 0;
+}
+
+body.rk .rk-fiche-corps ul.rk-liste > .rk-li.ouvrable {
+  --li-x: 0px;
+  --li-h: 0px;
+  --li-b: 0px;
+  --li-fond: var(--rk-relief);
+}
+
 /* Up to four starred files: wider sheets, which fill the height of the list beside them. */
 @container fi-ecran (min-width: 980px) {
   :root body.rk .fi-pages:not(:has(> :nth-child(5))) {
