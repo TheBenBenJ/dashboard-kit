@@ -86,9 +86,14 @@ class SectionChatScreenTests(unittest.TestCase):
         self.assertEqual((second["cls"], second["children"][0]["text"]), ("rk-marque mini sans", "sparkles"))
         css = (ROOT / "src" / "css" / "blocks" / "07g-section-chat.css").read_text(encoding="utf-8")
         self.assertIn("img:not([src*='domain=claude.ai'])", css)
-        seg_rule = css.split("body.rk .cx-row .rk-seg {", 1)[1].split("}", 1)[0]
+        seg_rule = css.split("body.rk .cx-row .rk-seg.cx-models {", 1)[1].split("}", 1)[0]
         self.assertIn("min-width: 0;", seg_rule)
         self.assertIn("overflow-x: auto;", seg_rule)
+        self.assertIn("className: 'cx-models'", PANEL)
+        self.assertIn("icon: 'send'", PANEL)
+        self.assertIn("icon: 'stop'", PANEL)
+        self.assertIn("cx-model-chip", PANEL)
+        self.assertNotIn("cx-tools", css)
 
     def test_every_section_offers_questions_to_start_with(self) -> None:
         starters = re.search(r"^const CHAT_STARTERS = \{(.*?)^\};", PANEL, re.M | re.S)
