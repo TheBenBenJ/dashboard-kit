@@ -206,6 +206,32 @@ class GlassLayerTest(unittest.TestCase):
         self.assertIn("color: #fff !important;", active.group(1))
         self.assertIn("box-shadow: none;", active.group(1))
 
+    def test_segments_use_blue_pill_without_grey_track(self) -> None:
+        # Standard segmented controls mirror the top bar tabs: no outer grey capsule, solid blue pill for active.
+        track = re.search(r":root body\.rk \.rk-seg:not\(\.rk-week-days, \.rk-day-choices\) \{([^}]*)\}", self.css)
+        self.assertIsNotNone(track)
+        for declaration in ("border: 0;", "background: transparent;"):
+            self.assertIn(declaration, track.group(1))
+        base = re.search(r":root body\.rk \.rk-seg \{([^}]*)\}", self.css)
+        self.assertIsNotNone(base)
+        self.assertIn("box-shadow: none !important;", base.group(1))
+        active = re.search(
+            r":root body\.rk \.rk-seg:not\(\.rk-week-days, \.rk-day-choices\) button\[aria-pressed='true'\]"
+            r"[^{]*\{([^}]*)\}",
+            self.css,
+        )
+        self.assertIsNotNone(active)
+        for declaration in (
+            "background: var(--rk-relief-bleu);",
+            "color: #fff;",
+            "box-shadow: none !important;",
+        ):
+            self.assertIn(declaration, active.group(1))
+        # Day-grid selectors keep their glass frame.
+        self.assertIn(":root body.rk .rk-seg:is(.rk-week-days, .rk-day-choices) {", self.css)
+        # Keep the sidebar Tableau / Lecture switch untouched.
+        self.assertNotIn("rk-bascule", self.css[self.css.index(".rk-seg:is") :])
+
     def test_band_container_carries_no_shadow(self) -> None:
         # the card shadow of 90-overrides on the band container drew its top highlight across the gaps between tiles
         self.assertRegex(
