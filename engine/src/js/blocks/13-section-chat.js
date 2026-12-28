@@ -594,10 +594,9 @@ function chatClose() {
 }
 
 /**
- * Puts the entry of the section on screen: « Discuter » at the end of the tabs on a wide screen, a
- * pictogram in the top bar on a phone, before what waits for the owner, so that no line of its own
- * pushes the section down (the style sheet shows one of the two). An open panel follows the
- * section, or closes where there is none.
+ * Puts the entry of the section on screen: a bubble pictogram in the top bar on every width,
+ * before what waits for the owner, so that no line of its own pushes the section down. An open
+ * panel follows the section, or closes where there is none.
  * @param {string|null} section - null in the reading view
  */
 function chatUpdateEntry(section) {
@@ -611,15 +610,12 @@ function chatUpdateEntry(section) {
     else chatClose();
   }
   if (!isOffered) return;
-  const onClick = () => chatOpen(section);
-  const inTabs = rkButton('Discuter', { onClick });
-  inTabs.classList.add('cx-open', 'cx-open-tabs');
-  document.getElementById('rk-onglets')?.appendChild(inTabs);
   const inBar = el('button', 'rk-pil cx-open cx-open-bar');
   inBar.type = 'button';
   inBar.setAttribute('aria-label', 'Pose une question');
+  inBar.title = 'Pose une question';
   inBar.appendChild(createIcon('tk-bulle'));
-  inBar.onclick = onClick;
+  inBar.onclick = () => chatOpen(section);
   const filters = document.querySelector('#rk-barre .rk-filtres');
   filters?.insertBefore(inBar, filters.querySelector('.tk-pil, .rk-batt, .rk-moi-w'));
 }
