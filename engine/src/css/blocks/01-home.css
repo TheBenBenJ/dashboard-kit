@@ -400,8 +400,8 @@ body.rk .rk-seg button {
   height: 30px;
   padding: 0 10px !important;
   border: 0 !important;
-  border-radius: var(--r-xs) !important;
-  color: var(--rk-t2) !important;
+  border-radius: var(--r-xs);
+  color: var(--rk-t2);
   font: inherit;
   font-size: var(--fs-base);
   font-weight: 500;
@@ -410,11 +410,11 @@ body.rk .rk-seg button {
 }
 /* a day something is dragged to shows its own ground (09-day-drag.css) */
 body.rk .rk-seg button:where(:not(.rk-day-target)) {
-  background: transparent !important;
+  background: transparent;
 }
 body.rk .rk-seg button[aria-pressed='true'] {
-  background: var(--rk-panneau) !important;
-  color: var(--rk-texte) !important;
+  background: var(--rk-panneau);
+  color: var(--rk-texte);
   box-shadow: var(--rk-ombre-s) !important;
 }
 body.rk .taches > .note {

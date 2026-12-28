@@ -655,18 +655,60 @@
   border-radius: var(--r-pill) !important;
 }
 :root body.rk .rk-seg {
-  background: var(--v-glass) !important;
-  border: 1px solid var(--v-rim);
-  border-radius: var(--r-pill);
   box-shadow: none !important;
 }
 :root body.rk .rk-seg button {
-  border-radius: var(--r-pill) !important;
+  border-radius: var(--r-pill);
 }
-:root body.rk .rk-seg button[aria-pressed='true'] {
-  background: var(--v-glass-2) !important;
-  border: 0 !important;
+:root body.rk .rk-seg:is(.rk-week-days, .rk-day-choices) {
+  background: var(--v-glass);
+  border: 1px solid var(--v-rim);
+  border-radius: var(--r-pill);
+}
+:root body.rk .rk-seg:is(.rk-week-days, .rk-day-choices) button[aria-pressed='true'] {
+  background: var(--v-glass-2);
+  border: 0;
   box-shadow: var(--v-pill-shadow) !important;
+}
+/* segmented toggles use the same trackless blue pill as the top tabs; day grids keep their frame above */
+:root body.rk .rk-seg:not(.rk-week-days, .rk-day-choices) {
+  padding: 0;
+  gap: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:root body.rk .rk-seg:not(.rk-week-days, .rk-day-choices) button {
+  color: var(--rk-t2);
+  font-weight: 500;
+}
+:root
+  body.rk
+  .rk-seg:not(.rk-week-days, .rk-day-choices)
+  button:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--v-glass-2);
+  color: var(--rk-texte);
+}
+:root body.rk .rk-seg:not(.rk-week-days, .rk-day-choices) button[aria-pressed='true'],
+:root body.rk .rk-seg:not(.rk-week-days, .rk-day-choices) button[aria-pressed='true']:hover {
+  background: var(--rk-relief-bleu);
+  border: 0;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none !important;
+}
+:root body.rk .cx-row .rk-seg button[aria-pressed='true'] .rk-marque.mini.sans {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+:root
+  body.rk
+  :is(
+    .rk-seg button[data-niv='1'][aria-pressed='true'] .rk-pc-niv i:nth-child(1),
+    .rk-seg button[data-niv='2'][aria-pressed='true'] .rk-pc-niv i:nth-child(-n + 2),
+    .rk-seg button[data-niv='3'][aria-pressed='true'] .rk-pc-niv i
+  ) {
+  background: #fff;
 }
 :root body.rk .maison-switch.on {
   background: var(--rk-relief-bleu) !important;
