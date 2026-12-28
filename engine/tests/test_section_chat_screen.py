@@ -72,12 +72,20 @@ class SectionChatScreenTests(unittest.TestCase):
         self.assertRegex(css, r"body\.rk\.cx-on > :is\(\.page, \.rk-tabbar\) \{\s*visibility: hidden")
         self.assertIn("visualViewport", PANEL)
 
-    def test_on_a_phone_the_button_is_a_named_pictogram_of_the_top_bar(self) -> None:
-        """No line of its own above the section: too many rows before the content."""
+    def test_the_button_is_a_named_pictogram_of_the_top_bar_on_every_screen(self) -> None:
+        """Desktop and phone share the same bubble icon in the top bar, never a second button in the tabs."""
         entry = PANEL.split("function chatUpdateEntry", 1)[1].split("\n}\n", 1)[0]
         self.assertIn("inBar.setAttribute('aria-label', 'Pose une question');", entry)
+        self.assertIn("inBar.title = 'Pose une question';", entry)
         self.assertIn("filters?.insertBefore(inBar,", entry)
         self.assertNotIn("getElementById('scene')", entry)
+        self.assertNotIn("cx-open-tabs", entry)
+        self.assertNotIn("rk-onglets", entry)
+        css = (ROOT / "src" / "css" / "blocks" / "07g-section-chat.css").read_text(encoding="utf-8")
+        self.assertNotIn("cx-open-tabs", css)
+        for selector, body in re.findall(r"([^{}]*\.cx-open-bar[^{}]*)\{([^{}]*)\}", css):
+            if "display: none" in body:
+                self.assertIn(".cx-on", selector, selector)
 
     def test_the_marks_of_the_top_bar_have_no_outline(self) -> None:
         css = (ROOT / "src" / "css" / "blocks" / "95-verre.css").read_text(encoding="utf-8")

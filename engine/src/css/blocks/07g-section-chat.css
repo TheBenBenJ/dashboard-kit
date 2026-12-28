@@ -383,17 +383,7 @@ body.rk .cx-card-foot {
     background: var(--v-float);
     box-shadow: var(--v-shadow);
   }
-  body.rk .rk-pil.cx-open-bar {
-    display: none;
-  }
-  :root body.rk .rk-onglets .cx-open-tabs {
-    margin-left: auto;
-    background: var(--v-glass-2);
-    color: var(--rk-texte);
-    font-weight: 600;
-    box-shadow: var(--v-pill-shadow);
-  }
-  body.rk.cx-on .cx-open-tabs {
+  body.rk.cx-on .cx-open-bar {
     display: none;
   }
 }
@@ -435,8 +425,5 @@ body.rk .cx-card-foot {
   :root body.rk.cx-on::before,
   body.rk.cx-on > :is(.page, .rk-tabbar) {
     visibility: hidden;
-  }
-  :root body.rk .rk-onglets .cx-open-tabs {
-    display: none;
   }
 }
