@@ -23,14 +23,18 @@ GIVEN_SOURCE = "branche"  # `source` of a store whose content was given
 
 @dataclass(frozen=True, slots=True)
 class AiModel:
-    """A model one can talk with: its name for the server, and for the page."""
+    """A model one can talk with: its name for the server, for the page, and optionally its brand's site."""
 
     id: str
     name: str
+    domain: str = ""
 
     def to_dict(self) -> dict[str, str]:
         """The shape sent to the page."""
-        return {"id": self.id, "nom": self.name}
+        wire = {"id": self.id, "nom": self.name}
+        if self.domain:
+            wire["domaine"] = self.domain
+        return wire
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,7 +50,9 @@ def given_ai() -> GivenAi | None:
     if not is_run_inside():
         return None
     told = given(AI) or {}
-    models = tuple(AiModel(str(item["id"]), str(item["name"])) for item in told.get("models", []))
+    models = tuple(
+        AiModel(str(item["id"]), str(item["name"]), str(item.get("domain") or "")) for item in told.get("models", [])
+    )
     return GivenAi(models, str(told.get("writer") or ""))
 
 

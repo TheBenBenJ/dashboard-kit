@@ -130,7 +130,10 @@ class Handed(KitTest):
             self.dashboard.save(Draft("ai-openai-url", name=name, settings=settings)) for name in ("Une", "Autre")
         )
         self.assertEqual(self.giving.refresh(), {"ai"})
-        models = [{"id": first, "name": "Une"}, {"id": second, "name": "Autre"}]
+        models = [
+            {"id": first, "name": "Une", "domain": "ollama.com"},
+            {"id": second, "name": "Autre", "domain": "ollama.com"},
+        ]
         self.assertEqual(self.read("ai"), {"models": models, "writer": ""})
         self.dashboard.save_preferences({"writer": second})
         self.assertEqual(self.giving.refresh(), {"ai"})
@@ -153,11 +156,34 @@ class Handed(KitTest):
         self.giving.refresh()
         self.assertEqual(
             self.read("ai")["models"],
-            [{"id": first, "name": "Modèle local (qwen)"}, {"id": second, "name": "Modèle local (2)"}],
+            [
+                {"id": first, "name": "Modèle local (qwen)", "domain": "ollama.com"},
+                {"id": second, "name": "Modèle local (2)", "domain": "ollama.com"},
+            ],
         )
         self.dashboard.connections.delete(first)
         self.giving.refresh()
-        self.assertEqual(self.read("ai")["models"], [{"id": second, "name": "Modèle local"}])
+        self.assertEqual(self.read("ai")["models"], [{"id": second, "name": "Modèle local", "domain": "ollama.com"}])
+
+    def test_ai_models_carry_their_brand_domain_when_known(self) -> None:
+        claude = self.dashboard.save(
+            Draft("ai-command", name="Claude", settings={"tool": "claude", "command": "claude -p"})
+        )
+        ollama = self.dashboard.save(
+            Draft("ai-openai-url", name="Ollama", settings={"service": "ollama", "url": "http://localhost:11434/v1"})
+        )
+        other = self.dashboard.save(
+            Draft("ai-openai-url", name="Modèle local", settings={"service": "other", "url": "http://localhost:2/v1"})
+        )
+        self.giving.refresh()
+        self.assertEqual(
+            self.read("ai")["models"],
+            [
+                {"id": claude, "name": "Claude", "domain": "claude.ai"},
+                {"id": ollama, "name": "Ollama", "domain": "ollama.com"},
+                {"id": other, "name": "Modèle local"},
+            ],
+        )
 
     def test_of_the_music_only_what_can_be_done_is_written(self) -> None:
         ident = self.dashboard.save(Draft("music-spotify", settings={"client_id": "0" * 32}))

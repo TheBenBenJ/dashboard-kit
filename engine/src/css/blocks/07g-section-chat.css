@@ -337,6 +337,45 @@ body.rk .cx-row {
 body.rk .cx-row > [hidden] {
   display: none;
 }
+body.rk .cx-row .rk-seg {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+body.rk .cx-row .rk-seg::-webkit-scrollbar {
+  display: none;
+}
+body.rk .cx-row > button {
+  flex: none;
+}
+body.rk .cx-row .rk-seg button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+body.rk .cx-row .rk-seg button .rk-marque.mini {
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 -3px;
+  border-radius: 50%;
+}
+/* keep the Claude favicon filling the round mark (89-polish.css) */
+body.rk .cx-row .rk-seg button .rk-marque.mini img:not([src*='domain=claude.ai']) {
+  width: 12px;
+  height: 12px;
+}
+body.rk .cx-row .rk-seg button .rk-marque.mini.sans {
+  background: color-mix(in srgb, var(--rk-texte) 10%, transparent);
+  box-shadow: none;
+  color: var(--rk-c-bleu);
+}
+body.rk .cx-row .rk-seg button .rk-marque.mini svg {
+  width: 12px;
+  height: 12px;
+}
 body.rk .cx-card {
   flex: 1;
   min-height: 0;

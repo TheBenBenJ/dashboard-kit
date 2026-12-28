@@ -83,7 +83,10 @@ class RenderAndPublishTests(unittest.TestCase):
 
     def test_page_embeds_compact_json_and_the_data_file_keeps_its_indentation(self) -> None:
         self._render()
-        models = [{"id": "sonnet", "nom": "Sonnet"}, {"id": "opus", "nom": "Opus"}]
+        models = [
+            {"id": "sonnet", "nom": "Sonnet", "domaine": "claude.ai"},
+            {"id": "opus", "nom": "Opus", "domaine": "claude.ai"},
+        ]
         document = {"proprietaire": output.owner().to_page(), "discussion": models, "briefs": self.briefs}
         data_file = (self.data_dir / "output" / "brief-data.json").read_text(encoding="utf-8")
         self.assertEqual(data_file, json.dumps(document, ensure_ascii=False, indent=1))

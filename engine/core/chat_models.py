@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from core.given import AiModel, given_ai
 
-CLAUDE_MODELS = (AiModel("sonnet", "Sonnet"), AiModel("opus", "Opus"))
+CLAUDE_MODELS = (AiModel("sonnet", "Sonnet", "claude.ai"), AiModel("opus", "Opus", "claude.ai"))
 
 
 def chat_models() -> tuple[AiModel, ...]:

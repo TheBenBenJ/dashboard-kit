@@ -15,8 +15,9 @@ service. On the server nothing is given and every collector reads its own source
     `weight_kg`) and `workouts` (`id`, `name`, `kind`, `start`, `minutes`, `km`, `bpm`, `kcal`, `source`).
   - `weather.json`: `place`, `days` and `hours`, with WMO codes; a service may tell neither the chance of rain nor the
     sunrise. `credits` (`name`, `link`): the services that ask to be named beside the forecast.
-  - `ai.json`: `models` (`id`, `name`), the AIs one can talk with, and `writer`, the one that may read the mails and the
-    figures by itself ("" for none). They are asked at `DASHBOARD_AI_URL`, in the chat format of `core/local_ai.py`.
+  - `ai.json`: `models` (`id`, `name`, optional `domain` of the brand's site), the AIs one can talk with, and `writer`,
+    the one that may read the mails and the figures by itself ("" for none). They are asked at `DASHBOARD_AI_URL`, in
+    the chat format of `core/local_ai.py`.
   - `treatment.json`: `medicines` (the lines of the list), `pharmacy`, `phone`, `refill_days`, `renewal_days`, and
     `lists` (`id`, `name`), those the page may write in. A change is sent to `DASHBOARD_AROUND_URL` + `/treatment`.
   - `files.json`: `sources`, one per drive (`name`, `files`: `id`, `name`, `folder`, `modified`, `size`, `link`,

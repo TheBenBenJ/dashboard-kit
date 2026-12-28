@@ -57,6 +57,39 @@ class SectionChatScreenTests(unittest.TestCase):
             self.assertEqual(json.loads(done.stdout), expected)
         self.assertIn("isKnown && Object.keys(CHAT_MODELS).length > 0", PANEL)
 
+    @unittest.skipUnless(shutil.which("node"), "node absent")
+    def test_the_panel_keeps_each_models_brand_domain_and_falls_back_to_an_icon(self) -> None:
+        start = PANEL.index("const CHAT_MODEL_DOMAINS")
+        code = PANEL[start : PANEL.index("const CHAT_POLL_MS")] + "console.log(JSON.stringify(CHAT_MODEL_DOMAINS));"
+        for told, expected in (
+            ("undefined", {}),
+            ("[{id: 'a', nom: 'Claude', domaine: 'claude.ai'}, {id: 'b', nom: 'Local'}]", {"a": "claude.ai", "b": ""}),
+        ):
+            script = f"globalThis.__rkChatModels = {told};\n{code}"
+            done = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, timeout=30)
+            self.assertEqual(json.loads(done.stdout), expected)
+        viz = (ROOT / "src" / "js" / "core" / "05-viz.js").read_text(encoding="utf-8")
+        seg = viz[viz.index("function rkMiniSegments(") : viz.index("function rkMiniSwitch(")]
+        harness = (
+            "function node(tag, cls, text) { return { tag, cls, text, attrs: {}, dataset: {}, children: [], "
+            "classList: { add(c) { this.cls = c; } }, setAttribute(k, v) { this.attrs[k] = v; }, "
+            "prepend(c) { this.children.unshift(c); }, appendChild(c) { this.children.push(c); } }; }\n"
+            "const el = node; const rkLogo = (d, n, c, f) => node('logo', c, d + ':' + (f || '')); "
+            "const createIcon = (name) => node('icon', '', name);\n" + seg + "\nconst g = rkMiniSegments(["
+            "{ value: 'c', label: 'Claude', domain: 'claude.ai', icon: 'sparkles' }, "
+            "{ value: 'l', label: 'Local', icon: 'sparkles' }], 'c');\n"
+            "console.log(JSON.stringify(g.children.map((b) => b.children[0])));"
+        )
+        done = subprocess.run(["node", "-e", harness], capture_output=True, text=True, check=True, timeout=30)
+        first, second = json.loads(done.stdout)
+        self.assertEqual((first["tag"], first["text"]), ("logo", "claude.ai:sparkles"))
+        self.assertEqual((second["cls"], second["children"][0]["text"]), ("rk-marque mini sans", "sparkles"))
+        css = (ROOT / "src" / "css" / "blocks" / "07g-section-chat.css").read_text(encoding="utf-8")
+        self.assertIn("img:not([src*='domain=claude.ai'])", css)
+        seg_rule = css.split("body.rk .cx-row .rk-seg {", 1)[1].split("}", 1)[0]
+        self.assertIn("min-width: 0;", seg_rule)
+        self.assertIn("overflow-x: auto;", seg_rule)
+
     def test_every_section_offers_questions_to_start_with(self) -> None:
         starters = re.search(r"^const CHAT_STARTERS = \{(.*?)^\};", PANEL, re.M | re.S)
         assert starters
