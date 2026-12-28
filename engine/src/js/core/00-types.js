@@ -1458,6 +1458,7 @@
  * @property {string} label - the button's text
  * @property {HTMLElement} [content] - a drawing in place of the text, which becomes its name
  * @property {string} [domain] - brand whose logo stands on the left of the text
+ * @property {string} [icon] - filled icon shown without a brand domain (or if the logo fails)
  * @property {boolean} [disabled] - shown for context but never pressed (a rest day of a week)
  */
 

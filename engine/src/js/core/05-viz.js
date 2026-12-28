@@ -950,7 +950,7 @@ function rkMiniSegments(items, value, onChange, options) {
       button.setAttribute('aria-pressed', button.dataset.v === String(pressed) ? 'true' : 'false');
     });
   };
-  items.forEach(({ value: itemValue, label: itemLabel, domain, disabled, content }) => {
+  items.forEach(({ value: itemValue, label: itemLabel, domain, icon, disabled, content }) => {
     const button = el('button', null, content ? '' : itemLabel);
     if (content) {
       button.title = itemLabel;
@@ -959,9 +959,14 @@ function rkMiniSegments(items, value, onChange, options) {
     }
     button.disabled = Boolean(disabled);
     if (domain) {
-      const logo = rkLogo(domain, itemLabel, 'mini');
+      const logo = rkLogo(domain, itemLabel, 'mini', icon);
       logo.setAttribute('aria-hidden', 'true');
       button.prepend(logo);
+    } else if (icon) {
+      const mark = el('span', 'rk-marque mini sans');
+      mark.setAttribute('aria-hidden', 'true');
+      mark.appendChild(createIcon(icon));
+      button.prepend(mark);
     }
     button.type = 'button';
     button.dataset.v = String(itemValue);

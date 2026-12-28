@@ -47,6 +47,10 @@ const CHAT_MODELS = Object.fromEntries(
   (globalThis.__rkChatModels || []).map(({ id, nom }) => [id, nom])
 );
 const CHAT_MODEL_KEY = 'rk:chat-modele';
+/** Brand domain of each model, when known, for its logo in the picker. */
+const CHAT_MODEL_DOMAINS = Object.fromEntries(
+  (globalThis.__rkChatModels || []).map(({ id, domaine }) => [id, domaine || ''])
+);
 const CHAT_POLL_MS = 1000;
 const CHAT_MESSAGE_MAX_CHARS = 4000;
 const CHAT_CARD_MAX_CHARS = 15000;
@@ -401,7 +405,15 @@ function chatComposer(panel) {
   };
   frame.appendChild(field);
   const row = frame.appendChild(el('div', 'cx-row'));
-  const choices = Object.keys(CHAT_MODELS).map((key) => ({ value: key, label: CHAT_MODELS[key] }));
+  const choices = Object.keys(CHAT_MODELS).map((key) => {
+    const label = CHAT_MODELS[key];
+    return {
+      value: key,
+      label,
+      domain: CHAT_MODEL_DOMAINS[key] || rkResolveBrand(label) || undefined,
+      icon: 'sparkles',
+    };
+  });
   row.appendChild(
     rkMiniSegments(choices, chatModel(), (value) => writeStorage(CHAT_MODEL_KEY, value), {
       label: 'Modèle',

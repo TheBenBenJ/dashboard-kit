@@ -45,6 +45,7 @@ class AroundTests(unittest.TestCase):
     def test_alone_the_program_has_its_own_models(self) -> None:
         with mock.patch.dict(os.environ, {"DASHBOARD_GIVEN": ""}):
             self.assertEqual(chat_models(), CLAUDE_MODELS)
+            self.assertEqual([model.to_dict()["domaine"] for model in chat_models()], ["claude.ai", "claude.ai"])
             self.assertTrue(is_chat_model("opus"))
             self.assertTrue(local_ai.is_offered())
             self.assertIsInstance(section_chat._start_answer("opus", ""), ClaudeAnswer)
@@ -59,6 +60,13 @@ class AroundTests(unittest.TestCase):
     def test_one_talks_with_all_but_only_the_chosen_one_reads_by_itself(self) -> None:
         self.plug(PLUGGED)
         self.assertEqual([model.to_dict()["nom"] for model in chat_models()], ["Mon modèle", "Un autre"])
+        self.assertFalse(any("domaine" in model.to_dict() for model in chat_models()))
+        self.plug({"models": [{**PLUGGED["models"][0], "domain": "ollama.com"}, PLUGGED["models"][1]], "writer": ""})
+        self.assertEqual(
+            [model.to_dict() for model in chat_models()],
+            [{"id": "ai-1", "nom": "Mon modèle", "domaine": "ollama.com"}, {"id": "ai-2", "nom": "Un autre"}],
+        )
+        self.plug(PLUGGED)
         self.assertEqual(local_ai.chosen_model(), "ai-2")
         with mock.patch.object(local_ai, "_get", return_value={"status": "ok"}):
             self.assertTrue(local_ai.server_ready())

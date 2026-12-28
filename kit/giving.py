@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from kit.brands import brand_of
 from kit.collector import Collector
 from kit.connections import Connections
 from kit.registry import WRITTEN
@@ -170,7 +171,11 @@ class Giving:
                 label = f"{item.name} ({suffix})"
                 if any(entry["name"] == label for entry in models):
                     label = f"{item.name} ({seen[item.name]})"
-            models.append({"id": item.id, "name": label})
+            entry = {"id": item.id, "name": label}
+            domain = brand_of(self._connections.manifest(item), item.settings).domain
+            if domain:
+                entry["domain"] = domain
+            models.append(entry)
         return {"models": models, "writer": writer if any(item.id == writer for item in plugged) else ""}
 
     def _give(self, name: str, data: dict[str, Any] | None) -> bool:
