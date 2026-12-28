@@ -1,5 +1,5 @@
-/* « Discuter » panel: glass on the right of the page on a wide screen, the page narrowed next to it; opaque and full
-   screen on a phone. */
+/* « Discuter » panel: frosted glass on the right of the page on a wide screen, the page narrowed
+   next to it; opaque and full screen on a phone. */
 body.rk .cx {
   position: fixed;
   z-index: 80; /* over the tab bar (60); a sheet has the same value and comes later in the page */
@@ -15,32 +15,61 @@ body.rk .cx-view {
 body.rk .cx-head {
   flex: none;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 20px 16px 12px 20px;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 12px 18px;
+  border-bottom: 1px solid var(--v-line);
 }
-body.rk .cx-head > div {
+body.rk .cx-head-title {
   flex: 1;
   min-width: 0;
 }
 body.rk .cx-head h2 {
   margin: 0;
-  font-size: var(--fs-xl);
+  font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 body.rk .cx-head small {
   display: block;
-  margin-top: 3px;
-  font-size: var(--fs-base);
+  margin-top: 2px;
+  font-size: var(--fs-xs);
   color: var(--rk-t3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-body.rk .cx-tools {
+body.rk .cx-head-actions {
   flex: none;
   display: flex;
-  gap: 8px;
-  padding: 0 20px 14px;
-  border-bottom: 1px solid var(--v-line);
+  align-items: center;
+  gap: 4px;
+}
+body.rk .cx-head-actions > [hidden] {
+  display: none;
+}
+body.rk .cx-head-actions .cx-icon-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-color: var(--v-line);
+  background: var(--v-glass);
+  box-shadow: none;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--rk-t2);
+}
+body.rk .cx-head-actions .cx-icon-btn.rond {
+  width: 30px;
+  padding: 0;
+}
+body.rk .cx-head-actions .cx-icon-btn .ico {
+  width: 15px;
+  height: 15px;
+}
+body.rk .cx-head-actions .cx-icon-btn:hover:not(:disabled) {
+  background: var(--v-glass-2);
+  color: var(--rk-texte);
 }
 body.rk .cx-list {
   flex: 1;
@@ -49,11 +78,16 @@ body.rk .cx-list {
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 18px 20px;
+  gap: 16px;
+  padding: 16px 18px 14px;
 }
 body.rk .cx-list > * {
   flex: none;
+}
+body.rk .cx-list > .cx-welcome:first-child {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 /* a short conversation sits just above the message field, not at the top of an empty screen */
 body.rk .cx-list > .cx-you:first-child {
@@ -63,19 +97,18 @@ body.rk .cx-you {
   align-self: flex-end;
   max-width: 84%;
   box-sizing: border-box;
-  padding: 10px 16px;
-  border: 1px solid var(--v-line);
-  border-radius: var(--r-lg);
-  background: var(--v-glass-2);
-  box-shadow: var(--v-pill-shadow);
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg);
+  background: color-mix(in srgb, var(--rk-texte) 7%, transparent);
   font-size: var(--fs-md);
-  line-height: 1.45;
+  line-height: 1.44;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 body.rk .cx-model {
   font-size: var(--fs-md);
-  line-height: 1.55;
+  line-height: 1.58;
   overflow-wrap: anywhere;
 }
 body.rk .cx-model p,
@@ -115,8 +148,33 @@ body.rk .cx-foot {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: var(--fs-sm);
+  margin-top: 2px;
+  font-size: var(--fs-xs);
   color: var(--rk-t3);
+}
+body.rk .cx-foot-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+body.rk .cx-foot-mark.rk-marque.mini {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: 50%;
+}
+body.rk .cx-foot-mark.rk-marque.mini img:not([src*='domain=claude.ai']) {
+  width: 10px;
+  height: 10px;
+}
+body.rk .cx-foot-mark.rk-marque.mini.sans {
+  background: color-mix(in srgb, var(--rk-texte) 9%, transparent);
+  box-shadow: none;
+  color: var(--rk-c-bleu);
+}
+body.rk .cx-foot-mark.rk-marque.mini svg {
+  width: 10px;
+  height: 10px;
 }
 body.rk .cx-busy {
   animation: cx-busy 1.6s ease-in-out infinite;
@@ -166,7 +224,7 @@ body.rk .cx-model h3 {
 }
 body.rk .cx-figures,
 body.rk .cx-chart {
-  margin: 4px 0 14px;
+  margin: 4px 0 12px;
 }
 body.rk .cx-chart .carte.graphe {
   margin: 0;
@@ -181,21 +239,51 @@ body.rk .cx-chart .carte.graphe {
   font-size: var(--fs-base);
   font-weight: 600;
 }
-/* the page's tiles at the panel's scale: no pictogram, the figure first */
+/* the page's tiles at the panel's scale: compact flat strip, no pictogram */
 :root body.rk .cx .cx-figures .rk-kpis-in {
-  gap: 10px;
+  gap: 8px;
 }
 :root body.rk .cx .cx-figures .rk-kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 1px 10px;
   min-width: 0;
-  padding: 12px 14px;
-  border-radius: var(--r-lg);
+  padding: 10px 12px;
+  border: 1px solid var(--v-line);
+  border-radius: var(--r-md);
+  background: var(--v-glass);
+  box-shadow: none;
 }
 :root body.rk .cx .cx-figures .rk-kpi-ic {
   display: none;
 }
-:root body.rk .cx .cx-figures .rk-kpi small {
-  grid-column: 1 / -1;
-  font-size: var(--fs-base);
+:root body.rk .cx .cx-figures .rk-kpi > small {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--rk-t2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root body.rk .cx .cx-figures .rk-kpi > span {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--rk-t3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root body.rk .cx .cx-figures .rk-kpi > .rk-kpi-v {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
 }
 :root body.rk .cx .cx-figures .rk-kpis .rk-kpi-v b {
   font-size: var(
@@ -207,7 +295,7 @@ body.rk .cx-proposal {
   margin: 4px 0 14px;
   padding: 14px;
   border: 1px solid var(--v-line);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-md);
   background: var(--v-glass-2);
 }
 body.rk .cx-model .cx-proposal h3 {
@@ -258,31 +346,100 @@ body.rk .cx-proposal-foot {
   justify-content: flex-end;
   margin-top: 12px;
 }
-body.rk .cx-questions {
+body.rk .cx-hero {
+  margin: auto 0;
+  padding: 28px 0 24px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
 }
-body.rk .cx-model > .cx-questions {
-  margin-top: 14px;
+body.rk .cx-hero-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--v-rim);
+  background: var(--v-glass-2);
+  box-shadow: var(--v-pill-shadow);
+  display: grid;
+  place-items: center;
+  color: var(--rk-c-bleu);
 }
-:root body.rk .cx-questions .rk-btn {
-  max-width: 100%;
-  height: auto;
-  min-height: 36px;
-  padding: 8px 14px;
-  text-align: left;
-  white-space: normal;
-  line-height: 1.3;
+body.rk .cx-hero-ic .ico {
+  width: 22px;
+  height: 22px;
 }
-body.rk .cx-welcome h3 {
-  margin: 0 0 12px;
+body.rk .cx-hero h3 {
+  margin: 0;
   font-size: var(--fs-lg);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+}
+body.rk .cx-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+body.rk .cx-starter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: var(--r-md);
+  background: var(--v-glass);
+  color: var(--rk-texte);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+body.rk .cx-starter:hover {
+  background: var(--v-glass-2);
+}
+body.rk .cx-starter .ico,
+body.rk .cx-follow-row .ico {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--rk-t3);
+}
+body.rk .cx-follow {
+  margin-top: 10px;
+  border-top: 1px solid var(--v-line);
+}
+body.rk .cx-follow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--v-line);
+  background: transparent;
+  color: var(--rk-t2);
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+body.rk .cx-follow-row:last-child {
+  border-bottom: 0;
+}
+body.rk .cx-follow-row:hover {
+  color: var(--rk-texte);
 }
 body.rk .cx-welcome .cx-previous {
-  margin-top: 26px;
+  margin-top: 20px;
 }
 body.rk .cx-actions {
   display: flex;
@@ -296,7 +453,7 @@ body.rk .cx-previous h3 {
 body.rk .cx-note {
   flex: none;
   margin: 0;
-  padding: 0 20px 10px;
+  padding: 0 18px 8px;
   font-size: var(--fs-base);
   font-weight: 600;
 }
@@ -305,24 +462,25 @@ body.rk .cx-note:empty {
 }
 body.rk .cx-composer {
   flex: none;
-  margin: 0 16px 16px;
-  padding: 10px;
-  border: 1px solid var(--rk-bord);
+  margin: 0 12px 12px;
+  padding: 10px 10px 8px 14px;
+  border: 1px solid var(--v-rim);
   border-radius: var(--r-lg);
-  background: var(--v-glass);
+  background: var(--v-glass-2);
+  box-shadow: var(--rk-ombre-s);
 }
 :root body.rk .cx .cx-composer textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 4px 6px 10px;
+  padding: 2px 2px 10px;
   border: 0;
   outline: 0;
   background: transparent !important; /* the field is the whole frame; 95-verre paints every textarea */
   color: var(--rk-texte);
   font: inherit;
-  font-size: var(--fs-lg);
-  line-height: 1.4;
+  font-size: var(--fs-md);
+  line-height: 1.45;
   resize: none;
 }
 body.rk .cx-composer:focus-within {
@@ -337,42 +495,102 @@ body.rk .cx-row {
 body.rk .cx-row > [hidden] {
   display: none;
 }
-body.rk .cx-row .rk-seg {
+body.rk .cx-model-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--v-line);
+  border-radius: var(--r-pill);
+  background: var(--v-glass);
+  color: var(--rk-t2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+body.rk .cx-row .rk-seg.cx-models {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
-body.rk .cx-row .rk-seg::-webkit-scrollbar {
+body.rk .cx-row .rk-seg.cx-models::-webkit-scrollbar {
   display: none;
 }
-body.rk .cx-row > button {
-  flex: none;
-}
-body.rk .cx-row .rk-seg button {
+:root body.rk .cx .cx-row .rk-seg.cx-models button {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  height: 28px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--rk-t3);
+  font-size: var(--fs-xs);
+  font-weight: 500;
 }
-body.rk .cx-row .rk-seg button .rk-marque.mini {
+:root body.rk .cx .cx-row .rk-seg.cx-models button:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--v-glass);
+  color: var(--rk-texte);
+}
+/* keep the primary blue exclusively for the round Send button */
+:root body.rk .cx .cx-row .rk-seg.cx-models button[aria-pressed='true'],
+:root body.rk .cx .cx-row .rk-seg.cx-models button[aria-pressed='true']:hover {
+  border-color: var(--v-line);
+  background: var(--v-glass);
+  color: var(--rk-texte);
+  font-weight: 600;
+}
+:root body.rk .cx .cx-row .rk-seg.cx-models button[aria-pressed='true'] .rk-marque.mini.sans {
+  background: color-mix(in srgb, var(--rk-texte) 10%, transparent);
+  color: var(--rk-c-bleu);
+}
+body.rk .cx-row :is(.cx-model-chip, .rk-seg.cx-models button) .rk-marque.mini {
   width: 18px;
   height: 18px;
-  margin: 0 0 0 -3px;
+  margin: 0;
   border-radius: 50%;
 }
+body.rk .cx-row .rk-seg.cx-models button .rk-marque.mini {
+  margin-left: -3px;
+}
 /* keep the Claude favicon filling the round mark (89-polish.css) */
-body.rk .cx-row .rk-seg button .rk-marque.mini img:not([src*='domain=claude.ai']) {
+body.rk
+  .cx-row
+  :is(.cx-model-chip, .rk-seg.cx-models button)
+  .rk-marque.mini
+  img:not([src*='domain=claude.ai']) {
   width: 12px;
   height: 12px;
 }
-body.rk .cx-row .rk-seg button .rk-marque.mini.sans {
+body.rk .cx-row :is(.cx-model-chip, .rk-seg.cx-models button) .rk-marque.mini.sans {
   background: color-mix(in srgb, var(--rk-texte) 10%, transparent);
   box-shadow: none;
   color: var(--rk-c-bleu);
 }
-body.rk .cx-row .rk-seg button .rk-marque.mini svg {
+body.rk .cx-row :is(.cx-model-chip, .rk-seg.cx-models button) .rk-marque.mini svg {
+  width: 12px;
+  height: 12px;
+}
+body.rk .cx-row > .rk-btn.rond {
+  width: 32px;
+  height: 32px;
+}
+body.rk .cx-row > .cx-send .ico {
+  width: 15px;
+  height: 15px;
+}
+body.rk .cx-row > .cx-send:disabled {
+  opacity: 0.38;
+}
+body.rk .cx-row > .cx-stop {
+  border-color: var(--v-line);
+  background: var(--v-glass);
+  color: var(--rk-texte);
+}
+body.rk .cx-row > .cx-stop .ico {
   width: 12px;
   height: 12px;
 }
@@ -382,7 +600,7 @@ body.rk .cx-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px 20px 16px;
+  padding: 14px 18px 16px;
 }
 body.rk .cx-card textarea {
   flex: 1;
@@ -420,6 +638,7 @@ body.rk .cx-card-foot {
     border: 1px solid var(--v-rim);
     border-radius: var(--r-xl);
     background: var(--v-float);
+    backdrop-filter: blur(28px) saturate(1.4);
     box-shadow: var(--v-shadow);
   }
   body.rk.cx-on .cx-open-bar {

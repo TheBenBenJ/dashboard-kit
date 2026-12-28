@@ -101,11 +101,14 @@ function chatFigures(lines) {
       libelle: label,
       valeur: value,
       note: note || null,
+      sans_icone: true,
       sans_visuel: true,
     }));
   if (!items.length) return null;
   const strip = el('div', 'cx-figures');
-  strip.appendChild(rkKpiBanner(items, '', Math.min(CHAT_FIGURES_PER_ROW, items.length)));
+  const banner = rkKpiBanner(items, '', Math.min(CHAT_FIGURES_PER_ROW, items.length));
+  banner.classList.add('plat');
+  strip.appendChild(banner);
   return strip;
 }
 

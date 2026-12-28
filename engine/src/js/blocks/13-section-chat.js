@@ -183,6 +183,27 @@ function chatCardReaders(section) {
 }
 
 /**
+ * The small brand mark or filled sparkles icon of a model.
+ * @param {string} key - model id
+ * @param {string} [className] - extra class name
+ * @returns {HTMLSpanElement}
+ */
+function chatModelMark(key, className) {
+  const label = CHAT_MODELS[key] || 'Modèle';
+  const domain = CHAT_MODEL_DOMAINS[key] || rkResolveBrand(label) || '';
+  const extra = className ? ' ' + className : '';
+  if (domain) {
+    const logo = rkLogo(domain, label, 'mini' + extra, 'sparkles');
+    logo.setAttribute('aria-hidden', 'true');
+    return logo;
+  }
+  const mark = el('span', 'rk-marque mini sans' + extra);
+  mark.setAttribute('aria-hidden', 'true');
+  mark.appendChild(createIcon('sparkles'));
+  return mark;
+}
+
+/**
  * The line under an answer: who wrote it and when, or how it ended and what can be done.
  * @param {ChatPanel} panel
  * @param {ChatMessage} message
@@ -193,12 +214,20 @@ function chatAnswerFoot(panel, message, isLast) {
   const name = CHAT_MODELS[message.modele] || 'Modèle';
   const foot = el('div', 'cx-foot');
   if (message.etat === 'fini') {
-    foot.appendChild(el('span', null, name + ', ' + chatTimeLabel(message.quand, new Date())));
+    const who = foot.appendChild(el('span', 'cx-foot-who'));
+    who.append(
+      chatModelMark(message.modele, 'cx-foot-mark'),
+      el('span', null, name + ' · ' + chatTimeLabel(message.quand, new Date()))
+    );
     return foot;
   }
   if (message.etat === 'en_cours') {
     foot.classList.add('cx-busy');
-    foot.appendChild(el('span', null, name + (message.texte ? ' écrit…' : ' lit tes chiffres…')));
+    const who = foot.appendChild(el('span', 'cx-foot-who'));
+    who.append(
+      chatModelMark(message.modele, 'cx-foot-mark'),
+      el('span', null, name + (message.texte ? ' écrit…' : ' lit tes chiffres…'))
+    );
     return foot;
   }
   const back = message.retour ? ', retour à ' + chatTimeLabel(message.retour, new Date()) : '';
@@ -238,18 +267,21 @@ function chatPreviousList(panel, chats) {
 }
 
 /**
- * Questions to touch instead of typing.
+ * Questions to touch instead of typing: full-width glass cards on the welcome screen, hairline rows
+ * under an answer.
  * @param {ChatPanel} panel
  * @param {Array<string>} questions
+ * @param {boolean} [isWelcome] - starter cards on the empty screen
  * @returns {HTMLElement}
  */
-function chatQuestions(panel, questions) {
-  const block = el('div', 'cx-questions');
+function chatQuestions(panel, questions, isWelcome) {
+  const block = el('div', isWelcome ? 'cx-starters' : 'cx-follow');
+  const rowClass = isWelcome ? 'cx-starter' : 'cx-follow-row';
   questions.forEach((question) => {
-    const button = rkButton(chatKeepMarks(question), {
-      mini: true,
-      onClick: () => chatAsk(panel, question),
-    });
+    const button = el('button', rowClass);
+    button.type = 'button';
+    button.append(el('span', null, chatKeepMarks(question)), createIcon('arrow-ne'));
+    button.onclick = () => chatAsk(panel, question);
     block.appendChild(button);
   });
   return block;
@@ -271,20 +303,24 @@ function chatAnswer(panel, message, isLast) {
   }
   answer.append(...chatProposals(panel, message), chatAnswerFoot(panel, message, isLast));
   const followUps = isLast && message.etat === 'fini' ? chatFollowUps(message.texte) : [];
-  if (followUps.length) answer.appendChild(chatQuestions(panel, followUps));
+  if (followUps.length) answer.appendChild(chatQuestions(panel, followUps, false));
   return answer;
 }
 
 /**
- * What an empty conversation shows: questions to start with, then the previous conversations.
+ * What an empty conversation shows: a quiet glass mark and prompt centered above full-width
+ * starter cards, then previous conversations when there are any.
  * @param {ChatPanel} panel
  * @param {ChatState} state
  * @returns {HTMLElement}
  */
 function chatWelcome(panel, state) {
   const welcome = el('div', 'cx-welcome');
-  welcome.appendChild(el('h3', null, chatKeepMarks('De quoi veux-tu parler ?')));
-  welcome.appendChild(chatQuestions(panel, CHAT_STARTERS[panel.section]));
+  const hero = welcome.appendChild(el('div', 'cx-hero'));
+  const icon = hero.appendChild(el('div', 'cx-hero-ic'));
+  icon.appendChild(createIcon('sparkles'));
+  hero.appendChild(el('h3', null, chatKeepMarks('De quoi veux-tu parler ?')));
+  welcome.appendChild(chatQuestions(panel, CHAT_STARTERS[panel.section], true));
   if (state.anciennes.length) welcome.appendChild(chatPreviousList(panel, state.anciennes));
   return welcome;
 }
@@ -332,9 +368,9 @@ function chatDrawMessages(panel) {
       make: () => chatWelcome(panel, state),
     });
   chatReconcile(list, entries);
-  panel.restart.disabled = !state.messages.length || chatIsWriting(state);
-  panel.sendButton.hidden = chatIsWriting(state);
-  panel.stopButton.hidden = !chatIsWriting(state);
+  panel.restart.hidden = !state.messages.length;
+  panel.restart.disabled = chatIsWriting(state);
+  chatSyncSend(panel);
   if (isFollowing || !panel.drawn) {
     list.scrollTop = list.scrollHeight;
     // a chart takes its height once it knows its width, after the next frame
@@ -371,6 +407,18 @@ function chatAsk(panel, text) {
 }
 
 /**
+ * Keeps the round Send button enabled only when there is text to send, and swaps it for Stop
+ * while an answer is being written.
+ * @param {ChatPanel} panel
+ */
+function chatSyncSend(panel) {
+  const isWriting = chatIsWriting(panel.state);
+  panel.sendButton.hidden = isWriting;
+  panel.sendButton.disabled = isWriting || !panel.field.value.trim();
+  panel.stopButton.hidden = !isWriting;
+}
+
+/**
  * Sends the text of the field; it is only emptied once the server has it.
  * @param {ChatPanel} panel
  * @returns {Promise<void>}
@@ -380,11 +428,13 @@ function chatSend(panel) {
   return chatAsk(panel, text).then((accepted) => {
     if (accepted && panel.field.value.trim() === text) panel.field.value = '';
     chatFitField(panel.field);
+    chatSyncSend(panel);
   });
 }
 
 /**
- * The foot of the panel: message, model, « Envoyer » or « Arrêter » in its place. Enter sends on a computer (Shift for a new
+ * The foot of the panel: message, model selector (plain chip for one model, trackless pills for
+ * several), round « Envoyer » or « Arrêter » button. Enter sends on a computer (Shift for a new
  * line); on a phone it makes a new line.
  * @param {ChatPanel} panel
  * @returns {HTMLElement}
@@ -396,7 +446,10 @@ function chatComposer(panel) {
   field.maxLength = CHAT_MESSAGE_MAX_CHARS;
   field.placeholder = 'Ton message';
   field.setAttribute('aria-label', 'Ton message');
-  field.oninput = () => chatFitField(field);
+  field.oninput = () => {
+    chatFitField(field);
+    chatSyncSend(panel);
+  };
   field.onkeydown = (event) => {
     const isPhone = window.matchMedia(CHAT_PHONE_QUERY).matches;
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing || isPhone) return;
@@ -405,21 +458,29 @@ function chatComposer(panel) {
   };
   frame.appendChild(field);
   const row = frame.appendChild(el('div', 'cx-row'));
-  const choices = Object.keys(CHAT_MODELS).map((key) => {
-    const label = CHAT_MODELS[key];
-    return {
-      value: key,
-      label,
-      domain: CHAT_MODEL_DOMAINS[key] || rkResolveBrand(label) || undefined,
-      icon: 'sparkles',
-    };
-  });
-  row.appendChild(
-    rkMiniSegments(choices, chatModel(), (value) => writeStorage(CHAT_MODEL_KEY, value), {
-      label: 'Modèle',
-    })
-  );
+  const keys = Object.keys(CHAT_MODELS);
+  if (keys.length === 1) {
+    const chip = row.appendChild(el('span', 'cx-model-chip'));
+    chip.append(chatModelMark(keys[0], ''), el('span', null, CHAT_MODELS[keys[0]]));
+  } else {
+    const choices = keys.map((key) => {
+      const label = CHAT_MODELS[key];
+      return {
+        value: key,
+        label,
+        domain: CHAT_MODEL_DOMAINS[key] || rkResolveBrand(label) || undefined,
+        icon: 'sparkles',
+      };
+    });
+    row.appendChild(
+      rkMiniSegments(choices, chatModel(), (value) => writeStorage(CHAT_MODEL_KEY, value), {
+        label: 'Modèle',
+        className: 'cx-models',
+      })
+    );
+  }
   row.append(sendButton, stopButton);
+  chatSyncSend(panel);
   return frame;
 }
 
@@ -479,21 +540,60 @@ function chatShowConversation(panel) {
 }
 
 /**
- * Title, grey context line and round close button.
- * @param {{title: string, subtitle: string}} options
+ * Title, grey context line, optional round icon buttons, and close button on a single row.
+ * @param {{title: string, subtitle: string, actions?: Array<HTMLElement>}} options
  * @returns {HTMLElement}
  */
-function chatHeader({ title, subtitle }) {
+function chatHeader({ title, subtitle, actions = [] }) {
   const head = el('div', 'cx-head');
-  const titles = head.appendChild(el('div'));
+  const titles = head.appendChild(el('div', 'cx-head-title'));
   titles.appendChild(el('h2', null, title));
   titles.appendChild(el('small', null, subtitle));
-  head.appendChild(rkCrossButton('Fermer', chatClose));
+  const bar = head.appendChild(el('div', 'cx-head-actions'));
+  bar.append(...actions, rkCrossButton('Fermer', chatClose));
   return head;
 }
 
 /**
- * The conversation view: header, « Fiche mémoire » and « Nouvelle discussion », messages, field.
+ * Round « Nouvelle discussion » button: first tap arms confirmation as a short pill for 4 s, then
+ * restores the icon cleanly (rkButton's own confirm replaces an icon-only label).
+ * @param {ChatPanel} panel
+ * @returns {HTMLButtonElement}
+ */
+function chatRestartButton(panel) {
+  let armed = false;
+  let timer = 0;
+  const reset = (button) => {
+    armed = false;
+    clearTimeout(timer);
+    button.classList.add('rond');
+    button.replaceChildren(createIcon('plus'));
+    button.setAttribute('aria-label', 'Nouvelle discussion');
+  };
+  const button = rkButton('', {
+    icon: 'plus',
+    round: true,
+    ariaLabel: 'Nouvelle discussion',
+  });
+  button.classList.add('cx-icon-btn');
+  button.title = 'Nouvelle discussion';
+  button.onclick = () => {
+    if (!armed) {
+      armed = true;
+      button.classList.remove('rond');
+      button.textContent = BUTTON_CONFIRM_LABEL;
+      button.setAttribute('aria-label', BUTTON_CONFIRM_LABEL);
+      timer = window.setTimeout(() => reset(button), BUTTON_CONFIRM_WINDOW_MS);
+      return;
+    }
+    reset(button);
+    chatAct(panel, 'nouvelle');
+  };
+  return button;
+}
+
+/**
+ * The conversation view: compact single-row header, messages, field.
  * @param {ChatPanel} panel
  */
 function chatBuildConversation(panel) {
@@ -501,16 +601,22 @@ function chatBuildConversation(panel) {
     RK_ISO_HOURS_START_INDEX,
     RK_ISO_MINUTES_END_INDEX
   );
+  const cardButton = rkButton('', {
+    icon: 'notes',
+    round: true,
+    ariaLabel: 'Fiche mémoire',
+    onClick: () => chatShowCard(panel),
+  });
+  cardButton.classList.add('cx-icon-btn');
+  cardButton.title = 'Fiche mémoire';
   const view = panel.conversation;
   view.appendChild(
     chatHeader({
       title: CHAT_SECTIONS[panel.section],
-      subtitle: 'Avec tes chiffres de ' + rkShortDate(time, 'heure') + ' et ta fiche',
+      subtitle: 'Chiffres de ' + rkShortDate(time, 'heure') + ' · ta fiche',
+      actions: [cardButton, panel.restart],
     })
   );
-  const tools = view.appendChild(el('div', 'cx-tools'));
-  tools.appendChild(rkButton('Fiche mémoire', { mini: true, onClick: () => chatShowCard(panel) }));
-  tools.appendChild(panel.restart);
   view.appendChild(panel.list);
   view.appendChild(panel.note);
   view.appendChild(chatComposer(panel));
@@ -559,19 +665,31 @@ function chatOpen(section) {
     list: el('div', 'cx-list'),
     note: el('p', 'cx-note'),
     field: el('textarea'),
-    sendButton: rkButton('Envoyer', { primary: true, onClick: () => chatSend(panel) }),
-    stopButton: rkButton('Arrêter', { onClick: () => chatAct(panel, 'arreter') }),
-    restart: rkButton('Nouvelle discussion', {
-      mini: true,
-      confirm: true,
-      disabled: true,
-      onClick: () => chatAct(panel, 'nouvelle'),
+    sendButton: rkButton('', {
+      primary: true,
+      round: true,
+      icon: 'send',
+      ariaLabel: 'Envoyer',
+      onClick: () => chatSend(panel),
     }),
+    stopButton: rkButton('', {
+      round: true,
+      icon: 'stop',
+      ariaLabel: 'Arrêter',
+      onClick: () => chatAct(panel, 'arreter'),
+    }),
+    restart: el('button'),
     state: null,
     timer: 0,
     drawn: false,
     drafts: {},
   };
+  panel.restart = chatRestartButton(panel);
+  panel.restart.hidden = true;
+  panel.sendButton.classList.add('cx-send');
+  panel.sendButton.title = 'Envoyer';
+  panel.stopButton.classList.add('cx-stop');
+  panel.stopButton.title = 'Arrêter';
   panel.stopButton.hidden = true;
   panel.note.setAttribute('role', 'status');
   chatBuildConversation(panel);
