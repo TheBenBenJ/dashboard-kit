@@ -98,7 +98,7 @@ its former, smaller page instead.
 python3 tools/demo.py                                  # the page with invented data, port 8899
 python3 -m unittest discover -s tests -t .             # offline tests
 node --test tests/page.test.mjs
-tools/verify.sh                                        # the checks above and the linters, as the CI
+tools/verify.sh                                        # tests, ruff, mypy, Biome, Node and TypeScript, as the CI
 python3 -m unittest discover -s e2e -t .               # the same dashboard in a real browser
 ```
 
