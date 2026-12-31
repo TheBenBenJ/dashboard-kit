@@ -3,6 +3,9 @@
 When an existing dashboard is moved in with `configure.py bring`, its settings, data and secrets go straight into
 `engine/` rather than into the kit's `connections.json`. Reporting what is already present lets the settings screen
 show those services as active instead of offering to plug them in a second time.
+
+`brands` and `parts` are what the program reads itself: plugging one in again would read it twice. `used` is what its
+modules use beside it (`engine/core/addons.py`): a routine of the kit still needs a connection of its own.
 """
 
 from __future__ import annotations
@@ -12,11 +15,16 @@ import os
 from pathlib import Path
 from typing import Any
 
+from kit.brands import BY_ID as BRANDS
+from kit.capabilities import BY_ID as CAPABILITIES
+
 SECRETS = Path("home") / ".config" / "dashboard" / "secrets"
 GARMIN = Path("home") / ".config" / "dashboard" / "garmin"
 STORES = Path("data") / "stores"
 CONFIG = Path("config") / "routine-config.json"
 ENVIRONMENT = Path("config") / "environment.json"
+SERVICES = Path("data") / "output" / "services.json"
+NO_SOURCES: dict[str, Any] = {"brands": {}, "parts": {}, "used": {}}
 
 
 def _read_dict(path: Path) -> dict[str, Any]:
@@ -128,13 +136,24 @@ def _part_sources(folder: Path, env: dict[str, Any]) -> dict[str, str]:
     return {key: "Actif dans le moteur" for key, present in found.items() if present}
 
 
+def _used_by_modules(folder: Path) -> dict[str, list[str]]:
+    """The capabilities each brand serves for the modules, as the last build of the page wrote them.
+
+    Only what the kit knows is kept: a brand or a capability of another version has no square to go to.
+    """
+    told = {key: value for key, value in _read_dict(folder / SERVICES).items() if isinstance(value, list)}
+    served = {brand: [name for name in CAPABILITIES if brand in told.get(name, ())] for brand in BRANDS}
+    return {brand: names for brand, names in served.items() if names}
+
+
 def engine_sources(folder: Path) -> dict[str, Any]:
-    """Brands and document parts already fed directly by `engine/` (names only, never secret contents)."""
+    """Brands and document parts `engine/` already has without the kit (names only, never secret contents)."""
     if not (folder / STORES).is_dir():
-        return {"brands": {}, "parts": {}}
+        return NO_SOURCES
     config = _read_dict(folder / CONFIG)
     env = _read_dict(folder / ENVIRONMENT)
     return {
         "brands": _brand_sources(folder, config, env),
         "parts": _part_sources(folder, env),
+        "used": _used_by_modules(folder),
     }

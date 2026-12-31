@@ -17,7 +17,7 @@ from kit.collector import LOOP_SECONDS, Collector
 from kit.connections import NAME_CHARS, Connection, Connections, Draft, missing
 from kit.contract import KIT_PAGE, PROGRAM_PAGE, ProviderError
 from kit.detection import detect
-from kit.engine_sources import engine_sources
+from kit.engine_sources import NO_SOURCES, engine_sources
 from kit.files import Download
 from kit.inbox import Inbox
 from kit.installed import InstalledChores
@@ -143,9 +143,7 @@ class Dashboard:
                 if provider.manifest.capability in ids
             ],
             "brands": self._brands(ids),
-            "engineSources": (
-                engine_sources(self.store.folder / "engine") if self.has_program else {"brands": {}, "parts": {}}
-            ),
+            "engineSources": engine_sources(self.store.folder / "engine") if self.has_program else NO_SOURCES,
             "connections": [self._public(connection) for connection in self.connections.all()],
             "prepared": self.prepared(),
             "data": self.collector.data(),

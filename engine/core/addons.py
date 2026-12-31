@@ -7,6 +7,7 @@ the admin screens, is a module beside it. A module is a folder with any of these
 - `routes.py`: `GET_ROUTES`, `GET_PREFIXES` and `POST_ROUTES`, the same shapes as in `api/`;
 - `actions.py`: `ACTIONS`, what the rest of the program may ask of it, by name;
 - `steps.py`: `SCRIPTS`, a script of the refresh pass this program may lack -> the module that does it;
+- `services.py`: `SERVICES`, a capability of the kit (`notify`, `ai`) -> the brands that serve it beside this program;
 - `js/*.js` and `css/*.css`: what it adds to the page (`build/assemble.py`).
 
 Each part is imported when it is first needed, so that building the page never loads the server.
@@ -65,3 +66,13 @@ def added_script(script: str) -> str | None:
     """The module that does this script of the refresh pass, None when no added module brings it."""
     module: str | None = gathered("steps", "SCRIPTS").get(script)
     return module
+
+
+def services_in_use() -> dict[str, list[str]]:
+    """What the modules already use: without it, the settings would offer to plug in a service that works."""
+    found: dict[str, list[str]] = {}
+    for module in addon_parts("services"):
+        for capability, brands in module.SERVICES.items():
+            known = found.setdefault(capability, [])
+            known.extend(brand for brand in brands() if brand not in known)
+    return found

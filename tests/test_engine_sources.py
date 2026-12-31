@@ -26,7 +26,7 @@ class EngineSourcesTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_empty_engine_reports_nothing(self) -> None:
-        self.assertEqual(engine_sources(self.root / "engine"), {"brands": {}, "parts": {}})
+        self.assertEqual(engine_sources(self.root / "engine"), {"brands": {}, "parts": {}, "used": {}})
 
     def test_detects_brands_and_parts_without_exposing_secrets(self) -> None:
         engine = self.root / "engine"
@@ -90,16 +90,35 @@ class EngineSourcesTest(unittest.TestCase):
             },
         )
 
+    def test_what_the_modules_use_is_said_by_brand(self) -> None:
+        """A brand or a capability the kit does not know has no square: it is left out."""
+        engine = self.root / "engine"
+        _write(engine / "data" / "stores" / "jour.json")
+        self.assertEqual(engine_sources(engine)["used"], {})  # the page was never built
+        told = {"notify": ["ntfy"], "ai": ["claude", "ntfy", "someone-new"], "coffee": ["ntfy"]}
+        _write(engine / "data" / "output" / "services.json", json.dumps(told))
+        self.assertEqual(engine_sources(engine)["used"], {"claude": ["ai"], "ntfy": ["ai", "notify"]})
+
+    def test_a_damaged_list_of_services_says_nothing(self) -> None:
+        engine = self.root / "engine"
+        _write(engine / "data" / "stores" / "jour.json")
+        for text in ("{", "[]", '{"ai": "claude"}', '{"ai": [["claude"], null, {}]}'):
+            with self.subTest(text=text):
+                _write(engine / "data" / "output" / "services.json", text)
+                self.assertEqual(engine_sources(engine)["used"], {})
+
     def test_dashboard_state_exposes_engine_sources_only_when_program_enabled(self) -> None:
         store = Store(self.root / "kit")
         dashboard = Dashboard(store, Install(kind="machine", port=8787))
         _write(store.folder / "engine" / "data" / "stores" / "traitements.json")
+        _write(store.folder / "engine" / "data" / "output" / "services.json", '{"notify": ["ntfy"]}')
         _write(store.folder / "engine" / "home" / ".config" / "dashboard" / "secrets" / "strava_jeton", "secret")
-        self.assertEqual(dashboard.state()["engineSources"], {"brands": {}, "parts": {}})
+        self.assertEqual(dashboard.state()["engineSources"], {"brands": {}, "parts": {}, "used": {}})
         dashboard.has_program = True
         state = dashboard.state()["engineSources"]
         self.assertEqual(state["brands"], {"strava": ["Santé"]})
         self.assertEqual(state["parts"], {"treatment": "Actif dans le moteur"})
+        self.assertEqual(state["used"], {"ntfy": ["notify"]})
 
     def test_detects_drive_and_icloud_under_local_papers_root(self) -> None:
         engine = self.root / "engine"

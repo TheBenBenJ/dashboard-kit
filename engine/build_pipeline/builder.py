@@ -44,6 +44,7 @@ class DashboardBuilder:
         self.attach_home_tiles(brief)
         self._reconcile_home(brief)
         briefs = self.merge_with_archives(brief)
+        output.tell_services()
         self.render_and_publish(brief, briefs)
 
     def prepare_free_themes(self) -> None:

@@ -5,6 +5,8 @@ import {
   capability,
   change,
   connectionsOf,
+  engineBrandsOf,
+  IN_ENGINE,
   post,
   provider,
   reload,
@@ -225,6 +227,14 @@ export class CapabilityPanel {
     );
   }
 
+  /** What works without a connection of the kit: it is said, or it would look unplugged. */
+  activeView() {
+    const rows = engineBrandsOf(this.id).map(({ name, domain }) =>
+      row({ ...pictureOf({ domain, capability: this.id }), title: name, texts: [IN_ENGINE] }),
+    );
+    return rows.length > 0 && list(rows);
+  }
+
   /** What an agent began for the person: the form opens with what is known, and says what is missing. */
   preparedView() {
     const waiting = this.prepared();
@@ -305,6 +315,7 @@ export class CapabilityPanel {
     const add = capability(this.id).multiple ? 'Ajouter une source' : 'Changer de source';
     return [
       this.preparedView(),
+      this.activeView(),
       list(rows),
       actions(button(add, () => this.show('choose'))),
       this.foundView(),
@@ -325,8 +336,9 @@ export class CapabilityPanel {
         }),
       );
     const prepared = this.preparedView();
-    const others = (prepared || found) && heading('Brancher autre chose');
-    return [prepared, found, others, list(rows), this.wayBack()];
+    const active = this.activeView();
+    const others = (prepared || active || found) && heading('Brancher autre chose');
+    return [prepared, active, found, others, list(rows), this.wayBack()];
   }
 
   /** Out of the choice of a service, when there is somewhere to go back to. */

@@ -123,6 +123,24 @@ class RenderAndPublishTests(unittest.TestCase):
         self.assertEqual((folder / "brief.html").read_text(encoding="utf-8"), "previous page")
         self.assertEqual(sorted(path.name for path in folder.iterdir()), ["brief.html"])
 
+    def test_what_the_modules_use_is_kept_for_the_settings(self) -> None:
+        with mock.patch.object(output, "services_in_use", return_value={"notify": ["ntfy"]}):
+            output.tell_services()
+        kept = self.data_dir / "output" / output.SERVICES_FILE
+        self.assertEqual(json.loads(kept.read_text(encoding="utf-8")), {"notify": ["ntfy"]})
+
+    def test_a_module_that_cannot_tell_costs_neither_the_page_nor_the_former_list(self) -> None:
+        kept = self.data_dir / "output" / output.SERVICES_FILE
+        kept.parent.mkdir(parents=True)
+        kept.write_text("former", encoding="utf-8")
+        with (
+            mock.patch.object(output, "services_in_use", side_effect=OSError("disk")),
+            mock.patch.object(output, "record_build_failure") as recorded,
+        ):
+            output.tell_services()
+        recorded.assert_called_once()
+        self.assertEqual(kept.read_text(encoding="utf-8"), "former")
+
     def test_an_archived_day_keeps_its_weather_under_the_present_name(self) -> None:
         """The key once held the name of a town; the days kept from before still have it."""
         former = {**_day("2026-11-24"), "meteo_angers": {"aujourd_hui": 1}}

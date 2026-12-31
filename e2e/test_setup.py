@@ -1,5 +1,6 @@
 """The first installation, and every service plugged in the way a person does it: choice, form, trial, saving."""
 
+import json
 import re
 import unittest
 from dataclasses import dataclass, field
@@ -14,6 +15,7 @@ EXPORT = "Date;Libellé;Montant\n24/12/2026;EPICERIE;-12,50\n23/12/2026;SALAIRE;
 APP_PASSWORD = {"Mot de passe d'application": PASSWORD}
 MAILBOX = {"Adresse mail": "alice@example.org", **APP_PASSWORD}
 READER = {"Adresse": "https://reader.example/api/greader.php", "Identifiant": "alice"}
+IN_USE = {"ai": ["claude"], "notify": ["ntfy"]}  # what a module of the program says it uses
 MUSIC_SERVER = {"Adresse du serveur": "https://music.example", "Nom d'utilisateur": "alice", "Mot de passe": PASSWORD}
 
 
@@ -427,6 +429,41 @@ class Gallery(BrowserTest):
         self.see("Claude est branché.")
         self.page.get_by_role("button", name="Fermer").click()
         self.see("Claude", self.card("Branchés"))
+
+    def test_a_service_a_module_uses_is_active_and_can_still_be_plugged_in(self) -> None:
+        """The program works with it by itself, so it is not offered as new; a routine of the kit may still need it."""
+        data = self.dashboard.store.folder / "engine" / "data"
+        for name, text in {"stores/jour.json": "{}", "output/services.json": json.dumps(IN_USE)}.items():
+            (data / name).parent.mkdir(parents=True)
+            (data / name).write_text(text, encoding="utf-8")
+        self.dashboard.has_program = True
+        self.home()
+        self.screen("services")
+        active = self.card("Actifs dans le moteur")
+        self.see("ntfy", active)
+        self.see("Claude", active)
+        for title in ("Branchés", "Déjà sur cette machine"):
+            expect(self.page.get_by_text(title, exact=True)).to_have_count(0)
+        expect(self.page.get_by_role("button", name="Brancher ntfy", exact=True)).to_have_count(0)
+
+        active.get_by_role("button", name="Voir ntfy", exact=True).click()
+        sheet = self.page.get_by_role("dialog", name="ntfy")
+        self.see("Actif dans le moteur", sheet)
+        self.see("Pour tes routines", sheet)
+        self.open_line("Notifications", sheet.locator(".rk-liste").nth(1))
+        expect(self.field("Nom du sujet", sheet)).to_be_visible()
+        self.page.get_by_role("button", name="Fermer").click()
+        active.get_by_role("button", name="Voir Claude", exact=True).click()
+        sheet = self.page.get_by_role("dialog", name="Claude")
+        self.see("Actif dans le moteur", sheet)
+        expect(sheet.get_by_role("button", name="Brancher", exact=True)).to_be_visible()  # found on the machine
+        self.page.get_by_role("button", name="Fermer").click()
+
+        self.press("Par rubrique")
+        card = self.card("Notifications")
+        self.see("ntfy", card)
+        self.see("Actif dans le moteur", card)
+        self.see("Brancher autre chose", card)
 
     def test_a_brand_is_found_by_its_name_or_by_what_it_brings(self) -> None:
         card = self.card("À brancher")
