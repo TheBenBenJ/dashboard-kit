@@ -37,7 +37,7 @@ its former, smaller page instead.
 
 | Capability | Providers |
 |---|---|
-| AI | A program of the machine with its own sign-in (Claude Code, Codex, OpenCode, Grok, Copilot, Vibe, Qwen Code, any command) · any OpenAI-compatible address (Ollama, LM Studio, llama.cpp, OpenAI, Mistral, OpenRouter…) · a Claude API key |
+| AI | A program of the machine with its own sign-in (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Vibe, Qwen Code, any command) · any OpenAI-compatible address (Ollama, LM Studio, llama.cpp, OpenAI, Mistral, OpenRouter…) · a Claude API key |
 | Agenda | iCal link (Google, Outlook…) · CalDAV (iCloud, Nextcloud, Fastmail…) · Google account · public holidays, and French school holidays |
 | Mails | Any IMAP mailbox (Gmail, iCloud, Yahoo, Orange, Free, SFR, Bouygues Telecom, La Poste, Infomaniak, OVHcloud…) |
 | Bank | Bankin' through the mails it sends · OFX or CSV export of any bank |

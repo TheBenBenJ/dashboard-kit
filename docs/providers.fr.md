@@ -60,6 +60,18 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : U
   grok login
   ```
 
+- **Antigravity, installation directe** : Installe Antigravity. [Documentation d'Antigravity](https://antigravity.google/docs/cli)
+
+  ```
+  curl -fsSL https://antigravity.google/cli/install.sh | bash
+  ```
+
+- **Antigravity, installation directe** : Dans un terminal, connecte-toi avec ton compte Google.
+
+  ```
+  agy login
+  ```
+
 - **GitHub Copilot, installation directe** : Installe Copilot (il lui faut Node.js 22 ou plus récent). [Page d'installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli)
 
   ```
@@ -138,7 +150,7 @@ Durée : 5 minutes. Coût : Compris dans l'abonnement de l'outil. Il te faut : U
   docker compose exec dashboard opencode
   ```
 
-- **Grok ou GitHub Copilot ou Mistral Vibe ou Qwen Code, installation avec Docker** : Cet outil ne s'ajoute pas au conteneur. Pour l'utiliser, installe le Dashboard sans Docker.
+- **Grok ou Antigravity ou GitHub Copilot ou Mistral Vibe ou Qwen Code, installation avec Docker** : Cet outil ne s'ajoute pas au conteneur. Pour l'utiliser, installe le Dashboard sans Docker.
 
   ```
   ./install.sh

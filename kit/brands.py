@@ -115,6 +115,7 @@ BRANDS = (
     Brand("mistral", "Mistral", "mistral.ai"),
     Brand("openrouter", "OpenRouter", "openrouter.ai"),
     Brand("opencode", "OpenCode", "opencode.ai"),
+    Brand("antigravity", "Antigravity", "antigravity.google"),
     Brand("grok", "Grok", "grok.com"),
     Brand("copilot", "GitHub Copilot", "github.blog"),
     Brand("qwen", "Qwen", "qwen.ai"),

@@ -21,9 +21,11 @@ Each one with its reason. Change it here when it changes.
    Claude: with it, the run would be billed to the key.
 6. **The preset commands cut tools and files.** The question holds mail subjects and article titles written by strangers:
    the program may only answer. A preset is trusted once the program was run against a stand-in for its service that
-   records the tools announced, never on the name of an option: Grok's `--tools ""` cuts nothing, and Codex's read-only
-   sandbox still reads the files. Codex keeps `apply_patch`, which its sandbox refuses. A program whose tools cannot be
-   cut, or that was not run this way (Copilot, Vibe, Qwen Code), carries a `caution` and is never plugged in at one touch.
+   records the tools announced, never on the name of an option: Grok's `--tools ""` cuts nothing, Codex's read-only
+   sandbox still reads the files, and Antigravity's `--mode plan` has no effect with `--disable-slash-commands`: it read a
+   file and ran a command. Codex keeps `apply_patch`, which its sandbox refuses. A program whose tools cannot be cut, or
+   that was not run this way (Antigravity, Copilot, Vibe, Qwen Code), carries a `caution` and is never plugged in at one
+   touch.
 7. **Mails and bank are not shared with the AI at the start.** A routine reads only what is ticked in it. The first
    routine reads the agenda, the weather and the news; the templates that read mails or accounts are chosen by the person.
 8. **A password from the first opening, even at home.** The page shows accounts and can choose a command to run.

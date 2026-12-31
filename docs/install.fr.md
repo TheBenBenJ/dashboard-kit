@@ -62,15 +62,17 @@ Les étapes de chaque service sont aussi réunies dans [providers.fr.md](provide
 
 ## Quelle IA choisir
 
-L'assistant cherche d'abord ce que la machine a déjà : Claude, Codex, OpenCode, Grok, Copilot, Vibe, Qwen Code, et les
-modèles servis par Ollama, LM Studio ou llama.cpp. « Brancher » essaie l'outil puis l'enregistre ; tu peux en brancher
-plusieurs, et choisir pour chaque routine celui qui répond. S'il n'est pas connecté, les étapes s'affichent.
+L'assistant cherche d'abord ce que la machine a déjà : Claude, Codex, OpenCode, Antigravity, Grok, Copilot, Vibe,
+Qwen Code, et les modèles servis par Ollama, LM Studio ou llama.cpp. « Brancher » essaie l'outil puis l'enregistre ; tu
+peux en brancher plusieurs, et choisir pour chaque routine celui qui répond. S'il n'est pas connecté, les étapes
+s'affichent.
 
-Pour Copilot, Vibe et Qwen Code, le Dashboard ne sait pas couper l'accès aux fichiers : lis l'avertissement avant.
+Pour Copilot, Vibe et Qwen Code, le Dashboard ne sait pas couper l'accès aux fichiers ; à Antigravity, il le refuse sans
+avoir pu vérifier qu'il ne lui reste aucun autre outil. Lis l'avertissement avant.
 
 | Tu as | Choisis |
 |---|---|
-| Un abonnement (Claude, ChatGPT, Grok, Copilot…) | « Programme installé sur cette machine » : tu te connectes dans l'outil, le Dashboard le lance |
+| Un abonnement (Claude, ChatGPT, Antigravity, Grok, Copilot…) | « Programme installé sur cette machine » : tu te connectes dans l'outil, le Dashboard le lance |
 | Un modèle chez toi, ou une adresse | « Adresse d'un modèle » |
 | Une clé d'API Claude | « Clé API Claude » |
 

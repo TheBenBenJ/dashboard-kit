@@ -95,6 +95,24 @@
         }
       },
       {
+        "text": "Installe Antigravity.",
+        "copy": "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+        "link": "https://antigravity.google/docs/cli",
+        "link_label": "Documentation d'Antigravity",
+        "when": {
+          "tool": ["antigravity"],
+          "$install": ["native"]
+        }
+      },
+      {
+        "text": "Dans un terminal, connecte-toi avec ton compte Google.",
+        "copy": "agy login",
+        "when": {
+          "tool": ["antigravity"],
+          "$install": ["native"]
+        }
+      },
+      {
         "text": "Installe Copilot (il lui faut Node.js 22 ou plus récent).",
         "copy": "npm install -g @github/copilot",
         "link": "https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli",
@@ -208,7 +226,7 @@
         "text": "Cet outil ne s'ajoute pas au conteneur. Pour l'utiliser, installe le Dashboard sans Docker.",
         "copy": "./install.sh",
         "when": {
-          "tool": ["grok", "copilot", "vibe", "qwen"],
+          "tool": ["grok", "antigravity", "copilot", "vibe", "qwen"],
           "$install": ["docker"]
         }
       },
@@ -267,6 +285,15 @@
           "fill": {
             "command": "grok -p --tools todo_write --disallowed-tools \"todo_write,CallMcpTool,GetMcpTools,FetchMcpResource,ListMcpResources\" --no-subagents --no-plan --no-memory --disable-web-search"
           }
+        },
+        {
+          "value": "antigravity",
+          "label": "Antigravity",
+          "brand": "antigravity",
+          "fill": {
+            "command": "agy --disable-slash-commands --settings '{\"permissions\":{\"deny\":[\"read_file(*)\",\"write_file(*)\",\"read_url(*)\",\"execute_url(*)\",\"download_url(*)\",\"command(*)\",\"mcp(*)\"]}}'"
+          },
+          "caution": "Le Dashboard lui refuse les fichiers, les commandes et le web, sans avoir pu vérifier qu'il ne lui reste aucun autre outil. Il garde aussi chaque échange dans son historique, sur cette machine."
         },
         {
           "value": "copilot",
