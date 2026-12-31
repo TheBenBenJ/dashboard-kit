@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
 from page_files import page_files  # noqa: E402
-from parts import needs  # noqa: E402
+from parts import HAS_ADMIN  # noqa: E402
 
 DOCS = ("design-system/DESIGN_SYSTEM.md", "CLAUDE.md", "AGENTS.md")
 PYTHON_DIRS = ("build", "core", "collectors", "api", "panels")
@@ -42,6 +42,8 @@ NOT_PROJECT_NAMES = {
     "documentElement",
 }
 REMOVED_ON_PURPOSE = {"rkMiniDot", "rkPoint", "rkPcPoint"}
+# components the charter describes and the module of the admin screens brings: the program alone lacks them
+OF_THE_ADMIN_MODULE = {"openBeszelSheet", "rkToggleFullscreen", "sysFormatShare", "sysRenderGauge"}
 # a callback parameter the docs describe: `onChange(plein)` of rkToggleFullscreen and rkMiniSegments
 PARAMETERS = {"onChange"}
 ENVIRONMENT_READ = re.compile(r"environ(?:\.get\(|\[)\s*[\"']([A-Z][A-Z0-9_]+)[\"']")
@@ -80,9 +82,10 @@ def defined_names() -> set[str]:
 
 
 class DesignSystemNamesTests(unittest.TestCase):
-    @needs("addons/admin")  # the charter also describes the screens of that module
     def test_every_quoted_component_exists(self) -> None:
         defined = defined_names() | NOT_PROJECT_NAMES | REMOVED_ON_PURPOSE | PARAMETERS
+        if not HAS_ADMIN:
+            defined |= OF_THE_ADMIN_MODULE
         for relative in DOCS:
             path = ROOT / relative
             if not path.exists():

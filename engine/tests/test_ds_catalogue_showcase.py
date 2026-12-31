@@ -6,9 +6,9 @@ components with their former French options (`rkButton(…, {bleu, icone, desact
 label]` segments, `.poser()` on switches): the regenerated catalogue showed empty lists, segments, sheet and rings and a
 primary button that was not blue, without any JavaScript error. Offline: reads the sources only.
 
-Checked: every option object passed to a component listed in CALLS has only properties of its JSDoc typedef in
-src/js/core/00-types.js, the arguments that take one object get an object literal, and every RK_GLYPHS member the demo
-reads exists.
+Checked: every component the demo calls exists, every option object passed to a component listed in CALLS has only
+properties of its JSDoc typedef in src/js/core/00-types.js, the arguments that take one object get an object literal,
+and every RK_GLYPHS member the demo reads exists.
 
 python3 -I tests/test_ds_catalogue_showcase.py
 """
@@ -21,8 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOWCASE = ROOT / "tools" / "ds_catalogue_assets" / "showcase.js"
-TYPES = ROOT / "src" / "js" / "core" / "00-types.js"
-GLYPHS = ROOT / "src" / "js" / "core" / "04-ranketta.js"
+SCRIPTS = ROOT / "src" / "js"
+TYPES = SCRIPTS / "core" / "00-types.js"
+GLYPHS = SCRIPTS / "core" / "04-ranketta.js"
 
 # component -> (index of its options argument, typedef of that argument)
 CALLS: dict[str, tuple[int, str]] = {
@@ -113,6 +114,13 @@ class ShowcaseApiTest(unittest.TestCase):
     """The demo builds each component the way the dashboard does."""
 
     source = SHOWCASE.read_text(encoding="utf-8")
+
+    def test_components_it_calls_exist(self) -> None:
+        program = "\n".join(path.read_text(encoding="utf-8") for path in SCRIPTS.rglob("*.js"))
+        defined = set(re.findall(r"^(?:async )?(?:function|const|let) (\w+)", program, re.M))
+        called = set(re.findall(r"(?<![\w$.])(rk[A-Z]\w*)\(", self.source))
+        self.assertIn("rkCardFrame", called)
+        self.assertEqual(sorted(called - defined), [])
 
     def test_option_objects_use_typedef_properties(self) -> None:
         for name, (index, typedef) in CALLS.items():
