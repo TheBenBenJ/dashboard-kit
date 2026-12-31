@@ -832,8 +832,8 @@ function mountConteneurs(root) {
   root.appendChild(
     dsSpec({
       title: 'Lecture du jour (blocAnalyse) & Feu Pacing',
-      code: 'renderAnalysisBlock(b) · rkStatusLightIcon',
-      desc: 'Synthèse structurée d’une rubrique : titre avec feu en picto plein sur carré neutre (pause / pas / éclair), puis points alignés avec mini-visuel ou valeur à droite.',
+      code: 'renderAnalysisBlock(b) · rkReadingStatusLight',
+      desc: 'Synthèse structurée d’une rubrique : titre avec le feu en trois crans, puis points alignés avec mini-visuel ou valeur à droite.',
       render: (body) => {
         const sampleBlock = {
           type: 'analyse',
@@ -889,7 +889,7 @@ function mountConteneurs(root) {
               ].forEach((f) => {
                 const g = dsEl('div', 'ds-row');
                 g.style.gap = '7px';
-                g.appendChild(rkStatusLightIcon(f[0]));
+                g.appendChild(rkReadingStatusLight(f[0]));
                 const s = dsEl('small', null, f[1]);
                 s.style.cssText = 'font-size:.76rem;color:var(--rk-t2);font-weight:500';
                 g.appendChild(s);
@@ -904,7 +904,7 @@ function mountConteneurs(root) {
       },
       challenges: [
         '<b>Passage grille 4 colonnes → liste sous 860 px</b> : en vue colonnes larges, l’absence de valeur sur le point « Journal » est compensée par le bouton — vérifier l’équilibre vertical entre chiffres et actions.',
-        '<b>Pictos de feu (éclair / pas / pause)</b> : métaphore bien plus humaine qu’un feu tricolore, mais le sens « alléger = pas orange » est-il compris immédiatement sans légende ?',
+        '<b>Feu en trois crans</b> : deux crans sur trois disent-ils « alléger » sans lire le titre ?',
       ],
     })
   );
