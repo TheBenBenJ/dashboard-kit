@@ -17,7 +17,7 @@ kit/worker.py      makes those of the chores · kit/installed.py, the ones a per
 kit/passes.py      what both share: one at a time, in a queue, with a journal
 kit/collector.py   reads the services · kit/merge.py, several services as one · kit/question.py, their data for the AI
 kit/detection.py   what the machine already has and is not plugged in: programs, servers, accounts of other programs
-kit/engine_sources.py what a moved-in `engine/` already reads directly, without exposing any secret value
+kit/engine_sources.py what a moved-in `engine/` already reads and what its modules use, never the value of a secret
 kit/brands.py      whose service each one is: the squares of the settings, and what one account opens
 kit/connections.py the plugged-in services, their settings and secrets · kit/oauth.py, kit/store.py
 kit/inbox.py       the address a phone sends its measures to
@@ -236,6 +236,7 @@ program loads each one it finds there (`engine/core/addons.py`):
 | `<name>/routes.py` | addresses: `GET_ROUTES`, `GET_PREFIXES`, `POST_ROUTES` |
 | `<name>/actions.py` | `ACTIONS`, what the program may ask of it by name |
 | `<name>/steps.py` | `SCRIPTS`, a script of the refresh pass -> the module that does it |
+| `<name>/services.py` | `SERVICES`, a capability (`ai`, `notify`) -> what names the brands it uses already, active in the settings |
 | `<name>/js/*.js`, `<name>/css/*.css` | the page: `rkAddScreens` declares the screens and what draws their blocks |
 
 A module runs with the rights of the kit: it is code, like a plugin. So it is named by the environment of the process,

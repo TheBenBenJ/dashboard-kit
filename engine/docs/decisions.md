@@ -318,4 +318,6 @@ both write (`problems-seen.json`) stays in the program, `core/problem_answers.py
 The scripts and styles follow the same rule: a module declares its screens to the page (`rkAddScreens`), whose scripts
 read none of its names (`tests/test_addons.py`). They keep the rank of their file name among the blocks, because the
 order of the styles decides which one wins. A script of the refresh pass can come from a module as well (`steps.py`):
-the evening bets are one, since the public program leaves them out.
+the evening bets are one, since the public program leaves them out. What a module uses beside the program, such as the
+notifications of its server, it says in `services.py`, or the settings of the kit would offer to plug in a service that
+already works. The build writes it in a file, because the kit never loads the code of the program.

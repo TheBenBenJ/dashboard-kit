@@ -24,13 +24,14 @@ from build.given_routines import routine_readings
 from build.mail_reading import log_incidents, reading_to_handle, without_failures
 from build.publishing import publish
 from build.wealth import merge_loans_into_wealth
+from core.addons import services_in_use
 from core.chat_models import chat_models
 from core.followed_car import followed_car
-from core.json_store import write_text_atomic
+from core.json_store import write_json_atomic, write_text_atomic
 from core.owner import owner
 from core.paths import output_path
 
-from .common import say
+from .common import BUILD_ERRORS, record_build_failure, say
 from .shapes import ThemeDict
 
 Brief = dict[str, Any]
@@ -45,6 +46,7 @@ BYTES_PER_KB = 1024
 PUBLISH_FLAG = "--publier"
 WEATHER_KEY = "meteo_du_lieu"
 FORMER_WEATHER_KEY = re.compile(r"meteo_\w+")  # an archived day once named it after the town
+SERVICES_FILE = "services.json"  # read by the settings of the kit (`kit/engine_sources.py`)
 PAGE_JSON_SEPARATORS = (",", ":")  # compact JSON in brief.html; brief-data.json keeps indent=1, the format diffed
 
 
@@ -111,6 +113,14 @@ def merge_with_archives(brief: Brief) -> list[Brief]:
     for old in briefs[1:]:
         _prune_archived_day(old)
     return briefs
+
+
+def tell_services() -> None:
+    """Write what the modules use by themselves; a module that cannot tell never costs the page."""
+    try:
+        write_json_atomic(output_path(SERVICES_FILE, ensure=True), services_in_use())
+    except BUILD_ERRORS as exc:
+        record_build_failure("services", "services des modules", exc)
 
 
 def render_and_publish(brief: Brief, briefs: list[Brief], themes: list[ThemeDict]) -> None:

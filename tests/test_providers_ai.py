@@ -2,6 +2,7 @@
 
 import json
 import os
+import shlex
 import sys
 import time
 import unittest
@@ -58,6 +59,21 @@ class Program(KitTest):
         assert preset is not None
         sure = {option.value for option in preset.options if not option.caution}
         self.assertEqual(sure, {"claude", "codex", "opencode", "grok"})
+
+    def test_antigravity_is_refused_each_kind_of_tool(self) -> None:
+        """Its plan mode reads and runs all the same: only this rule, read as one word of the command, stops it."""
+        preset = discover()["ai-command"].manifest.preset()
+        assert preset is not None
+        option = next(option for option in preset.options if option.value == "antigravity")
+        words = shlex.split(option.fill["command"])
+        refused = json.loads(words[words.index("--settings") + 1])["permissions"]["deny"]
+        self.assertEqual(
+            set(refused),
+            {
+                *("read_file(*)", "write_file(*)", "command(*)", "mcp(*)"),
+                *("read_url(*)", "execute_url(*)", "download_url(*)"),
+            },
+        )
 
     def test_claude_uses_the_sign_in_and_not_a_key_of_the_environment(self) -> None:
         command = self.command("import os\nprint(os.environ.get('ANTHROPIC_API_KEY', 'none'))\n")

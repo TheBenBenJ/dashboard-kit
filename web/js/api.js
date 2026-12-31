@@ -69,3 +69,16 @@ export async function change(path, body) {
 export const capability = (id) => store.state.capabilities.find((item) => item.id === id);
 export const provider = (id) => store.state.providers.find((item) => item.id === id);
 export const connectionsOf = (id) => store.state.connections.filter((c) => c.capability === id);
+
+/** What the program that shows the day has without the kit (`kit/engine_sources.py`), and how it is said. */
+export const engineSources = () => store.state.engineSources;
+export const IN_ENGINE = 'Actif dans le moteur';
+
+/** The brands that already serve a capability there. */
+export function engineBrandsOf(id) {
+  const { brands, used } = engineSources();
+  const { label } = capability(id);
+  return store.state.brands.filter(
+    (item) => brands[item.id]?.includes(label) || used[item.id]?.includes(id),
+  );
+}

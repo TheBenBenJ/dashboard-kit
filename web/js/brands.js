@@ -1,6 +1,6 @@
 /** One brand and all it can bring: iCloud holds mails, an agenda, files and notes. */
 
-import { capability, provider, store } from './api.js';
+import { capability, engineSources, IN_ENGINE, provider, store } from './api.js';
 import { dependsOn, openChore } from './chores.js';
 import { CapabilityPanel, foundOnMachine } from './connect.js';
 import { actionButton, actions, button, heading, list, row } from './dom.js';
@@ -24,6 +24,14 @@ export const preparedOf = ({ ways }) =>
 
 const labelOf = (id) => capability(id).label;
 
+/** What the modules of the program use of a brand: the kit may still plug it in, for its own routines. */
+const usedOf = (id) => engineSources().used[id] ?? [];
+
+/** All that works of a brand without a connection of the kit, by its name on the page. */
+export const engineLabels = (id) => [
+  ...new Set([...(engineSources().brands[id] ?? []), ...usedOf(id).map(labelOf)]),
+];
+
 /** What some services or ways bring, each said once: « Mails, Agenda ». */
 export const broughtBy = (items) =>
   [...new Set(items.map((item) => labelOf(item.capability)))].join(', ');
@@ -43,8 +51,8 @@ export class BrandPanel extends CapabilityPanel {
   /** A brand that does one thing opens on its form: there is nothing to choose. */
   rest() {
     const { ways } = this.brand;
-    const isSimple =
-      ways.length === 1 && !foundOf(this.brand).length && !preparedOf(this.brand).length;
+    const known = [foundOf(this.brand), preparedOf(this.brand), usedOf(this.id)];
+    const isSimple = ways.length === 1 && !known.some((items) => items.length);
     return isSimple && !connectionsOfBrand(this.id).length ? 'form' : 'list';
   }
 
@@ -72,18 +80,33 @@ export class BrandPanel extends CapabilityPanel {
     const isPlugged = (way) =>
       plugged.some((item) => matches(way, { provider: item.provider, settings: item.settings }));
     const others = this.brand.ways.filter((way) => !isPlugged(way));
+    const active = this.activeView();
     this.found = foundOf(this.brand);
     return [
       this.preparedView(),
+      active,
       plugged.length > 0 && list(plugged.map((item) => this.pluggedRow(item))),
       this.foundView(),
-      others.length > 0 && plugged.length > 0 && heading('À ajouter'),
+      others.length > 0 && (active || plugged.length > 0) && heading(this.othersTitle(others)),
       others.length > 0 && list(others.map((way) => this.wayRow(way))),
       plugged.length > 0 &&
         others.length < this.brand.ways.length &&
         actions(button('Brancher un autre compte', () => this.show('choose'))),
       ...this.chores(),
     ];
+  }
+
+  /** What a module uses serves the module alone: the same thing is added for the routines of the kit. */
+  othersTitle(others) {
+    const used = usedOf(this.id);
+    return others.every((way) => used.includes(way.capability)) ? 'Pour tes routines' : 'À ajouter';
+  }
+
+  activeView() {
+    const rows = usedOf(this.id).map((id) =>
+      row({ picture: lookOf(id).mark, title: labelOf(id), texts: [IN_ENGINE] }),
+    );
+    return rows.length > 0 && list(rows);
   }
 
   /** The routines that act on this service: what it allows, besides its screens. */

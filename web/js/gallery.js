@@ -1,7 +1,14 @@
 /** All that fills the dashboard, as squares: the brands plugged in, the person's documents, then all that can be added. */
 
-import { store } from './api.js';
-import { BrandPanel, broughtBy, connectionsOfBrand, foundOf, preparedOf } from './brands.js';
+import { engineSources, store } from './api.js';
+import {
+  BrandPanel,
+  broughtBy,
+  connectionsOfBrand,
+  engineLabels,
+  foundOf,
+  preparedOf,
+} from './brands.js';
 import { searchMachine } from './connect.js';
 import { card, el } from './dom.js';
 import { logoOf, lookOf } from './looks.js';
@@ -26,9 +33,7 @@ function openBrand(item) {
   });
 }
 
-const engineSources = () => store.state.engineSources || { brands: {}, parts: {} };
-const engineLabels = (brandId) => engineSources().brands?.[brandId] || [];
-
+/** A brand the program reads itself: the kit would read it a second time. */
 function openEngineBrand(item, labels) {
   const [{ capability }] = item.ways;
   ui().rkOpenSheetModal({
@@ -86,7 +91,7 @@ const square = (item, { isPlugged = false, text = broughtBy(item.ways) } = {}) =
 /** A part the person fills with their documents: there is no service to plug in. */
 function partSquare({ id, label }) {
   const hasRecords = store.state.connections.some((item) => item.capability === id && item.records);
-  const fromEngine = engineSources().parts?.[id];
+  const fromEngine = engineSources().parts[id];
   const isNew = !hasRecords && !fromEngine;
   return tile({
     name: label,
@@ -167,13 +172,14 @@ const pluggedIn = (item) => ({ isPlugged: true, text: stateOf(connectionsOfBrand
 
 const inEngine = (item) => {
   const labels = engineLabels(item.id);
+  const isRead = item.id in engineSources().brands;
   return tile({
     name: item.name,
     picture: logoOf(item, item.ways[0].capability),
     text: labels.join(', '),
     verb: 'Voir',
     isNew: false,
-    onOpen: () => openEngineBrand(item, labels),
+    onOpen: () => (isRead ? openEngineBrand(item, labels) : openBrand(item)),
   });
 };
 

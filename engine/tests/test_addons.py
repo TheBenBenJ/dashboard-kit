@@ -31,13 +31,13 @@ from api.addon_routes import addon_get_route, addon_post_routes
 from api.section_chat import actions
 from api.screens import menu_screens
 from build_pipeline import themes
-from core.addons import addon_action
+from core.addons import addon_action, services_in_use
 from panels import live
 from build.assemble import assemble_template
 page = assemble_template()
 assert "openTicketModal" not in page and "rkSetAdminMode" in page
 assert addon_get_route("/tickets") is None and not addon_post_routes() and addon_action("create_ticket") is None
-assert live._latest_notifications() == []
+assert live._latest_notifications() == [] and services_in_use() == {{}}
 assert not [name for name in sys.modules if name.startswith("addons.")]
 """
 
@@ -109,6 +109,22 @@ class Elsewhere(unittest.TestCase):
             (module / "actions.py").write_text("ACTIONS = {'water': lambda: 'done'}\n", encoding="utf-8")
             code = "from core.addons import addon_action; assert addon_action('water')() == 'done'"
             self.run_code(code, DASHBOARD_ADDONS=folder, PYTHONDONTWRITEBYTECODE="1")
+
+    def test_the_modules_say_together_which_services_they_use(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            tables = {
+                "garden": "{'notify': lambda: ['ntfy'], 'ai': lambda: []}",
+                "kitchen": "{'notify': lambda: ['ntfy', 'pushover']}",
+            }
+            for name, table in tables.items():
+                (Path(folder) / name).mkdir()
+                (Path(folder) / name / "services.py").write_text(f"SERVICES = {table}\n", encoding="utf-8")
+            code = (
+                f"import addons; addons.__path__[:] = [{folder!r}];"  # those of this Dashboard have their own to say
+                "from core.addons import services_in_use;"
+                "assert services_in_use() == {'notify': ['ntfy', 'pushover'], 'ai': []}, services_in_use()"
+            )
+            self.run_code(code, PYTHONDONTWRITEBYTECODE="1")
 
     def test_the_refresh_pass_runs_the_script_a_module_brings(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
