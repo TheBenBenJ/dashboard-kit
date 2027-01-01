@@ -1,10 +1,11 @@
 """Sports TV live-broadcast collector and replay filter (`xmltvfr.fr` + LFP/ESPN/Jolpica/IJF).
 
 Layout: this file runs the collection (cache, XMLTV fetch, assembly of the result); the work is split by stage into
-`collectors/sports/tv_schedule/`: `model` (constants, data types, pure helpers, shared state), `parsing` (XMLTV
-programmes), `calendars` (official calendars, ESPN), `filters` (live or replay rules), `grid` (per-day grid) and
-`night` (every match of the night, with or without a channel). Each stage is a class extending the previous one, so
-`TvScheduleCollector` keeps the same methods as before the split.
+`collectors/sports/tv_schedule/`: `model` (constants, data types, pure helpers, shared state), `matchups` (whether two
+titles name the same match), `parsing` (XMLTV programmes), `calendars` (official calendars, ESPN), `naming` (the teams
+of a match titled by its competition), `filters` (live or replay rules), `grid` (per-day grid) and `night` (every match
+of the night, with or without a channel). Each stage is a class extending the previous one, so `TvScheduleCollector`
+keeps the same methods as before the split.
 """
 
 from __future__ import annotations

@@ -6,8 +6,11 @@ import datetime
 import re
 import xml.etree.ElementTree as ET
 
+from collectors.sports.tv_schedule.matchups import match_sides
 from collectors.sports.tv_schedule.model import (
+    TEAM_SPORTS,
     XMLTV_DAY_END,
+    NamedMatch,
     ParsedProgram,
     TvScheduleState,
     _fixture_key,
@@ -43,13 +46,15 @@ class ProgramParsing(TvScheduleState):
         if cats[0] == "Sport":
             m = re.match(r"^([^:|]{2,30}?)\s*:\s*([^|]+)$", title)
             if m and m.group(1).strip().lower() in self.sports:
-                title2 = m.group(2).strip()
-                sub2 = re.sub(r"^" + re.escape(title2) + r"\s*[.:]\s*", "", sub, flags=re.I).strip().rstrip(".")
+                sport, title2 = m.group(1).strip(), m.group(2).strip()
+                # « Football. Premier League. 15e journée. »: with the sport in front, the matchday had no competition
+                said_twice = rf"^(?:{re.escape(title2)}|{re.escape(sport)})\s*[.:]\s*"
+                sub2 = re.sub(said_twice, "", sub, flags=re.I).strip().rstrip(".")
                 r = re.match(r"^(.+?\S\s+/\s+\S.*?)\.\s*(.*)$", sub2)
                 return (
-                    ParsedProgram(m.group(1).strip(), r.group(1).strip(), r.group(2).strip(" ."))
+                    ParsedProgram(sport, r.group(1).strip(), r.group(2).strip(" ."))
                     if r
-                    else ParsedProgram(m.group(1).strip(), title2, sub2)
+                    else ParsedProgram(sport, title2, sub2)
                 )
             m = re.match(r"^([^.]{2,30})\.\s*(.*)$", sub)
             if m and m.group(1).strip().lower() in self.sports and re.search(r"\S\s+/\s+\S", title):
@@ -100,6 +105,11 @@ class ProgramParsing(TvScheduleState):
                 re.sub(r"\s+[-–]\s+", " / ", m.group(2).strip()),
                 " · ".join(x for x in (parsed.subtitle, m.group(1).strip()) if x),
             )
+        # « Premier League - Leeds / Everton »: some days the guide puts the competition in front of the teams
+        m = re.match(r"^([^/]{2,40}?)\s+-\s+(\S.*?\s/\s.*)$", parsed.title) if parsed.sport in TEAM_SPORTS else None
+        if m:
+            label = " · ".join(x for x in (parsed.subtitle, m.group(1)) if x)
+            return ParsedProgram(parsed.sport, m.group(2).strip(), label)
         return parsed
 
     def _index_xmltv_metadata(self, xml_root: ET.Element) -> None:
@@ -112,6 +122,8 @@ class ProgramParsing(TvScheduleState):
             parsed, start_dt = self.parse_program(pr), _parse_xmltv_instant(pr.get("start", ""))
             if not parsed or not start_dt:
                 continue
+            if parsed.sport in TEAM_SPORTS and match_sides(parsed.title):
+                self.named_matches.append(NamedMatch(start_dt, parsed.sport, parsed.title))
             key = _fixture_key(parsed.title)
             if key and (key not in self.first_airing or start_dt < self.first_airing[key][0]):
                 self.first_airing[key] = (start_dt, self.channel_names.get(ch_id) or "une autre chaîne")

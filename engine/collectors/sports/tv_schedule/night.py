@@ -19,6 +19,7 @@ from collectors.sports.tv_schedule.model import (
     FETCH_ERRORS,
     LIVE_WINDOW_AFTER,
     LIVE_WINDOW_BEFORE,
+    UNKNOWN_TEAM,
     _parse_xmltv_instant,
     _teams_match,
 )
@@ -114,14 +115,15 @@ class NightMatches(BroadcastGrid):
     """Adds the matches of the night to the grid, and the guide's channels to them."""
 
     def _read_night_match(self, event: dict, league: NightLeague) -> NightMatch | None:
-        """One scoreboard event as a night match, or None (daytime, cancelled, or without two teams)."""
+        """One scoreboard event as a night match, or None (daytime, cancelled, or without two known teams)."""
         kickoff = datetime.datetime.fromisoformat(event["date"].replace("Z", "+00:00")).astimezone(self.paris_tz)
         status = ((event.get("status") or {}).get("type") or {}).get("name")
         if not is_night(kickoff.strftime("%H:%M")) or status in CANCELLED_STATUSES:
             return None
         game = event["competitions"][0]
         sides = {side.get("homeAway"): side.get("team") or {} for side in game.get("competitors") or []}
-        if not all((sides.get(side) or {}).get("displayName") for side in ("home", "away")):
+        names = [(sides.get(side) or {}).get("displayName") for side in ("home", "away")]
+        if not all(names) or UNKNOWN_TEAM in names:
             return None
         competition = league.label or competition_label(game.get("altGameNote") or "")
         return NightMatch(league, kickoff, sides["home"], sides["away"], competition)
@@ -160,6 +162,21 @@ class NightMatches(BroadcastGrid):
             _teams_match(sides[0], away) and _teams_match(sides[1], home)
         )
 
+    def _guide_row(self, days_grid: dict[str, list[dict]], match: NightMatch) -> dict | None:
+        """The row the guide already gave a night match: its channel goes on air a little before the kick-off.
+
+        That can be before the night, or before midnight and so on the day before.
+        """
+        kickoff = match.kickoff.replace(tzinfo=None)
+        for day, items in days_grid.items():
+            for item in items:
+                start = datetime.datetime.fromisoformat(f"{day}T{item['heure']}")
+                on_time = kickoff - LIVE_WINDOW_BEFORE <= start <= kickoff + LIVE_WINDOW_AFTER
+                same_sport = item["sport"].startswith(match.league.sport.split("-")[0])
+                if on_time and same_sport and self._is_same_night_match(item["titre"], match):
+                    return item
+        return None
+
     def _attach_night_channels(self, xml_root: ET.Element, matches: list[NightMatch]) -> None:
         """Give each match the followed channels whose programme names it around its kickoff."""
         for programme in xml_root.iter("programme"):
@@ -185,21 +202,11 @@ class NightMatches(BroadcastGrid):
         matches = [match for match in matches if match.kickoff.date().isoformat() in days_grid]
         self._attach_night_channels(xml_root, matches)
         for match in matches:
-            items = days_grid[match.kickoff.date().isoformat()]
-            listed = next(
-                (
-                    item
-                    for item in items
-                    if is_night(item["heure"])
-                    and item["sport"].startswith(match.league.sport.split("-")[0])
-                    and self._is_same_night_match(item["titre"], match)
-                ),
-                None,
-            )
+            listed = self._guide_row(days_grid, match)
             if listed:
                 listed.setdefault("logos", [match.home.get("logo"), match.away.get("logo")])
                 listed.setdefault("score", None)
             else:
-                items.append(match.to_item())
+                days_grid[match.kickoff.date().isoformat()].append(match.to_item())
         for items in days_grid.values():
             items.sort(key=lambda item: (item["heure"], item["rang"]))
