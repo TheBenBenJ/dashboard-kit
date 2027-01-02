@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-TV_RULES_VERSION = 5  # Bump when live-filtering rules or channel coverage change to invalidate same-day cache.
+TV_RULES_VERSION = 6  # Bump when live-filtering rules or channel coverage change to invalidate same-day cache.
 # Secondary channels merged when their parent broadcaster is configured (production preserves routine-config.json).
 EXTRA_CHANNELS_BY_PARENT: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("bein sports 1", tuple(f"beIN SPORTS MAX {i}" for i in range(4, 11))),
@@ -144,6 +144,8 @@ RX_FRENCH_MONTHS = "|".join(FRENCH_MONTHS)
 DAY_NAMES_FR = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 SPORTS_WITHOUT_CALENDAR = {"ski alpin", "cyclisme", "biathlon", "athlétisme", "natation", "multisports"}
 TEAM_MIN_GAP_HOURS = {"Rugby": 96, "Football": 40, "Handball": 40, "Volley-ball": 40, "Basket-ball": 20, "Basket": 20}
+TEAM_SPORTS = frozenset(TEAM_MIN_GAP_HOURS)  # the sports where `A / B` is two teams, not a race and its round
+UNKNOWN_TEAM = "TBD"  # a team of a final round, on the scoreboards, until the round before is played
 
 NOT_LIVE_TITLE_RE = re.compile(
     r"meilleurs moments|temps forts|best of|\br[ée]sum[ée]s?\b|retour sur|r[ée]trospective|vintage|"
@@ -157,6 +159,7 @@ ZONE_ERRORS = (KeyError, ValueError, OSError)
 
 
 MINUTES_PER_HOUR = 60
+MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 # A live broadcast is kept when it starts within this window around a kickoff (the match then lasts about 100 minutes).
 LIVE_WINDOW_BEFORE = datetime.timedelta(minutes=100)
 LIVE_WINDOW_AFTER = datetime.timedelta(minutes=25)
@@ -193,6 +196,7 @@ GUIDE_DESC_CHARS = 160
 FOLLOWED_NAME_MIN_CHARS = 4  # a followed fighter name shorter than this is ignored
 FOLLOWED_SURNAME_MIN_CHARS = 5  # ... and so is a surname shorter than this
 SIMULCAST_WINDOW_MINUTES = 15  # the same affiche on two channels within this gap is one broadcast
+SIMULCAST_WINDOW = datetime.timedelta(minutes=SIMULCAST_WINDOW_MINUTES)
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,6 +207,36 @@ class EspnLeagueRule:
     pattern: str
     slug: str
     full_coverage: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ScoreboardTeam:
+    """A team of an official scoreboard: its full name, then its short one, and the keys that find it in a title."""
+
+    names: tuple[str, ...]
+    keys: set[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ScoreboardMatch:
+    """A match of an official scoreboard, the home team first."""
+
+    kickoff: datetime.datetime
+    teams: tuple[ScoreboardTeam, ...]
+
+    @property
+    def title(self) -> str:
+        """`Home / Away` as the scoreboard names them; a single name or none while it does not know them both."""
+        return " / ".join(team.names[0] for team in self.teams if team.names)
+
+
+@dataclass(frozen=True, slots=True)
+class NamedMatch:
+    """A programme of the guide, on any channel, whose title names two teams."""
+
+    start: datetime.datetime
+    sport: str
+    title: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -284,9 +318,28 @@ def _fold(text: str | None) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", (text or "").lower()) if unicodedata.category(c) != "Mn")
 
 
+def _english_name(name: str) -> str:
+    """How the scoreboards write a team that has a name of its own in French (« Espagne »: `spain`), else ""."""
+    return ENGLISH_TEAM_NAMES.get(re.sub(r"[-'’\s]+", " ", _fold(name)).strip(), "")
+
+
 def _xmltv_clock(raw: str) -> str:
     """HH:MM of an XMLTV instant (YYYYMMDDHHMMSS +ZZZZ), without converting it."""
     return raw[XMLTV_DAY_END:XMLTV_HOUR_END] + ":" + raw[XMLTV_HOUR_END:XMLTV_MINUTE_CHARS]
+
+
+def _clock_minutes(clock: str) -> int:
+    """Minutes since midnight of an HH:MM time."""
+    return int(clock[:2]) * MINUTES_PER_HOUR + int(clock[CLOCK_MINUTES_START:])
+
+
+def _last_end(start_minute: int, *ends: str) -> str:
+    """The latest end (HH:MM) of a broadcast started at that minute, even past midnight; "" when none is given."""
+    return max(
+        (end for end in ends if end),
+        key=lambda end: (_clock_minutes(end) - start_minute) % MINUTES_PER_DAY,
+        default="",
+    )
 
 
 def _xmltv_day(raw: str) -> str:
@@ -373,23 +426,21 @@ def _extract_event_dates(desc: str, ref: datetime.date) -> list[tuple[datetime.d
     return [(d, kind) for d, kind in found if d is not None]
 
 
+def _close_words(x: str, y: str) -> bool:
+    """Whether two single words are one name in two forms (prefix or near-prefix of a long enough word)."""
+    if " " in x or " " in y or len(x) < TEAM_KEY_MIN_CHARS or len(y) < TEAM_KEY_MIN_CHARS:
+        return False
+    prefix = next((i for i, (u, v) in enumerate(zip(x, y)) if u != v), min(len(x), len(y)))
+    return (
+        x.startswith(y)
+        or y.startswith(x)
+        or (prefix >= TEAM_KEY_PREFIX_MIN_CHARS and prefix >= TEAM_KEY_PREFIX_MIN_SHARE * min(len(x), len(y)))
+    )
+
+
 def _teams_match(keys_a: set[str], keys_b: set[str]) -> bool:
     """Return True if two normalized team-key sets refer to the same team."""
-    if keys_a & keys_b:
-        return True
-
-    def close(x: str, y: str) -> bool:
-        """Whether two single-word keys are the same word (prefix or near-prefix of a long enough word)."""
-        if " " in x or " " in y or len(x) < TEAM_KEY_MIN_CHARS or len(y) < TEAM_KEY_MIN_CHARS:
-            return False
-        prefix = next((i for i, (u, v) in enumerate(zip(x, y)) if u != v), min(len(x), len(y)))
-        return (
-            x.startswith(y)
-            or y.startswith(x)
-            or (prefix >= TEAM_KEY_PREFIX_MIN_CHARS and prefix >= TEAM_KEY_PREFIX_MIN_SHARE * min(len(x), len(y)))
-        )
-
-    return any(close(x, y) for x in keys_a for y in keys_b)
+    return bool(keys_a & keys_b) or any(_close_words(x, y) for x in keys_a for y in keys_b)
 
 
 def _normalized_title(parsed: ParsedProgram) -> str:
@@ -427,7 +478,7 @@ class TvScheduleState:
 
         self.lfp = lfp
         self.channel_names: dict[str | None, str] = {}
-        self.espn_cache: dict[tuple[str, datetime.date], list | None] = {}
+        self.espn_cache: dict[tuple[str, datetime.date], list[ScoreboardMatch] | None] = {}
         self.espn_seasons: dict[str, tuple[datetime.datetime, datetime.datetime]] = {}
         self.mma_agenda: list[str] = []
         self.mma_followed: list[str] = []
@@ -438,6 +489,8 @@ class TvScheduleState:
         self.tennis_tournaments: dict[str, list[str]] = {}
         self.judo_competitions: list[tuple[str, str, str]] = []
         self.first_airing: dict[str | None, tuple[datetime.datetime, str]] = {}
+        self.named_matches: list[NamedMatch] = []
+        self.talk_shows: list[dict] = []  # the rows that talk about a team sport instead of showing it
         self.matchdays: dict[tuple[str, str], list[tuple[int, datetime.datetime]]] = {}
         self.replay_marking_sources: set[tuple[str | None, str, str]] = set()
         self.discarded: list[DiscardedProgram] = []

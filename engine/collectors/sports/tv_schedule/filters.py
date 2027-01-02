@@ -6,12 +6,8 @@ import datetime
 import re
 import xml.etree.ElementTree as ET
 
-from collectors.sports.tv_schedule.calendars import ReferenceCalendars
 from collectors.sports.tv_schedule.model import (
     DAY_NAMES_FR,
-    ESPN_LEAGUES,
-    ESPN_LOOKAHEAD_DAYS,
-    ESPN_LOOKBACK_DAYS,
     F1_NEARBY_SESSION_SECONDS,
     FIRST_WEEKEND_WEEKDAY,
     FRENCH_CITIES_EN,
@@ -37,10 +33,11 @@ from collectors.sports.tv_schedule.model import (
     _teams_match,
     _xmltv_clock,
 )
+from collectors.sports.tv_schedule.naming import MatchNaming
 from core.tv_evenings import is_night
 
 
-class LiveFilter(ReferenceCalendars):
+class LiveFilter(MatchNaming):
     """Applies the calendar, time-of-day and dated-broadcast rules to one parsed program."""
 
     def _is_mma_selected(self, start_raw: str, title: str, sub: str, desc: str) -> bool:
@@ -93,18 +90,13 @@ class LiveFilter(ReferenceCalendars):
         if sport == "Formule 1" and self.f1_sessions:
             return self._check_f1_calendar(text, dt)
 
-        rule = next((r for r in ESPN_LEAGUES if r.sport == sport and re.search(r.pattern, text)), None)
-        if not rule or (
-            re.search(r"f[ée]minin|women|\bu ?\d\d\b|espoirs", text) and not re.search(r"wchampions|u\d\d", rule.slug)
-        ):
+        rule = self._scoreboard_rule(sport, text)
+        if not rule:
             return None, False
 
-        evs = {
-            k: self._fetch_espn_events(rule.slug, (dt + datetime.timedelta(days=k)).date())
-            for k in range(-ESPN_LOOKBACK_DAYS, ESPN_LOOKAHEAD_DAYS)
-        }
+        evs = self._scoreboard_days(rule, dt)
         all_evs = [x for v in evs.values() for x in (v or [])]
-        on_time = [ko for ko, _ in all_evs if ko - LIVE_WINDOW_BEFORE <= dt <= ko + LIVE_WINDOW_AFTER]
+        on_time = [e for e in all_evs if e.kickoff - LIVE_WINDOW_BEFORE <= dt <= e.kickoff + LIVE_WINDOW_AFTER]
         season = self.espn_seasons.get(rule.slug)
         covered = (
             rule.full_coverage
@@ -117,7 +109,7 @@ class LiveFilter(ReferenceCalendars):
         sides = [self._team_keys_from_guide(x) for x in re.split(r"\s+[/\-–]\s+", title)]
         if "multiplex" not in title.lower() and len(sides) == 2 and all(sides):
             found = None
-            for ko, teams in all_evs:
+            for ko, teams in ((e.kickoff, [team.keys for team in e.teams]) for e in all_evs):
                 if len(teams) == 2 and (
                     (_teams_match(sides[0], teams[0]) and _teams_match(sides[1], teams[1]))
                     or (_teams_match(sides[0], teams[1]) and _teams_match(sides[1], teams[0]))

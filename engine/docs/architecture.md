@@ -53,7 +53,7 @@ Each bounded context of more than one module is a package of `build/` (paths bel
 
 | Collector | Modules |
 |---|---|
-| `tv_schedule.py` (imported by `web.py`) | `sports/tv_schedule/`: `model.py` (constants, data types, pure parsing helpers, shared state), `parsing.py` (XMLTV `<programme>` reading), `filters.py` (live broadcast or replay), `grid.py` (per-day grid: duplicates, LFP injection, clashes, caps), `calendars.py` (official calendars, ESPN scoreboard) |
+| `tv_schedule.py` (imported by `web.py`) | `sports/tv_schedule/`: `model.py` (constants, data types, pure parsing helpers, shared state), `matchups.py` (whether two titles name the same match, pure), `parsing.py` (XMLTV `<programme>` reading), `calendars.py` (official calendars, ESPN scoreboard), `naming.py` (the teams of a match the guide titles by its competition), `filters.py` (live broadcast or replay), `grid.py` (per-day grid: one row per match, LFP injection, clashes, caps), `night.py` (matches of the night) |
 | `lineups.py` | `sports/lineups/`: `seams.py` (outside-world seams the tests patch), `model.py` (constants, URLs, vocabulary, shapes), `official.py` (schedule, rosters, official match sheets), `press.py` (probable lineups: Rue des joueurs, club squad, press, local model), `text.py` (names, press lines, formations) |
 | `football.py` | `sports/football/`: `seams.py` (outside-world seams the tests patch), `model.py` (constants, league tables, flag codes), `logos.py` (`logos-equipes.json`), `bleus_f1.py` (Bleus, Formula 1), `mma.py` (UFC and PFL nights) |
 | shared | `shared/incident_log.py` (trace of a source failure a collector recovers from) |

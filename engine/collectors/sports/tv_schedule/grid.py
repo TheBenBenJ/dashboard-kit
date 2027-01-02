@@ -9,25 +9,28 @@ from dataclasses import dataclass
 from typing import Any
 
 from collectors.sports.tv_schedule.filters import LiveFilter
+from collectors.sports.tv_schedule.matchups import match_sides, same_match
 from collectors.sports.tv_schedule.model import (
-    CLOCK_MINUTES_START,
     DEFAULT_MAX_ITEMS_PER_DAY,
     GUIDE_DESC_CHARS,
     ISO_DAY_START,
     ISO_MONTH_END,
     ISO_MONTH_START,
     LFP_SLOT_MINUTES,
-    MINUTES_PER_HOUR,
     SIMULCAST_WINDOW_MINUTES,
     TEAM_MIN_GAP_HOURS,
+    TEAM_SPORTS,
     XMLTV_DAY_END,
     XMLTV_MINUTE_CHARS,
     DiscardedProgram,
     ParsedProgram,
+    _clock_minutes,
+    _last_end,
     _normalized_title,
     _xmltv_clock,
     _xmltv_day,
 )
+from collectors.sports.tv_schedule.naming import is_match_without_teams
 from core.owner import owner
 
 
@@ -96,6 +99,18 @@ class FollowedTeamMatch:
         }
 
 
+def _end_clock(programme: ET.Element) -> str:
+    """The end (HH:MM) of a programme, "" when the guide leaves it out."""
+    stop = programme.get("stop", "")
+    return _xmltv_clock(stop) if len(stop) >= XMLTV_MINUTE_CHARS else ""
+
+
+def _is_talk_show(programme: ET.Element, parsed: ParsedProgram) -> bool:
+    """Whether a programme talks about a team sport: it names no teams, and its title is not that of a match."""
+    nameless = parsed.sport in TEAM_SPORTS and not match_sides(parsed.title)
+    return nameless and not is_match_without_teams(programme, parsed)
+
+
 class BroadcastGrid(LiveFilter):
     """Builds the per-day list of live broadcasts from the filtered XMLTV programs."""
 
@@ -119,15 +134,16 @@ class BroadcastGrid(LiveFilter):
         """
         start_raw = pr.get("start", "")
         norm_title = _normalized_title(parsed)
-        cur_min = int(time_str[:2]) * MINUTES_PER_HOUR + int(time_str[CLOCK_MINUTES_START:])
+        item = previous["item"]
         if (
             previous["jour"] == day_iso
-            and abs(cur_min - previous["min"]) <= SIMULCAST_WINDOW_MINUTES
-            and channel not in previous["item"]["chaine"]
+            and abs(_clock_minutes(time_str) - previous["min"]) <= SIMULCAST_WINDOW_MINUTES
+            and channel not in item["chaine"].split(", ")  # whole names: « Canal+ » is not « Canal+ Foot »
         ):
-            previous["item"]["chaine"] += ", " + channel
-            if not previous["item"]["sous_titre"] and parsed.subtitle:
-                previous["item"]["sous_titre"] = parsed.subtitle
+            item["chaine"] += ", " + channel
+            item["fin"] = _last_end(previous["min"], item["fin"], _end_clock(pr))
+            if item["sous_titre"].lower() in parsed.subtitle.lower():  # the matchday, when only one channel gives it
+                item["sous_titre"] = parsed.subtitle
             return True
         is_second_session = (
             " / " not in norm_title
@@ -149,15 +165,27 @@ class BroadcastGrid(LiveFilter):
         )
         return True
 
+    def _same_match_on_air(
+        self, seen: dict[str, dict], parsed: ParsedProgram, day_iso: str, time_str: str
+    ) -> dict | None:
+        """The kept programme of this match at this hour, when its channel writes the teams in another way."""
+        if parsed.sport not in TEAM_SPORTS:
+            return None
+        minute = _clock_minutes(time_str)
+        for kept in seen.values():
+            together = kept["jour"] == day_iso and abs(minute - kept["min"]) <= SIMULCAST_WINDOW_MINUTES
+            if together and kept["item"]["sport"] == parsed.sport and same_match(kept["item"]["titre"], parsed.title):
+                return kept
+        return None
+
     def _grid_item(
         self, pr: ET.Element, parsed: ParsedProgram, channel: str, time_str: str, desc: str, featured_terms: list[str]
     ) -> dict:
         """Build one grid entry (wire keys read by the front) from a programme element."""
-        stop_raw = pr.get("stop", "")
         full_text = (parsed.title + " " + parsed.subtitle + " " + desc).lower()
         return GridItem(
             start=time_str,
-            end=_xmltv_clock(stop_raw) if len(stop_raw) >= XMLTV_MINUTE_CHARS else "",
+            end=_end_clock(pr),
             channel=channel,
             title=parsed.title,
             subtitle=parsed.subtitle,
@@ -188,6 +216,7 @@ class BroadcastGrid(LiveFilter):
             if day_iso not in days_grid:
                 continue
             time_str, desc = _xmltv_clock(start_raw), (pr.findtext("desc") or "").strip()
+            parsed = self._with_its_teams(pr, parsed, desc)
             is_l1 = self._is_ligue1_program(parsed)
             if is_l1:
                 time_str = self._match_ligue1_kickoff(parsed.title, start_raw) or ""
@@ -202,17 +231,15 @@ class BroadcastGrid(LiveFilter):
 
             norm_title = _normalized_title(parsed)
             dedup_key = norm_title + ("" if " / " in norm_title else "|" + parsed.subtitle.lower())
-            if dedup_key in seen and self._merge_or_discard_duplicate(
-                seen[dedup_key], pr, parsed, day_iso, time_str, channel
-            ):
+            previous = self._same_match_on_air(seen, parsed, day_iso, time_str) or seen.get(dedup_key)
+            if previous and self._merge_or_discard_duplicate(previous, pr, parsed, day_iso, time_str, channel):
+                seen.setdefault(dedup_key, previous)  # its replays can carry this spelling
                 continue
 
             item = self._grid_item(pr, parsed, channel, time_str, desc, featured_terms)
-            seen[dedup_key] = {
-                "jour": day_iso,
-                "min": int(time_str[:2]) * MINUTES_PER_HOUR + int(time_str[CLOCK_MINUTES_START:]),
-                "item": item,
-            }
+            if _is_talk_show(pr, parsed):
+                self.talk_shows.append(item)
+            seen[dedup_key] = {"jour": day_iso, "min": _clock_minutes(time_str), "item": item}
             days_grid[day_iso].append(item)
             if is_conf or is_l1:
                 confirmed.add(id(item))
@@ -308,13 +335,17 @@ class BroadcastGrid(LiveFilter):
         return {d: [x for x in days_grid[d] if id(x) not in dropped] for d in display_days}
 
     def _sort_and_cap_days(self, days_grid: dict[str, list[dict]]) -> None:
+        """Sort each day; over the daily limit, a talk show leaves before a match, then what is not featured.
+
+        On a full Saturday, the talk shows of the afternoon took the place of the matches of the evening.
+        """
         cap = self.cfg.get("max_par_jour", DEFAULT_MAX_ITEMS_PER_DAY)
+        talk_shows = {id(item) for item in self.talk_shows}
         for items in days_grid.values():
             items.sort(key=lambda x: (x["heure"], x["rang"]))
             if len(items) > cap:
-                head = [x for x in items if x["vedette"]][:cap]
-                rest = [x for x in items if not x["vedette"]][: max(0, cap - len(head))]
-                items[:] = sorted(head + rest, key=lambda x: x["heure"])
+                kept = sorted(items, key=lambda x: (id(x) in talk_shows, not x["vedette"]))[:cap]
+                items[:] = sorted(kept, key=lambda x: x["heure"])
 
     def _collect_followed_team_matches(self, xml_root: ET.Element) -> list[dict]:
         club = owner().club
@@ -340,7 +371,7 @@ class BroadcastGrid(LiveFilter):
             if self._not_live_reason(pr, parsed, (pr.findtext("desc") or "").strip(), start_raw, time_str, day_iso)[0]:
                 continue
             key = (day_iso, re.sub(r"\s*[-/]\s*", " / ", parsed.title.lower()))
-            if key in seen:
+            if key in seen or any(x["date"] == day_iso and same_match(x["titre"], parsed.title) for x in matches):
                 continue
             seen.add(key)
             matches.append(

@@ -11,17 +11,30 @@ from collectors.shared.incident_log import report_incident
 from collectors.sports.tv_schedule.model import (
     CACHE_ERRORS,
     DEFAULT_DISPLAY_DAYS,
-    ENGLISH_TEAM_NAMES,
+    ESPN_LEAGUES,
+    ESPN_LOOKAHEAD_DAYS,
+    ESPN_LOOKBACK_DAYS,
     FETCH_ERRORS,
     FETCH_TIMEOUT_S,
     FOLLOWED_NAME_MIN_CHARS,
     FOLLOWED_SURNAME_MIN_CHARS,
     SHORT_FETCH_TIMEOUT_S,
+    UNKNOWN_TEAM,
+    EspnLeagueRule,
+    ScoreboardMatch,
+    ScoreboardTeam,
+    _english_name,
     _extract_followed_names,
     _fold,
 )
 from collectors.sports.tv_schedule.parsing import ProgramParsing
 from core.paths import store_path
+
+
+def _known_names(team: dict) -> tuple[str, ...]:
+    """The full name then the short one of a scoreboard team; nothing for a team that is not known yet."""
+    names = (team.get("displayName"), team.get("shortDisplayName"))
+    return tuple(name for name in names if name and name != UNKNOWN_TEAM)
 
 
 class ReferenceCalendars(ProgramParsing):
@@ -199,10 +212,38 @@ class ReferenceCalendars(ProgramParsing):
         return out
 
     def _team_keys_from_guide(self, name: str) -> set[str]:
-        normalized = re.sub(r"[-'’\s]+", " ", _fold(name)).strip()
-        return set(self.lfp.team_keys(name)) | set(self.lfp.team_keys(ENGLISH_TEAM_NAMES.get(normalized, "")))
+        return set(self.lfp.team_keys(name)) | set(self.lfp.team_keys(_english_name(name)))
 
-    def _fetch_espn_events(self, slug: str, day: datetime.date) -> list | None:
+    def _scoreboard_rule(self, sport: str, text: str) -> EspnLeagueRule | None:
+        """The scoreboard of the competition named by a programme, None for the women's and youth ones it leaves out."""
+        rule = next((r for r in ESPN_LEAGUES if r.sport == sport and re.search(r.pattern, text)), None)
+        other_teams = re.search(r"f[ée]minin|women|\bu ?\d\d\b|espoirs", text)
+        return None if rule and other_teams and not re.search(r"wchampions|u\d\d", rule.slug) else rule
+
+    def _scoreboard_days(
+        self, rule: EspnLeagueRule, moment: datetime.datetime
+    ) -> dict[int, list[ScoreboardMatch] | None]:
+        """The matches of a competition around a broadcast, by offset in days; None for a day that cannot be read."""
+        return {
+            k: self._fetch_espn_events(rule.slug, (moment + datetime.timedelta(days=k)).date())
+            for k in range(-ESPN_LOOKBACK_DAYS, ESPN_LOOKAHEAD_DAYS)
+        }
+
+    def _read_scoreboard_match(self, event: dict) -> ScoreboardMatch:
+        """One scoreboard event, with the names a text or a title can give its teams."""
+        sides = sorted(
+            (side for side in event["competitions"][0]["competitors"] if side.get("team")),
+            key=lambda side: side.get("homeAway") != "home",
+        )
+        return ScoreboardMatch(
+            kickoff=datetime.datetime.fromisoformat(event["date"].replace("Z", "+00:00")),
+            teams=tuple(
+                ScoreboardTeam(names=_known_names(side["team"]), keys=self._team_keys_from_espn(side["team"]))
+                for side in sides
+            ),
+        )
+
+    def _fetch_espn_events(self, slug: str, day: datetime.date) -> list[ScoreboardMatch] | None:
         key = (slug, day)
         if key not in self.espn_cache:
             try:
@@ -219,14 +260,7 @@ class ReferenceCalendars(ProgramParsing):
                         datetime.datetime.fromisoformat(lg["calendarEndDate"].replace("Z", "+00:00")),
                     )
                 self.espn_cache[key] = [
-                    (
-                        datetime.datetime.fromisoformat(e["date"].replace("Z", "+00:00")),
-                        [
-                            self._team_keys_from_espn(x["team"])
-                            for x in e["competitions"][0]["competitors"]
-                            if x.get("team")
-                        ],
-                    )
+                    self._read_scoreboard_match(e)
                     for e in data.get("events", [])
                     if e.get("date") and e.get("competitions")
                 ]

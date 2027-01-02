@@ -24,6 +24,14 @@ Collects the public web data of the page without any account: market quotes, new
    scoreboards (`collectors/sports/tv_schedule/night.py`, `NIGHT_LEAGUES`), with the followed channel when the guide
    names it. Tennis and combat sports come from the guide only. The build regroups the days into evenings
    (`core/tv_evenings.py`, pure) for the « Télé » part of Sport.
+   A match is one row with all its channels, although the guide writes it in several ways:
+   - two channels spell a club differently (« Leeds », « Leeds United »): `matchups.py` compares the names word by
+     word, within 15 minutes;
+   - a channel only says « Football : Premier League », often from the afternoon of the match on: `naming.py` takes the
+     teams from the official scoreboard, when a single match starts at that hour or when the description names both
+     teams. Otherwise (multiplex, text that quotes famous clubs at random) the competition stays as the title.
+   Over the daily limit (`max_par_jour`), the talk shows leave first: the guide never puts the sport in front of their
+   title (« NBA Extra »), and always does for a match without its teams (« Basket-ball : NBA »).
 
 ## Outputs
 - `data/stores/web-data.json`: `cours` (`Quote`, with its `historique`: `QuoteHistory`, read by
@@ -46,6 +54,7 @@ Collects the public web data of the page without any account: market quotes, new
 - A night league that fails is journaled (`tv`) and left out; the guide and the other leagues stay.
 
 ## Tests
-- `tests/test_tv_night_matches.py`, `tests/test_tv_tab.py`, `tests/test_collector_tv_schedule.py`.
+- `tests/test_tv_night_matches.py`, `tests/test_tv_tab.py`, `tests/test_collector_tv_schedule.py`,
+  `tests/test_tv_same_match.py` (one row per match).
 - `tests/test_sport_articles.py` (the choice of the articles), `tests/test_build_site.py` (the blocks they become).
 - `tests/test_collector_web.py`, `tests/test_market_series.py`, `tests/test_market_periods.py`.

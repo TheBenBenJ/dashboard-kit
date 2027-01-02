@@ -368,7 +368,7 @@ class TvScheduleCharacterizationTests(unittest.TestCase):
     def test_full_pass_with_lfp_and_calendars(self) -> None:
         result = self._run_pass()
         self.assertEqual(result["regles"], tv_schedule.TV_RULES_VERSION)
-        self.assertEqual(digest(result), "e92f0eefc4854af7")
+        self.assertEqual(digest(result), "1e3c1f136b292ee8")
 
     def test_grid_items_keep_the_wire_key_order(self) -> None:
         result = self._run_pass()
@@ -387,7 +387,7 @@ class TvScheduleCharacterizationTests(unittest.TestCase):
             seed_agenda=False,
             corrupt_cache=True,
         )
-        self.assertEqual(digest(result), "debac952841c3591")
+        self.assertEqual(digest(result), "2e4054934e3b1558")
         recorded = {call.args for call in self.record_incident.call_args_list}
         self.assertEqual(
             recorded,
