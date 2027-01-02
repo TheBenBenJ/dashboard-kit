@@ -27,6 +27,7 @@ import test_brief_data_baseline  # noqa: E402, F401  (isolates DASHBOARD_DATA be
 
 import build_site  # noqa: E402
 from build_pipeline import bank  # noqa: E402
+from core import dates_fr  # noqa: E402
 
 GOLDEN = Path(__file__).resolve().parent / "golden" / "bank_balances.json"
 
@@ -57,7 +58,10 @@ def render(day_count: int, blocks: list[dict[str, Any]] | None) -> list[dict[str
         path.write_text(json.dumps({"jours": _days_map(day_count)}), encoding="utf-8")
         theme = {"id": "budget", "blocs": blocks}
         fake = types.SimpleNamespace(themes=[theme], balances_loaded=False)
-        with mock.patch.object(bank, "store_path", lambda name: path):
+        with (
+            mock.patch.object(bank, "store_path", lambda name: path),
+            mock.patch.object(dates_fr, "paris_today", return_value=datetime.date(2026, 11, 24)),
+        ):
             build_site.DashboardBuilder.attach_bank_balances(fake)
     return json.loads(json.dumps({"blocs": theme["blocs"], "loaded": fake.balances_loaded}))
 

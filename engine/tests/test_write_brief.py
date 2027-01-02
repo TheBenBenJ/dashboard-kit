@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 os.environ["DASHBOARD_CONFIG"] = str(ROOT / "fixtures" / "config")  # the settings of an invented person
 sys.path.insert(0, str(ROOT))
 
+from core import dates_fr  # noqa: E402
 from write_brief_parts import context as context_module  # noqa: E402
 from write_brief_parts import (  # noqa: E402
     day_data,
@@ -251,13 +252,14 @@ class WriteBriefHelpersTests(unittest.TestCase):
 
     def test_date_helpers_keep_their_current_output(self) -> None:
         ctx = make_context()
-        self.assertEqual(generated_text.format_day_label(ctx.today), "Mardi 24\u00a0novembre")
-        self.assertEqual(generated_text.format_french_time("17:15"), "17\u00a0h\u00a015")
-        self.assertEqual(
-            generated_text.format_clear_date(ctx, "2026-11-24T17:15", include_time=True),
-            "aujourd'hui, 17\u00a0h\u00a015",
-        )
-        self.assertEqual(generated_text.relative_date(ctx, ctx.today + datetime.timedelta(days=1)), "demain")
+        with mock.patch.object(dates_fr, "paris_today", return_value=ctx.today):
+            self.assertEqual(generated_text.format_day_label(ctx.today), "Mardi 24\u00a0novembre")
+            self.assertEqual(generated_text.format_french_time("17:15"), "17\u00a0h\u00a015")
+            self.assertEqual(
+                generated_text.format_clear_date(ctx, "2026-11-24T17:15", include_time=True),
+                "aujourd'hui, 17\u00a0h\u00a015",
+            )
+            self.assertEqual(generated_text.relative_date(ctx, ctx.today + datetime.timedelta(days=1)), "demain")
 
     def test_json_reader_keeps_defaults_and_utf8_output(self) -> None:
         path = Path(self._directory.name) / "sample.json"
@@ -323,6 +325,7 @@ class WriteBriefHelpersTests(unittest.TestCase):
                     mock.patch.object(module.local_ai, "STATS", {"appels": 3, "echecs": 0, "secondes": 1.0}),
                     mock.patch.object(module, "store_path", lambda name, ensure=False: daily_file_path),
                     mock.patch.object(module, "cache_path", lambda name, ensure=False: cache_file),
+                    mock.patch.object(dates_fr, "paris_today", return_value=now.date()),
                     # no Mac relay in this pass: the messages' items stay empty whatever the machine holds
                     mock.patch.object(message_pipeline, "mac_relay_path", lambda name: folder / name),
                     contextlib.redirect_stdout(out),

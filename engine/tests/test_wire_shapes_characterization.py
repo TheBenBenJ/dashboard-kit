@@ -30,7 +30,7 @@ from api.home import batteries as home_batteries  # noqa: E402
 from api.home import kit as home_kit  # noqa: E402
 from collectors import garmin, strava  # noqa: E402
 from collectors.sports.lineups import press  # noqa: E402
-from core import batteries, lfp  # noqa: E402
+from core import batteries, dates_fr, lfp  # noqa: E402
 from write_brief_parts import bank_section, mail_rules, news_pipeline, sports_pipeline, sports_section  # noqa: E402
 from write_brief_parts.context import RunContext  # noqa: E402
 
@@ -305,9 +305,10 @@ class WireShapeCharacterizationTests(unittest.TestCase):
     def test_every_scenario_matches_its_frozen_text(self) -> None:
         golden = json.loads(GOLDEN_FILE.read_text(encoding="utf-8"))
         self.assertEqual(sorted(golden), sorted(SCENARIOS))
-        for name, scenario in SCENARIOS.items():
-            with self.subTest(name):
-                self.assertEqual(scenario(), golden[name])
+        with mock.patch.object(dates_fr, "paris_today", return_value=datetime.date(2026, 11, 25)):
+            for name, scenario in SCENARIOS.items():
+                with self.subTest(name):
+                    self.assertEqual(scenario(), golden[name])
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ for _path in (str(TESTS_DIR), str(TESTS_DIR.parent)):
 
 import test_write_brief  # noqa: E402
 
+from core import dates_fr  # noqa: E402
 from write_brief_parts import day_data, mail_pipeline, sports_pipeline  # noqa: E402
 from write_brief_parts.context import RunContext  # noqa: E402
 
@@ -285,9 +286,10 @@ def sports_scenarios(module: Any) -> dict[str, Any]:
 
 def scenarios(module: Any) -> dict[str, Any]:
     """Run every scenario under a frozen clock and return a JSON-able dict."""
-    bank = {name: run_bank(module, files) for name, files in BANK_FILES.items()}
-    series = series_scenarios(module)
-    sports = sports_scenarios(module)
+    with mock.patch.object(dates_fr, "paris_today", return_value=NOW.date()):
+        bank = {name: run_bank(module, files) for name, files in BANK_FILES.items()}
+        series = series_scenarios(module)
+        sports = sports_scenarios(module)
     return json.loads(json.dumps({"bank": bank, "series": series, "sports": sports}, ensure_ascii=False))
 
 

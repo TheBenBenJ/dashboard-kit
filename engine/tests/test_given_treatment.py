@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from api.write import health as writes  # noqa: E402
 from build.health import treatments  # noqa: E402
 from build_pipeline import themes  # noqa: E402
-from core import around  # noqa: E402
+from core import around, dates_fr  # noqa: E402
 from core.given_treatment import list_change, treatments_store  # noqa: E402
 
 TODAY = datetime.date(2026, 12, 24)
@@ -114,13 +114,14 @@ class PrescriptionTests(Given):
         self.assertIsNone(prescription["date_complete"])
 
     def test_the_header_only_speaks_of_prescriptions_that_exist(self) -> None:
-        block, _ = treatments.treatment_blocks(self.state(medicine(left=2)))
-        assert block is not None
-        self.assertEqual(block["tete"]["texte"], ["Produit A : dernière prise sam.\xa026\xa0déc."])
-        known = self.state(medicine(left=2, until="2027-06-01", prescriber="Dr Un"))
-        block, _ = treatments.treatment_blocks(known)
-        assert block is not None
-        self.assertIn("Produit A : Dr Un, jusqu'au mar.\xa01er\xa0juin\xa02027.", block["tete"]["texte"][1])
+        with mock.patch.object(dates_fr, "paris_today", return_value=TODAY):
+            block, _ = treatments.treatment_blocks(self.state(medicine(left=2)))
+            assert block is not None
+            self.assertEqual(block["tete"]["texte"], ["Produit A : dernière prise sam.\xa026\xa0déc."])
+            known = self.state(medicine(left=2, until="2027-06-01", prescriber="Dr Un"))
+            block, _ = treatments.treatment_blocks(known)
+            assert block is not None
+            self.assertIn("Produit A : Dr Un, jusqu'au mar.\xa01er\xa0juin\xa02027.", block["tete"]["texte"][1])
 
     def test_the_dossier_leaves_out_what_is_unknown(self) -> None:
         _, dossier = treatments.treatment_blocks(self.state(medicine(until="2027-06-01", prescriber="Dr Un")))
