@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from core import dates_fr  # noqa: E402
 from core.dates_fr import date_fr as _date_fr  # noqa: E402
 
 GOLDEN = ROOT / "tests" / "golden" / "build_shapes_final.json"
@@ -571,7 +572,8 @@ CASES: dict[str, Callable[[], Any]] = {
 
 def snapshot() -> dict[str, Any]:
     """Every case's output, as JSON-ready data."""
-    return {name: json.loads(json.dumps(run(), ensure_ascii=False, default=str)) for name, run in CASES.items()}
+    with mock.patch.object(dates_fr, "paris_today", return_value=TODAY):
+        return {name: json.loads(json.dumps(run(), ensure_ascii=False, default=str)) for name, run in CASES.items()}
 
 
 class BuildShapesFinalTests(unittest.TestCase):

@@ -8,6 +8,7 @@ Regenerate deliberately with `python3 -I tests/test_wealth_characterization.py -
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import sys
@@ -23,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import build.wealth as wealth  # noqa: E402
+from core import dates_fr  # noqa: E402
 
 GOLDEN = ROOT / "tests" / "golden" / "wealth_themes.json"
 
@@ -138,6 +140,7 @@ def render_all(day: str = "2026-11-24", with_car: bool = True) -> dict[str, Any]
             mock.patch.object(wealth, "CONFIG", _config()),
             mock.patch.object(wealth, "DAY_DATA", {"date": day}),
             mock.patch.object(wealth, "store_path", lambda name: car_file),
+            mock.patch.object(dates_fr, "paris_today", return_value=datetime.date(2026, 11, 24)),
         ):
             themes = [wealth.build_loan_theme(), wealth.build_wealth_theme()]
             remaining = wealth.remaining_mortgage_principal()

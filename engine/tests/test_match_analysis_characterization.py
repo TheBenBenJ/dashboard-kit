@@ -22,6 +22,7 @@ for _path in (str(TESTS_DIR), str(TESTS_DIR.parent)):
 
 import test_write_brief  # noqa: E402
 
+from core import dates_fr  # noqa: E402
 from write_brief_parts import sports_pipeline  # noqa: E402
 from write_brief_parts.context import RunContext  # noqa: E402
 
@@ -105,10 +106,12 @@ class TestMatchAnalysis(unittest.TestCase):
         test_write_brief.WriteBriefHelpersTests.tearDownClass.__func__(cls)  # type: ignore[attr-defined]
 
     def test_matches_golden(self) -> None:
-        self.assertEqual(scenarios(self.module), json.loads(GOLDEN.read_text(encoding="utf-8")))
+        with mock.patch.object(dates_fr, "paris_today", return_value=TODAY):
+            self.assertEqual(scenarios(self.module), json.loads(GOLDEN.read_text(encoding="utf-8")))
 
     def test_matches_golden_key_order_included(self) -> None:
-        written = json.dumps(scenarios(self.module), ensure_ascii=False, indent=1)
+        with mock.patch.object(dates_fr, "paris_today", return_value=TODAY):
+            written = json.dumps(scenarios(self.module), ensure_ascii=False, indent=1)
         self.assertEqual(written, GOLDEN.read_text(encoding="utf-8"))
 
 

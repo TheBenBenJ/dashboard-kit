@@ -18,7 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from core import lfp  # noqa: E402
+from core import dates_fr, lfp  # noqa: E402
 
 
 def club_data(club_id: str, display: str, score: int | None = None, official: str | None = None) -> dict[str, Any]:
@@ -113,10 +113,11 @@ class TimeTests(unittest.TestCase):
 
     def test_french_texts(self) -> None:
         """French date and hour texts use non-breaking spaces and drop zero minutes."""
-        self.assertEqual(lfp.french_when("2026-11-24T19:45:00Z"), "Mar.\u00a024\u00a0nov., 20\u00a0h\u00a045")
-        self.assertEqual(lfp.french_hour("17:15"), "17\u00a0h\u00a015")
-        self.assertEqual(lfp.french_hour("17:00"), "17\u00a0h")
-        self.assertEqual(lfp.short_date(datetime.date(2026, 11, 1)), "dim.\u00a01er\u00a0nov.")
+        with mock.patch.object(dates_fr, "paris_today", return_value=datetime.date(2026, 11, 24)):
+            self.assertEqual(lfp.french_when("2026-11-24T19:45:00Z"), "Mar.\u00a024\u00a0nov., 20\u00a0h\u00a045")
+            self.assertEqual(lfp.french_hour("17:15"), "17\u00a0h\u00a015")
+            self.assertEqual(lfp.french_hour("17:00"), "17\u00a0h")
+            self.assertEqual(lfp.short_date(datetime.date(2026, 11, 1)), "dim.\u00a01er\u00a0nov.")
 
 
 class MatchTests(unittest.TestCase):

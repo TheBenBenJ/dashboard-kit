@@ -11,6 +11,7 @@ Regenerate deliberately with `python3 -I tests/test_build_site_mail_bank_charact
 from __future__ import annotations
 
 import copy
+import datetime
 import json
 import sys
 import types
@@ -28,6 +29,7 @@ import test_brief_data_baseline  # noqa: E402, F401  (isolates DASHBOARD_DATA be
 
 import build_site  # noqa: E402
 from build.calendar import DAY_DATA  # noqa: E402
+from core import dates_fr  # noqa: E402
 from core.paths import store_path  # noqa: E402
 
 GOLDEN = TESTS_DIR / "golden" / "build_site_mail_bank.json"
@@ -166,7 +168,8 @@ class MailBankCharacterizationTests(unittest.TestCase):
     """The direct Gmail merge and the Bankin' movements block compared with their golden JSON."""
 
     def test_output_matches_golden(self) -> None:
-        self.assertEqual(scenarios(), json.loads(GOLDEN.read_text(encoding="utf-8")))
+        with mock.patch.object(dates_fr, "paris_today", return_value=datetime.date(2026, 11, 24)):
+            self.assertEqual(scenarios(), json.loads(GOLDEN.read_text(encoding="utf-8")))
 
 
 if __name__ == "__main__":
